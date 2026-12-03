@@ -1,0 +1,13 @@
+name = "dustin-sim-llm"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+# A cheap, fast OpenRouter chat model. Every request is forced onto this model.
+MODEL = "mistralai/mistral-small-24b-instruct-2501"
+# Origins allowed to call the relay (the hosted game plus local dev/preview).
+ALLOWED_ORIGINS = "https://devinmlowe.github.io,http://localhost:5173,http://localhost:4173"
+SITE_URL = "https://devinmlowe.github.io/dustin-simulator/"
+
+# Secret (never commit it):  npx wrangler secret put OPENROUTER_API_KEY
+# Optional: add a Workers rate-limiting binding named RATE_LIMITER (see Cloudflare docs).

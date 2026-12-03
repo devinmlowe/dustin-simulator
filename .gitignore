@@ -1,0 +1,10 @@
+node_modules/
+dist/
+scratch-arcade/
+*.log
+.DS_Store
+.env
+.env.*
+.dev.vars
+docs/first-run/
+shots/

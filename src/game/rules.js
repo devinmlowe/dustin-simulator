@@ -1,0 +1,235 @@
+import { G, save, saveGame, stat, clamp, pick } from '../state.js';
+import { QUIET, AREAS, ZONES, POINTS, inRect } from '../world/map.js';
+import { DUSTIN } from '../data/cast.js';
+
+// Score, rage, the to-do list and achievements.
+
+export const TASKS = [
+  { id: 'coffee', text: 'Get a coffee (Grounds For Dismissal)' },
+  { id: 'wrench', text: 'Find your C-wrench. It is "somewhere".' },
+  { id: 'gaff', text: 'Buy gaff tape. NOT duct tape. (hardware store)' },
+  { id: 'email', text: 'Check your email (your office)' },
+  { id: 'meeting', text: 'Survive the production meeting (green room)' },
+  { id: 'ghost', text: 'Put the ghost light centre stage (it is in the dimmer room)' },
+  { id: 'focus', text: 'Focus the front light (catwalk: ladder in the house)' },
+  { id: 'cable', text: 'Coil the cable properly (stage left)' },
+  { id: 'pigeons', text: () => `Evict the catwalk pigeons (${G.pigeonsOut || 0}/3)` },
+  { id: 'actors', text: 'Clear every actor off the stage at once' },
+  { id: 'diva', text: 'Deal with Ms. Minestrone (lobby)' },
+  { id: 'break', text: 'Take a 15-second break. Uninterrupted. (loading dock)' },
+  { id: 'cat', text: 'Pet the cat' },
+  { id: 'arcade', text: 'Score 1500 on LOAD-IN! (green room or the bar)' },
+  { id: 'rats', text: () => `Find the blonchmaid rats (${Object.keys(save.rats).length}/7)` },
+];
+export const TASKS_FOR_ENDING = 10;
+
+export const ACH = [
+  { id: 'bonk1', name: 'Door 1, Dustin 0', sub: 'Hit your head on a doorframe.' },
+  { id: 'bonk25', name: 'Concussion Protocol', sub: 'Hit your head 25 times.' },
+  { id: 'duck10', name: 'Learned Behaviour', sub: 'Duck under 10 doors.' },
+  { id: 'shove1', name: 'Conflict Resolution', sub: 'Shove someone.' },
+  { id: 'shove25', name: 'HR Would Like A Word', sub: 'Shove 25 people.' },
+  { id: 'air', name: 'Fly Loft', sub: 'Launch someone more than 7 metres up.' },
+  { id: 'melt', name: 'Stupidity Overflow', sub: 'Have a meltdown.' },
+  { id: 'sarcasm', name: 'Withering', sub: 'Deflate 10 people with words alone.' },
+  { id: 'sigh', name: 'The Long Exhale', sub: 'Sigh 40 times.' },
+  { id: 'kyle', name: 'Kyle Is Behind You', sub: 'Kyle ignored a wall.' },
+  { id: 'walkout', name: 'This Could Have Been An Email', sub: 'Walk out of a production meeting.' },
+  { id: 'duct', name: "It's The Same Thing", sub: 'Throw duct tape at Hank.' },
+  { id: 'cupcake', name: 'Booth Snacks', sub: 'Hit someone with a cupcake.' },
+  { id: 'diva', name: 'The House Always Wins', sub: 'Lose an argument about a casino.' },
+  { id: 'car', name: 'Right Of Way', sub: 'Get hit by the only car in town.' },
+  { id: 'roof', name: 'Because It Was There', sub: 'Stand on the roof.' },
+  { id: 'lou', name: 'The Usual', sub: 'Have a quiet one at The Dead Mic.' },
+  { id: 'rats', name: 'blonch.', sub: 'Find every blonchmaid rat.' },
+  { id: 'inbox', name: 'Inbox Two Hundred Forty-Seven', sub: 'Check your email.' },
+  { id: 'ending', name: 'Fine.', sub: 'Get through the day.' },
+];
+
+export function addScore(n, why) {
+  save.score = Math.max(0, (save.score || 0) + Math.round(n));
+  G.ui.setScore(save.score);
+  if (why) G.ui.toast(`+${Math.round(n)}  ${why}`);
+}
+
+export function addRage(n) {
+  G.rage = clamp(G.rage + n, 0, 100);
+}
+
+export function achieve(id) {
+  if (save.achievements[id]) return;
+  const a = ACH.find((x) => x.id === id);
+  if (!a) return;
+  save.achievements[id] = 1;
+  saveGame();
+  G.ui.toast('🏆 ' + a.name, a.sub, 'ach');
+  G.sound.sfx('achieve');
+  addScore(100);
+}
+
+export function completeTask(id) {
+  if (save.tasks[id]) return false;
+  const t = TASKS.find((x) => x.id === id);
+  if (!t) return false;
+  save.tasks[id] = 1;
+  saveGame();
+  const text = typeof t.text === 'function' ? t.text() : t.text;
+  G.ui.toast('☑ Done: ' + text.replace(/\s*\(.*\)$/, ''), '', 'ach');
+  G.sound.sfx('task');
+  addScore(250);
+  const done = tasksDone();
+  if (done === TASKS_FOR_ENDING) G.ui.toast('Enough done to call it a day.', "Marge's desk, stage right: call places.");
+  refreshTasks();
+  return true;
+}
+
+export const tasksDone = () => TASKS.filter((t) => save.tasks[t.id]).length;
+
+export function taskList() {
+  return TASKS.map((t) => ({ text: typeof t.text === 'function' ? t.text() : t.text, done: !!save.tasks[t.id] }));
+}
+
+export function refreshTasks() {
+  G.ui.renderTasks(taskList(), !!G.showTasks);
+}
+
+export function dustinSays(text, quiet = false) {
+  return G.voice.say({ who: 'Dustin', text, pitch: 0.3, rate: 0.9, color: '#ff9a6a', seed: 3, quiet });
+}
+
+export function inQuiet(p) {
+  for (const q of QUIET) if (inRect(q.r, p.x, p.z) && p.y >= q.yMin) return q;
+  return null;
+}
+
+export function initRules() {
+  G.hooks.dustinSays = (t) => dustinSays(t);
+
+  // someone said something
+  G.hooks.heard = (npc, line) => {
+    const p = G.player.pos;
+    const d = npc.distTo(p);
+    if (d > 11 || Math.abs(p.y - npc.pos.y) > 4) return;
+    if (npc.def.calming) {
+      addRage(-7);
+      return;
+    }
+    const mult = (1 + (save.endings || 0) * 0.25) * (d < 5 ? 1 : 0.5);
+    addRage((line.s ?? 8) * 0.55 * mult);
+    stat('heard');
+    if (line.s) addScore(line.s);
+    G.breakT = 0;
+  };
+
+  G.hooks.onBonk = (hard) => {
+    addRage(hard ? 9 : 5);
+    const n = stat('bonks');
+    achieve('bonk1');
+    if (n >= 25) achieve('bonk25');
+    addScore(5);
+  };
+
+  G.hooks.landed = (npc, air) => {
+    if (air > 7) achieve('air');
+    if (air > 3) addScore(Math.round(air * 10), `${npc.name}: ${air.toFixed(1)} m of air`);
+  };
+
+  G.hooks.kylePop = () => achieve('kyle');
+}
+
+export function updateRules(dt) {
+  const player = G.player;
+  const p = player.pos;
+
+  // where are we
+  let area = null;
+  for (const a of AREAS) {
+    if (inRect(a.r, p.x, p.z) && (a.yMin === undefined || p.y >= a.yMin)) { area = a; break; }
+  }
+  // upstairs is not the roof: the booth and its stairwell sit under their own lid at 7.7
+  const upstairs = p.y < 7.6 && inRect([-6.3, 9.8, 15.3, 14.2], p.x, p.z);
+  const onRoof = (p.y > 4.4 && !upstairs && !(area && area.yMin !== undefined) && inRect([-20.5, -30.5, 20.5, 20.5], p.x, p.z) && !inRect([-12, -8, 12, 10], p.x, p.z)) || p.y > 9;
+  G.areaName = onRoof ? 'The Roof (not allowed)' : area ? area.name : 'Town';
+  G.ui.setArea(G.areaName);
+  if (onRoof) achieve('roof');
+  G.sound.playSong(G.meltdown > 0 ? 'town' : area ? area.song : 'town');
+
+  // rage: rises while people are talking at you, drains in the quiet
+  let talkers = 0, nearTalk = false;
+  for (const n of G.npcs) {
+    if (n.state === 'talk' || n.state === 'accost') talkers++;
+    if (n.talking && !n.def.calming && n.distTo(p) < 5 && Math.abs(n.pos.y - p.y) < 3) nearTalk = true;
+  }
+  G.talkers = talkers;
+  if (G.meltdown <= 0 && G.mode !== 'minigame') {
+    const quiet = inQuiet(p);
+    if (nearTalk) addRage(1.1 * dt);
+    else addRage(-(quiet ? 6 : 1.5) * dt - (G.coffee > 0 ? 0.8 * dt : 0));
+    G.quiet = quiet;
+  }
+  if (G.coffee > 0) G.coffee -= dt;
+
+  // polled tasks
+  G.pollT = (G.pollT || 0) - dt;
+  if (G.pollT <= 0) {
+    G.pollT = 0.4;
+    pollTasks();
+  }
+
+  // the break: fifteen seconds of not being perceived
+  if (!save.tasks.break) {
+    const inSpot = Math.hypot(p.x - POINTS.breakSpot.x, p.z - POINTS.breakSpot.z) < 3.2;
+    let bothered = false;
+    for (const n of G.npcs) if ((n.state === 'talk' || n.state === 'accost' || n.state === 'wait') && n.distTo(p) < 9) bothered = true;
+    if (inSpot && !bothered) {
+      if (!G.breakT) G.ui.toast('Break started.', 'Fifteen seconds. Do not be perceived.');
+      G.breakT = (G.breakT || 0) + dt;
+      if (G.breakT >= 15) completeTask('break');
+    } else if (G.breakT > 1) {
+      G.breakT = 0;
+      G.ui.toast('Break over.', bothered ? 'Somebody had a question.' : 'You wandered off.', 'bad');
+    } else G.breakT = 0;
+  }
+}
+
+function pollTasks() {
+  const held = G.player.held;
+  if (held && held.id === 'wrench') completeTask('wrench');
+  if (held && held.id === 'gaff') completeTask('gaff');
+
+  if (!save.tasks.ghost) {
+    const gl = G.props.list.find((x) => x.id === 'ghostlight');
+    if (gl && !gl.held) {
+      const t = gl.body.translation();
+      if (Math.hypot(t.x - POINTS.stageCenter.x, t.z - POINTS.stageCenter.z) < 2.6 && t.y > 0.9 && t.y < 3) {
+        completeTask('ghost');
+        G.flags.ghostLit = true;
+      }
+    }
+  }
+  if (!save.tasks.actors) {
+    const r = [-11.8, -20, 11.8, -6.5];
+    let on = 0, n = 0;
+    for (const a of G.npcs) {
+      if (!a.def.actor) continue;
+      n++;
+      const c = a.center();
+      if (inRect(r, c.x, c.z) && c.y > 0.9 && c.y < 8) on++;
+    }
+    if (n && on === 0) completeTask('actors');
+  }
+  if (!save.tasks.pigeons && (G.pigeonsOut || 0) >= 3) completeTask('pigeons');
+  if (!save.tasks.rats && Object.keys(save.rats).length >= 7) { completeTask('rats'); achieve('rats'); }
+  if ((save.stats.ducks || 0) >= 10) achieve('duck10');
+  if (G.showTasks) refreshTasks();
+}
+
+export function sighAt() {
+  const n = stat('sighs');
+  if (n >= 40) achieve('sigh');
+  addRage(-3);
+  G.sound.sfx('sigh');
+  dustinSays(pick(DUSTIN.sighs), true);
+}
+
+export { ZONES };

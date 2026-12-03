@@ -1,0 +1,265 @@
+import * as THREE from 'three';
+import { G, settings, clamp, lerp, pick, stat } from '../state.js';
+import { G_PLAYER, GRAVITY } from '../engine/phys.js';
+import { LADDERS, inRect, SPAWN } from '../world/map.js';
+import { makeHumanoid, makeFirstPersonRig, poseHumanoid, setLayer } from './models.js';
+import { DUSTIN } from '../data/cast.js';
+
+const R = 0.35;
+const STAND_H = 1.9; // collision height. His eyes are at 1.93 and doors are 2.05: he fits, his forehead does not.
+const CROUCH_H = 1.25;
+const EYE = 1.93;
+const _v = new THREE.Vector3();
+
+export class Player {
+  constructor(gfx, phys, input, sound) {
+    this.gfx = gfx;
+    this.phys = phys;
+    this.input = input;
+    this.sound = sound;
+    this.pos = new THREE.Vector3(SPAWN.x, SPAWN.y, SPAWN.z); // feet
+    this.vel = new THREE.Vector3();
+    this.ext = new THREE.Vector3(); // shoves from cars, meltdowns, etc.
+    this.yaw = SPAWN.yaw;
+    this.pitch = 0;
+    this.crouch = 0;
+    this.grounded = false;
+    this.third = false;
+    this.bob = 0;
+    this.stepAcc = 0;
+    this.bonkCd = 0;
+    this.inDoor = null;
+    this.shoveT = 0;
+    this.held = null;
+    this.locked = false; // dialogue etc.
+    this.gravScale = 1;
+    this.airTime = 0;
+    this.doors = [];
+
+    const RA = phys.R;
+    this.halfH = (STAND_H - 2 * R) / 2;
+    this.body = phys.world.createRigidBody(
+      RA.RigidBodyDesc.kinematicPositionBased().setTranslation(this.pos.x, this.pos.y + this.halfH + R, this.pos.z),
+    );
+    this.col = phys.world.createCollider(RA.ColliderDesc.capsule(this.halfH, R).setCollisionGroups(G_PLAYER), this.body);
+    this.kcc = phys.world.createCharacterController(0.02);
+    this.kcc.enableAutostep(0.42, 0.15, true);
+    this.kcc.enableSnapToGround(0.3);
+    this.kcc.setMaxSlopeClimbAngle((52 * Math.PI) / 180);
+    this.kcc.setMinSlopeSlideAngle((62 * Math.PI) / 180);
+    this.kcc.setApplyImpulsesToDynamicBodies(true);
+    this.kcc.setCharacterMass(95);
+
+    // Dustin himself: only visible in mirrors and in third person (layer 1)
+    this.model = makeHumanoid(
+      { skin: '#f0c8a8', shirt: '#18181c', pants: '#23232a', hair: '#c4501e', height: 2.02 },
+      { dustin: true },
+    );
+    setLayer(this.model.group, 1);
+    gfx.scene.add(this.model.group);
+
+    this.fp = makeFirstPersonRig();
+    gfx.camera.add(this.fp.rig);
+    gfx.camera.rotation.order = 'YXZ';
+  }
+
+  forward(out = _v) {
+    const cp = Math.cos(this.pitch);
+    return out.set(-Math.sin(this.yaw) * cp, Math.sin(this.pitch), -Math.cos(this.yaw) * cp);
+  }
+
+  eye(out) {
+    return out.set(this.pos.x, this.pos.y + EYE - this.crouch * 0.78, this.pos.z);
+  }
+
+  teleport(x, y, z, yaw) {
+    this.pos.set(x, y, z);
+    this.vel.set(0, 0, 0);
+    this.ext.set(0, 0, 0);
+    if (yaw !== undefined) this.yaw = yaw;
+    const cy = y + this.halfH + R;
+    this.body.setTranslation({ x, y: cy, z }, true);
+    this.body.setNextKinematicTranslation({ x, y: cy, z });
+    this.phys.world.propagateModifiedBodyPositionsToColliders();
+  }
+
+  syncBody() {
+    const t = { x: this.pos.x, y: this.pos.y + this.halfH + R, z: this.pos.z };
+    this.body.setTranslation(t, true);
+    this.body.setNextKinematicTranslation(t);
+    this.phys.world.propagateModifiedBodyPositionsToColliders();
+  }
+
+  setThird(on) {
+    this.third = on;
+    const cam = this.gfx.camera;
+    if (on) { cam.layers.enable(1); cam.layers.disable(2); }
+    else { cam.layers.disable(1); cam.layers.enable(2); }
+  }
+
+  bonk(hard = false) {
+    this.bonkCd = 1.2;
+    this.gfx.fx.bonk = 1;
+    this.sound.sfx('bonk');
+    G.hooks.onBonk && G.hooks.onBonk(hard);
+    if (Math.random() < 0.5) G.hooks.dustinSays && G.hooks.dustinSays(pick(DUSTIN.bonks));
+  }
+
+  update(dt) {
+    const inp = this.input;
+    const can = !this.locked;
+
+    // look
+    if (can) {
+      const k = 0.0023 * settings.sens;
+      this.yaw -= inp.lookX * k;
+      this.pitch = clamp(this.pitch - inp.lookY * k * (settings.invertY ? -1 : 1), -1.45, 1.45);
+    }
+
+    // crouch (hold)
+    const wantCrouch = can && inp.down.crouch;
+    this.crouch = clamp(this.crouch + (wantCrouch ? 1 : -1) * dt * 8, 0, 1);
+    const targetHalf = ((wantCrouch ? CROUCH_H : STAND_H) - 2 * R) / 2;
+    if (Math.abs(targetHalf - this.halfH) > 0.001) {
+      this.halfH = targetHalf;
+      try { this.col.setHalfHeight(this.halfH); } catch { /* older rapier: stay tall */ }
+      this.syncBody(); // keep his feet where they were instead of floating / sinking for a frame
+    }
+
+    // desired horizontal velocity
+    const mv = can ? inp.moveVec() : { x: 0, y: 0 };
+    const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
+    let speed = wantCrouch ? 2.2 : inp.down.sprint ? 6.8 : 4.3;
+    if (G.coffee > 0) speed *= 1.35;
+
+    const ladder = this.onLadder();
+    let fwd = mv.y;
+    if (ladder) {
+      speed = 1.6;
+      if (this.pos.y < ladder.y1 - 0.35) fwd = 0; // climbing, not walking
+    }
+    const tx = (-sy * fwd + cy * mv.x) * speed;
+    const tz = (-cy * fwd - sy * mv.x) * speed;
+    const a = this.grounded || ladder ? 14 : 3;
+    this.vel.x = lerp(this.vel.x, tx, clamp(a * dt, 0, 1));
+    this.vel.z = lerp(this.vel.z, tz, clamp(a * dt, 0, 1));
+
+    if (ladder) {
+      this.vel.y = mv.y > 0.1 ? 3.4 : mv.y < -0.1 ? -3.4 : 0;
+      if (can && inp.pressed('jump')) this.vel.y = 5;
+    } else {
+      this.vel.y += GRAVITY * this.gravScale * dt;
+      if (this.grounded && this.vel.y < 0) this.vel.y = -1.5;
+      if (can && inp.pressed('jump') && (this.grounded || this.airTime < 0.12)) {
+        this.vel.y = 7.3;
+        this.airTime = 1;
+        this.sound.sfx('jump');
+      }
+    }
+    this.vel.y = Math.max(this.vel.y, -40);
+
+    // move through the character controller
+    const d = { x: (this.vel.x + this.ext.x) * dt, y: (this.vel.y + this.ext.y) * dt, z: (this.vel.z + this.ext.z) * dt };
+    this.kcc.computeColliderMovement(this.col, d, undefined, G_PLAYER);
+    const m = this.kcc.computedMovement();
+    const wasGrounded = this.grounded;
+    const fallV = this.vel.y;
+    this.grounded = this.kcc.computedGrounded();
+    if (d.y > 0 && m.y < d.y * 0.5 && !ladder) {
+      // hit his head on a ceiling
+      if (this.vel.y > 3 && this.bonkCd <= 0) this.bonk();
+      this.vel.y = 0;
+    }
+    this.pos.x += m.x;
+    this.pos.y += m.y;
+    this.pos.z += m.z;
+    this.airTime = this.grounded ? 0 : this.airTime + dt;
+    if (this.grounded && !wasGrounded && fallV < -15) this.bonk(true);
+    this.ext.multiplyScalar(Math.max(0, 1 - dt * (this.grounded ? 5 : 0.6)));
+    if (this.grounded && this.ext.y < 0) this.ext.y = 0;
+
+    if (this.pos.y < -25) this.teleport(SPAWN.x, 2, SPAWN.z); // fell out of the world. it happens.
+
+    const cyy = this.pos.y + this.halfH + R;
+    this.body.setNextKinematicTranslation({ x: this.pos.x, y: cyy, z: this.pos.z });
+
+    // doors: Dustin does not fit through them
+    this.bonkCd -= dt;
+    let now = null;
+    for (const dr of this.doors) {
+      if (this.pos.x > dr.x0 && this.pos.x < dr.x1 && this.pos.z > dr.z0 && this.pos.z < dr.z1 && Math.abs(this.pos.y - dr.y) < 0.9) {
+        now = dr;
+        break;
+      }
+    }
+    if (now && now !== this.inDoor && this.crouch < 0.5 && this.bonkCd <= 0) this.bonk();
+    else if (now && now !== this.inDoor && this.crouch >= 0.5) stat('ducks');
+    this.inDoor = now;
+
+    // footsteps + view bob
+    const hs = Math.hypot(m.x, m.z) / Math.max(dt, 1e-4);
+    if (this.grounded && hs > 0.5) {
+      this.bob += dt * hs * 1.9;
+      this.stepAcc += hs * dt;
+      if (this.stepAcc > 1.9) {
+        this.stepAcc = 0;
+        this.sound.sfx('step', 0.8 + Math.random() * 0.5);
+      }
+    }
+    this.hspeed = hs;
+    this.updateCamera(dt, hs);
+  }
+
+  onLadder() {
+    for (const l of LADDERS) {
+      if (inRect(l.r, this.pos.x, this.pos.z) && this.pos.y >= l.y0 - 0.3 && this.pos.y <= l.y1) return l;
+    }
+    return null;
+  }
+
+  updateCamera(dt, hs) {
+    const cam = this.gfx.camera;
+    const eyeY = this.pos.y + EYE - this.crouch * 0.78 + (this.grounded ? Math.sin(this.bob * 2) * 0.035 * Math.min(hs / 4, 1) : 0);
+    cam.rotation.set(this.pitch, this.yaw, 0);
+
+    if (!this.third) {
+      cam.position.set(this.pos.x, eyeY, this.pos.z);
+    } else {
+      const f = this.forward();
+      const tx = this.pos.x, ty = this.pos.y + 1.9, tz = this.pos.z;
+      let dist = 3.8;
+      const hit = this.phys.ray(tx, ty, tz, -f.x, -f.y, -f.z, dist + 0.3);
+      if (hit > 0) dist = Math.max(0.6, hit - 0.3);
+      cam.position.set(tx - f.x * dist, ty - f.y * dist + 0.3, tz - f.z * dist);
+    }
+    // rage tremble
+    const r = G.rage / 100;
+    if (r > 0.55) {
+      cam.rotation.z = (Math.random() - 0.5) * (r - 0.55) * 0.03;
+      cam.position.y += (Math.random() - 0.5) * (r - 0.55) * 0.02;
+    }
+
+    // body model (mirror / third person)
+    const mg = this.model.group;
+    mg.position.copy(this.pos);
+    mg.rotation.y = this.yaw + Math.PI;
+    mg.scale.setScalar(this.model.scale);
+    mg.scale.y = this.model.scale * (1 - this.crouch * 0.36);
+    poseHumanoid(this.model, hs > 0.5 ? 'walk' : 'idle', hs > 0.5 ? this.bob : G.time, 1);
+    this.model.parts.head.rotation.x = -this.pitch * 0.6;
+    if (this.shoveT > 0) {
+      this.model.parts.armL.rotation.x = -1.5;
+      this.model.parts.armR.rotation.x = -1.5;
+    }
+
+    // first-person arms
+    this.shoveT = Math.max(0, this.shoveT - dt);
+    const push = Math.sin(clamp(this.shoveT / 0.25, 0, 1) * Math.PI) * 0.32;
+    const sway = Math.sin(this.bob) * 0.012 * Math.min(hs / 4, 1);
+    const lift = push * 0.5;
+    this.fp.armL.position.set(-0.3 + sway, -0.38 + Math.abs(sway) * 0.6 + lift, -0.18 - push);
+    this.fp.armR.position.set(0.3 + sway, -0.38 + Math.abs(sway) * 0.6 + lift + (this.held ? 0.07 : 0), -0.18 - push);
+    this.fp.armL.rotation.x = 0.3 + push * 0.3;
+    this.fp.armR.rotation.x = 0.3 + push * 0.3 + (this.held ? 0.12 : 0);
+  }
+}

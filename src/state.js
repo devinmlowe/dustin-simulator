@@ -1,0 +1,96 @@
+// Shared game state. One mutable object, imported everywhere. Very 1998.
+
+const SAVE_KEY = 'dustinsim.save.v1';
+const SETTINGS_KEY = 'dustinsim.settings.v1';
+
+function read(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? { ...fallback, ...JSON.parse(raw) } : { ...fallback };
+  } catch {
+    return { ...fallback };
+  }
+}
+function write(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* private mode etc. — the game still runs, it just forgets */
+  }
+}
+
+const env = (typeof import.meta !== 'undefined' && import.meta.env) || {};
+
+export const BUILD = {
+  proxyUrl: (env.VITE_LLM_PROXY_URL || 'https://dustin-sim-llm.devinmlowe.workers.dev').replace(/\/+$/, ''),
+  model: env.VITE_LLM_MODEL || 'mistralai/mistral-small-24b-instruct-2501',
+};
+
+export const settings = read(SETTINGS_KEY, {
+  volume: 0.7,
+  music: 0.6,
+  tts: true,
+  sens: 1,
+  invertY: false,
+  hires: false,
+  llmMode: 'auto', // auto | off  (auto = relay if configured, else own key, else written lines)
+  llmKey: '',
+  llmModel: '',
+  llmProxy: '',
+});
+export function saveSettings() {
+  write(SETTINGS_KEY, settings);
+}
+
+export const save = read(SAVE_KEY, {
+  score: 0,
+  tasks: {},
+  achievements: {},
+  rats: {},
+  stats: {},
+  arcadeHi: 0,
+  endings: 0,
+});
+export function saveGame() {
+  write(SAVE_KEY, save);
+}
+export function resetSave() {
+  for (const k of Object.keys(save)) delete save[k];
+  Object.assign(save, { score: 0, tasks: {}, achievements: {}, rats: {}, stats: {}, arcadeHi: 0, endings: 0 });
+  saveGame();
+}
+
+export const G = {
+  mode: 'boot', // boot | title | play | dialogue | minigame | paused | ending
+  time: 0,
+  dt: 0,
+  rage: 0, // 0..100
+  meltdown: 0, // seconds remaining
+  npcs: [],
+  props: [],
+  fixtures: [],
+  critters: [],
+  talkers: 0,
+  hooks: {}, // late-bound cross-module callbacks
+};
+
+export const stat = (k, n = 1) => {
+  save.stats[k] = (save.stats[k] || 0) + n;
+  return save.stats[k];
+};
+
+// Small deterministic RNG for anything that should look the same every load.
+export function mulberry(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+export const rand = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
+export const pick = (arr) => arr[(Math.random() * arr.length) | 0];
+export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export const lerp = (a, b, t) => a + (b - a) * t;

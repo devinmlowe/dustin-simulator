@@ -1,0 +1,322 @@
+import { G, save, pick, stat, rand } from '../state.js';
+import { DUSTIN, POOLS, DIVA, MEETING } from '../data/cast.js';
+import { POINTS, ZONES, inRect } from '../world/map.js';
+import { llm } from './llm.js';
+import { addScore, addRage, achieve, completeTask, dustinSays } from './rules.js';
+
+// Talking back. Mostly futile.
+
+let cur = null; // { npc, rounds, busy }
+
+export function dialogOpen() {
+  return !!cur;
+}
+
+function begin(npc) {
+  cur = { npc, rounds: 0, busy: false };
+  G.mode = 'dialogue';
+  G.player.locked = true;
+  G.input.releaseLock();
+  if (npc) {
+    npc.prevState = npc.state;
+    npc.state = 'scripted';
+  }
+}
+
+export function closeDialog(release = true) {
+  if (!cur) return;
+  const npc = cur.npc;
+  cur = null;
+  G.ui.dialog(null);
+  G.player.locked = false;
+  if (G.mode === 'dialogue') G.mode = 'play';
+  if (npc && npc.state === 'scripted' && release) npc.release(rand(25, 45));
+  G.input.requestLock();
+}
+
+function shuffleReplies(n = 3) {
+  return [...DUSTIN.replies].sort(() => Math.random() - 0.5).slice(0, n);
+}
+
+function show(text, options, onPick, typed) {
+  if (!cur) return;
+  const npc = cur.npc;
+  G.ui.dialog({
+    who: npc.name,
+    role: npc.def.role,
+    text,
+    options,
+    onPick: (i) => { if (cur && !cur.busy) onPick(i); },
+    onType: typed && llm.enabled ? (t) => { if (cur && !cur.busy) typed(t); } : null,
+  });
+}
+
+/** Dustin speaks, then fn runs once he is done. */
+function dustinThen(text, fn) {
+  cur.busy = true;
+  const d = dustinSays(text);
+  G.after(d * 0.75 + 0.2, () => {
+    if (!cur) return;
+    cur.busy = false;
+    fn();
+  });
+}
+
+function npcThen(npc, line, fn, opts) {
+  cur.busy = true;
+  const d = npc.say(line, opts);
+  G.after(d * 0.8 + 0.2, () => {
+    if (!cur) return;
+    cur.busy = false;
+    fn();
+  });
+}
+
+// --------------------------------------------------------- ordinary NPCs ---
+
+export function openReply(npc) {
+  if (npc.def.id === 'diva' && !save.tasks.diva) return openDiva(npc);
+  begin(npc);
+  if (!npc.lastLine || npc.talkT <= 0) {
+    // you started it. They will finish it.
+    npc.say(npc.nextLine());
+  }
+  renderReply();
+}
+
+function specials(npc) {
+  const id = npc.def.id;
+  if (id === 'skye' && !save.tasks.coffee) return ['Large black coffee. Name: Dustin. D-U-S-T-I-N.', orderCoffee];
+  if (id === 'skye') return ['Another coffee. Same name. Try your best.', orderCoffee];
+  if (id === 'lou') return ['The usual.', theUsual];
+  if (id === 'hank') return ['I need GAFF tape. Not duct tape. Gaff.', askGaff];
+  return null;
+}
+
+function renderReply() {
+  const npc = cur.npc;
+  const replies = shuffleReplies(3);
+  const sp = specials(npc);
+  const opts = [];
+  if (sp) opts.push({ label: sp[0], fn: sp[1] });
+  for (const r of replies) opts.push({ label: r, fn: () => sayReply(r) });
+  opts.push({ label: 'Walk away.', leave: true, fn: () => closeDialog() });
+  show(npc.lastLine ? npc.lastLine.t : '...', opts.map((o) => ({ label: o.label, leave: o.leave })), (i) => opts[i].fn(), typedReply);
+}
+
+function sayReply(text) {
+  const npc = cur.npc;
+  npc.remember(`Dustin replied: "${text}"`);
+  dustinThen(text, () => {
+    cur.rounds++;
+    const success = !npc.def.calming && Math.random() > (npc.def.oblivious ?? 0.8) * 0.85;
+    if (success) {
+      npc.deflate();
+      addScore(60, 'Withering.');
+      addRage(-12);
+      if (stat('sarcasm') >= 10) achieve('sarcasm');
+      closeDialog(false);
+      return;
+    }
+    const finish = (line) => {
+      npcThen(npc, { t: line, s: npc.def.calming ? 0 : 5 }, () => {
+        if (cur.rounds >= 3) {
+          addScore(15, 'You tried.');
+          closeDialog();
+        } else renderReply();
+      });
+    };
+    if (llm.enabled) {
+      cur.busy = true;
+      llm.reply(npc, text).then((t) => {
+        if (!cur) return;
+        cur.busy = false;
+        finish(t || pick(POOLS.doubledown));
+      });
+    } else finish(npc.def.calming ? pick(['Mm.', 'Yep.', "I hear you."]) : pick(POOLS.doubledown));
+  });
+}
+
+function typedReply(text) {
+  const npc = cur.npc;
+  npc.remember(`Dustin said: "${text.slice(0, 120)}"`);
+  dustinThen(text, () => {
+    cur.busy = true;
+    show('…', [], () => {}, null);
+    llm.reply(npc, text).then((t) => {
+      if (!cur) return;
+      cur.busy = false;
+      cur.rounds++;
+      npcThen(npc, { t: t || pick(POOLS.doubledown), s: npc.def.calming ? 0 : 4 }, renderReply);
+    });
+  });
+}
+
+function orderCoffee() {
+  const npc = cur.npc;
+  dustinThen('Large black coffee. Name is Dustin.', () => {
+    npcThen(npc, { t: pick(['One oat mist for... Justin!', 'Large something for Destiny!', "I have a 'Tall' for 'Tall'?"]), s: 6 }, () => {
+      G.coffee = 45;
+      addRage(-28);
+      G.sound.sfx('sip');
+      G.ui.toast('Dustin drinks it.', "It's fine. He walks faster for a while.");
+      completeTask('coffee');
+      closeDialog();
+    });
+  });
+}
+
+function theUsual() {
+  const npc = cur.npc;
+  dustinThen('The usual.', () => {
+    const ok = (G.time - (G.louAt || -999)) > 45;
+    npcThen(npc, { t: ok ? 'On the house. You look like you earned it.' : "Give it a minute. It's not the drink you need, it's the quiet.", s: 0 }, () => {
+      if (ok) {
+        G.louAt = G.time;
+        addRage(-40);
+        G.sound.sfx('sip');
+        achieve('lou');
+      }
+      closeDialog();
+    });
+  }, { stupid: false });
+}
+
+function askGaff() {
+  const npc = cur.npc;
+  G.hankAsks = (G.hankAsks || 0) + 1;
+  dustinThen('I need gaff tape. Not duct tape. Gaff.', () => {
+    const line = G.hankAsks < 3 ? pick(["It's the same thing. It's tape.", 'Duct tape. Aisle three. Like I said.', 'Gaff. Duct. You say tomato.'])
+      : "Fine. The fancy tape's on the back shelf, under the sign. It's duct tape with a college degree.";
+    npcThen(npc, { t: line, s: G.hankAsks < 3 ? 12 : 4 }, () => (G.hankAsks < 3 ? renderReply() : closeDialog()));
+  });
+}
+
+// ------------------------------------------------------------- the diva ---
+
+export function openDiva(npc) {
+  begin(npc);
+  G.divaRound = G.divaRound || 0;
+  divaRound();
+}
+
+function divaRound() {
+  const npc = cur.npc;
+  const r = DIVA.rounds[G.divaRound];
+  if (!r) return divaFinal(true);
+  npcThen(npc, { t: r.say, s: 8 }, () => {
+    show(r.say, r.opts.map((o) => ({ label: o[0] })).concat([{ label: 'Walk away. (She will still be here.)', leave: true }]), (i) => {
+      if (i >= r.opts.length) return closeDialog();
+      const [say, answer] = r.opts[i];
+      npc.remember(`Dustin insisted: "${say}"`);
+      dustinThen(say, () => {
+        npcThen(npc, { t: answer, s: 12 }, () => {
+          G.divaRound++;
+          addScore(20);
+          divaRound();
+        });
+      });
+    }, divaTyped);
+  });
+}
+
+function divaTyped(text) {
+  const npc = cur.npc;
+  npc.remember(`Dustin said: "${text.slice(0, 120)}"`);
+  dustinThen(text, () => {
+    cur.busy = true;
+    llm.reply(npc, text).then((t) => {
+      if (!cur) return;
+      cur.busy = false;
+      npcThen(npc, { t: t || "That's exactly what a casino would say, darling.", s: 10 }, divaRound);
+    });
+  });
+}
+
+function divaFinal(speak) {
+  const npc = cur.npc;
+  const f = DIVA.final;
+  const render = () => {
+    const opts = [f.giveUp, ...f.insist];
+    show(f.say, opts.map((o) => ({ label: o[0] })), (i) => {
+      const [say, answer] = opts[i];
+      dustinThen(say, () => {
+        if (i === 0) {
+          npcThen(npc, { t: answer, s: 6 }, () => {
+            completeTask('diva');
+            achieve('diva');
+            G.sound.sfx('jazz');
+            sendDivaToStage(npc);
+            closeDialog(false);
+          });
+        } else {
+          npcThen(npc, { t: answer, s: 15 }, render);
+        }
+      });
+    }, divaTyped);
+  };
+  if (speak) npcThen(npc, { t: f.say, s: 8 }, render);
+  else render();
+}
+
+export function sendDivaToStage(npc) {
+  npc.target = { x: POINTS.stageCenter.x, y: 1, z: POINTS.stageCenter.z + 1.5 };
+  npc.state = 'goto';
+  npc.afterGoto = 'perform';
+  npc.baseState = 'perform';
+  npc.home = ZONES.stage;
+  npc.gotoT = 0;
+  npc.def.onStage = DIVA.onStage;
+}
+
+// ---------------------------------------------------- production meeting ---
+
+export function startMeeting() {
+  if (G.meeting) return;
+  const seats = [[-17.6, 1.6], [-13.8, 1.6], [-17.6, 3], [-13.8, 3], [-15.7, 0.5]];
+  const who = [...new Set(MEETING.map((m) => m[0]))];
+  const people = [];
+  who.forEach((id, i) => {
+    const n = G.npcs.find((x) => x.id === id);
+    if (!n || n.rag) return;
+    n.prevHome = { x: n.pos.x, y: n.pos.y, z: n.pos.z };
+    n.pos.set(seats[i][0], 0.05, seats[i][1]); // everyone is simply here now. Meetings do that.
+    n.state = 'scripted';
+    people.push(n);
+  });
+  G.meeting = { i: 0, t: 1.2, people };
+  G.ui.toast('Production meeting.', 'Stay in the green room until it ends. Or do not.');
+}
+
+export function updateMeeting(dt) {
+  const m = G.meeting;
+  if (!m) return;
+  const p = G.player.pos;
+  const here = inRect([-20, -2, -12, 10], p.x, p.z);
+  const end = (ok) => {
+    G.meeting = null;
+    for (const n of m.people) {
+      if (n.rag) continue;
+      n.pos.set(n.prevHome.x, n.prevHome.y, n.prevHome.z);
+      n.release(rand(20, 40));
+    }
+    if (ok) completeTask('meeting');
+  };
+  if (G.meltdown > 0) return end(false);
+  if (!here) {
+    achieve('walkout');
+    G.ui.toast('You walked out.', 'They did not notice.', 'bad');
+    return end(false);
+  }
+  m.t -= dt;
+  if (m.t > 0) return;
+  if (m.i >= MEETING.length) return end(true);
+  const [id, line] = MEETING[m.i++];
+  const n = m.people.find((x) => x.id === id);
+  m.t = n && !n.rag ? n.say({ t: line, s: 11 }) + 0.5 : 0.3;
+}
+
+// ------------------------------------------------------------- the diva's
+// entourage and shove handling live in main.js; lines are exported here.
+export const divaGuardLine = () => pick(DIVA.guard);
+export const divaTwirlLine = () => pick(DIVA.twirl);
