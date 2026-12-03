@@ -153,6 +153,7 @@ async function boot() {
   G.flags = { ghostLit: !!save.tasks.ghost };
   G.brand = BRAND;
   G.errands = errands;
+  G.llm = llm; // so the smoke run can watch how many lines were asked for and answered
   errands.init();
   G.hooks.refreshTasks = refreshTasks;
   G.hooks.journal = () => errands.journal();

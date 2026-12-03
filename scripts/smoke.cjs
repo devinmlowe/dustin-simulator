@@ -282,7 +282,8 @@ async function straysAndRaulk(browser) {
   const page = await open(browser);
   const shot = (name) => page.screenshot({ path: path.join(out, name + '.png') });
   const E = (fn, arg) => page.evaluate(fn, arg);
-  const until = (fn, arg = null, timeout = 30000) => page.waitForFunction(fn, arg, { timeout: timeout * SLOW }).then(() => true).catch(() => false);
+  const untilOn = (pg) => (fn, arg = null, timeout = 30000) => pg.waitForFunction(fn, arg, { timeout: timeout * SLOW }).then(() => true).catch(() => false);
+  const until = untilOn(page);
   /** wait for game time (not wall time) to pass */
   const gsleep = async (sec) => {
     await E((s) => { window.__t0 = window.__dustin.time + s; }, sec);
@@ -792,9 +793,10 @@ async function straysAndRaulk(browser) {
     }),
   }, { llmMode: 'auto', llmProxy: 'https://relay.test' });
   await page2b.click('#btn-start');
-  for (let i = 0; i < 600 && garbled < 3; i++) await sleep(100);
-  const kept = await page2b.evaluate(() => window.__dustin.npcs.filter((n) => n.fresh).length);
-  check(garbled >= 3 && kept === 0, 'garbled AI lines (foreign script, rambling) are thrown away', `${garbled} replies, ${kept} kept`);
+  // The game asks for one line at a time, a couple of seconds apart. Wait until it has asked three times and has every answer in hand.
+  const heard = await untilOn(page2b)(() => { const l = window.__dustin.llm; return l.count >= 3 && l.inflight === 0; }, null, 60000);
+  const seen = await page2b.evaluate(() => { const l = window.__dustin.llm; return { asked: l.count, answered: l.count - l.inflight, outages: l.fails, kept: window.__dustin.npcs.filter((n) => n.fresh).length }; });
+  check(heard && seen.kept === 0 && seen.outages === 0, 'garbled AI lines (foreign script, rambling) are thrown away, and not counted as an outage', `${garbled} replies served, ${JSON.stringify(seen)}`);
   await page2b.context().close();
 
   await page2.context().close();
