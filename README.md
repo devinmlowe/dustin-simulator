@@ -35,6 +35,10 @@ Glitches and slop are features, not bugs.
 - Four ways to respond: **sigh**, **talk back**, **shove** (ragdolls), or **walk away**.
   The cop and Ms. Minestrone's entourage shove back, and every one of those costs more
   patience than the last.
+- The **production meeting** in the green room: seven lines, nowhere to go, and three sips
+  of coffee (E). A sip in the quiet between lines takes the edge off; a sip while somebody
+  is talking gets Dustin called out. From an empty meter it can be survived, only just,
+  with the coffee well spent. Walking out is always an option.
 - A fold-out **map** (M, Tab, or MAP on a phone): where you are, which way you are facing,
   a numbered pin for every job on the to-do list (the list itself names a place only once
   Dustin has been there), a star on the stage manager's desk, and a

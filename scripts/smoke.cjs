@@ -858,16 +858,44 @@ async function straysAndRaulk(browser) {
   check(await until(() => document.getElementById('map').hidden, null, 5000), 'Tab again folds it away');
 
   section('production meeting');
+  // no help with the meter here: from empty, three sips in the gaps is what gets him out.
+  // Three days ended, to show the day's multiplier does not reach the meeting.
   await calm();
+  const endingsBefore = await E(() => window.__dustin.save.endings || 0);
+  await E(() => { window.__dustin.save.endings = 3; });
   await tp(-15.7, 0.2, 4.3, 0, -0.4);
   await page.keyboard.press('KeyE');
   check(await until(() => !!window.__dustin.meeting, null, 5000), 'the meeting starts');
-  await gsleep(4);
-  await shot('16-meeting');
-  await E(() => { const g = window.__dustin; g.__cool = setInterval(() => { g.rage = Math.min(g.rage, 60); }, 200); });
+  check(await until(() => /Sip coffee \(3 left\)/.test(document.getElementById('prompt').textContent), null, 3000), 'E is the coffee while it lasts', await E(() => document.getElementById('prompt').textContent));
+  await E(() => { window.__dustin.rage = 0; });
+  let peak = 0, sipsOk = 0;
+  for (const after of [2, 4, 5]) {
+    // the quiet after a line: nobody talking, with time left before the next
+    await until((k) => { const m = window.__dustin.meeting; return !m || (m.i >= k && m.gap && m.t > 1.2); }, after, 120000);
+    peak = Math.max(peak, await E(() => window.__dustin.rage));
+    const before = await E(() => { const m = window.__dustin.meeting; return m && { sips: m.sips, rage: window.__dustin.rage }; });
+    if (!before) break;
+    await page.keyboard.press('KeyE');
+    if (await until((n) => { const m = window.__dustin.meeting; return m && m.sips < n && !m.callout; }, before.sips, 5000)) sipsOk++;
+    if (after === 2) await shot('16-meeting');
+  }
   await until(() => !window.__dustin.meeting, null, 300000);
-  await E(() => clearInterval(window.__dustin.__cool));
-  check(await task('meeting'), 'sitting through the whole meeting completes the task');
+  const sat = await E(() => ({ rage: Math.round(window.__dustin.rage), melt: window.__dustin.meltdown > 0 }));
+  check(sipsOk === 3, 'three sips, each in a gap between lines, and nobody calls him out', sipsOk);
+  check(await task('meeting') && !sat.melt && sat.rage >= 50 && sat.rage < 99.5, 'from empty, the meeting can be sat through with the coffee well spent: only just', JSON.stringify(sat));
+
+  // a sip while somebody is talking: he is called out, and it costs him
+  await calm();
+  await tp(-15.7, 0.2, 4.3, 0, -0.4);
+  await page.keyboard.press('KeyE');
+  check(await until(() => !!window.__dustin.meeting, null, 5000), 'a second meeting, because there is always a second meeting');
+  await until(() => { const m = window.__dustin.meeting; return m && m.i >= 1 && !m.gap; }, null, 20000);
+  await page.keyboard.press('KeyE');
+  check(await until(() => { const m = window.__dustin.meeting; return m && m.callout; }, null, 3000), 'a sip mid-sentence: everybody heard');
+  check(await until(() => /with us|coffee more interesting|slurping/i.test(document.getElementById('subs').textContent), null, 30000), 'and once they finish, the director makes it about Dustin', await E(() => document.getElementById('subs').textContent.slice(0, 120)));
+  await tp(-6, 0.2, 4.3, 0);
+  check(await until(() => !window.__dustin.meeting && !!window.__dustin.save.achievements.walkout, null, 5000), 'walking out still ends it, and still counts');
+  await E((n) => { window.__dustin.save.endings = n; }, endingsBefore);
 
   section('rage + meltdown');
   await calm();
