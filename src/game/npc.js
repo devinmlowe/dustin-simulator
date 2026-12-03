@@ -337,6 +337,14 @@ export class NPC {
     if (this.glitchT > 0 || d.statue) pose = d.statue ? 'idle' : 'tpose';
     poseHumanoid(this.h, pose, pose === 'walk' || pose === 'sad' ? this.anim * 8 : this.anim * 3, d.statue ? 0 : 1);
     if (d.id === 'jogger' && pose === 'idle') poseHumanoid(this.h, 'walk', this.anim * 12, 1);
+    if (this.pushT > 0) {
+      // both hands, straight out: the shove comes back
+      this.pushT -= dt;
+      const P = this.h.parts, k = Math.min(1, this.pushT / 0.18);
+      P.armL.rotation.set(-1.55 * k, 0, 0.12);
+      P.armR.rotation.set(-1.55 * k, 0, -0.12);
+      P.torso.rotation.x = 0.22 * k;
+    }
     if (this.h.faces) this.h.faceMat.map = this.h.faces[this.talkT > 0 && ((this.anim * 9) | 0) % 2 ? 1 : 0];
     this.sync();
   }

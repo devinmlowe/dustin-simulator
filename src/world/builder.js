@@ -9,27 +9,37 @@ const _q = new THREE.Quaternion();
 const _e = new THREE.Euler();
 const _n = new THREE.Vector3();
 
-function scaleBoxUV(geo, w, h, d, tile) {
+function scaleBoxUV(geo, w, h, d, tile, vBase = 0) {
   const uv = geo.attributes.uv;
   // BoxGeometry face order: +x, -x, +y, -y, +z, -z (4 verts each)
   const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
   for (let f = 0; f < 6; f++) {
     const [su, sv] = dims[f];
+    const side = f !== 2 && f !== 3;
     for (let i = 0; i < 4; i++) {
       const k = f * 4 + i;
-      uv.setXY(k, (uv.getX(k) * su) / tile, (uv.getY(k) * sv) / tile);
+      uv.setXY(k, (uv.getX(k) * su) / tile, (uv.getY(k) * sv + (side ? vBase : 0)) / tile);
     }
   }
 }
 
-function tintGeo(geo, tint) {
-  const n = geo.attributes.position.count;
+// Vertex colours do the lighting a 1998 console could not: every wall is
+// darker where it meets the floor and comes up to full brightness about a
+// storey up. GRIME is how dark the foot of a wall gets, BAND how tall the fade.
+const GRIME = 0.58, BAND = 3.2;
+
+/** tint: number or [r, g, b]. fade: null, or the world height the fade starts from (call after translating). */
+function tintGeo(geo, tint, fade = null) {
+  const pos = geo.attributes.position;
+  const n = pos.count;
   const arr = new Float32Array(n * 3);
   const c = Array.isArray(tint) ? tint : [tint, tint, tint];
   for (let i = 0; i < n; i++) {
-    arr[i * 3] = c[0];
-    arr[i * 3 + 1] = c[1];
-    arr[i * 3 + 2] = c[2];
+    let k = 1;
+    if (fade !== null) k = GRIME + (1 - GRIME) * Math.min(1, Math.max(0, (pos.getY(i) - fade) / BAND));
+    arr[i * 3] = c[0] * k;
+    arr[i * 3 + 1] = c[1] * k;
+    arr[i * 3 + 2] = c[2] * k;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
 }
@@ -54,18 +64,25 @@ export class Builder {
     if (w <= 0 || h <= 0 || d <= 0) return;
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2;
     if (!o.invisible) {
-      const g = new THREE.BoxGeometry(w, h, d);
-      scaleBoxUV(g, w, h, d, mat.userData.tile || 2);
-      tintGeo(g, o.tint ?? 1);
-      g.translate(cx, cy, cz);
-      this._add(mat, g);
+      // anything wall-sized fades up from its foot (or from the foot of the wall it is a piece of);
+      // a box that crosses the top of the fade is drawn as two, since a box only has corners to colour
+      const fade = o.fade === false ? null : o.fadeFrom !== undefined ? o.fadeFrom : h >= 1.2 && !o.flat ? y0 : null;
+      const cut = fade === null ? null : fade + BAND;
+      const spans = cut !== null && y0 < cut - 0.05 && y1 > cut + 0.05 ? [[y0, cut], [cut, y1]] : [[y0, y1]];
+      for (const [ya, yb] of spans) {
+        const g = new THREE.BoxGeometry(w, yb - ya, d);
+        scaleBoxUV(g, w, yb - ya, d, mat.userData.tile || 2, ya - y0);
+        g.translate(cx, (ya + yb) / 2, cz);
+        tintGeo(g, o.tint ?? 1, fade);
+        this._add(mat, g);
+      }
     }
     if (!o.ghost) this.phys.staticBox(cx, cy, cz, w / 2, h / 2, d / 2);
   }
 
   /** Any pre-positioned geometry (cylinders, cones). No collider. */
-  geo(mat, geometry, tint = 1) {
-    tintGeo(geometry, tint);
+  geo(mat, geometry, tint = 1, fadeFrom = null) {
+    tintGeo(geometry, tint, fadeFrom);
     this._add(mat, geometry);
   }
 
@@ -101,6 +118,7 @@ export class Builder {
    */
   wall(mat, axis, c, a, b, y0, y1, openings = [], o = {}) {
     const t = (o.t ?? 0.3) / 2;
+    o = { fadeFrom: y0, ...o }; // every piece of this wall shades as one wall
     const seg = (s0, s1, ya, yb) => {
       if (s1 - s0 < 0.01 || yb - ya < 0.01) return;
       if (axis === 'x') this.box(mat, s0, ya, c - t, s1, yb, c + t, o);

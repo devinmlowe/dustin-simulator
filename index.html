@@ -23,8 +23,17 @@
   <div id="prompt"></div>
   <div id="subs" aria-live="polite"></div>
   <div id="toasts"></div>
-  <div id="tasks" hidden></div>
-  <div id="watermark">blonchmaid engine v0.3 · NOT FOR RETAIL · build "it's fine"</div>
+</div>
+
+<div id="map" hidden>
+  <div id="map-panel">
+    <canvas id="map-canvas" aria-label="Map of the playhouse and the town"></canvas>
+    <div id="map-side">
+      <h3 id="map-title">TO DO</h3>
+      <ol id="tasks"></ol>
+      <div id="map-foot"></div>
+    </div>
+  </div>
 </div>
 
 <div id="touch" hidden>
@@ -32,15 +41,14 @@
   <div id="stick"><div id="stick-nub"></div></div>
   <div id="tbtns">
     <button data-act="shove" class="big">SHOVE</button>
-    <button data-act="interact">USE</button>
+    <button data-act="interact" class="use">USE</button>
     <button data-act="sigh">SIGH</button>
     <button data-act="jump">JUMP</button>
     <button data-act="crouch">DUCK</button>
   </div>
   <div id="ttop">
-    <button data-act="tasks">LIST</button>
-    <button data-act="cam">CAM</button>
-    <button data-act="pause">II</button>
+    <button data-act="tasks">MAP</button>
+    <button data-act="pause" aria-label="Pause">II</button>
   </div>
 </div>
 
@@ -96,9 +104,10 @@
       <tr><td>E</td><td>Talk back · Pick up · Use · Pet</td></tr>
       <tr><td>Q</td><td>Sigh</td></tr>
       <tr><td>R</td><td>Drop what you are holding</td></tr>
-      <tr><td>V · Tab · Esc</td><td>Third person · To-do list · Pause</td></tr>
+      <tr><td>M or Tab</td><td>Map and to-do list</td></tr>
+      <tr><td>V · Esc</td><td>Third person · Pause</td></tr>
     </table>
-    <p class="dim">On a phone: left thumb walks, right thumb looks, buttons do the rest.</p>
+    <p class="dim">On a phone: left thumb walks, right thumb looks. MAP shows where things are; third person is on the pause screen.</p>
     <button class="back primary">OK</button>
   </div>
 </div>
@@ -135,9 +144,11 @@
     <div class="menu">
       <button id="btn-resume" class="primary">BACK TO WORK</button>
       <button id="btn-pause-settings">SETTINGS</button>
+      <button id="btn-pause-cam">THIRD PERSON</button>
       <button id="btn-pause-how">HOW TO PLAY</button>
     </div>
     <div id="pause-ach"></div>
+    <p class="fine build">blonchmaid engine v0.4 · NOT FOR RETAIL · build "it's fine"</p>
   </div>
 </div>
 

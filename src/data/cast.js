@@ -8,6 +8,9 @@
 //  HOW TO ADD YOUR OWN IN-JOKES: scroll to "IN-JOKE STAND-INS" below. Those
 //  four characters are invented placeholders. Rename them, rewrite their
 //  lines, change their `look`, or copy one to add more people.
+//
+//  DOGS: scroll to DOGS / DOG_POOLS / PACK near the bottom. Same idea: every
+//  dog, every dog thought, and the whole loading dock situation are data.
 // ============================================================================
 
 const L = (t, s = 8) => ({ t, s });
@@ -325,6 +328,22 @@ export const CAST = [
 // Shared pools ---------------------------------------------------------------
 
 export const POOLS = {
+  // Some people shove back. The cop, and anyone paid to stand near a legend.
+  shoveBackCop: [
+    "That's assaulting an officer. This is assaulting a technical director. Now we're even.",
+    'Sir. I took a weekend seminar for exactly this.',
+    'Do NOT make me fill out a form.',
+    "I've got a whistle and I'm not afraid to use it. Shove.",
+    'That was a warning shove. The next one comes with paperwork.',
+  ],
+  shoveBackGuard: [
+    'Ms. Minestrone does not do shoving. I do.',
+    'The rider says no touching. It says nothing about me touching.',
+    'Sir. The casino has a strict policy.',
+    'Step away from the talent. Further. Thank you.',
+    'I am paid by the shove.',
+  ],
+  shovedBackDustin: ['Oh, come ON.', 'Okay. Fair.', 'I am a HEAD of DEPARTMENT.', 'Noted.', 'That one I earned.'],
   towns: [
     L('Have you been in anything I have seen?', 11),
     L('So what do you actually do? Like, during the day?', 11),
@@ -496,3 +515,296 @@ export const LOADING_TIPS = [
   'TIP: Kyle can find you anywhere. Walls are a suggestion to Kyle.',
   'TIP: Pet the cat. The cat has never asked you a question.',
 ];
+
+// ============================================================================
+//  DOGS
+//  Strays, and a few dogs who are not strictly strays. They can talk. They
+//  think like dogs. Collect enough of them and they gather at the loading
+//  dock, where they will try to build a society. It does not go well.
+//
+//    at      where the dog starts: [x, z] (see src/world/map.js)
+//    owner   id of someone in CAST. Taking that dog is stealing.
+//    wants   a prop type Dustin must be holding before the dog will come
+//    look    fur / alt colours, size, long (body length), leg (leg height),
+//            ears 'flop' | 'up', extra 'sweater' | 'bow' | 'vest' | 'bandana'
+// ============================================================================
+export const DOGS = [
+  {
+    id: 'biscuit', name: 'Biscuit', role: 'Stray. Very Good.', at: [-33, 3.5],
+    look: { fur: '#d9a441', alt: '#b07a22', size: 1.05, ears: 'flop' }, voice: { pitch: 1.3, rate: 1.2 },
+    persona: 'Biscuit, a golden stray dog: earnest, fair-minded, and thrilled by any rule he has just learned.',
+    lines: [
+      'Hello! You are a tall one! I have decided you are my favourite.',
+      'I found a stick today. I do not have it now. It was the best stick.',
+      'Are you sad? You smell like sighing. I will stand near you about it.',
+      'I know sit. I know stay. I am doing neither! But I know them.',
+    ],
+  },
+  {
+    id: 'pickles', name: 'Sergeant Pickles', role: 'Stray. Small. Furious.', at: [-22.6, 21.9],
+    look: { fur: '#c9b28a', alt: '#6a4a2a', size: 0.62, ears: 'up', leg: 0.16 }, voice: { pitch: 2, rate: 1.35 },
+    persona: 'Sergeant Pickles, a tiny, furious stray dog who believes he is enormous and at war with pigeons, trucks and sitting down.',
+    lines: [
+      'I am small but I am MANY. In my heart I am nine dogs.',
+      'That pigeon looked at me. I have declared war on the pigeon.',
+      'You are very tall. I could take you. I choose not to. Today.',
+      'I bark at the truck every day, and every day it leaves. I am undefeated.',
+    ],
+  },
+  {
+    id: 'gravy', name: 'Gravy', role: 'Stray. Large. Stationary.', at: [41, -4.5], wants: 'cupcake',
+    wantLine: 'I would come. But I am lying down, and you do not have a cupcake. I can smell that you do not.',
+    look: { fur: '#8a5a34', alt: '#f0e6d2', size: 1.5, ears: 'flop', long: 1.1 }, voice: { pitch: 0.7, rate: 0.95 },
+    persona: 'Gravy, a huge, slow, gentle stray dog who thinks only about food and lying down, and leans on everyone.',
+    lines: [
+      'I am Gravy. I was going to stand up. Then I did not.',
+      'Do you have food? You look like a person who had food once.',
+      'I ate a thing. I do not know what it was. It was a mistake and I would do it again.',
+      'You are warm. I am going to lean on you now. This is happening.',
+    ],
+  },
+  {
+    id: 'waffles', name: 'Professor Waffles', role: 'Stray. Has Theories.', at: [-22, -12],
+    look: { fur: '#d8c3a0', alt: '#3a2e26', size: 0.78, ears: 'flop', leg: 0.17, extra: 'sweater', extraColor: '#3f6fb5' }, voice: { pitch: 1.1, rate: 1.05 },
+    persona: 'Professor Waffles, a wheezy stray pug in a little sweater who thinks hard, is usually right, and is never listened to.',
+    lines: [
+      'I have been thinking. It hurt. I am going to keep doing it.',
+      'The round bright thing in the sky follows me at night. I have told the others. Nobody listens.',
+      'My sweater has a pocket. I do not have hands. This is the great sadness of my life.',
+      'I have a theory about the vacuum. It is not alive. It is only angry.',
+    ],
+  },
+  {
+    id: 'noodle', name: 'Noodle', role: 'Stray. Long.', at: [2.5, 32.4],
+    look: { fur: '#7a4a2a', alt: '#5a3218', size: 0.8, ears: 'flop', long: 1.7, leg: 0.11 }, voice: { pitch: 1.6, rate: 1.25 },
+    persona: 'Noodle, a very long, very short stray dachshund who is cheerful, patient, and waits outside the coffee shop for a muffin that fell once.',
+    lines: [
+      'I am long! My back half arrives later. Please wait for it.',
+      'I smelled every table leg. That one is the best one. I will not be taking questions.',
+      'Somebody dropped a muffin here once. I come back every day. Hope is a habit.',
+      'You have very far-away knees.',
+    ],
+  },
+  {
+    id: 'static', name: 'Static', role: 'Stray. Easily Startled.', at: [-13.5, 32.4],
+    look: { fur: '#8f8f8f', alt: '#5c5c5c', size: 0.85, ears: 'up' }, voice: { pitch: 1.7, rate: 1.5 },
+    persona: 'Static, a scruffy, jumpy stray terrier who is startled by leaves, chases his own tail, and narrates his panic out loud.',
+    lines: [
+      'I chased my tail. I caught it. Now I do not know who I am.',
+      'A leaf moved! It is fine. It was a leaf. I am fine. A LEAF MOVED.',
+      'I heard a noise once, a long time ago, and I am still upset.',
+      'I dug a hole. It is for later. I do not know what later is.',
+    ],
+  },
+  {
+    id: 'moth', name: 'Moth', role: 'Stray. Quiet.', at: [-47, 10.5],
+    look: { fur: '#e6e0d6', alt: '#bdb4a6', size: 0.95, ears: 'up', leg: 0.3, long: 0.95 }, voice: { pitch: 1.5, rate: 0.95 },
+    persona: 'Moth, a pale, thin, shy stray whippet who is always cold, notices everything, and says quietly unsettling true things.',
+    lines: [
+      'I am cold. I am always cold. It is my whole personality.',
+      'I saw you through a window once. You were sighing at a ladder. I thought: that one understands.',
+      'Sometimes I stand very still and the world forgets me. It is nice.',
+      'The big dogs say there is nothing to be afraid of. The big dogs have not listened to the night.',
+    ],
+  },
+  {
+    id: 'pretzel', name: 'Pretzel', role: "The Jogger's Dog. Tired.", owner: 'jogger',
+    ownedLine: 'I belong to the running person. We run. We do not arrive. I would like to belong to somebody with a couch.',
+    stolenLine: 'Pretzel? PRETZEL? We were at mile ninety!',
+    look: { fur: '#b5651d', alt: '#f0e0c0', size: 0.9, ears: 'flop', extra: 'bandana', extraColor: '#f5e642' }, voice: { pitch: 1.4, rate: 1.1 },
+    persona: 'Pretzel, an exhausted dog who belongs to a jogger who never stops jogging, and who dreams of a floor to lie on.',
+    lines: [
+      'We have been running since morning. We have not gone anywhere. I have questions.',
+      'My person says one more mile. My person has said this many times. My person lies.',
+      'Please. Take me somewhere with a floor I can lie on.',
+    ],
+  },
+  {
+    id: 'buttons', name: 'Mr. Buttons', role: 'Lives In A Bag.', owner: 'carol',
+    ownedLine: 'I belong to the bag. The bag belongs to her. I have never touched grass and I am afraid of it.',
+    stolenLine: 'My Buttons! One star. ONE star for this entire theatre.',
+    look: { fur: '#f4f0ea', alt: '#e0d6c8', size: 0.5, ears: 'flop', leg: 0.14, extra: 'bow', extraColor: '#e0408a' }, voice: { pitch: 2, rate: 1.15 },
+    persona: 'Mr. Buttons, a tiny pampered dog who has lived his whole life in a handbag and is frightened and amazed by the outdoors.',
+    lines: [
+      'I live in a bag. It is a good bag. It is all I know.',
+      'My person gives two stars to everything. She gave me two stars. I am her favourite.',
+      'I was told the show was too dark. I was in the bag. Everything is too dark.',
+    ],
+  },
+  {
+    id: 'kibble', name: 'Officer Kibble', role: 'Police Dog. On Duty.', owner: 'cop',
+    ownedLine: 'I belong to the department. My partner cannot smell ANYTHING. I carry that man.',
+    stolenLine: "That's my partner! He was two days from retirement! ...He looks happier. Fine.",
+    look: { fur: '#3a2e22', alt: '#b8853a', size: 1.2, ears: 'up', extra: 'vest', extraColor: '#27407a' }, voice: { pitch: 0.9, rate: 1.1 },
+    persona: 'Officer Kibble, a very serious police dog who has arrested several small animals and takes smelling extremely seriously.',
+    lines: [
+      'I am a police dog. I have arrested four squirrels. They were released on a technicality.',
+      'I smell coffee, gaff tape and a long day. You are free to go.',
+      'I am on duty. I cannot be petted. ...I am on a break now.',
+    ],
+  },
+];
+
+// One-liners any dog can say. {n} is the number of dogs at the dock.
+export const DOG_POOLS = {
+  good: [
+    'It is me! I am the good dog! I KNEW it!',
+    'I suspected. I did not want to assume.',
+    'You said it out loud! Now it is real!',
+    'I have been good this whole time and nobody checked!',
+  ],
+  stray: [
+    'I belong to outside! And now a little bit to you.',
+    'Nobody! I am self-employed.',
+    'I had a person. They went into a building. That was a while ago. I am still optimistic.',
+  ],
+  come: [
+    'Yes! With you! I do not know where! I love where!',
+    'I was hoping you would ask. I have already said goodbye to the bush.',
+    'I am coming! I am behind you! I am in front of you! I am behind you again!',
+  ],
+  follow: [
+    'Where are we going? Do not tell me. I love not knowing.',
+    'I am following you! This is my job now! I have a job!',
+    'You walk very slowly for somebody with that much leg.',
+    'I smell a dock. Is there a dock? I have always wanted a dock.',
+  ],
+  dock: [
+    'A DOCK. It has a dumpster. I am home.',
+    'I live here now. Tell the others. Tell everyone.',
+    'This is where the good smells come from! I have found the source!',
+  ],
+  fetch: [
+    'I HAVE IT. I do not know what it is. I HAVE IT.',
+    'You threw it! I got it! We are a team! Throw it again!',
+    'This is not a ball. I have decided it is a ball.',
+  ],
+  packHappy: [
+    'This is the best dock. I have been to one dock.',
+    'We are a pack now! There are this many of us. I cannot count.',
+    'We sleep in a pile. I am the bottom of the pile. It is an honour.',
+  ],
+  packOrganised: [
+    'We are having a meeting. The meeting is about ball. There is no ball.',
+    'We voted on where to sleep. Everybody voted for on top of each other.',
+    'Somebody found a squeaky toy. It is the most important thing we own.',
+  ],
+  squeak: [
+    'Whoever holds the Squeaky may bark. Those are the rules. I love rules.',
+    'We keep the Squeaky safe. We take turns. It is my turn in nine turns.',
+    'The others have mud now. I do not like the mud. I like the meetings.',
+  ],
+  hunt: [
+    'We do not sit. Sitting is the old way.',
+    'I have mud on my face. It means I am serious. It also means I rolled in something.',
+    'The raccoon is out there. We will catch it. Then we will have a second idea.',
+  ],
+  chant: [
+    'Sit? NEVER. Stay? NEVER.',
+    'No leash! No leash! No leash!',
+    'The Squeaky is silent. We are free.',
+    'Bring the Beast a sock. The Beast must have a sock.',
+  ],
+  beast: [
+    'BEAST. BEAST. BEAST.',
+    'It is tall! It sighs! Get it!',
+    'I do not want to do this, but everybody else is doing it!',
+  ],
+  after: [
+    'We are a normal pack again. We have one rule. The rule is nap.',
+    'We do not talk about the mud time.',
+    'You said sit, and I sat, and it was the best I have ever felt.',
+  ],
+};
+
+// What happens at the loading dock once enough dogs live there. Each beat
+// plays when Dustin talks to the pack; every reply leads to the next beat.
+// {chief} {hunter} {thinker} {pup} become the names of whichever dogs took
+// those jobs (first match in `roles` that is actually at the dock).
+export const PACK = {
+  critical: 6, // dogs at the dock before they organise
+  achieve: 6, // dogs collected for the hidden achievement
+  // shown under a dog's name once the dock has organised
+  titles: {
+    chief: 'Chief. Holds The Squeaky.',
+    hunter: 'Hunter. Mud On Face.',
+    thinker: 'Has The Rules. Had A Sweater.',
+    pup: 'Small. Has Seen The Beast.',
+    other: 'Pack Member. Voting Rights Unclear.',
+    after: 'Good Dog. Reformed.',
+  },
+  roles: {
+    chief: ['biscuit', 'gravy', 'kibble', 'noodle'],
+    hunter: ['pickles', 'static', 'kibble', 'pretzel'],
+    thinker: ['waffles', 'buttons', 'noodle', 'moth'],
+    pup: ['moth', 'buttons', 'noodle', 'pretzel'],
+  },
+  beats: [
+    {
+      title: 'THE ASSEMBLY', who: 'chief',
+      say: 'We had a meeting! I am Chief now! I do not know what a Chief is. I have the Squeaky. Whoever holds the Squeaky may bark.',
+      opts: [
+        ['That is better run than any meeting I went to today.', 'chief', 'Thank you! We also had snacks. We ate the snacks. That was the meeting.'],
+        ['Who put you in charge.', 'chief', 'Everybody! We voted! I won because I was standing on the box.'],
+        ['I do not have time for this.', 'pup', 'We have so much time. It is all the time. Nobody has come for us.'],
+      ],
+    },
+    {
+      title: 'THE HUNT', who: 'hunter',
+      say: 'I do not want meetings. I want to HUNT. There is a raccoon behind the dumpster. I have put mud on my face. I am a different dog now.',
+      opts: [
+        ['You are a dog. Go lie down.', 'hunter', 'Lying down is the OLD WAY.'],
+        ['What happens when you catch it.', 'hunter', '...I have not planned past the catching. Nobody plan past the catching!'],
+        ['{chief}. Are you hearing this.', 'chief', 'I squeaked the Squeaky. Nobody came. Some of them have mud now.'],
+      ],
+    },
+    {
+      title: 'THE BEAST', who: 'pup',
+      say: 'There is a Beast. It lives in the dumpster. It is very tall. It sighs in the dark. It smells like coffee and disappointment.',
+      opts: [
+        ['...That is me. I have woken up in there.', 'pup', 'No. You are my friend. The Beast is scary. You are two different talls.'],
+        ['There is no Beast.', 'thinker', 'That is what I said! I said it with reasons! Nobody listens to a dog like me.'],
+        ['What does the Beast want.', 'hunter', 'A gift. We put a ball on a stick for it. It was a very good ball. It was hard to give up.'],
+      ],
+    },
+    {
+      title: 'TWO TRIBES', who: 'chief',
+      say: '{hunter} took half the pack to the dumpster. They are a tribe now. They took the warm thing from {thinker} to make a flag. We still have the Squeaky. And the rules. I forget the rules.',
+      opts: [
+        ['Share the dock. It is a big dock.', 'chief', 'Sharing! That was rule one! ...They do not have rules. They have a stick.'],
+        ['Whose side am I supposed to be on.', 'hunter', 'The side with the meat. We do not have meat. We have the IDEA of meat.'],
+        ['{thinker}. Are you all right.', 'thinker', 'I am cold and I am right. It is the worst way to be.'],
+      ],
+    },
+    {
+      title: 'THE SQUEAKY', who: 'hunter',
+      say: 'The Squeaky does not squeak any more. I bit it too hard. It was an accident. It was ALSO on purpose. There are no rules now.',
+      opts: [
+        ['Okay. Everybody calm down.', 'hunter', 'Calm is the OLD WAY.'],
+        ['I am going to count to three.', 'hunter', 'We cannot count. That is our POWER.'],
+        ['{chief}?', 'chief', 'I am still Chief. I am Chief of me and {thinker}. It is a small job.'],
+      ],
+    },
+    {
+      title: 'THE BEAST IS TALL', who: 'hunter',
+      say: 'Wait. You are tall. You sigh. You were IN the dumpster. ...It is you. YOU are the Beast.',
+      opts: [
+        ['I told you that. Nobody listened.', 'pup', 'I listened. I am sorry. I am going to chase you anyway. Everybody is doing it.'],
+        ['I am not the Beast. I am the technical director.', 'hunter', 'That is EXACTLY what a Beast would be called.'],
+        ['Do not.', 'hunter', 'GET THE BEAST.'],
+      ],
+    },
+  ],
+  // While they hunt him, Dustin can turn around and talk to one (or sigh at them).
+  finale: {
+    say: 'BEAST. BEAST. BEAST.',
+    opts: ['SIT.', 'What. Is going on. Here.', 'I am too tired to be your Beast.'],
+    after: [
+      ['hunter', '...I am sitting. Why am I sitting. It feels so good.'],
+      ['chief', 'We had rules. Then we had mud. It went bad so fast. We were only out here one afternoon.'],
+      ['thinker', 'May I have my warm thing back.'],
+      ['pup', 'Are you taking us home? Is the dock home? I would like the dock to be home.'],
+    ],
+    close: 'Fine. You can stay. No tribes.',
+  },
+};

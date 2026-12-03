@@ -1,4 +1,5 @@
 import { ArcadeGame } from './arcade.js';
+import { RaulkGame } from './raulk.js';
 import { save, saveGame, pick } from '../state.js';
 
 // Hosts the 2D overlay games: the LOAD-IN! arcade cabinet, plus two bits of
@@ -13,17 +14,43 @@ export class MiniHost {
     this.canvas = ui.el['mini-canvas'];
     this.game = null;
     this.input = { left: false, right: false, action: false, exit: false };
+    this._seen = {}; // touch presses the running game has had a frame to read
+    this._late = {}; // releases that arrived before that frame
     this.onClose = null;
     this._keys = (e) => this.key(e);
     document.querySelectorAll('#mini-touch [data-m]').forEach((b) => {
       const k = b.dataset.m;
-      b.addEventListener('pointerdown', (e) => { e.preventDefault(); this.input[k] = true; });
-      const up = () => (this.input[k] = false);
+      // A quick tap can start and end between two frames. The press is held
+      // until the game has had one update to notice it.
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); this.input[k] = true; this._seen[k] = false; });
+      const up = () => {
+        if (this._seen[k] === false) this._late[k] = true;
+        else this.input[k] = false;
+      };
       b.addEventListener('pointerup', up);
       b.addEventListener('pointercancel', up);
       b.addEventListener('pointerleave', up);
     });
     window.addEventListener('resize', () => this.fit());
+    // board games are played with a finger or the mouse
+    this.canvas.addEventListener('pointerdown', (e) => {
+      const g = this.game;
+      if (!g || !g.tap) return;
+      e.preventDefault();
+      const r = this.canvas.getBoundingClientRect();
+      g.tap(((e.clientX - r.left) / r.width) * this.canvas.width, ((e.clientY - r.top) / r.height) * this.canvas.height);
+    });
+    this.w = W;
+    this.h = H;
+  }
+
+  /** Games that are not 256 x 224 say so. */
+  setSize(w, h) {
+    this.w = w;
+    this.h = h;
+    this.canvas.width = w;
+    this.canvas.height = h;
+    this.fit();
   }
 
   get active() {
@@ -31,15 +58,19 @@ export class MiniHost {
   }
 
   fit() {
-    const s = Math.max(1, Math.min((window.innerWidth * 0.96) / W, (window.innerHeight * 0.68) / H));
+    const s = Math.max(1, Math.min((window.innerWidth * 0.96) / this.w, (window.innerHeight * 0.68) / this.h));
     const k = s >= 2 ? Math.floor(s) : s;
-    this.canvas.style.width = Math.round(W * k) + 'px';
-    this.canvas.style.height = Math.round(H * k) + 'px';
+    this.canvas.style.width = Math.round(this.w * k) + 'px';
+    this.canvas.style.height = Math.round(this.h * k) + 'px';
   }
 
   key(e) {
     if (!this.game || this.game.ownKeys) return;
     const down = e.type === 'keydown';
+    if (this.game.onKey) {
+      if (down && this.game.onKey(e)) e.preventDefault();
+      return;
+    }
     const map = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'action', Enter: 'action', KeyE: 'action', KeyZ: 'action', Escape: 'exit', KeyQ: 'exit' };
     const k = map[e.code];
     if (!k) return;
@@ -47,13 +78,14 @@ export class MiniHost {
     this.input[k] = down;
   }
 
-  open(kind, onClose) {
+  open(kind, onClose, opts = {}) {
     this.onClose = onClose;
     for (const k in this.input) this.input[k] = false;
+    this._seen = {};
+    this._late = {};
     this.ui.el.mini.hidden = false;
-    this.canvas.width = W;
-    this.canvas.height = H;
-    this.fit();
+    this.ui.el.mini.dataset.kind = kind;
+    this.setSize(W, H);
     window.addEventListener('keydown', this._keys);
     window.addEventListener('keyup', this._keys);
     if (kind === 'arcade') {
@@ -72,6 +104,13 @@ export class MiniHost {
       this.game = g;
       this.ui.el['mini-hint'].textContent = 'Move: A / D or arrows   ·   Shove: Space   ·   Leave: Esc';
       g.start();
+    } else if (kind === 'raulk') {
+      this.game = new RaulkGame(this.canvas, this.sound, (res) => this.close(res), this, opts.foe);
+      this.ui.el['mini-hint'].innerHTML =
+        'Tap a piece, then where it goes. You move left to right.<br>' +
+        '<b>Block</b> 1 forward, captures diagonally · <b>Cross</b> up to 2, straight · <b>Sweep</b> up to 3, diagonal<br>' +
+        '<span class="dim">Win by taking everything or holding all four corners. Leave: ' +
+        (document.body.classList.contains('touch') ? 'QUIT' : 'Esc') + '</span>';
     } else if (kind === 'focus') {
       this.game = new FocusGame(this.canvas, this.sound, (ok) => this.close({ ok }));
       this.ui.el['mini-hint'].textContent = 'Aim: A / D or arrows   ·   Hold the light on the actor   ·   Give up: Esc';
@@ -102,6 +141,8 @@ export class MiniHost {
     else g.input = this.input;
     g.update(dt);
     if (this.game === g) g.render();
+    for (const k in this._seen) this._seen[k] = true;
+    for (const k in this._late) { this.input[k] = false; delete this._late[k]; }
   }
 }
 

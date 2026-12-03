@@ -33,6 +33,184 @@ async function open(browser, opts = {}, settings = { llmMode: 'off' }) {
   return page;
 }
 
+// Raulk and the dogs get their own page and their own save, so the long dock
+// saga cannot disturb (or be disturbed by) the main run above.
+async function straysAndRaulk(browser) {
+  const page = await open(browser);
+  const E = (fn, a) => page.evaluate(fn, a);
+  const until = (fn, arg = null, timeout = 30000) => page.waitForFunction(fn, arg, { timeout }).then(() => true).catch(() => false);
+  const gsleep = async (sec) => { await E((s) => { window.__t0 = window.__dustin.time + s; }, sec); await until(() => window.__dustin.time >= window.__t0, null, 180000); };
+  const shot = (n) => page.screenshot({ path: path.join(out, n + '.png') });
+  const tp = async (x, y, z, yaw, pitch = 0) => { await E(([x, y, z, yaw, pitch]) => { const g = window.__dustin; g.player.teleport(x, y, z, yaw); g.player.pitch = pitch; }, [x, y, z, yaw, pitch]); await gsleep(0.3); };
+  await page.click('#btn-start');
+  await until(() => window.__dustin.mode === 'play');
+  // keep Dustin level-headed and unbothered: this run is about the board and the dogs
+  await E(() => { const g = window.__dustin; g.showTasks = false; setInterval(() => { g.rage = Math.min(g.rage, 30); for (const n of g.npcs) n.cool = 999; }, 200); });
+
+  console.log('raulk');
+  await E(() => { const g = window.__dustin; g.showTasks = false; const t = g.npcs.find((n) => n.id === 'trent'); if (t) { t.pos.set(21, 0.1, 44); t.state = 'scripted'; } });
+  await tp(13.5, 0.2, 36.9, Math.PI, -0.55);
+  await shot('30-raulk-table');
+  await page.keyboard.press('KeyE');
+  check(await until(() => window.__dustin.mode === 'minigame' && !!window.__dustin.mini.game && window.__dustin.mini.game.phase === 'menu', null, 5000), 'board opens on its menu');
+  await sleep(400); await shot('31-raulk-menu');
+  await page.keyboard.press('Digit1');
+  check(await until(() => window.__dustin.mini.game.phase === 'play', null, 5000), 'standard game starts');
+  const cell = async (r, c) => {
+    const p = await E(([r, c]) => { const cv = document.getElementById('mini-canvas'), b = cv.getBoundingClientRect(); const lx = 8 + (11 - r) * 20 + 10, ly = 24 + c * 20 + 10; return { x: b.left + (lx / cv.width) * b.width, y: b.top + (ly / cv.height) * b.height }; }, [r, c]);
+    await page.mouse.click(p.x, p.y);
+    await sleep(150);
+  };
+  await cell(9, 1);
+  check(await E(() => { const g = window.__dustin.mini.game; return g.sel && g.mv.length === 1 && g.mv[0][0] === 8; }), 'clicking a Block selects it and shows its one move');
+  await sleep(200); await shot('32-raulk-selected');
+  await cell(8, 1);
+  check(await until(() => { const g = window.__dustin.mini.game; return g.turn === 0 && g.b[8][1] && g.b[8][1].p === 0 && g.last && g.b[g.last[0]][g.last[1]].p === 1; }, null, 15000), 'the move is made and the house replies');
+  await sleep(300); await shot('33-raulk-reply');
+  // hop rule + promotion sanity through the engine the game uses
+  const rules = await E(() => {
+    const g = window.__dustin.mini.game;
+    const sweepMoves = g.b[11][0].t;
+    return { sweep: sweepMoves, pieces: g.b.flat().filter(Boolean).length };
+  });
+  check(rules.sweep === 'S' && rules.pieces === 18, 'standard setup: 9 pieces a side', JSON.stringify(rules));
+  // rig a one-move win: one Light Block left, capturable
+  await E(() => { const g = window.__dustin.mini.game; for (const row of g.b) for (let i = 0; i < row.length; i++) if (row[i] && row[i].p === 1) row[i] = null; g.b[8][1] = null; g.b[9][0] = { t: 'B', p: 0 }; g.b[8][1] = { t: 'B', p: 1 }; g.turn = 0; g.sel = null; g.mv = []; });
+  await cell(9, 0); await cell(8, 1);
+  check(await until(() => { const g = window.__dustin.mini.game; return g.phase === 'over' && g.winner === 0; }, null, 5000), 'capturing the last piece wins');
+  await sleep(300); await shot('34-raulk-won');
+  await page.keyboard.press('Escape');
+  check(await until(() => window.__dustin.mode === 'play', null, 5000), 'Esc leaves');
+  check(await until(() => !!window.__dustin.save.achievements.raulk, null, 3000), 'winning earns Corner Office');
+  // 5-wide: the house finds a move in reasonable time
+  await tp(13.5, 0.2, 36.9, Math.PI, -0.55);
+  await page.keyboard.press('KeyE');
+  await until(() => window.__dustin.mode === 'minigame', null, 5000);
+  await page.keyboard.press('Digit2');
+  await until(() => window.__dustin.mini.game.phase === 'play', null, 5000);
+  await cell(9, 2); await cell(8, 2);
+  const t0 = Date.now();
+  check(await until(() => window.__dustin.mini.game.turn === 0, null, 20000), 'expanded 5 x 12 board: house replies', (Date.now() - t0) + ' ms');
+  await sleep(200); await shot('35-raulk-5x12');
+  await page.keyboard.press('Escape');
+  await until(() => window.__dustin.mode === 'play', null, 5000);
+
+  console.log('dogs');
+  const face = async (id, d = 1.7) => { const p = await E((id) => { const dg = window.__dustin.dogs.byId(id); return { x: dg.pos.x, y: dg.pos.y, z: dg.pos.z }; }, id); await tp(p.x, p.y + 0.15, p.z + d, 0, -0.62); };
+  const pickLabel = async (re) => { const i = await E((src) => { const o = window.__dustin.ui._dlg.options; return o.findIndex((x) => new RegExp(src).test(x.label)); }, re); await page.keyboard.press('Digit' + (i + 1)); return i; };
+  const info = () => E(() => window.__dustin.dogs.list.map((d) => `${d.id}:${d.state}@${d.pos.x.toFixed(0)},${d.pos.y.toFixed(1)},${d.pos.z.toFixed(0)}`).join(' '));
+  console.log('  ' + await info());
+  await face('biscuit');
+  await gsleep(0.5);
+  await shot('40-dog');
+  await page.keyboard.press('KeyE');
+  check(await until(() => window.__dustin.mode === 'dialogue' && window.__dustin.ui._dlg && window.__dustin.ui._dlg.who === 'Biscuit', null, 5000), 'E starts a conversation with a dog');
+  await gsleep(0.6); await shot('41-dog-talk');
+  await E(() => { window.__seen = window.__dustin.ui._dlg; });
+  await pickLabel('good dog');
+  check(await until(() => window.__dustin.ui._dlg && window.__dustin.ui._dlg !== window.__seen, null, 40000), 'the dog answers and the box comes back');
+  await pickLabel('With me');
+  check(await until(() => { const d = window.__dustin.dogs.byId('biscuit'); return d.collected && d.state === 'follow' && window.__dustin.mode === 'play'; }, null, 40000), 'asking it to come collects it; it follows');
+  await tp(-28, 0.2, 3.5, Math.PI / 2);
+  await page.keyboard.down('KeyW');
+  await gsleep(2.5);
+  await page.keyboard.up('KeyW');
+  const fol = await E(() => { const g = window.__dustin, d = g.dogs.byId('biscuit'); return d.distTo(g.player.pos); });
+  check(fol < 6, 'it keeps up when Dustin walks', fol.toFixed(1) + ' m');
+  await shot('42-dog-follow');
+
+  // fetch: anything thrown is a ball
+  await E(() => { const g = window.__dustin, pl = g.player.pos, p = g.props.list.find((x) => !x.held); g.props.release(p, { x: pl.x + 1, y: pl.y + 1.6, z: pl.z }, { x: 9, y: 3, z: 0 }, true); });
+  check(await until(() => window.__dustin.dogs.byId('biscuit').state === 'fetch', null, 15000), 'a thrown prop is a ball: the dog goes after it');
+  check(await until(() => window.__dustin.dogs.byId('biscuit').state === 'follow', null, 40000), 'and comes back to heel afterwards');
+
+  // steal. The jogger is asked to stand still for a moment so the dog does too.
+  await E(() => { const g = window.__dustin, j = g.npcs.find((n) => n.id === 'jogger'); if (j) { j.prevState = j.state; j.state = 'scripted'; } });
+  await gsleep(2);
+  await face('pretzel');
+  await page.keyboard.press('KeyE');
+  await until(() => window.__dustin.mode === 'dialogue', null, 5000);
+  const lbl = await E(() => window.__dustin.ui._dlg.options.map((o) => o.label).join(' | '));
+  check(/Steal this dog/.test(lbl), 'an owned dog offers stealing', lbl);
+  await pickLabel('Steal');
+  check(await until(() => window.__dustin.dogs.byId('pretzel').collected && !!window.__dustin.save.achievements.steal, null, 40000), 'stealing collects it and earns the hidden achievement');
+  await E(() => { const g = window.__dustin, j = g.npcs.find((n) => n.id === 'jogger'); if (j && j.state === 'scripted') j.release(3); });
+  await until(() => window.__dustin.mode === 'play', null, 20000);
+
+  // the cupcake dog
+  await face('gravy', 2.2);
+  await page.keyboard.press('KeyE');
+  await until(() => window.__dustin.mode === 'dialogue', null, 5000);
+  await E(() => { window.__seen = window.__dustin.ui._dlg; });
+  await pickLabel('With me');
+  await until(() => window.__dustin.ui._dlg && window.__dustin.ui._dlg !== window.__seen, null, 40000);
+  check(await E(() => !window.__dustin.dogs.byId('gravy').collected), 'Gravy will not come without a cupcake');
+  await E(() => { const g = window.__dustin; g.player.held = { type: 'cupcake', def: { name: 'cupcake' } }; });
+  await pickLabel('With me');
+  check(await until(() => window.__dustin.dogs.byId('gravy').collected, null, 40000), 'and comes for one');
+  await until(() => window.__dustin.mode === 'play', null, 20000);
+  await E(() => { window.__dustin.player.held = null; });
+
+  // to the dock
+  await tp(-1.5, 0.2, -33, 0);
+  check(await until(() => window.__dustin.dogs.pack().length === 3, null, 40000), 'followers settle at the dock when Dustin gets there', await info());
+  await gsleep(1.5); await shot('43-dock');
+  await E(() => { const g = window.__dustin; for (const id of ['pickles', 'waffles', 'static', 'moth']) { const d = g.dogs.byId(id); g.dogs.collect(d); g.dogs.arrive(d); } });
+  check(await E(() => !!window.__dustin.save.achievements.dogs && window.__dustin.dogs.packCount() === 7), 'six dogs earns the hidden Pack Leader');
+  check(await E(() => window.__dustin.dogs.beatReady()), 'a critical mass of dogs is ready to organise');
+
+  console.log('lord of the fleas');
+  for (let b = 0; b < 6; b++) {
+    await E(() => { const g = window.__dustin; g.dogs.lastBeatAt = -999; g.rage = 0; });
+    const who = await E(() => { const g = window.__dustin; const d = g.dogs.pack().find((x) => !(g.dogs.mood() === 'circle' && g.dogs.circles(x))) || g.dogs.pack()[0]; return d.id; });
+    await face(who);
+    await E(() => { window.__seen = window.__dustin.ui._dlg; });
+    await page.keyboard.press('KeyE');
+    const got = await until(() => { const d = window.__dustin.ui._dlg; return d && d !== window.__seen && d.options.length >= 3; }, null, 60000);
+    if (!got) { check(false, 'beat ' + b + ' opened', await E(() => window.__dustin.mode)); break; }
+    const title = await E(() => ({ who: window.__dustin.ui._dlg.who, text: window.__dustin.ui._dlg.text.slice(0, 60) }));
+    if (b === 3) { await gsleep(0.3); await shot('44-pack-beat'); }
+    await page.keyboard.press('Digit' + (1 + (b % 3)));
+    const adv = await until((n) => window.__dustin.save.pack.beat === n && window.__dustin.mode === 'play', b + 1, 90000);
+    check(adv, `beat ${b + 1}: ${title.who}: ${title.text}`);
+    if (b === 3) { await tp(-1.8, 0.2, -33.5, 0, -0.1); await gsleep(2); await shot('45-pack-camps'); }
+    if (b === 4) { await tp(-1.8, 0.2, -34.5, 0, -0.15); await gsleep(3); await shot('46-pack-circle'); check(await E(() => window.__dustin.dockLoud === true), 'the dock is no longer a quiet place'); }
+  }
+  check(await E(() => window.__dustin.dogs.hunting), 'the pack hunts Dustin');
+  await tp(-37, 0.2, 9, Math.PI / 2); // across town, and clear of the car
+  await gsleep(3);
+  const near = await E(() => { const g = window.__dustin; return g.dogs.pack().filter((d) => d.distTo(g.player.pos) < 6).length; });
+  check(near >= 5, 'wherever he goes', near + ' dogs within 6 m in the park');
+  await page.keyboard.press('KeyV'); await gsleep(1.5); await shot('47-hunted'); await page.keyboard.press('KeyV');
+  await gsleep(0.3);
+  await page.keyboard.press('KeyQ');
+  check(await until(() => window.__dustin.mode === 'dialogue' && window.__dustin.ui._dlg && /SIT/.test(window.__dustin.ui._dlg.options[0].label), null, 15000), 'sighing at them opens the last word');
+  await gsleep(0.4); await shot('48-finale');
+  await page.keyboard.press('Digit1');
+  check(await until(() => window.__dustin.save.pack.done && !!window.__dustin.save.achievements.fleas, null, 30000), 'SIT. ends it and earns Lord Of The Fleas');
+  await gsleep(1.5); await shot('49-sit');
+  check(await until(() => window.__dustin.mode === 'play', null, 90000), 'and the conversation winds up');
+  check(await E(() => !window.__dustin.dogs.hunting && window.__dustin.dockLoud === false && window.__dustin.dogs.mood() === 'calm'), 'the dock is calm again');
+  console.log('the pack is saved');
+  // The save is checked by handing its stored text to a brand-new browser
+  // profile, not by reloading this one: headless Chromium's in-memory
+  // file:// storage occasionally comes back empty after a reload, with no
+  // storage call from the page, which says nothing about the game.
+  const raw = await E(() => localStorage.getItem('dustinsim.save.v1'));
+  check(!!raw && /"fleas":1/.test(raw) && /"done":true/.test(raw), 'the save holds the dogs, the saga and the achievements');
+  await page.context().close();
+  const page2 = await open(browser, { route: (pg) => pg.addInitScript((r) => { try { localStorage.setItem('dustinsim.save.v1', r); } catch {} }, raw) });
+  await page2.waitForFunction(() => window.__dustin && window.__dustin.dogs, null, { timeout: 60000 });
+  const st = await page2.evaluate(() => { const g = window.__dustin; return { pack: g.dogs.packCount(), done: g.save.pack.done, strays: g.dogs.list.filter((d) => !d.collected).length, ach: ['raulk', 'dogs', 'steal', 'fleas'].filter((k) => g.save.achievements[k]).length, calm: g.dogs.mood() === 'calm' && !g.dogs.hunting }; });
+  check(st.pack === 7 && st.done && st.strays === 3 && st.ach === 4 && st.calm, 'a new session loads it: seven dogs at a calm dock, three still out there', JSON.stringify(st));
+  await page2.click('#btn-start');
+  await page2.waitForFunction(() => window.__dustin.mode === 'play');
+  await page2.evaluate(() => { const g = window.__dustin; g.showTasks = false; g.player.teleport(-1.8, 0.2, -32.5, 0); g.player.pitch = -0.2; window.__t0 = g.time + 2; });
+  await page2.waitForFunction(() => window.__dustin.time >= window.__t0, null, { timeout: 120000 });
+  await page2.screenshot({ path: path.join(out, '50-dock-after.png') });
+  await page2.context().close();
+}
+
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({ args: ARGS });
@@ -157,6 +335,8 @@ async function open(browser, opts = {}, settings = { llmMode: 'off' }) {
   console.log('diva');
   await calm();
   await E(() => { const g = window.__dustin; g.diva.pos.set(0, 0.05, 15.5); g.diva.state = 'scripted'; });
+  // wandering volunteers love to stand exactly between Dustin and a legend
+  await E(() => { const g = window.__dustin; let i = 0; for (const n of g.npcs) if (n !== g.diva && !n.def.entourage && !n.rag && Math.hypot(n.pos.x, n.pos.z - 16.5) < 6) n.pos.set(-10 - 1.5 * i++, 0.1, 26); });
   await tp(0, 0.2, 17.6, 0);
   await shot('09-diva');
   await page.keyboard.press('KeyE');
@@ -251,6 +431,51 @@ async function open(browser, opts = {}, settings = { llmMode: 'off' }) {
   await shot('15-pause');
   await page.click('#btn-resume');
   check(await until(() => window.__dustin.mode === 'play', null, 5000), 'resume returns to play');
+
+  console.log('some people shove back');
+  await calm();
+  await E(() => { const g = window.__dustin, c = g.npcs.find((n) => n.id === 'cop'); c.pos.set(-37, 0.1, 8); c.state = 'scripted'; g.shoveBacks = 0; });
+  const sb = [];
+  for (let i = 0; i < 2; i++) {
+    await tp(-37, 0.2, 9.6, 0); // the park: the road has a car on it
+    await E(() => { const g = window.__dustin; g.rage = 0; window.__z0 = g.player.pos.z; });
+    await page.keyboard.press('KeyF');
+    await gsleep(0.5);
+    sb.push(await E(() => { const g = window.__dustin, c = g.npcs.find((n) => n.id === 'cop'); return { rage: +g.rage.toFixed(1), down: !!c.rag, moved: +(g.player.pos.z - window.__z0).toFixed(1) }; }));
+    if (i === 0) await shot('25-shoved-back');
+  }
+  check(!sb[0].down && sb[0].moved > 1.5 && sb[0].rage > 5, 'shoving the cop gets Dustin shoved back, and it costs patience', JSON.stringify(sb[0]));
+  check(sb[1].rage > sb[0].rage + 1.5, 'each shove back costs more than the last', sb.map((x) => x.rage).join(' -> '));
+  check(await E(() => !!window.__dustin.save.achievements.shoved), 'and there is an achievement for finding that out');
+  await E(() => { const g = window.__dustin; g.npcs.find((n) => n.id === 'cop').release(30); const gd = g.guards[0]; gd.state = 'scripted'; g.rage = 0; g.player.teleport(gd.pos.x, gd.pos.y + 0.15, gd.pos.z + 1.4, 0); window.__z0 = g.player.pos.z; });
+  await gsleep(0.4);
+  await E(() => { window.__dustin.rage = 0; });
+  await page.keyboard.press('KeyF');
+  await gsleep(0.5);
+  const gb = await E(() => { const g = window.__dustin; const r = { rage: +g.rage.toFixed(1), down: g.guards.filter((x) => x.rag).length, divaDown: !!g.diva.rag }; g.guards[0].state = g.guards[0].baseState; return r; });
+  check(gb.down === 0 && !gb.divaDown && gb.rage > 8 && gb.rage < 24, 'the entourage shoves back too: once per shove', JSON.stringify(gb));
+  await calm();
+
+  console.log('map');
+  await tp(1.4, 0.2, -28.6, Math.PI);
+  await page.keyboard.press('KeyM');
+  check(await until(() => !document.getElementById('map').hidden && document.querySelectorAll('#tasks li').length === 15, null, 5000), 'M opens the map with the to-do list beside it');
+  await gsleep(0.4);
+  const mp = await E(() => {
+    const c = document.getElementById('map-canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    const seen = new Set();
+    for (let i = 0; i < d.length; i += 4 * 97) seen.add((d[i] >> 4) + ',' + (d[i + 1] >> 4) + ',' + (d[i + 2] >> 4));
+    const r = c.getBoundingClientRect(), side = document.getElementById('map-side').getBoundingClientRect();
+    const clipped = [...document.querySelectorAll('#tasks li')].filter((li) => li.getBoundingClientRect().bottom > side.bottom + 1).length;
+    return { colours: seen.size, w: Math.round(r.width), h: Math.round(r.height), clipped, mode: window.__dustin.mode };
+  });
+  check(mp.colours >= 8 && mp.w > 200 && mp.h > 200, 'the map is drawn', JSON.stringify(mp));
+  check(mp.clipped === 0, 'every job on the list is visible');
+  await shot('26-map');
+  const mz = await E(() => window.__dustin.player.pos.z);
+  check(mp.mode === 'play' && (await walkUntil(['KeyW'], () => window.__dustin.player.pos.z > -27.6, 15000)), 'the game keeps running and Dustin can walk with the map open', mz.toFixed(1));
+  await page.keyboard.press('Tab');
+  check(await until(() => document.getElementById('map').hidden, null, 5000), 'Tab folds it away again');
 
   console.log('production meeting');
   await calm();
@@ -353,11 +578,52 @@ async function open(browser, opts = {}, settings = { llmMode: 'off' }) {
     return bad;
   });
   check(overlap.length === 0, 'no touch controls overlap each other', overlap.join(' '));
-  await page3.screenshot({ path: path.join(out, '22-phone-list.png') });
-  await page3.evaluate(() => { window.__dustin.showTasks = false; });
+  await page3.tap('#touch [data-act="tasks"]');
+  const pm = await page3.waitForFunction(() => !document.getElementById('map').hidden && document.querySelectorAll('#tasks li').length === 15, null, { timeout: 8000 }).then(() => true).catch(() => false);
+  check(pm, 'MAP opens the map on a phone');
+  await sleep(700);
+  const pmFit = await page3.evaluate(() => {
+    const side = document.getElementById('map-side').getBoundingClientRect(), panel = document.getElementById('map-panel').getBoundingClientRect();
+    const clipped = [...document.querySelectorAll('#tasks li')].filter((li) => li.getBoundingClientRect().bottom > side.bottom + 1).length;
+    return { clipped, inside: panel.left >= 0 && panel.top >= 0 && panel.right <= innerWidth + 0.5 && panel.bottom <= innerHeight + 0.5 };
+  });
+  check(pmFit.inside && pmFit.clipped === 0, 'the map and all fifteen jobs fit the phone screen', JSON.stringify(pmFit));
+  await page3.screenshot({ path: path.join(out, '22-phone-map.png') });
+  await page3.touchscreen.tap(300, 200);
+  check(await page3.waitForFunction(() => document.getElementById('map').hidden, null, { timeout: 8000 }).then(() => true).catch(() => false), 'a tap folds it away');
   await sleep(800);
   await page3.screenshot({ path: path.join(out, '23-phone.png') });
+
+  console.log('Raulk by thumb');
+  const wait3 = (fn, timeout = 15000) => page3.waitForFunction(fn, null, { timeout }).then(() => true).catch(() => false);
+  await page3.evaluate(() => { const g = window.__dustin; g.rage = 0; const t = g.npcs.find((n) => n.id === 'trent'); if (t) { t.pos.set(21, 0.1, 44); t.state = 'scripted'; } g.player.teleport(13.5, 0.2, 36.9, Math.PI); g.player.pitch = -0.55; window.__t0 = g.time + 0.6; });
+  await wait3(() => window.__dustin.time >= window.__t0, 60000);
+  await page3.tap('#touch button[data-act="interact"]');
+  check(await wait3(() => window.__dustin.mode === 'minigame' && !!window.__dustin.mini.game && window.__dustin.mini.game.phase === 'menu' && window.__dustin.mini.game.buttons.length > 0), 'USE opens the Raulk board on a phone');
+  const tapAt = async (lx, ly) => {
+    const p = await page3.evaluate(([lx, ly]) => { const cv = document.getElementById('mini-canvas'), b = cv.getBoundingClientRect(); return { x: b.left + (lx / cv.width) * b.width, y: b.top + (ly / cv.height) * b.height }; }, [lx, ly]);
+    await page3.touchscreen.tap(p.x, p.y);
+    await sleep(200);
+  };
+  const first = await page3.evaluate(() => { const b = window.__dustin.mini.game.buttons.find((x) => x.act === 0); return [b.x + b.w / 2, b.y + b.h / 2]; });
+  await tapAt(first[0], first[1]);
+  check(await wait3(() => window.__dustin.mini.game.phase === 'play'), 'tapping a board size starts a game');
+  await sleep(300);
+  await tapAt(8 + (11 - 9) * 20 + 10, 24 + 1 * 20 + 10);
+  await tapAt(8 + (11 - 8) * 20 + 10, 24 + 1 * 20 + 10);
+  check(await wait3(() => { const g = window.__dustin.mini.game; return g.turn === 0 && g.b[8][1] && g.b[8][1].p === 0 && !!g.last; }, 20000), 'tapping a piece, then a square, moves it; the house answers');
+  const rk = await page3.evaluate(() => {
+    const inside = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5; };
+    const quit = document.querySelector('#mini-touch [data-m="exit"]');
+    return { board: inside(document.getElementById('mini-canvas')), quit: inside(quit), others: [...document.querySelectorAll('#mini-touch [data-m]')].filter((b) => b !== quit && b.getBoundingClientRect().width > 0).length };
+  });
+  check(rk.board && rk.quit && rk.others === 0, 'the board and QUIT fit the phone; the arcade buttons are hidden', JSON.stringify(rk));
+  await page3.screenshot({ path: path.join(out, '24-phone-raulk.png') });
+  await page3.tap('#mini-touch [data-m="exit"]');
+  check(await wait3(() => window.__dustin.mode === 'play'), 'QUIT leaves the board');
   await page3.context().close();
+
+  await straysAndRaulk(browser);
 
   await browser.close();
   console.log('');

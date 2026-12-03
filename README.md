@@ -16,18 +16,24 @@ Glitches and slop are features, not bugs.
 
 | | |
 | --- | --- |
-| ![The stage, with Ms. Minestrone on it](docs/screens/stage.png) | ![Hearing something stupid](docs/screens/rage.png) |
+| ![The stage on load-in day](docs/screens/stage.png) | ![Hearing something stupid](docs/screens/rage.png) |
 | ![The casino argument](docs/screens/diva.png) | ![LOAD-IN! arcade cabinet](docs/screens/arcade.png) |
 | ![Meltdown](docs/screens/meltdown.png) | ![Phone controls](docs/screens/phone.png) |
+| ![Raulk against the house](docs/screens/raulk.png) | ![A dog with something to say](docs/screens/dog.png) |
+| ![The fold-out map and to-do list](docs/screens/map.png) | ![The cop shoves back](docs/screens/shoved-back.png) |
 
 ## What is in it
 
-- A low-poly, low-resolution, 1998-console-styled theatre (stage, house, lighting booth,
+- A low-poly, low-resolution, 1998-cartridge-styled theatre (stage, house, lighting booth,
   catwalk, scene shop, green room, dressing room with a working mirror, your office) and the
   town around it (hardware store, coffee shop, bar, park, loading dock, parking lot).
 - About two dozen NPCs who walk up and say things. Robot voices (browser text-to-speech)
   with subtitles. Kyle the intern follows you and does not respect walls.
 - Four ways to respond: **sigh**, **talk back**, **shove** (ragdolls), or **walk away**.
+  The cop and Ms. Minestrone's entourage shove back, and every one of those costs more
+  patience than the last.
+- A fold-out **map** (M, Tab, or MAP on a phone): where you are, which way you are facing,
+  and a numbered pin for every job on the to-do list. The game keeps running under it.
 - Tall-guy problems: Dustin hits his head on every door unless you duck. People comment on
   the height and the hair. Press **V** or find the mirror to see him.
 - A stupidity meter. Fill it and you get a full glitch meltdown, then wake up somewhere odd.
@@ -38,6 +44,14 @@ Glitches and slop are features, not bugs.
   grand opening of a casino. You cannot win that argument.
 - **LOAD-IN!**, a 2D arcade cabinet (green room and the bar) in which Dustin stands at the
   top of the truss and throws cable spools at people climbing toward him with notes.
+- **Raulk**, a board game for two, played here against the house. There is a board on a table
+  in the bar (Lou plays) and one on a stone table in the park (nobody admits to playing).
+  Blocks step forward and capture diagonally, Crosses slide up to two squares straight,
+  Sweeps slide up to three diagonally; win by taking everything or holding all four corners.
+  Three board sizes. No pass-and-play, no manual set-up: just you and something patient.
+- Stray dogs. You can talk to them, and they talk back, and they have a lot on their minds
+  (mostly one thing at a time). Some will come with you. Some belong to people, which is a
+  detail. There are hidden achievements here, so this paragraph stops.
 - Synthesised 90s-console music and sound effects, generated in code. No audio files.
 - Optional AI improvisation for NPC lines (see below). The game is complete without it.
 
@@ -51,7 +65,9 @@ Glitches and slop are features, not bugs.
 | E | USE | Talk back, pick up, use, pet |
 | Q | SIGH | Sigh |
 | R | | Drop what you are holding |
-| V / Tab / Esc | CAM / LIST / II | Third person / to-do list / pause |
+| M or Tab | MAP | Map and to-do list |
+| V | on the pause screen | Third person |
+| Esc | II | Pause |
 
 ## Run it
 
@@ -79,6 +95,10 @@ Every character, every line and every in-joke lives in **one file**:
   argument. `MEETING` is the production meeting. `POOLS` are shared one-liners (height,
   hair, getting shoved).
 - `persona` is a one-sentence description used only by the AI improviser.
+- `DOGS` is the list of dogs (name, where they hang around, `look`, `lines`, and for a dog
+  with an `owner`, what the owner says when it goes missing). `DOG_POOLS` are the lines dogs
+  share. `PACK` is the script for what happens when enough of them end up in one place:
+  how many it takes, who gets which job, and every line of every scene. Spoilers in there.
 
 Zone names and coordinates are in [`src/world/map.js`](src/world/map.js).
 
@@ -104,13 +124,19 @@ The relay URL and model are baked in at build time from the repository variables
 - [three.js](https://threejs.org) renders at 240 lines into a small target and upscales it;
   a post-process shader does the blur, the red, and the meltdown.
 - [Rapier](https://rapier.rs) (WebAssembly) does collisions, thrown props and ragdolls.
-- Textures are painted on canvases at start-up. Models are boxes.
+- The look aims at a 1998 cartridge: textures are painted on 64-pixel canvases at start-up and
+  smeared; walls are shaded with vertex colours (dark at the foot, fading up); the sky is a
+  vertex-coloured dome over distance haze; people are tapered low-poly limbs with a face
+  texture wrapped round a lump of a head.
+- The map is drawn on a 2D canvas from the same rectangles the game uses to name places.
 - Vite with `vite-plugin-singlefile` inlines everything, WebAssembly included, into one page.
 
 ```
 src/data/cast.js     the script (edit this)
-src/world/           the map, textures and the box-by-box world builder
-src/game/            player, NPCs, props, dialogue, rules, meltdown, minigames, arcade, AI
+src/world/           the world layout, textures and the box-by-box world builder
+src/mapview.js       the fold-out map
+src/game/            player, NPCs, dogs, props, dialogue, rules, meltdown, minigames,
+                     arcade, Raulk (rules, house player and board), AI
 src/engine/          rendering, physics, input, audio, voice
 proxy/               the Cloudflare Worker relay
 scripts/smoke.cjs    end-to-end test
@@ -119,6 +145,8 @@ scripts/smoke.cjs    end-to-end test
 ## Known jank (intentional and otherwise)
 
 - NPCs steer in straight lines and get stuck on furniture. Kyle solves this by teleporting.
+  Dogs do the same thing, lower down.
+- The Raulk house player looks two moves ahead and makes deliberate mistakes. It is beatable.
 - Voices depend on what the browser and device provide; with none, NPCs mumble in beeps.
 - Performance on old phones is untested. Settings has a higher-resolution toggle; leave it off.
 

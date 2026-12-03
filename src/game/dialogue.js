@@ -12,7 +12,7 @@ export function dialogOpen() {
   return !!cur;
 }
 
-function begin(npc) {
+export function begin(npc) {
   cur = { npc, rounds: 0, busy: false };
   G.mode = 'dialogue';
   G.player.locked = true;
@@ -38,7 +38,7 @@ function shuffleReplies(n = 3) {
   return [...DUSTIN.replies].sort(() => Math.random() - 0.5).slice(0, n);
 }
 
-function show(text, options, onPick, typed) {
+export function show(text, options, onPick, typed) {
   if (!cur) return;
   const npc = cur.npc;
   G.ui.dialog({
@@ -52,7 +52,7 @@ function show(text, options, onPick, typed) {
 }
 
 /** Dustin speaks, then fn runs once he is done. */
-function dustinThen(text, fn) {
+export function dustinThen(text, fn) {
   cur.busy = true;
   const d = dustinSays(text);
   G.after(d * 0.75 + 0.2, () => {
@@ -62,7 +62,7 @@ function dustinThen(text, fn) {
   });
 }
 
-function npcThen(npc, line, fn, opts) {
+export function npcThen(npc, line, fn, opts) {
   cur.busy = true;
   const d = npc.say(line, opts);
   G.after(d * 0.8 + 0.2, () => {

@@ -16,57 +16,112 @@ html, body {
 #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; image-rendering: auto; }
 
 /* ---------------------------------------------------------------- HUD --- */
+/* Kept small on purpose: a meter, a score, and whatever is being said. The
+   place name appears when it changes and then leaves. Everything else lives
+   on the map (M / Tab / MAP). */
 #hud { position: fixed; inset: 0; pointer-events: none; font-family: var(--hud-font); }
 #hud > * { position: absolute; }
-.outlined, #score, #area, #prompt, #meter-label, #held {
-  text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+#score, #area, #prompt, #meter-label, #held {
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 0 2px 3px #000a;
 }
-#meter { left: max(14px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); width: min(44vw, 300px); }
-#meter-label { font-size: clamp(11px, 2vw, 15px); letter-spacing: 1px; color: var(--gold); font-style: italic; }
-#meter-bar { height: 16px; border: 3px solid #000; background: #2a2a30; border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 2px #fff3; }
-#meter-bar i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #f0d020, #f07a10 55%, #e01020); transition: width .2s linear; }
+#meter { left: max(12px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); width: min(34vw, 210px); }
+#meter-label { font-size: 11px; letter-spacing: 1px; color: var(--gold); font-style: italic; white-space: nowrap; margin-bottom: 2px; }
+#meter-bar { height: 9px; border: 2px solid #000; background: #1c1c22cc; border-radius: 2px; overflow: hidden; }
+#meter-bar i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #e8c82a, #e87616 55%, #d81a22); transition: width .2s linear; }
 #meter.hot #meter-bar { animation: throb .35s infinite alternate; }
-@keyframes throb { to { transform: scale(1.04); box-shadow: 0 0 14px 2px #f00c; } }
-#score { right: max(14px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); font-size: clamp(14px, 2.6vw, 22px); color: #fff; font-style: italic; }
-#score b { color: var(--gold); font-size: 1.3em; }
-#area { left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translateX(-50%); font-size: clamp(12px, 2.2vw, 18px); color: #fff; letter-spacing: 1px; opacity: .9; white-space: nowrap; }
-#cross { left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fffc; box-shadow: 0 0 0 1px #000; }
-#held { right: max(14px, env(safe-area-inset-right)); bottom: 30%; font-size: 13px; color: #cfe; text-align: right; }
-#prompt { left: 50%; top: 58%; transform: translateX(-50%); font-size: clamp(13px, 2.4vw, 19px); color: #fff; text-align: center; white-space: nowrap; }
-#prompt kbd { font-family: inherit; background: var(--gold); color: #000; text-shadow: none; border-radius: 4px; padding: 0 6px; margin: 0 3px; border: 2px solid #000; }
-#prompt small { display: block; font-size: .72em; color: #ffe; opacity: .9; font-family: var(--body-font); font-weight: 700; }
-#subs { left: 50%; bottom: max(16%, 96px); transform: translateX(-50%); width: min(92vw, 780px); display: flex; flex-direction: column; gap: 5px; align-items: center; font-family: var(--body-font); }
-.sub { background: #000b; padding: 6px 12px; border-radius: 6px; font-size: clamp(14px, 2.5vw, 21px); font-weight: 700; text-align: center; line-height: 1.25; }
+@keyframes throb { to { transform: scale(1.05); box-shadow: 0 0 12px 2px #f00c; } }
+#score { right: max(12px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); font-size: 13px; letter-spacing: 1px; color: #fffc; font-style: italic; }
+#score b { color: var(--gold); font-size: 1.35em; }
+#area { left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%); font-size: clamp(13px, 2vw, 17px); color: #fff; letter-spacing: 2px; text-transform: uppercase; white-space: nowrap; opacity: 0; transition: opacity .7s; }
+#area.show { opacity: .95; transition: opacity .15s; }
+#cross { left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #fffb; box-shadow: 0 0 0 1px #0009; }
+#held { left: max(12px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 32px); font: 700 12px var(--body-font); color: #dfe; }
+#prompt { left: 50%; top: 58%; transform: translateX(-50%); font-size: clamp(13px, 2.1vw, 17px); color: #fff; text-align: center; white-space: nowrap; letter-spacing: .5px; }
+#prompt kbd { font-family: inherit; background: var(--gold); color: #000; text-shadow: none; border-radius: 3px; padding: 0 6px; margin: 0 5px 0 0; border: 2px solid #000; }
+#prompt small { display: block; font-size: .72em; color: #ffe; opacity: .85; font-family: var(--body-font); font-weight: 700; letter-spacing: 0; }
+#subs { left: 50%; bottom: max(9%, 56px); transform: translateX(-50%); width: min(92vw, 720px); display: flex; flex-direction: column; gap: 4px; align-items: center; font-family: var(--body-font); }
+.sub { background: #000a; padding: 5px 11px; border-radius: 4px; font-size: clamp(13px, 2.2vw, 19px); font-weight: 700; text-align: center; line-height: 1.25; }
 .sub b { font-weight: 800; }
-#toasts { right: max(12px, env(safe-area-inset-right)); top: 58px; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; width: min(80vw, 360px); font-family: var(--body-font); }
-.toast { background: #111d; border: 2px solid var(--gold); border-left-width: 8px; padding: 7px 11px; border-radius: 5px; font-size: 14px; font-weight: 700; animation: slide .25s ease-out; }
+#subs .sub:nth-last-child(n+4) { display: none; } /* three at once is plenty */
+#toasts { right: max(12px, env(safe-area-inset-right)); top: 40px; display: flex; flex-direction: column; gap: 5px; align-items: flex-end; width: min(70vw, 320px); font-family: var(--body-font); }
+.toast { background: #101016e0; border-left: 5px solid var(--gold); padding: 5px 10px; border-radius: 3px; font-size: 13px; font-weight: 700; animation: slide .25s ease-out; }
 .toast.ach { border-color: #5fe0a0; }
 .toast.bad { border-color: var(--red); }
-.toast small { display: block; font-weight: 400; opacity: .85; }
+.toast small { display: block; font-weight: 400; opacity: .85; font-size: 12px; }
 @keyframes slide { from { transform: translateX(40px); opacity: 0; } }
-#tasks { left: max(14px, env(safe-area-inset-left)); top: 70px; width: min(86vw, 340px); background: #f4efe6ee; color: #1d1d26; border: 3px solid #000; border-radius: 4px; padding: 10px 12px; font-family: var(--body-font); font-size: 13.5px; box-shadow: 4px 4px 0 #0008; transform: rotate(-.6deg); max-height: 70vh; overflow: hidden; }
-#tasks h3 { margin: 0 0 6px; font-family: var(--hud-font); letter-spacing: 1px; font-size: 17px; }
-#tasks ul { margin: 0; padding: 0; list-style: none; }
-#tasks li { padding: 2px 0 2px 22px; position: relative; line-height: 1.25; }
-#tasks li::before { content: '☐'; position: absolute; left: 0; }
-#tasks li.done { text-decoration: line-through; opacity: .5; }
-#tasks li.done::before { content: '☑'; }
-#tasks .foot { margin-top: 6px; font-size: 12px; opacity: .7; }
-#watermark { left: 50%; bottom: 4px; transform: translateX(-50%); font: 10px/1 monospace; color: #fff6; white-space: nowrap; }
+/* while the reply box is open: one subtitle, up top, out of its way */
+body.talking #subs { bottom: auto; top: 34px; }
+body.talking #subs .sub:not(:last-child) { display: none; }
+body.talking #prompt, body.talking #area { display: none; }
+
+/* ---------------------------------------------------------------- map --- */
+#map { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; pointer-events: none; padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+body.touch #map { pointer-events: auto; background: #0006; }
+#map-panel {
+  display: flex; gap: 12px; align-items: stretch; width: min(96vw, 900px); height: min(84vh, 520px);
+  background: #14121af0; border: 3px solid var(--gold); border-radius: 6px; padding: 10px; box-shadow: 6px 6px 0 #0009;
+}
+#map-canvas { flex: 1 1 58%; min-width: 0; height: 100%; width: 58%; border: 2px solid #000; border-radius: 3px; background: #55724a; }
+#map-side { flex: 1 1 42%; min-width: 0; display: flex; flex-direction: column; font-family: var(--body-font); color: var(--paper); overflow: hidden; }
+#map-title { margin: 0 0 5px; font-family: var(--hud-font); font-size: 18px; letter-spacing: 1.5px; color: var(--gold); font-weight: 400; }
+#tasks { margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.22; flex: 1; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: 1px; }
+#tasks li { position: relative; padding-left: 25px; }
+#tasks li i { position: absolute; left: 0; top: 0; width: 18px; height: 18px; border-radius: 50%; background: var(--gold); color: #000; font: 700 11px/18px var(--body-font); text-align: center; font-style: normal; box-shadow: 0 0 0 1px #000; }
+#tasks li.nopin i { background: transparent; color: #cbb; box-shadow: 0 0 0 1px #776; }
+#tasks li.done { text-decoration: line-through; opacity: .45; }
+#tasks li.done i { background: #7a7566; }
+#map-foot { margin-top: 6px; font-size: 11px; opacity: .6; }
+@media (max-height: 460px) {
+  #map-panel { height: 100%; width: 100%; padding: 7px; gap: 9px; border-width: 2px; }
+  #map-title { font-size: 15px; margin-bottom: 3px; }
+  #tasks { font-size: 11.5px; line-height: 1.15; }
+  #tasks li { padding-left: 21px; }
+  #tasks li i { width: 15px; height: 15px; font-size: 9.5px; line-height: 15px; }
+  #map-foot { margin-top: 3px; font-size: 10px; }
+}
+@media (max-width: 620px) and (orientation: portrait) {
+  #map-panel { flex-direction: column; height: min(92vh, 760px); }
+  #map-canvas { width: 100%; flex: 1 1 52%; }
+  #map-side { flex: 1 1 48%; }
+}
 
 /* -------------------------------------------------------------- touch --- */
+/* Round, see-through, and as few as possible. USE only lights up when there
+   is something to use. MAP and pause sit up top; third person is on the
+   pause screen. */
 #touch { position: fixed; inset: 0; pointer-events: none; }
 #touch > * { position: absolute; pointer-events: auto; }
 #lookpad { inset: 0 0 0 40%; }
-#stick { left: max(22px, env(safe-area-inset-left)); bottom: max(26px, env(safe-area-inset-bottom)); width: 124px; height: 124px; border-radius: 50%; background: #fff2; border: 3px solid #fff5; }
-#stick-nub { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: #fff8; border: 3px solid #000; }
-#tbtns { right: max(14px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(2, 66px); gap: 8px; justify-items: end; }
+#stick { left: max(20px, env(safe-area-inset-left)); bottom: max(22px, env(safe-area-inset-bottom)); width: 112px; height: 112px; border-radius: 50%; background: #ffffff14; border: 2px solid #ffffff55; }
+#stick-nub { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: #ffffff66; border: 2px solid #000a; }
+#tbtns { right: max(14px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); width: 200px; height: 146px; }
 #touch button, #mini-touch button {
-  font-family: var(--hud-font); font-size: 13px; color: #000; background: #ffd84acc; border: 3px solid #000; border-radius: 12px;
-  width: 66px; height: 50px; touch-action: none;
+  font-family: var(--hud-font); font-size: 11px; letter-spacing: 1px; color: #fff; background: #14141c8c; border: 2px solid #ffffff8c; border-radius: 50%;
+  width: 54px; height: 54px; padding: 0; touch-action: none; text-shadow: 0 1px 2px #000;
 }
-#touch button.big { grid-column: span 2; width: 140px; height: 58px; font-size: 18px; background: #f0603acc; }
-#touch button.on, #mini-touch button:active { transform: translateY(2px); filter: brightness(1.3); }
+#tbtns button { position: absolute; }
+#tbtns [data-act="shove"] { right: 0; bottom: 0; width: 76px; height: 76px; font-size: 14px; background: #d8502a99; border-color: #ffd0b8cc; }
+#tbtns [data-act="jump"] { right: 88px; bottom: 4px; }
+#tbtns [data-act="interact"] { right: 80px; bottom: 66px; width: 60px; height: 60px; font-size: 13px; opacity: .32; }
+#tbtns [data-act="interact"].ready { opacity: 1; background: #ffd84ae6; color: #000; border-color: #000; text-shadow: none; box-shadow: 0 0 0 3px #ffd84a55; }
+#tbtns [data-act="sigh"] { right: 6px; bottom: 86px; }
+#tbtns [data-act="crouch"] { right: 146px; bottom: 62px; width: 50px; height: 50px; }
+#touch button.on, #mini-touch button:active { transform: scale(.94); filter: brightness(1.35); }
+#ttop { top: max(8px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); display: flex; gap: 8px; }
+#touch #ttop button { width: 46px; height: 30px; border-radius: 15px; font-size: 11px; }
+#mini-touch button { background: #ffd84acc; color: #000; text-shadow: none; border-color: #000; border-radius: 12px; width: 66px; height: 50px; font-size: 13px; }
+/* phones: the score tucks in beside the buttons, toasts go top-centre, less text at once */
+body.touch #score { right: calc(max(12px, env(safe-area-inset-right)) + 112px); top: calc(max(8px, env(safe-area-inset-top)) + 5px); font-size: 11px; }
+body.touch #toasts { top: 30px; right: auto; left: 50%; transform: translateX(-50%); align-items: center; width: min(46vw, 320px); }
+body.touch .toast { font-size: 12px; padding: 4px 9px; }
+body.touch .toast small { font-size: 11px; }
+body.touch #area { top: calc(max(10px, env(safe-area-inset-top)) + 1px); font-size: 12px; }
+body.touch #prompt kbd { display: none; }
+body.touch #prompt { top: 60%; font-size: 14px; }
+body.touch #subs { width: min(56vw, 560px); bottom: 14px; }
+body.touch .sub { font-size: 13px; padding: 4px 9px; }
+body.touch #subs .sub:nth-last-child(n+3) { display: none; }
+body.touch.talking #subs { width: min(92vw, 620px); bottom: auto; }
 
 /* ------------------------------------------------------------- dialog --- */
 #dialog {
@@ -151,19 +206,14 @@ body.touch #mini-touch { display: flex; }
 @keyframes jit { 0% { transform: translate(2px, -1px) skewX(8deg); } 50% { transform: translate(-3px, 2px) skewX(-10deg); } 100% { transform: translate(1px, 1px); } }
 #hud.melt #area { transform: none; left: 30%; }
 @media (max-height: 460px) {
-  #subs { bottom: 70px; }
   .screen { gap: 8px; padding: 10px; }
   .screen button { padding: 6px 20px; font-size: 17px; }
   #title-tip, .fine { display: none; }
-  #tasks { top: 50px; font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #splash-logo svg, #meter.hot #meter-bar, #hud.melt * { animation: none !important; }
 }
 #screen-title { background: radial-gradient(ellipse at 50% 40%, #3a0f1a77 0%, #14060ad8 78%); }
-/* while the reply box is open: one subtitle, up top, out of its way */
-body.talking #subs { bottom: auto; top: 52px; }
-body.talking #subs .sub:not(:last-child) { display: none; }
 @media (max-height: 560px) {
   #dialog { padding: 8px 10px; }
   .dlg-who { font-size: 16px; }
@@ -173,24 +223,12 @@ body.talking #subs .sub:not(:last-child) { display: none; }
   .dlg-input { margin-top: 6px; }
   .dlg-input input { padding: 6px 8px; }
 }
-#tasks { font-size: 12.5px; }
-#tasks li { padding-top: 1px; padding-bottom: 1px; }
 
-/* small system buttons sit in a row under the score, clear of the action buttons */
-#ttop { top: max(50px, calc(env(safe-area-inset-top) + 44px)); right: max(14px, env(safe-area-inset-right)); display: flex; gap: 6px; }
-#touch #ttop button { width: 52px; height: 32px; font-size: 12px; background: #e8e4dccc; }
-body.touch #toasts { top: 92px; }
-@media (max-height: 460px) {
-  #tasks { width: min(94vw, 600px); max-height: calc(100vh - 60px); padding: 8px 10px; }
-  #tasks ul { columns: 2; column-gap: 18px; }
-  #tasks li { break-inside: avoid; }
-  #tasks .foot { display: none; }
-}
+/* board games use taps, not the left / right / GO buttons */
+#mini[data-kind="raulk"] #mini-touch [data-m]:not([data-m="exit"]) { display: none; }
+#mini[data-kind="raulk"] #mini-canvas { border-color: #5a3b25; box-shadow: 0 0 0 4px #000, 0 0 40px #d9b67644; cursor: pointer; touch-action: none; }
+#mini-hint b { color: #ffd84a; }
+@media (max-height: 460px) { #mini[data-kind="raulk"] #mini-hint { font-size: 11px; line-height: 1.25; } }
 
-/* keep the interaction prompt clear of stacked subtitles */
-#subs { bottom: max(9%, 56px); }
-@media (max-height: 460px) { #subs { bottom: 48px; } }
-body.talking #subs { bottom: auto; }
-/* phones: the list leaves room for the buttons; toasts go top-centre */
-body.touch #tasks { width: min(calc(100vw - 250px), 600px); }
-body.touch #toasts { top: 44px; right: auto; left: 50%; transform: translateX(-50%); align-items: center; width: min(52vw, 360px); }
+/* nothing to steer while the reply box is up: the controls step aside */
+body.talking #tbtns, body.talking #stick { opacity: 0; pointer-events: none; }

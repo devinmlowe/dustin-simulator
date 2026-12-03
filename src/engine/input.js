@@ -4,7 +4,7 @@ const KEYMAP = {
   KeyW: 'fwd', ArrowUp: 'fwd', KeyS: 'back', ArrowDown: 'back',
   KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
   Space: 'jump', KeyC: 'crouch', ControlLeft: 'crouch', ShiftLeft: 'sprint', ShiftRight: 'sprint',
-  KeyE: 'interact', KeyQ: 'sigh', KeyF: 'shove', KeyV: 'cam', Tab: 'tasks', KeyT: 'tasks',
+  KeyE: 'interact', KeyQ: 'sigh', KeyF: 'shove', KeyV: 'cam', Tab: 'tasks', KeyT: 'tasks', KeyM: 'tasks',
   Escape: 'pause', KeyP: 'pause', Digit1: 'opt1', Digit2: 'opt2', Digit3: 'opt3', Digit4: 'opt4',
   Enter: 'confirm', KeyR: 'drop',
 };
