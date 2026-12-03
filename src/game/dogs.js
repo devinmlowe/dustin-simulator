@@ -429,9 +429,11 @@ export const dogs = {
       const o = dog.owner, line = dog.def.stolenLine;
       stat('stolen');
       achieve('steal');
+      if (G.wanted) G.wanted.add(G.wanted.trouble.stealDog, 'stole a dog');
       o.remember(`Dustin took your dog, ${dog.name}.`);
       if (line && !o.rag && o.distTo(G.player.pos) < 16) G.after(1.6, () => { if (!o.rag) o.say({ t: line, s: 6 }); });
     }
+    else if (G.wanted) G.wanted.add(G.wanted.trouble.rescueDog, 'rescued a dog'); // a stray, off the street: that one counts for him
     dog.owner = null;
     dog.slot = this.list.filter((d) => d.state === 'follow' || d.nextState === 'follow').length;
     dog.followT = 0;

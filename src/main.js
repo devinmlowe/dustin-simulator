@@ -32,6 +32,7 @@ import { startMeltdown, updateMeltdown } from './game/meltdown.js';
 import { MapView } from './mapview.js';
 import { moodAt, HAZE } from './world/light.js';
 import { dogs, openDog } from './game/dogs.js';
+import { wanted, TROUBLE } from './game/wanted.js';
 
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
 let gfx, phys, input, sound, voice, player, props, mini, cat, pigeons, rats, traffic, mirror, world, beacons, attract;
@@ -80,6 +81,7 @@ async function boot() {
   G.ui = ui;
   mapView = new MapView(ui.el['map-canvas']);
   ui.onMapTap = () => toggleMap(false);
+  G.hooks.foldMap = () => toggleMap(false);
   ui.onMapTab = (tab) => { if (ui.mapTab !== tab) { ui.mapTab = tab; refreshTasks(); sound.sfx('blip'); } };
   player = G.player = new Player(gfx, phys, input, sound);
   player.doors = world.doors;
@@ -123,6 +125,8 @@ async function boot() {
   attract = new Attract(gfx.scene, world.fixtures);
   office.init(gfx.scene);
   G.office = office;
+  wanted.init(gfx.scene);
+  G.wanted = wanted;
   rats = new Rats(gfx.scene, imageTexture(markImg, 128, 128));
   traffic = new Traffic(gfx.scene);
 
@@ -199,7 +203,7 @@ function wireUi() {
       sound.applyVolume();
       if (key === 'llmKey' || key === 'llmModel') llm.fails = 0;
     },
-    onReset: () => { resetSave(); ui.setScore(0); refreshTasks(); dogs.spawn(); errands.init(); office.init(gfx.scene); },
+    onReset: () => { resetSave(); ui.setScore(0); refreshTasks(); dogs.spawn(); errands.init(); office.init(gfx.scene); wanted.init(gfx.scene); },
     llmStatus: () => 'Status: ' + llm.describe(),
   });
 }
@@ -384,6 +388,7 @@ function updateWorld(dt, playing) {
     });
     updateRules(dt);
     office.update();
+    wanted.update(dt);
     errands.update(dt);
     gameHints(dt);
     updateMeeting(dt);
@@ -431,7 +436,7 @@ function findTarget() {
     if (score < bestScore) { bestScore = score; best = { kind, obj }; }
   };
   for (const n of G.npcs) {
-    if (n.rag || n.gone || n.def.entourage) continue;
+    if (n.rag || n.gone || n.def.entourage || n.def.hr) continue;
     consider('npc', n, n.pos.x, n.pos.y + 1.35, n.pos.z, 3.5, 0.55, n.busy || n.talking ? -1.6 : 0);
   }
   consider('cat', cat, cat.pos.x, cat.pos.y + 0.2, cat.pos.z, 2.6, 0.4, -0.4);
@@ -440,8 +445,8 @@ function findTarget() {
   // the desk once the day can be ended, and anywhere an errand ends
   const ready = tasksDone() >= TASKS_FOR_ENDING;
   for (const fxr of world.fixtures) {
-    const wanted = (fxr.id === 'smdesk' && ready) || !!errands.fixtureLabel(fxr);
-    consider('fixture', fxr, fxr.x, fxr.y, fxr.z, fxr.r + 0.7, 0.3, wanted ? -2.2 : -0.2);
+    const aim = (fxr.id === 'smdesk' && ready) || !!errands.fixtureLabel(fxr);
+    consider('fixture', fxr, fxr.x, fxr.y, fxr.z, fxr.r + 0.7, 0.3, aim ? -2.2 : -0.2);
   }
   if (!player.held) {
     const p = props.findCarry(eye, f);
@@ -556,6 +561,7 @@ function useFixture(f) {
     if (!errands.useFixture(f)) {
       ui.toast('It rattles.', G.time - hvacAt > 20 ? 'Nothing changes. It felt good, though.' : 'It has had enough.');
       if (G.time - hvacAt > 20) addRage(-6);
+      wanted.add(TROUBLE.hvac, 'kicked the air handler');
       hvacAt = G.time;
     }
   } else if (f.id === 'smdesk') {
@@ -608,6 +614,7 @@ function throwHeld(power) {
   const vel = { x: f.x * power + player.vel.x, y: f.y * power + (power > 5 ? 2.6 : 0.5), z: f.z * power + player.vel.z };
   props.release(p, pos, vel, power > 5);
   p.fromRoof = !!G.onRoof; // somebody is keeping score
+  if (G.onRoof && power > 5 && p.type === 'sandwich') wanted.add(TROUBLE.lunch, "threw somebody's lunch off the roof");
   player.shoveT = 0.25;
   sound.sfx(power > 5 ? 'throw' : 'pickup');
 }
@@ -645,7 +652,7 @@ function shove() {
     }
     // the law and the entourage give as good as they get (a meltdown outranks them)
     if ((n.def.id === 'cop' || n.def.entourage) && !strong) {
-      if (!returned) shovedBack(n); // one shove, one answer, however many of them are in reach
+      if (!returned) { shovedBack(n); wanted.add(TROUBLE.shoveLaw, 'shoved ' + n.name); } // one shove, one answer, however many of them are in reach
       n.remember('Dustin shoved you. You shoved him right back.');
       returned = hit = true;
       continue;
@@ -653,6 +660,7 @@ function shove() {
     const pw = strong ? 17 : 8.5;
     n.ragdoll(fx * pw + rand(-1, 1), (strong ? 9 : 4.6) + rand(0, 1.5), fz * pw + rand(-1, 1));
     n.remember('Dustin shoved you across the room.');
+    if (!n.def.hr) wanted.add(TROUBLE.shove, 'shoved ' + n.name);
     addScore(40);
     const c = stat('shoves');
     achieve('shove1');
@@ -706,6 +714,7 @@ function propHit(prop, npc, v) {
   }
   npc.ragdoll(v.x * 0.55, 4 + Math.abs(v.y) * 0.2, v.z * 0.55);
   npc.remember(`Dustin threw ${prop.def.name} at you.`);
+  if (!npc.def.hr) wanted.add(TROUBLE.hit, 'threw ' + prop.def.name + ' at ' + npc.name);
   addScore(60, `Direct hit: ${prop.def.name}`);
   stat('shoves');
   achieve('shove1');
@@ -722,9 +731,35 @@ const ENDING = [
   ['He did not thank the crew.', 3],
   ['Ms. Minestrone played to a full house\nand tipped the "dealers" forty dollars each.', 4.6],
   ['Kyle coiled one cable correctly.\nHe does not know which one.', 4.2],
-  ['Dustin was asked how it went.\n\nDustin said: "Fine."', 5],
+  null, // what HR thinks: see TIERS
   [`DUSTIN SIMULATOR\n\na ${BRAND.name} production\n\nStrike is at 9 AM.`, 5],
 ];
+
+// The HR file at the end of the day (src/game/wanted.js) picks how it ends.
+const TIERS = {
+  good: { name: 'Professional', lines: [
+    ['Human Resources sent a card.\nIt says "Thank you for your professionalism."\nSomebody has underlined "your".', 5],
+    ['Dustin was asked how it went.\n\nDustin said: "Fine." He meant it.', 5],
+  ] },
+  neutral: { name: 'Fine.', lines: [
+    ['Dustin was asked how it went.\n\nDustin said: "Fine."', 5],
+  ] },
+  bad: { name: 'A File Of Its Own', lines: [
+    ['Human Resources has opened a file.\nIt is the thickest file in the building.\nIt has its own file.', 5],
+    ['Dustin was asked how it went.\n\nNobody asked twice.', 5],
+  ] },
+};
+
+function endingLines(tier) {
+  const t = TIERS[tier] || TIERS.neutral;
+  const out = [];
+  for (const l of ENDING) {
+    if (l) out.push(l);
+    else out.push(...t.lines);
+  }
+  out[out.length - 1] = [out[out.length - 1][0] + `\n\nending: ${t.name}`, out[out.length - 1][1]];
+  return out;
+}
 
 function startEnding() {
   setMode('ending');
@@ -738,11 +773,13 @@ function startEnding() {
   const el = ui.el['ending-text'];
   const btn = document.getElementById('btn-ending');
   btn.hidden = true;
+  G.endingTier = wanted.tier();
+  const lines = endingLines(G.endingTier);
   let i = 0;
   const next = () => {
     if (G.mode !== 'ending') return;
-    if (i >= ENDING.length) { btn.hidden = false; return; }
-    const [text, secs] = ENDING[i++];
+    if (i >= lines.length) { btn.hidden = false; return; }
+    const [text, secs] = lines[i++];
     el.innerHTML = '';
     if (i === 1) {
       const b = document.createElement('span');
@@ -757,6 +794,8 @@ function startEnding() {
 
 function endEnding() {
   save.endings = (save.endings || 0) + 1;
+  save.wanted = 0; // a new day, a clean file
+  wanted.reset();
   saveGame();
   ui.show(null);
   ui.hud(true);

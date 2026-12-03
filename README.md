@@ -60,6 +60,14 @@ Glitches and slop are features, not bugs.
   mirror to see him.
 - A stupidity meter. Fill it and you get a full glitch meltdown, then wake up somewhere odd.
   There is no fail state.
+- An **HR file**: a row of marks under the meter for what everybody else thinks of Dustin.
+  Shoving people, throwing things at them, a meltdown, kicking the air handler, throwing
+  somebody's lunch off the roof and taking somebody's dog all go on it; taking in a stray takes
+  a little off. It wears off if he keeps his head down, faster in his office. With three marks
+  nobody wants to talk to him. At four, HR comes looking; at five he is in his office for
+  thirty seconds on professionalism. Sit through it and the file gets lighter. Or shove the
+  presenter and make for the door, and find out how many people HR employs. How full the file
+  is when he calls places decides which of three endings he gets.
 - An optional to-do list of 15 jobs, two "real work" minigames (focus a light on the
   catwalk; coil a cable in the wings, stage right), an ending once 10 jobs are done and you
   call places at the stage manager's desk (stage left), and New Game+.

@@ -30,6 +30,14 @@ html, body {
 #meter-bar::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 9px, #0009 9px 10px), linear-gradient(#fff5 0 30%, transparent 30% 70%, #0005 70%); }
 #meter-bar i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #e8c82a, #e87616 55%, #d81a22); transition: width .2s linear; }
 #meter.hot #meter-bar { animation: throb .35s infinite alternate; }
+/* the HR file: what everybody else thinks, under what Dustin feels */
+#wanted { margin-top: 5px; display: flex; align-items: center; gap: 3px; }
+#wanted span { font-size: 9px; letter-spacing: 1px; color: #cfd6ff; font-style: italic; margin-right: 4px; white-space: nowrap; text-shadow: 1px 1px 0 #000, -1px -1px 0 #000; }
+#wanted i { width: 11px; height: 11px; border: 2px solid #000; background: #1c1c22; transform: rotate(45deg); box-shadow: 0 0 0 1px #6b78c9; }
+#wanted i.part { background: linear-gradient(135deg, #3a4aa8 50%, #1c1c22 50%); }
+#wanted i.on { background: #5b7bff; box-shadow: 0 0 0 1px #c9d2ff, 0 0 6px #5b7bffaa; }
+#wanted.hot i.on { animation: siren .5s infinite alternate; }
+@keyframes siren { to { background: #ff3b4a; box-shadow: 0 0 0 1px #ffd0d4, 0 0 8px #ff3b4aaa; } }
 @keyframes throb { to { transform: scale(1.05); box-shadow: 0 0 12px 2px #f00c; } }
 #score { right: max(12px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); font-size: 13px; letter-spacing: 1px; color: #fffc; font-style: italic; }
 #score b { color: var(--gold); font-size: 1.35em; }
@@ -268,7 +276,7 @@ body.touch #mini-touch { display: flex; }
   #title-tip, .fine { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #splash-logo svg, #meter.hot #meter-bar, #hud.melt * { animation: none !important; }
+  #splash-logo svg, #meter.hot #meter-bar, #wanted.hot i.on, #hud.melt * { animation: none !important; }
 }
 #screen-title { background: radial-gradient(ellipse at 50% 40%, #3a0f1a77 0%, #14060ad8 78%); }
 @media (max-height: 560px) {
