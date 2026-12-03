@@ -281,6 +281,22 @@ async function straysAndRaulk(browser) {
   check(await walkUntil(['KeyW'], () => { const p = window.__dustin.player.pos; return p.y > 0.95 && p.z > -19.5; }), 'walks from the shop up the ramp onto the stage, past Kyle', await pos());
   await shot('03-on-stage');
 
+  // Taking the pointer lock must not turn Dustin's head: movement reported in the moment the lock is taken is dropped, and looking around works again straight after.
+  const view = () => E(() => { const p = window.__dustin.player; return [p.yaw, p.pitch]; });
+  const nudge = () => E(() => window.dispatchEvent(new MouseEvent('mousemove', { movementX: 400, movementY: -270 })));
+  if (await E(() => !!document.pointerLockElement)) {
+    const v0 = await view();
+    // in one step, so that no slow machine can put time between the lock and the jump
+    await E(() => { document.dispatchEvent(new Event('pointerlockchange')); window.dispatchEvent(new MouseEvent('mousemove', { movementX: 400, movementY: -270 })); });
+    await gsleep(0.2);
+    const v1 = await view();
+    await sleep(400);
+    await nudge();
+    await gsleep(0.2);
+    const v2 = await view();
+    check(v1[0] === v0[0] && v1[1] === v0[1] && v2[0] !== v0[0], 'a mouse jump as the pointer locks is ignored, and looking around works after it', JSON.stringify([v0, v1, v2].map((v) => v.map((n) => +n.toFixed(2)))));
+  } else console.log('  (no pointer lock here: the lock check is skipped)');
+
   // A toast is on screen for five seconds of real time, which a slow machine can use up before the check below gets to it. Keep a record of every toast instead.
   await E(() => { window.__toasts = []; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) window.__toasts.push(n.textContent); }).observe(document.querySelector('#toasts'), { childList: true }); });
   await tp(-16.4, 0.2, -12.4, 0);
