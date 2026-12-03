@@ -94,7 +94,8 @@ export default {
     if (messages.length === 0) return json({ error: 'messages required' }, 400, cors.headers);
 
     const maxTokens = Math.min(Math.max(Number(body.max_tokens) || 80, 1), MAX_TOKENS);
-    const temperature = Math.min(Math.max(Number(body.temperature ?? 1), 0), 1.5);
+    // Capped at 1: above that the model produces word salad and stray foreign script.
+    const temperature = Math.min(Math.max(Number(body.temperature ?? 0.8), 0), 1);
 
     const upstream = await fetch(UPSTREAM, {
       method: 'POST',
