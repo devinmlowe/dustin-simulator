@@ -97,8 +97,14 @@ async function straysAndRaulk(browser) {
 
   console.log('dogs');
   const face = async (id, d = 1.7) => { const p = await E((id) => { const dg = window.__dustin.dogs.byId(id); return { x: dg.pos.x, y: dg.pos.y, z: dg.pos.z }; }, id); await tp(p.x, p.y + 0.15, p.z + d, 0, -0.62);
-    // dogs already at heel wait behind Dustin, so the one on the crosshair is the one asked for
-    await E((id) => { const g = window.__dustin, pl = g.player.pos; g.dogs.list.filter((x) => x.state === 'follow' && x.id !== id).forEach((x, i) => x.pos.set(pl.x + (i % 3 - 1) * 0.5, x.pos.y, pl.z + 1.2 + ((i / 3) | 0) * 0.4)); }, id); };
+    // dogs already at heel wait behind Dustin, and the crosshair goes dead centre on the dog asked for
+    // (it may have taken a step since), so neither a follower nor an owner standing by takes the conversation
+    await E((id) => {
+      const g = window.__dustin, pl = g.player.pos, dg = g.dogs.byId(id);
+      g.dogs.list.filter((x) => x.state === 'follow' && x.id !== id).forEach((x, i) => x.pos.set(pl.x + (i % 3 - 1) * 0.5, x.pos.y, pl.z + 1.2 + ((i / 3) | 0) * 0.4));
+      const dx = dg.pos.x - pl.x, dz = dg.pos.z - pl.z, dy = dg.pos.y + dg.height * 0.8 - (pl.y + 1.93);
+      g.player.yaw = Math.atan2(-dx, -dz); g.player.pitch = Math.atan2(dy, Math.hypot(dx, dz));
+    }, id); };
   const pickLabel = async (re) => { const i = await E((src) => { const o = window.__dustin.ui._dlg.options; return o.findIndex((x) => new RegExp(src).test(x.label)); }, re); await page.keyboard.press('Digit' + (i + 1)); return i; };
   const info = () => E(() => window.__dustin.dogs.list.map((d) => `${d.id}:${d.state}@${d.pos.x.toFixed(0)},${d.pos.y.toFixed(1)},${d.pos.z.toFixed(0)}`).join(' '));
   console.log('  ' + await info());
@@ -291,7 +297,7 @@ async function straysAndRaulk(browser) {
   check(mk.focus && mk.games >= 3, 'the focus job and the games have arrows floating over them', JSON.stringify(mk));
   check(mk.down === 2 && mk.up === 0, 'from the catwalk the ladders are marked with down arrows', JSON.stringify(mk));
   // and back down: walk onto the ladder from the catwalk and keep holding forward
-  await tp(-8, 6.2, 0.8, Math.PI / 2);
+  await tp(-9.4, 6.2, 0.8, Math.PI / 2);
   check(/Ladder down/.test(await E(() => document.querySelector('#prompt').textContent)), 'near the top of the ladder the prompt says it goes down');
   check(await walkUntil(['KeyW'], () => window.__dustin.player.pos.y < 0.3), 'walking onto the ladder from the top and holding forward climbs down', await pos());
   await gsleep(0.3);
@@ -456,10 +462,11 @@ async function straysAndRaulk(browser) {
   const sb = [];
   for (let i = 0; i < 2; i++) {
     await tp(-37, 0.2, 9.6, 0); // the park: the road has a car on it
-    await E(() => { const g = window.__dustin; g.rage = 0; window.__z0 = g.player.pos.z; });
+    // the cost is read as the highest the meter gets in the half second after: a dog standing near takes a little back off it
+    await E(() => { const g = window.__dustin; g.rage = 0; window.__z0 = g.player.pos.z; window.__peak = 0; clearInterval(window.__pk); window.__pk = setInterval(() => { window.__peak = Math.max(window.__peak, g.rage); }, 10); });
     await page.keyboard.press('KeyF');
     await gsleep(0.5);
-    sb.push(await E(() => { const g = window.__dustin, c = g.npcs.find((n) => n.id === 'cop'); return { rage: +g.rage.toFixed(1), down: !!c.rag, moved: +(g.player.pos.z - window.__z0).toFixed(1) }; }));
+    sb.push(await E(() => { const g = window.__dustin, c = g.npcs.find((n) => n.id === 'cop'); clearInterval(window.__pk); return { rage: +Math.max(window.__peak, g.rage).toFixed(1), down: !!c.rag, moved: +(g.player.pos.z - window.__z0).toFixed(1) }; }));
     if (i === 0) await shot('25-shoved-back');
   }
   check(!sb[0].down && sb[0].moved > 1.5 && sb[0].rage > 5, 'shoving the cop gets Dustin shoved back, and it costs patience', JSON.stringify(sb[0]));
