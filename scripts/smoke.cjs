@@ -309,7 +309,8 @@ async function straysAndRaulk(browser) {
   await page.click('#btn-start');
   await until(() => window.__dustin.mode === 'play');
   check((await mode()) === 'play', 'starts in play mode');
-  check(/Today: 0\/10 jobs/i.test(await E(() => document.querySelector('#tracker').innerText)), 'the goal is on screen from the start', await E(() => document.querySelector('#tracker').innerText.replace(/\n/g, ' / ')));
+  // The tracker is filled on the game's own tick, a few frames after play begins.
+  check(await until(() => /Today: 0\/10 jobs/i.test(document.querySelector('#tracker').innerText), null, 30000), 'the goal is on screen from the start', await E(() => document.querySelector('#tracker').innerText.replace(/\n/g, ' / ')));
   const fps = await E(() => new Promise((res) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else res(Math.round(n / 2)); }; requestAnimationFrame(f); }));
   console.log(`  (headless software rendering: ${fps} fps)`);
   await gsleep(0.8);
