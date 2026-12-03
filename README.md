@@ -16,6 +16,7 @@ Glitches and slop are features, not bugs.
 
 | | |
 | --- | --- |
+| ![Main Street in the morning](docs/screens/street.png) | ![Kyle has a question](docs/screens/people.png) |
 | ![The stage on load-in day](docs/screens/stage.png) | ![Hearing something stupid](docs/screens/rage.png) |
 | ![The casino argument](docs/screens/diva.png) | ![LOAD-IN! arcade cabinet](docs/screens/arcade.png) |
 | ![Meltdown](docs/screens/meltdown.png) | ![Phone controls](docs/screens/phone.png) |
@@ -124,16 +125,31 @@ The relay URL and model are baked in at build time from the repository variables
 - [three.js](https://threejs.org) renders at 240 lines into a small target and upscales it;
   a post-process shader does the blur, the red, and the meltdown.
 - [Rapier](https://rapier.rs) (WebAssembly) does collisions, thrown props and ragdolls.
-- The look aims at a 1998 cartridge: textures are painted on 64-pixel canvases at start-up and
-  smeared; walls are shaded with vertex colours (dark at the foot, fading up); the sky is a
-  vertex-coloured dome over distance haze; people are tapered low-poly limbs with a face
-  texture wrapped round a lump of a head.
+- The look aims at a 1998 cartridge, and gets there the way those games did:
+  - **Soft picture.** The scene is rendered at 240 lines with anti-aliased edges, smeared a
+    little sideways (the console's video filter), cut to 5 bits a channel with an ordered
+    dither, and stretched to the screen.
+  - **Painted textures.** Every texture is drawn on a 64-pixel canvas at start-up (courses of
+    brick, floorboards, shingles, a little grain) and stretched big, so a brick is 80 cm long.
+  - **Baked light.** Nothing in the town is lit while the game runs. Each vertex is coloured
+    once at load from the sun, the sky, the lamps in its room and any building in the sun's
+    way (`src/world/light.js`). Every room has its own colour of gloom. The two real lights
+    only touch people and props, and take on the mood of the room the camera is in.
+  - **A painted sky.** A dome with a gradient and clouds, and a ring of far hills and rooftops
+    in front of it. Distance fades into haze outdoors and into the dark indoors.
+  - **Shapes that are not boxes.** Pitched roofs, awnings, cornices, door frames, round and
+    conical trees, cars built from a side profile.
+  - **People.** Cut from flat planes and left unsmoothed: a chamfered block of a head with a
+    wedge nose and a pointed chin, four-sided limbs that taper to the elbow and flare at the
+    cuff, mitts for hands. Hair is a faceted shell with spikes for a fringe. The detail (face,
+    collar, belt, lanyard) is painted on, the face at twice the resolution of everything else.
+    Dogs, the cat and props are faceted the same way.
 - The map is drawn on a 2D canvas from the same rectangles the game uses to name places.
 - Vite with `vite-plugin-singlefile` inlines everything, WebAssembly included, into one page.
 
 ```
 src/data/cast.js     the script (edit this)
-src/world/           the world layout, textures and the box-by-box world builder
+src/world/           the world layout, textures, baked lighting and the world builder
 src/mapview.js       the fold-out map
 src/game/            player, NPCs, dogs, props, dialogue, rules, meltdown, minigames,
                      arcade, Raulk (rules, house player and board), AI

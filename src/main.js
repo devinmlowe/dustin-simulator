@@ -25,12 +25,13 @@ import {
 import { openReply, closeDialog, dialogOpen, startMeeting, updateMeeting, sendDivaToStage, divaGuardLine, divaTwirlLine } from './game/dialogue.js';
 import { startMeltdown, updateMeltdown } from './game/meltdown.js';
 import { MapView } from './mapview.js';
+import { moodAt, HAZE } from './world/light.js';
 import { dogs, openDog } from './game/dogs.js';
 
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
-const HAZE = 0xb4c2c6; // the horizon, and the fog that hides how small the town is
 let gfx, phys, input, sound, voice, player, props, mini, cat, pigeons, rats, traffic, mirror, world;
-let last = 0, modeAt = 0, target = null, shoveCd = 0, sighCd = 0, llmT = 0, ghostT = 20, smooth = 0, mapT = 0, mapView = null;
+const _cam = new THREE.Vector3(), _mood = { sky: [0, 0, 0], ground: [0, 0, 0], key: [0, 0, 0], dir: [0, 1, 0], fog: [0, 0, 0], near: 16, far: 120 };
+let last = 0, modeAt = 0, target = null, shoveCd = 0, sighCd = 0, llmT = 0, ghostT = 20, smooth = 0, mapT = 0, mapView = null, hemi = null, sun = null;
 
 // tiny scheduler so "after he finishes talking" survives pausing
 const timers = [];
@@ -50,12 +51,13 @@ async function boot() {
   gfx = G.gfx = new Gfx(canvas);
   gfx.setHires(settings.hires);
   gfx.scene.background = new THREE.Color(HAZE);
-  gfx.scene.fog = new THREE.Fog(HAZE, 14, 118);
-  gfx.addSky(HAZE, 0x7fa3cc, 0x3f6ea8);
-  gfx.scene.add(new THREE.HemisphereLight(0xe8eeff, 0x8a7a68, 2.05));
-  const sun = new THREE.DirectionalLight(0xffe4bc, 2.1);
-  sun.position.set(42, 48, 30);
-  gfx.scene.add(sun);
+  gfx.scene.fog = new THREE.Fog(HAZE, 16, 120);
+  gfx.addSky(HAZE, 0x8fb0d6, 0x3c66a6);
+  // two real lights, for the things that move; the town itself is painted (world/light.js)
+  hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, Math.PI);
+  sun = new THREE.DirectionalLight(0xffffff, Math.PI);
+  gfx.scene.add(hemi, sun, sun.target);
+  setMood(0, true);
 
   ui.boot('compiling physics (WebAssembly)…');
   phys = G.phys = await Phys.create();
@@ -200,6 +202,36 @@ function startGame() {
   }
 }
 
+/**
+ * Ease the two real lights and the fog toward the mood of wherever the camera
+ * is: a room's own gloom indoors, sun and haze outside. A meltdown owns the
+ * fog while it lasts.
+ */
+function setMood(dt, snap = false) {
+  gfx.camera.getWorldPosition(_cam);
+  const m = moodAt(_cam.x, _cam.y, _cam.z), k = snap ? 1 : Math.min(1, dt * 3.2), c = _mood;
+  for (let i = 0; i < 3; i++) {
+    c.sky[i] += (m.sky[i] - c.sky[i]) * k;
+    c.ground[i] += (m.ground[i] - c.ground[i]) * k;
+    c.key[i] += (m.key[i] - c.key[i]) * k;
+    c.dir[i] += (m.keyDir[i] - c.dir[i]) * k;
+    c.fog[i] += (m.fog[i] - c.fog[i]) * k;
+  }
+  c.near += (m.near - c.near) * k;
+  c.far += (m.far - c.far) * k;
+  hemi.color.setRGB(c.sky[0], c.sky[1], c.sky[2]);
+  hemi.groundColor.setRGB(c.ground[0], c.ground[1], c.ground[2]);
+  sun.color.setRGB(c.key[0], c.key[1], c.key[2]);
+  sun.position.set(_cam.x + c.dir[0] * 40, _cam.y + c.dir[1] * 40, _cam.z + c.dir[2] * 40);
+  sun.target.position.copy(_cam);
+  if (G.meltdown > 0) return;
+  const fog = gfx.scene.fog;
+  fog.color.setRGB(c.fog[0], c.fog[1], c.fog[2]);
+  fog.near = c.near;
+  fog.far = c.far;
+  gfx.scene.background.copy(fog.color);
+}
+
 function toggleMap(on = !G.showTasks) {
   if (on === !!G.showTasks) return;
   G.showTasks = on;
@@ -287,6 +319,7 @@ function frame(now) {
   const r = mode === 'title' ? 0 : G.rage / 100;
   smooth += (r - smooth) * clamp(dt * 4, 0, 1);
   fx.rage = clamp(smooth * smooth * 0.35 + smooth * 0.65 + G.spike * 0.22 * (0.4 + smooth), 0, 1);
+  setMood(dt);
   gfx.render(now / 1000);
   input.endFrame();
 }

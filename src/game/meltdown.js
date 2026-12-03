@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { G, rand, pick, stat } from '../state.js';
 import { GRAVITY } from '../engine/phys.js';
 import { worldMats } from '../world/tex.js';
+import { HAZE } from '../world/light.js';
 import { WAKE } from '../world/map.js';
 import { DUSTIN } from '../data/cast.js';
 import { achieve, addScore } from './rules.js';
@@ -10,7 +11,7 @@ import { closeDialog } from './dialogue.js';
 // When the stupidity meter fills, reality stops pretending. Physics, textures
 // and gravity all take a personal day; then Dustin wakes up somewhere.
 
-const SKY = new THREE.Color(0xb4c2c6);
+const SKY = new THREE.Color(HAZE);
 const GARBAGE = ['STUPID_LINE_NOT_FOUND', 'npc.say(undefined)', 'ERR: PATIENCE == NULL', 'missing string #D057', 'AAAAAAAAAAAAAAAA', 'please restart Dustin', 'texture "calm.png" failed to load'];
 
 export function startMeltdown() {

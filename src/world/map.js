@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { Builder } from './builder.js';
-import { M, flat, signMaterial, imageTexture } from './tex.js';
+import { M, flat, signMaterial, windowMaterial, imageTexture } from './tex.js';
+import { ZONES as LIT, SUN_DIR } from './light.js';
+import { carParts } from '../game/models.js';
 import { G_WORLD } from '../engine/phys.js';
 import { mulberry } from '../state.js';
 
@@ -93,6 +95,8 @@ export function inRect(r, x, z) {
 
 export function buildWorld(scene, phys, assets) {
   const B = new Builder(scene, phys);
+  B.plain = M.white;
+  B.trim = M.trim;
   const fixtures = []; // { id, x, y, z, label, r }
   const lights = []; // glow meshes that flicker in a meltdown
   const F = 0.05; // interior floor height
@@ -119,21 +123,41 @@ export function buildWorld(scene, phys, assets) {
   B.box(M.white, -59, -1, -47, -58, 30, 57, { invisible: true });
   B.box(M.white, 58, -1, -47, 59, 30, 57, { invisible: true });
 
-  // far-off scenery the fog mostly hides
-  const rb = mulberry(4242);
-  for (let i = 0; i < 26; i++) {
-    const side = i % 4;
-    const t = -62 + rb() * 124;
-    const h = 7 + rb() * 16, w = 8 + rb() * 10;
-    const tint = 0.7 + rb() * 0.3;
-    if (side === 0) B.box(M.facade, t, 0, 60, t + w, h, 68, { ghost: true, tint });
-    if (side === 1) B.box(M.facade, t, 0, -58, t + w, h, -50, { ghost: true, tint });
-    if (side === 2) B.box(M.facade, 62, 0, t, 70, h, t + w, { ghost: true, tint });
-    if (side === 3) B.box(M.facade, -70, 0, t, -62, h, t + w, { ghost: true, tint });
+  // the land beyond the edge of town: grass out to the haze, a hedge where the
+  // world stops, and a ragged line of trees behind it
+  for (const [x0, z0, x1, z1] of [[-230, -230, 230, -60], [-230, 70, 230, 230], [-230, -60, -70, 70], [70, -60, 230, 70]]) {
+    B.box(M.grass, x0, -1, z0, x1, 0, z1, { ghost: true, tint: 0.94 });
   }
-  for (let i = 0; i < 9; i++) {
-    const x = -70 + rb() * 140, z = -60 + rb() * 120, s = 6 + rb() * 10;
-    B.box(M.white, x, 46 + rb() * 8, z, x + s * 2, 48 + rb() * 8, z + s, { ghost: true });
+  const hedge = (x0, z0, x1, z1) => {
+    B.box(M.hedge, x0, 0, z0, x1, 2.5, z1, { ghost: true });
+    B.box(M.hedge, x0 - 0.12, 2.5, z0 - 0.12, x1 + 0.12, 2.75, z1 + 0.12, { ghost: true, tint: 1.25, fade: false });
+  };
+  hedge(-59.2, -47, 21.4, -46); hedge(30.6, -47, 59.2, -46); // north, with a gap where the side street leaves
+  hedge(-59.2, 56, 59.2, 57);
+  hedge(-59.2, -46, -58, 22.4); hedge(-59.2, 31.6, -58, 56);
+  hedge(58, -46, 59.2, 22.4); hedge(58, 31.6, 59.2, 56);
+  // where a road meets the edge of the world there is a barrier, and a sign with an excuse
+  const barrier = (x, z, alongX, rot) => {
+    for (let i = 0; i < 8; i++) {
+      const a = -4 + i, tint = i % 2 ? [0.95, 0.95, 0.92] : [0.85, 0.2, 0.14];
+      if (alongX) B.box(M.white, x + a, 0.7, z - 0.08, x + a + 1, 1.05, z + 0.08, { ghost: true, tint });
+      else B.box(M.white, x - 0.08, 0.7, z + a, x + 0.08, 1.05, z + a + 1, { ghost: true, tint });
+    }
+    for (const a of [-3.6, 3.6]) {
+      if (alongX) B.box(M.wood, x + a - 0.08, 0, z - 0.3, x + a + 0.08, 1.05, z + 0.3, { ghost: true, tint: 0.6 });
+      else B.box(M.wood, x - 0.3, 0, z + a - 0.08, x + 0.3, 1.05, z + a + 0.08, { ghost: true, tint: 0.6 });
+    }
+    B.sign(signMaterial(['ROAD CLOSED', '(we ran out of town)'], { w: 256, h: 64, bg: '#e87a1a', fg: '#111', border: '#111', font: 'bold 26px Impact, "Arial Black", sans-serif' }), x + (alongX ? 0 : rot > 0 ? 0.12 : -0.12), 1.6, z + (alongX ? 0.12 : 0), 2.6, 0.65, rot);
+  };
+  barrier(-57.6, 27, false, Math.PI / 2);
+  barrier(57.6, 27, false, -Math.PI / 2);
+  barrier(26, -45.6, true, 0);
+  const rb = mulberry(4242);
+  for (let i = 0; i < 46; i++) {
+    const side = i % 4, t = -72 + rb() * 144, off = 61 + rb() * 12;
+    const [x, z] = side === 0 ? [t, off + 1] : side === 1 ? [t, -off + 9] : side === 2 ? [off, t] : [-off, t];
+    if (Math.abs(z - 27) < 7 && Math.abs(x) > 50) continue; // not in the road
+    tree(B, x, z, rb, rb() > 0.45 ? 'pine' : 'round', 1.15 + rb() * 0.6, false);
   }
 
   // =============================================================== THEATRE
@@ -160,6 +184,26 @@ export function buildWorld(scene, phys, assets) {
   B.wall(M.brick, 'z', 20, -30, -20, 0, 6);
   B.wall(M.brick, 'x', -30, -20, -12, 0, 4.5);
   B.wall(M.brick, 'x', -30, -12, 20, 0, 6, [{ a: 2, b: 8, h: 4.5, door: false }]);
+
+  // stone footing, pilasters, a cornice and a parapet: the difference between a building and a box
+  const foot = { ghost: true, fade: false, tint: 0.92 };
+  B.box(M.stone, -20.24, 0, 20.15, -2.1, 0.62, 20.24, foot); B.box(M.stone, 2.1, 0, 20.15, 20.24, 0.62, 20.24, foot);
+  B.box(M.stone, -20.24, 0, -30.24, -20.15, 0.62, 20.24, foot); B.box(M.stone, 20.15, 0, -30.24, 20.24, 0.62, 20.24, foot);
+  B.box(M.stone, -20.24, 0, -30.24, 1.9, 0.62, -30.15, foot); B.box(M.stone, 8.1, 0, -30.24, 20.24, 0.62, -30.15, foot);
+  for (const x of [-19.7, -10.6, -2.7, 2.2, 10.1, 19.2]) B.box(M.stone, x, 0, 20.15, x + 0.5, 4.5, 20.3, { ghost: true, tint: 1.05 });
+  const cap = { ghost: true, fade: false };
+  B.box(M.trim, -20.3, 4.25, 20.15, 20.3, 4.5, 20.34, cap);
+  B.box(M.trim, -20.34, 4.25, -30.3, -20.15, 4.5, 20.34, cap); B.box(M.trim, 20.15, 4.25, -20, 20.34, 4.5, 20.34, cap);
+  B.box(M.brick, -20.15, 4.5, 19.85, 20.15, 5.0, 20.15, { ghost: true, fade: false }); // parapet over the entrance
+  B.box(M.trim, -20.25, 5.0, 19.78, 20.25, 5.12, 20.25, cap);
+  B.box(M.trim, -12.2, 8.75, 10.15, 12.2, 9.0, 10.3, cap); // the top of the auditorium wall
+  B.box(M.trim, -12.2, 10.75, -8.3, 12.2, 11.0, -7.85, cap); // and of the fly tower
+  // windows the rooms behind them do not actually have
+  const sashLit = windowMaterial('sash', { lit: true, frame: '#e2d8c0' }), sash = windowMaterial('sash', { frame: '#d0c6ae', seed: 5 });
+  for (const x of [-15.2, -6.6, 6.2, 14.8]) B.sign(sashLit, x, 2.35, 20.17, 1.7, 2.3, 0, 0.3);
+  for (const z of [-26, -18, -10, -4, 4, 14]) B.sign(sash, -20.17, 2.5, z, 1.5, 2.0, -Math.PI / 2);
+  for (const z of [-14.5, -5, 6, 15]) B.sign(sash, 20.17, 2.5, z, 1.5, 2.0, Math.PI / 2);
+  for (const x of [-9, 9]) B.sign(sash, x, 6.7, 10.17, 1.4, 1.8, 0);
 
   // tall partitions between house/stage and the side rooms
   B.wall(M.black, 'z', -12, -20, -8, 0, 11, [{ a: -12, b: -10.8, y0: 1, h: 3.0 }]);
@@ -338,10 +382,31 @@ export function buildWorld(scene, phys, assets) {
   B.box(M.wood, -8, F, -22.2, -5, 0.85, -21.2, { tint: 0.7 }); // workbench
   B.box(M.shelf, 19.2, F, -23.8, 19.85, 2.4, -20.4);
 
+  // every lamp that lights a room hangs somewhere you can see it
+  for (const zn of LIT) for (const L of zn.lamps) {
+    if (L[6] === false) continue;
+    const [x, y, z, col] = L, c = col.map((v) => Math.min(1.5, v * 1.35));
+    if (y > 3.3) {
+      B.box(M.metal, x - 0.02, y + 0.1, z - 0.02, x + 0.02, zn.y[1] - 0.2, z + 0.02, { ghost: true, tint: 0.3, fade: false });
+      B.geo(M.metal, new THREE.ConeGeometry(0.34, 0.24, 8, 1, true).translate(x, y + 0.14, z), 0.35);
+      B.glow(new THREE.SphereGeometry(0.15, 6, 4).translate(x, y, z), c);
+    } else {
+      B.glow(new THREE.OctahedronGeometry(0.17).scale(0.8, 1.25, 0.8).translate(x, y, z), c);
+      B.box(M.metal, x - 0.06, y - 0.3, z - 0.06, x + 0.06, y - 0.2, z + 0.06, { ghost: true, tint: 0.3, fade: false });
+    }
+  }
+
   // theatre signage
   B.box(M.black, -5, 3.0, 20.15, 5, 4.4, 22.3); // marquee
+  for (let x = -4.8; x <= 4.81; x += 0.6) {
+    B.glow(new THREE.SphereGeometry(0.07, 5, 3).translate(x, 2.97, 22.2), [1.3, 1.1, 0.6]);
+    B.glow(new THREE.SphereGeometry(0.07, 5, 3).translate(x, 4.43, 22.2), [1.3, 1.1, 0.6]);
+  }
+  for (let z = 20.5; z < 22.2; z += 0.6) for (const x of [-4.92, 4.92]) B.glow(new THREE.SphereGeometry(0.07, 5, 3).translate(x, 2.97, z), [1.3, 1.1, 0.6]);
+  B.box(M.trim, -5.06, 2.94, 20.15, 5.06, 3.02, 22.36, { ghost: true, fade: false, tint: [0.75, 0.2, 0.2] });
+  B.box(M.trim, -5.06, 4.38, 20.15, 5.06, 4.46, 22.36, { ghost: true, fade: false, tint: [0.75, 0.2, 0.2] });
   B.sign(signMaterial(['NOW LOADING IN: BRIGADOOM!', 'ONE NIGHT ONLY: LYZA MINESTRONE'], { w: 512, h: 96, bg: '#f4f0e0', fg: '#b01020', border: '#e8b020', font: 'bold 30px Impact, "Arial Black", sans-serif' }), 0, 3.7, 22.32, 9.6, 1.2);
-  B.sign(signMaterial('PLIMPTON CIVIC PLAYHOUSE', { w: 512, h: 64, bg: '#2a1018', fg: '#ffd84a', font: 'bold 40px Georgia, serif' }), 0, 7.3, 10.17, 16, 1.9);
+  B.sign(signMaterial('PLIMPTON CIVIC PLAYHOUSE', { w: 512, h: 64, bg: '#2a1018', fg: '#ffd84a', font: 'bold 40px Georgia, serif' }), 0, 6.35, 14.2, 11.4, 1.5, 0, 0.25);
   B.sign(signMaterial(['LOADING DOCK', 'NO PARKING. KYLE.'], { w: 256, h: 64, bg: '#e8d020', fg: '#111', border: '#111', font: 'bold 24px Impact, "Arial Black", sans-serif' }), -3, 3.4, -30.17, 4, 1, Math.PI);
   B.sign(signMaterial(['TECHNICAL DIRECTOR', 'please knock (do not knock)'], { w: 256, h: 64, bg: '#33302a', fg: '#eee', border: '#888', font: 'bold 22px Arial, sans-serif' }), -14.6, 2.6, -13.83, 1.8, 0.45);
   B.sign(signMaterial(['DAYS SINCE LAST', 'STUPID QUESTION:  0'], { w: 256, h: 96, bg: '#f4f0e0', fg: '#b01020', border: '#333', font: 'bold 26px Impact, "Arial Black", sans-serif' }), -19.83, 2.4, -16.5, 2.2, 0.9, Math.PI / 2);
@@ -357,9 +422,9 @@ export function buildWorld(scene, phys, assets) {
   }
 
   // ================================================================== TOWN
-  shop(B, { x0: -26, x1: -10, door: [-19, -17.8], floor: M.wood, wall: M.brick2, tint: [0.9, 1, 0.9], sign: 'NUTS & BOLTS HARDWARE', signBg: '#1a5a2a' });
-  shop(B, { x0: -8, x1: 6, door: [-2, -0.8], floor: M.tile, wall: M.brick, tint: [1, 0.95, 0.85], sign: 'GROUNDS FOR DISMISSAL', signBg: '#5a3a1a', sub: 'coffee, technically' });
-  shop(B, { x0: 8, x1: 24, door: [15, 16.2], floor: M.wood, wall: M.brick, tint: [0.7, 0.6, 0.6], sign: 'THE DEAD MIC', signBg: '#101018', sub: 'bar  ·  quiet  ·  no notes' });
+  shop(B, { x0: -26, x1: -10, door: [-19, -17.8], floor: M.wood, wall: M.brick2, tint: [0.9, 1, 0.9], sign: 'NUTS & BOLTS HARDWARE', signBg: '#1a5a2a', awning: [0.25, 0.6, 0.32], roof: [0.75, 0.8, 0.85], seed: 11 });
+  shop(B, { x0: -8, x1: 6, door: [-2, -0.8], floor: M.tile, wall: M.brick, tint: [1, 0.95, 0.85], sign: 'GROUNDS FOR DISMISSAL', signBg: '#5a3a1a', sub: 'coffee, technically', awning: [0.85, 0.5, 0.2], roof: [1.1, 0.72, 0.6], seed: 12, lit: true });
+  shop(B, { x0: 8, x1: 24, door: [15, 16.2], floor: M.wood, wall: M.brick, tint: [0.7, 0.6, 0.6], sign: 'THE DEAD MIC', signBg: '#101018', sub: 'bar  ·  quiet  ·  no notes', awning: [0.42, 0.2, 0.5], roof: [0.7, 0.68, 0.74], wallTint: [0.72, 0.68, 0.74], seed: 13, lit: true });
   const S = 0.08;
   // hardware store
   B.box(M.wood, -16, S, 42, -12, 1.05, 43, { tint: 0.7 });
@@ -389,35 +454,36 @@ export function buildWorld(scene, phys, assets) {
   B.box(M.sidewalk, -39, -0.5, -20, -37, 0.04, 16);
   const fg = new THREE.CylinderGeometry(3.2, 3.4, 0.7, 10);
   fg.translate(-38, 0.35, -2);
-  B.geo(M.concrete, fg, 0.95);
+  B.geo(M.stone, fg, 1);
   const wg = new THREE.CylinderGeometry(2.8, 2.8, 0.1, 10);
   wg.translate(-38, 0.68, -2);
   B.geo(M.water, wg);
   phys.world.createCollider(phys.R.ColliderDesc.cylinder(0.35, 3.3).setTranslation(-38, 0.35, -2).setCollisionGroups(G_WORLD));
-  B.box(M.concrete, -38.4, 0.7, -2.4, -37.6, 1.3, -1.6);
-  B.box(M.concrete, -38.8, 0, 9.2, -37.2, 1.0, 10.8); // statue pedestal
+  B.geo(M.stone, new THREE.CylinderGeometry(0.34, 0.5, 1.0, 8).translate(-38, 1.2, -2), 1);
+  B.geo(M.stone, new THREE.CylinderGeometry(0.95, 0.3, 0.28, 8).translate(-38, 1.82, -2), 1.05);
+  B.geo(M.water, new THREE.CylinderGeometry(0.82, 0.82, 0.04, 8).translate(-38, 1.95, -2), 1.1);
+  B.box(M.stone, -38.8, 0, 9.2, -37.2, 1.0, 10.8, { fade: false }); // statue pedestal
+  B.box(M.stone, -39, 0, 9, -37, 0.22, 11, { ghost: true, fade: false, tint: 0.9 });
   B.box(M.concrete, -36.3, 0, 11.4, -35.3, 0.74, 12.4, { tint: 0.9 }); // stone games table
   raulkBoard(B, fixtures, 'raulk2', -35.8, 0.74, 11.9, 'the Founder');
   B.sign(signMaterial(['OUR FOUNDER', 'he also had questions'], { w: 256, h: 64, bg: '#6a6a6a', fg: '#eee', border: null, font: 'bold 22px Georgia, serif' }), -38, 0.55, 10.82, 1.4, 0.4);
   const rt = mulberry(99);
-  const trees = [[-48, -14], [-44, 6], [-30, -12], [-28, 8], [-50, 12], [-33, 14], [-46, -6], [-27, -19], [36, 20], [-28, 30], [28, 32.5], [-34, -24]];
-  for (const [x, z] of trees) {
-    const h = 2.4 + rt() * 1.2;
-    B.box(M.bark, x - 0.25, 0, z - 0.25, x + 0.25, h, z + 0.25, { invisible: true });
-    B.geo(M.bark, new THREE.CylinderGeometry(0.17, 0.3, h + 0.6, 6).translate(x, (h + 0.6) / 2, z), 0.95, 0);
-    // two tiers of needles, darker underneath, each tree a slightly different green
-    const rad = 1.8 + rt() * 0.8, tall = 3.4 + rt(), green = 0.85 + rt() * 0.3, turn = rt() * 3;
-    B.geo(M.leaves, new THREE.ConeGeometry(rad, tall * 0.72, 7).rotateY(turn).translate(x, h + tall * 0.2, z), green, h - 0.6);
-    B.geo(M.leaves, new THREE.ConeGeometry(rad * 0.68, tall * 0.62, 7).rotateY(turn + 0.4).translate(x, h + tall * 0.66, z), green * 1.08, h + 0.4);
-  }
+  const trees = [[-48, -14, 'round'], [-44, 6, 'round'], [-30, -12, 'pine'], [-28, 8, 'round'], [-50, 12, 'pine'], [-33, 14, 'round'], [-46, -6, 'pine'], [-27, -19, 'round'], [36, 20, 'round'], [-28, 30, 'pine'], [28, 32.5, 'round'], [-34, -24, 'pine'], [-52, -1.5, 'round'], [-42, 16, 'pine']];
+  for (const [x, z, kind] of trees) tree(B, x, z, rt, kind, 1, true);
   for (const [x, z, alongX] of [[-41, 0.2, true], [-35, -4.6, true], [-40.6, 8, false], [10, 21.2, true]]) {
     if (alongX) { B.box(M.wood, x - 1, 0, z - 0.25, x + 1, 0.45, z + 0.25); B.box(M.wood, x - 1, 0.45, z + 0.17, x + 1, 0.9, z + 0.25, { ghost: true }); }
     else { B.box(M.wood, x - 0.25, 0, z - 1, x + 0.25, 0.45, z + 1); B.box(M.wood, x - 0.25, 0.45, z - 1, x - 0.17, 0.9, z + 1, { ghost: true }); }
   }
-  // lampposts
+  // lampposts: iron, fluted if you squint, still on from the night before
   for (const [x, z] of [[-20, 22.4], [-6, 22.4], [8, 22.4], [20, 22.4], [-14, 31.6], [6, 31.6], [26, 31.6], [-26, -2], [-39.5, 6], [21.4, -16], [32, -6], [32, 12]]) {
-    B.box(M.metal, x - 0.08, 0, z - 0.08, x + 0.08, 4, z + 0.08, { tint: 0.4 });
-    B.box(M.glow, x - 0.25, 4, z - 0.25, x + 0.25, 4.35, z + 0.25, { ghost: true });
+    B.box(M.metal, x - 0.08, 0, z - 0.08, x + 0.08, 4, z + 0.08, { invisible: true });
+    const iron = [0.2, 0.24, 0.22];
+    B.geo(M.metal, new THREE.CylinderGeometry(0.2, 0.26, 0.5, 6).translate(x, 0.25, z), iron);
+    B.geo(M.metal, new THREE.CylinderGeometry(0.06, 0.11, 3.4, 6).translate(x, 2.2, z), iron);
+    B.geo(M.metal, new THREE.CylinderGeometry(0.16, 0.06, 0.14, 6).translate(x, 3.95, z), iron);
+    B.glow(new THREE.CylinderGeometry(0.24, 0.15, 0.46, 4).rotateY(Math.PI / 4).translate(x, 4.25, z), [1.25, 1.12, 0.74]);
+    B.geo(M.metal, new THREE.ConeGeometry(0.32, 0.22, 4).rotateY(Math.PI / 4).translate(x, 4.59, z), iron);
+    blob(B, x, z, 0.5, 0.5);
   }
 
   // alley: dumpster, break spot, the truck
@@ -438,11 +504,18 @@ export function buildWorld(scene, phys, assets) {
   B.sign(signMaterial(["STEVE'S RENTALS", 'it was like that when you got it'], { w: 256, h: 96, bg: '#f2f2f2', fg: '#d04a10', border: null, font: 'bold 28px Impact, "Arial Black", sans-serif' }), 6.42, 2.4, -34.5, 4.6, 1.6, Math.PI / 2);
 
   // parked cars
-  const carTints = [[0.8, 0.2, 0.2], [0.2, 0.4, 0.8], [0.85, 0.85, 0.85], [0.2, 0.2, 0.22], [0.9, 0.8, 0.2]];
+  const carTints = [[0.72, 0.16, 0.14], [0.2, 0.36, 0.7], [0.8, 0.8, 0.78], [0.22, 0.22, 0.25], [0.86, 0.72, 0.2]];
   [[37, -24], [37, -14], [47, -19], [47, 1], [37, 11]].forEach(([x, z], i) => {
-    B.box(M.white, x - 2.1, 0.3, z + 0.4, x + 2.1, 1.0, z + 2.3, { tint: carTints[i] });
-    B.box(M.glass, x - 1.1, 1.0, z + 0.5, x + 1.2, 1.55, z + 2.2);
-    for (const dx of [-1.5, 1.2]) for (const dz of [0.35, 2.15]) B.box(M.black, x + dx, 0, z + dz, x + dx + 0.5, 0.6, z + dz + 0.2, { ghost: true });
+    B.box(M.white, x - 2.1, 0.3, z + 0.4, x + 2.1, 1.0, z + 2.3, { invisible: true });
+    B.box(M.white, x - 1.1, 1.0, z + 0.5, x + 1.2, 1.55, z + 2.2, { invisible: true });
+    const p = carParts(), at = (g) => g.rotateY(i % 2 ? Math.PI : 0).translate(x, 0, z + 1.35);
+    B.geo(M.white, at(p.body), carTints[i]);
+    B.geo(M.white, at(p.cabin), carTints[i].map((c) => c * 0.92));
+    for (const g of p.glass) B.geo(M.white, at(g), [0.2, 0.28, 0.36]);
+    for (const g of p.wheels) B.geo(M.white, at(g), 0.1);
+    for (const g of p.bumpers) B.geo(M.metal, at(g), 0.9);
+    for (const g of p.lamps) B.geo(M.white, at(g), [1, 0.95, 0.8]);
+    blob(B, x, z + 1.35, 2.6, 1.3);
   });
   // odds and ends
   B.box(M.metal, 24, 0, 21, 24.5, 1.1, 21.5, { tint: [0.2, 0.3, 0.8] }); // mailbox
@@ -471,20 +544,64 @@ function raulkBoard(B, fixtures, id, x, y, z, foe) {
   fixtures.push({ id, kind: 'raulk', foe, x, y: y + 0.15, z, label: 'Play Raulk against ' + foe, r: 1.7 });
 }
 
-function shop(B, { x0, x1, door, floor, wall, tint, sign, signBg, sub }) {
+/** A soft dark patch on the ground under something: the shadow, nudged away from the sun. */
+function blob(B, x, z, rx, rz) {
+  B.geo(M.shadow, new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2).scale(rx, 1, rz).translate(x - SUN_DIR[0] * rx * 0.5, 0.045, z - SUN_DIR[2] * rz * 0.5));
+}
+
+/** kind: 'pine' (stacked cones) | 'round' (a lumpy ball on a trunk). solid: gets a collider. */
+function tree(B, x, z, rnd, kind, size = 1, solid = true) {
+  const h = (kind === 'pine' ? 1.6 + rnd() * 0.8 : 2.2 + rnd() * 0.9) * size, turn = rnd() * 3;
+  if (solid) B.box(M.bark, x - 0.25, 0, z - 0.25, x + 0.25, h + 1, z + 0.25, { invisible: true });
+  B.geo(M.bark, new THREE.CylinderGeometry(0.15 * size, 0.32 * size, h + 0.8, 6).translate(x, (h + 0.8) / 2, z), 1, 0);
+  if (kind === 'pine') {
+    const rad = (1.9 + rnd() * 0.6) * size, tall = (4.4 + rnd() * 1.4) * size, green = [0.62 + rnd() * 0.16, 0.82 + rnd() * 0.16, 0.8];
+    for (let i = 0; i < 3; i++) {
+      const k = 1 - i * 0.27;
+      B.geo(M.leaves, new THREE.ConeGeometry(rad * k, tall * 0.5, 8).rotateY(turn + i * 0.5).translate(x, h + tall * (0.2 + i * 0.27), z), green);
+    }
+    blob(B, x, z, rad * 1.05, rad * 1.05);
+  } else {
+    const rad = (2.1 + rnd() * 0.8) * size, green = [0.95 + rnd() * 0.2, 1.05 + rnd() * 0.15, 0.7];
+    const lump = (r, ox, oy, oz) => B.geo(M.leaves, new THREE.IcosahedronGeometry(r, 1).scale(1, 0.82, 1).rotateY(turn).translate(x + ox, h + oy, z + oz), green);
+    lump(rad, 0, rad * 0.62, 0);
+    lump(rad * 0.62, rad * 0.62, rad * 0.3, rad * 0.25);
+    lump(rad * 0.58, -rad * 0.55, rad * 0.42, -rad * 0.35);
+    blob(B, x, z, rad * 1.25, rad * 1.25);
+  }
+}
+
+function shop(B, { x0, x1, door, floor, wall, tint, sign, signBg, sub, awning = [0.7, 0.2, 0.2], roof = 1, wallTint = 1, seed = 1, lit = false }) {
   const z0 = 34, z1 = 46, h = 4.5;
   B.box(floor, x0, -0.5, z0, x1, 0.08, z1);
-  B.wall(wall, 'x', z0, x0, x1, 0, h, [{ a: door[0], b: door[1], h: 2.1 }]);
-  B.wall(wall, 'x', z1, x0, x1, 0, h);
-  B.wall(wall, 'z', x0, z0, z1, 0, h);
-  B.wall(wall, 'z', x1, z0, z1, 0, h);
+  B.wall(wall, 'x', z0, x0, x1, 0, h, [{ a: door[0], b: door[1], h: 2.1 }], { tint: wallTint });
+  B.wall(wall, 'x', z1, x0, x1, 0, h, [], { tint: wallTint });
+  B.wall(wall, 'z', x0, z0, z1, 0, h, [], { tint: wallTint });
+  B.wall(wall, 'z', x1, z0, z1, 0, h, [], { tint: wallTint });
   B.box(M.ceiling, x0, h, z0, x1, h + 0.2, z1, { tint });
-  // shop windows either side of the door (painted on)
+  // a proper roof, a chimney, and a cornice where the wall meets it
+  B.gable(M.roof, wall, x0, z0, x1, z1, h + 0.2, 2.1, { tint: roof, wallTint });
+  const cx0 = x0 + 2.2 + (seed % 3) * 2.4;
+  B.box(M.brick, cx0, h + 0.2, z1 - 4.2, cx0 + 0.9, h + 2.6, z1 - 3.3, { ghost: true, fade: false, tint: 0.85 });
+  B.box(M.trim, cx0 - 0.08, h + 2.6, z1 - 4.28, cx0 + 0.98, h + 2.75, z1 - 3.22, { ghost: true, fade: false, tint: 0.6 });
+  B.box(M.trim, x0 - 0.1, h - 0.28, z0 - 0.3, x1 + 0.1, h, z0 - 0.15, { ghost: true, fade: false });
+  // stone footing either side of the door
+  B.box(M.stone, x0 - 0.06, 0, z0 - 0.23, door[0] - 0.12, 0.6, z0 - 0.15, { ghost: true, fade: false, tint: 0.9 });
+  B.box(M.stone, door[1] + 0.12, 0, z0 - 0.23, x1 + 0.06, 0.6, z0 - 0.15, { ghost: true, fade: false, tint: 0.9 });
+  // shop windows either side of the door (painted on), each under a striped awning
   const mid = (door[0] + door[1]) / 2;
+  const glass = windowMaterial('shop', { lit, seed, frame: '#cfc4a8' });
+  const shade = (cx, w) => {
+    const ya = 3.02, yb = 2.46, za = z0 - 0.16, zb = z0 - 1.5;
+    B.quad(M.awning, [cx + w / 2, ya, za], [cx - w / 2, ya, za], [cx - w / 2, yb, zb], [cx + w / 2, yb, zb], { tint: awning, both: true });
+    B.quad(M.awning, [cx + w / 2, yb, zb], [cx - w / 2, yb, zb], [cx - w / 2, yb - 0.22, zb], [cx + w / 2, yb - 0.22, zb], { tint: awning.map((c) => c * 0.85), both: true });
+  };
   for (const cx of [(x0 + door[0]) / 2, (x1 + door[1]) / 2]) {
     if (Math.abs(cx - mid) < 2.4) continue;
-    B.box(M.glass, cx - 1.6, 0.9, z0 - 0.19, cx + 1.6, 2.5, z0 - 0.15, { ghost: true });
+    B.sign(glass, cx, 1.72, z0 - 0.18, 3.6, 2.2, Math.PI, lit ? 0.35 : 0.1);
+    shade(cx, 4.2);
   }
+  shade(mid, 1.9);
   const lines = sub ? [sign, sub] : sign;
-  B.sign(signMaterial(lines, { w: 512, h: sub ? 96 : 64, bg: signBg, fg: '#f4f0e0', border: '#c9a23a', font: 'bold 38px Impact, "Arial Black", sans-serif' }), (x0 + x1) / 2, 3.5, z0 - 0.17, Math.min(x1 - x0 - 2, 11), sub ? 1.5 : 1.1, Math.PI);
+  B.sign(signMaterial(lines, { w: 512, h: sub ? 96 : 64, bg: signBg, fg: '#f4f0e0', border: '#c9a23a', font: 'bold 38px Impact, "Arial Black", sans-serif' }), (x0 + x1) / 2, 3.72, z0 - 0.32, Math.min(x1 - x0 - 2, 11), sub ? 1.3 : 1.0, Math.PI);
 }

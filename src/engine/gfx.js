@@ -20,9 +20,21 @@ uniform float uFlash;   // white flash 0..1
 uniform float uBonk;    // short hit wobble 0..1
 uniform float uDark;    // fade to black 0..1
 uniform float uTime;
+uniform vec2 uRes;      // size of the low-res picture, in its own pixels
 varying vec2 vUv;
 
+// The console's video filter: every pixel is smeared a little into its
+// neighbours on the way to the television. It is most of the look.
+vec3 tap(vec2 q) {
+  vec2 d = vec2(0.62 / uRes.x, 0.0);
+  vec2 e = vec2(0.0, 0.3 / uRes.y);
+  return texture2D(tDiffuse, q).rgb * 0.4
+    + (texture2D(tDiffuse, q + d).rgb + texture2D(tDiffuse, q - d).rgb) * 0.22
+    + (texture2D(tDiffuse, q + e).rgb + texture2D(tDiffuse, q - e).rgb) * 0.08;
+}
+
 float hash(float n) { return fract(sin(n) * 43758.5453); }
+float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
 
 void main() {
   vec2 uv = vUv;
@@ -48,13 +60,13 @@ void main() {
   // radial + slightly swirled blur toward the centre
   vec3 col = vec3(0.0);
   float tw = 0.0;
-  for (int i = 0; i < 10; i++) {
-    float t = float(i) / 9.0;
+  for (int i = 0; i < 6; i++) {
+    float t = float(i) / 5.0;
     float s = 1.0 - blur * t * 3.0;
     float a = blur * t * 1.6;
     vec2 q = vec2(c.x * cos(a) - c.y * sin(a), c.x * sin(a) + c.y * cos(a)) * s + 0.5;
     float w = 1.0 - t * 0.6;
-    col += texture2D(tDiffuse, q).rgb * w;
+    col += tap(q) * w;
     tw += w;
   }
   col /= tw;
@@ -75,9 +87,10 @@ void main() {
   // vignette darkening at high rage
   col *= 1.0 - edge * uRage * 0.35;
 
-  // cheap 5-bit colour banding
-  float dith = hash(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) - 0.5;
-  col = floor(col * 31.0 + 0.5 + dith * 0.6) / 31.0;
+  // 5 bits a channel, with the 4x4 ordered dither that hid it (laid out in low-res pixels)
+  vec2 px = floor(vUv * uRes);
+  float bayer = bayer2(0.5 * px) * 0.25 + bayer2(px);
+  col = floor(col * 31.0 + 0.28 + bayer * 0.44) / 31.0;
 
   col = mix(col, vec3(1.0), uFlash);
   col *= 1.0 - uDark;
@@ -103,6 +116,7 @@ export class Gfx {
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
       depthBuffer: true,
+      samples: 4, // edges are anti-aliased at low resolution, then blurred: soft, never jagged
     });
 
     this.fx = { rage: 0, glitch: 0, flash: 0, bonk: 0, dark: 0 };
@@ -119,6 +133,7 @@ export class Gfx {
         uBonk: { value: 0 },
         uDark: { value: 0 },
         uTime: { value: 0 },
+        uRes: { value: new THREE.Vector2(320, 240) },
       },
     });
     this.postScene = new THREE.Scene();
@@ -131,21 +146,85 @@ export class Gfx {
     window.addEventListener('resize', () => this.resize());
   }
 
-  /** A sky that is haze at the horizon and blue overhead, painted with vertex colours. */
+  /**
+   * The sky is a painting: a dome with a gradient and a few smeared clouds,
+   * and in front of it a ring of far hills and rooftops. Both follow the
+   * camera, so neither ever gets any closer.
+   */
   addSky(horizon, mid, zenith) {
-    const g = new THREE.SphereGeometry(190, 14, 10);
-    const pos = g.attributes.position, col = new Float32Array(pos.count * 3);
-    const a = new THREE.Color(horizon), b = new THREE.Color(mid), c = new THREE.Color(zenith), o = new THREE.Color();
-    for (let i = 0; i < pos.count; i++) {
-      const t = Math.max(0, pos.getY(i) / 190);
-      if (t < 0.28) o.copy(a).lerp(b, t / 0.28); else o.copy(b).lerp(c, (t - 0.28) / 0.72);
-      col[i * 3] = o.r; col[i * 3 + 1] = o.g; col[i * 3 + 2] = o.b;
+    const hex = (c) => '#' + new THREE.Color(c).getHexString();
+    const W = 256, H = 128;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, H / 2);
+    gr.addColorStop(0, hex(zenith)); gr.addColorStop(0.55, hex(mid)); gr.addColorStop(0.9, hex(horizon)); gr.addColorStop(1, hex(horizon));
+    g.fillStyle = gr; g.fillRect(0, 0, W, H / 2);
+    g.fillStyle = hex(horizon); g.fillRect(0, H / 2, W, H / 2);
+    // clouds: flat-bottomed heaps, lit warm from one side, wrapped so the seam does not show
+    let seed = 20;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let i = 0; i < 16; i++) {
+      const cx = rnd() * W, cy = 36 + rnd() * 20, len = 10 + rnd() * 22, puffs = 5 + ((rnd() * 5) | 0);
+      for (let k = 0; k < puffs; k++) {
+        const t = k / (puffs - 1), x = cx + (t - 0.5) * len, r = (1.3 + rnd() * 2.2) * (0.5 + Math.sin(t * Math.PI) * 0.8) * (0.5 + cy / 70);
+        for (const ox of [-W, 0, W]) {
+          g.fillStyle = 'rgba(190,170,170,0.5)'; g.beginPath(); g.ellipse(x + ox, cy + 0.6, r * 1.5, r * 0.6, 0, 0, 7); g.fill();
+          g.fillStyle = 'rgba(255,244,226,0.75)'; g.beginPath(); g.ellipse(x + ox + 0.8, cy - r * 0.35, r * 1.3, r * 0.6, 0, 0, 7); g.fill();
+        }
+      }
     }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    this.sky = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
+    const tex = new THREE.CanvasTexture(cv);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter;
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(190, 16, 12), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false }));
     this.sky.renderOrder = -10;
     this.sky.frustumCulled = false;
     this.scene.add(this.sky);
+
+    // the far ring: two ranges of hills and a town that is not this one
+    const BW = 1024, BH = 64;
+    const bc = document.createElement('canvas');
+    bc.width = BW; bc.height = BH;
+    const b = bc.getContext('2d');
+    const hz = new THREE.Color(horizon);
+    const mix = (c, k) => '#' + new THREE.Color(c).lerp(hz, k).getHexString();
+    const ridge = (base, amp, color, f1, f2, ph) => {
+      b.fillStyle = color; b.beginPath(); b.moveTo(0, BH);
+      for (let x = 0; x <= BW; x += 4) {
+        const a = (x / BW) * Math.PI * 2;
+        b.lineTo(x, base - amp * (0.5 + 0.3 * Math.sin(a * f1 + ph) + 0.2 * Math.sin(a * f2 + ph * 2.3)));
+      }
+      b.lineTo(BW, BH); b.fill();
+    };
+    ridge(34, 24, mix(0x6f7f9c, 0.55), 3, 7, 0.4);
+    ridge(42, 18, mix(0x4f6a58, 0.4), 5, 11, 1.7);
+    // rooftops, a steeple, a water tower
+    for (let x = 0; x < BW; x += 6 + ((rnd() * 10) | 0)) {
+      const w = 5 + ((rnd() * 9) | 0), h = 4 + ((rnd() * 9) | 0), y = 50 - h;
+      b.fillStyle = mix([0x7a6a5c, 0x8a7460, 0x6c6460, 0x94806a][(rnd() * 4) | 0], 0.3);
+      b.fillRect(x, y, w, h + 4);
+      b.fillStyle = mix(0x5a3e36, 0.3);
+      if (rnd() > 0.45) { b.beginPath(); b.moveTo(x - 1, y); b.lineTo(x + w / 2, y - 3 - rnd() * 3); b.lineTo(x + w + 1, y); b.fill(); }
+      if (rnd() > 0.93) { b.fillRect(x + w / 2 - 1, y - 12, 2, 12); b.beginPath(); b.moveTo(x + w / 2 - 2, y - 12); b.lineTo(x + w / 2, y - 18); b.lineTo(x + w / 2 + 2, y - 12); b.fill(); }
+      b.fillStyle = 'rgba(255,226,150,0.55)';
+      if (rnd() > 0.5) b.fillRect(x + 1 + ((rnd() * (w - 3)) | 0), y + 2, 1, 2);
+    }
+    ridge(52, 6, mix(0x3f5a3c, 0.25), 9, 23, 0.9); // the near tree line
+    const fade = b.createLinearGradient(0, 50, 0, BH);
+    fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(0.5, hex(horizon)); fade.addColorStop(1, hex(horizon));
+    b.fillStyle = fade; b.fillRect(0, 50, BW, BH - 50);
+    const bt = new THREE.CanvasTexture(bc);
+    bt.wrapS = THREE.RepeatWrapping;
+    bt.magFilter = THREE.LinearFilter; bt.minFilter = THREE.LinearFilter;
+    const ring = new THREE.Mesh(
+      new THREE.CylinderGeometry(180, 180, 44, 24, 1, true),
+      new THREE.MeshBasicMaterial({ map: bt, side: THREE.BackSide, fog: false, depthWrite: false, transparent: true }),
+    );
+    ring.renderOrder = -9;
+    ring.frustumCulled = false;
+    ring.position.y = 16;
+    this.sky.add(ring);
   }
 
   setHires(on) {
@@ -161,6 +240,7 @@ export class Gfx {
     const rh = this.lines;
     const rw = Math.max(160, Math.round(rh * Math.min(aspect, 2.4)));
     this.rt.setSize(rw, rh);
+    this.post.uniforms.uRes.value.set(rw, rh);
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
   }
