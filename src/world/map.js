@@ -381,6 +381,7 @@ export function buildWorld(scene, phys, assets) {
   for (let x = 11; x <= 19; x += 2) B.box(M.metal, x - 0.2, S, 41.2, x + 0.2, 0.75, 41.6, { tint: 0.5 });
   for (const [x, z] of [[10.5, 37], [13.5, 38.5], [19, 36.5]]) B.box(M.wood, x - 0.5, S, z - 0.5, x + 0.5, 0.78, z + 0.5, { tint: 0.5 });
   arcade(B, fixtures, 'arcade2', 23.2, S, 38, -1);
+  raulkBoard(B, fixtures, 'raulk1', 13.5, 0.78, 38.5, 'Lou');
   B.sign(signMaterial(['NO DIRECTORS', 'NO NOTES', 'NO KYLE'], { w: 128, h: 128, bg: '#101018', fg: '#f33', border: '#f33', font: 'bold 22px Impact, "Arial Black", sans-serif' }), 8.17, 2.6, 40, 1.4, 1.4, Math.PI / 2);
 
   // park
@@ -395,6 +396,8 @@ export function buildWorld(scene, phys, assets) {
   phys.world.createCollider(phys.R.ColliderDesc.cylinder(0.35, 3.3).setTranslation(-38, 0.35, -2).setCollisionGroups(G_WORLD));
   B.box(M.concrete, -38.4, 0.7, -2.4, -37.6, 1.3, -1.6);
   B.box(M.concrete, -38.8, 0, 9.2, -37.2, 1.0, 10.8); // statue pedestal
+  B.box(M.concrete, -36.3, 0, 11.4, -35.3, 0.74, 12.4, { tint: 0.9 }); // stone games table
+  raulkBoard(B, fixtures, 'raulk2', -35.8, 0.74, 11.9, 'the Founder');
   B.sign(signMaterial(['OUR FOUNDER', 'he also had questions'], { w: 256, h: 64, bg: '#6a6a6a', fg: '#eee', border: null, font: 'bold 22px Georgia, serif' }), -38, 0.55, 10.82, 1.4, 0.4);
   const rt = mulberry(99);
   const trees = [[-48, -14], [-44, 6], [-30, -12], [-28, 8], [-50, 12], [-33, 14], [-46, -6], [-27, -19], [36, 20], [-28, 30], [28, 32.5], [-34, -24]];
@@ -454,6 +457,16 @@ function arcade(B, fixtures, id, x, y, z, face) {
   B.box(M.black, x + face * 0.4 - 0.25, y + 0.85, z - 0.42, x + face * 0.4 + 0.25, y + 1.0, z + 0.42, { ghost: true, tint: 1.6 });
   B.sign(signMaterial(['LOAD-IN!', 'INSERT PATIENCE'], { w: 128, h: 128, bg: '#080818', fg: '#40f0a0', border: '#f04090', font: 'bold 24px Impact, "Arial Black", sans-serif' }), x + face * 0.41, y + 1.4, z, 0.7, 0.62, face < 0 ? -Math.PI / 2 : Math.PI / 2);
   fixtures.push({ id, kind: 'arcade', x: x + face * 0.9, y: y + 1.1, z, label: 'Play LOAD-IN!', r: 1.7 });
+}
+
+function raulkBoard(B, fixtures, id, x, y, z, foe) {
+  // a Raulk board, mid-game, with nobody sitting at it
+  B.box(M.wood, x - 0.2, y, z - 0.44, x + 0.2, y + 0.035, z + 0.44, { ghost: true, tint: 0.45 });
+  B.box(M.wood, x - 0.15, y + 0.035, z - 0.39, x + 0.15, y + 0.045, z + 0.39, { ghost: true, tint: 1.25 });
+  for (const [dx, dz, light] of [[-0.09, -0.33, 1], [0, -0.33, 1], [0.09, -0.26, 1], [0, -0.12, 1], [-0.09, 0.33, 0], [0.09, 0.33, 0], [0, 0.2, 0], [0.09, 0.05, 0]]) {
+    B.box(M.white, x + dx - 0.03, y + 0.045, z + dz - 0.03, x + dx + 0.03, y + 0.1, z + dz + 0.03, { ghost: true, tint: light ? [0.95, 0.88, 0.7] : [0.2, 0.13, 0.09] });
+  }
+  fixtures.push({ id, kind: 'raulk', foe, x, y: y + 0.15, z, label: 'Play Raulk against ' + foe, r: 1.7 });
 }
 
 function shop(B, { x0, x1, door, floor, wall, tint, sign, signBg, sub }) {

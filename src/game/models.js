@@ -343,6 +343,87 @@ export function makeCat() {
   return g;
 }
 
+/**
+ * A dog. look: { fur, alt, size, long (body length), leg (leg height),
+ * ears: 'flop' | 'up', extra: 'sweater' | 'bow' | 'vest' | 'bandana', extraColor }
+ */
+export function makeDog(look = {}) {
+  const g = new THREE.Group();
+  const fur = flat(look.fur || '#c9a26a'), alt = flat(look.alt || '#8a6a3a'), dark = flat('#17120e');
+  const legH = look.leg ?? 0.22, L = look.long ?? 1;
+  const bw = 0.26, bh = 0.24, bl = 0.6 * L;
+  const body = new THREE.Mesh(box(bw, bh, bl), fur);
+  body.position.y = legH + bh / 2;
+
+  const head = new THREE.Group();
+  head.position.set(0, legH + bh + 0.03, bl / 2 + 0.03);
+  head.add(new THREE.Mesh(box(0.24, 0.21, 0.22), fur));
+  const snout = new THREE.Mesh(box(0.13, 0.1, 0.13), alt);
+  snout.position.set(0, -0.045, 0.16);
+  const nose = new THREE.Mesh(box(0.055, 0.04, 0.03), dark);
+  nose.position.set(0, -0.01, 0.235);
+  head.add(snout, nose);
+  for (const sx of [-1, 1]) {
+    const eye = new THREE.Mesh(box(0.04, 0.045, 0.01), dark);
+    eye.position.set(sx * 0.065, 0.035, 0.115);
+    const ear = look.ears === 'up' ? new THREE.Mesh(box(0.07, 0.13, 0.04), alt) : new THREE.Mesh(box(0.05, 0.15, 0.1), alt);
+    if (look.ears === 'up') ear.position.set(sx * 0.08, 0.16, -0.05);
+    else ear.position.set(sx * 0.145, 0.0, -0.02);
+    head.add(eye, ear);
+  }
+  // war paint, for later. Dogs call it "the mud".
+  const mud = new THREE.Group();
+  const mudMat = flat('#4a3220');
+  for (const [w, y] of [[0.25, 0.085], [0.25, -0.005]]) {
+    const stripe = new THREE.Mesh(box(w, 0.03, 0.23), mudMat);
+    stripe.position.set(0, y, 0.002);
+    mud.add(stripe);
+  }
+  mud.visible = false;
+  head.add(mud);
+
+  const tail = new THREE.Mesh(box(0.05, 0.05, 0.26, 0, 0, -0.13), alt);
+  tail.position.set(0, legH + bh - 0.04, -bl / 2);
+  tail.rotation.x = 0.8;
+
+  const legs = [];
+  for (const [x, z] of [[-0.09, bl / 2 - 0.07], [0.09, bl / 2 - 0.07], [-0.09, -bl / 2 + 0.07], [0.09, -bl / 2 + 0.07]]) {
+    const leg = new THREE.Mesh(box(0.07, legH, 0.07, 0, -legH / 2, 0), alt);
+    leg.position.set(x, legH, z);
+    legs.push(leg);
+    g.add(leg);
+  }
+  g.add(body, head, tail);
+
+  let extra = null;
+  const ec = flat(look.extraColor || '#b03050');
+  if (look.extra === 'sweater') {
+    extra = new THREE.Mesh(box(bw + 0.04, bh + 0.04, bl * 0.62), ec);
+    extra.position.set(0, legH + bh / 2, 0.04);
+  } else if (look.extra === 'vest') {
+    extra = new THREE.Mesh(box(bw + 0.04, bh * 0.6, bl * 0.5), ec);
+    extra.position.set(0, legH + bh * 0.72, 0);
+  } else if (look.extra === 'bandana') {
+    extra = new THREE.Mesh(box(bw + 0.03, 0.09, 0.1), ec);
+    extra.position.set(0, legH + bh * 0.8, bl / 2 - 0.05);
+  } else if (look.extra === 'bow') {
+    extra = new THREE.Mesh(box(0.16, 0.07, 0.04), ec);
+    extra.position.set(0, legH + bh + 0.17, bl / 2 + 0.02);
+  }
+  if (extra) g.add(extra);
+
+  // blob shadow
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.34, 8), M.shadow);
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.02;
+  g.add(shadow);
+
+  const size = look.size ?? 1;
+  g.scale.setScalar(size);
+  g.userData = { head, tail, legs, body, mud, extra, height: (legH + bh + 0.14) * size };
+  return g;
+}
+
 export function makePigeon() {
   const g = new THREE.Group();
   const grey = flat('#8a8f9a');

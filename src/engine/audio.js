@@ -202,6 +202,11 @@ export class Sound {
         this.tone({ type: 'sawtooth', f0: 620, f1: 900, dur: 0.16, vol: 0.12, lp: 2200 });
         this.tone({ type: 'sawtooth', f0: 900, f1: 480, dur: 0.3, vol: 0.12, at: t + 0.15, lp: 2000 });
         break;
+      case 'bark':
+        this.tone({ type: 'sawtooth', f0: 420 * p, f1: 250 * p, dur: 0.09, vol: 0.16, lp: 1800 });
+        this.noise({ dur: 0.07, vol: 0.1, f0: 1600, f1: 500 });
+        this.tone({ type: 'sawtooth', f0: 460 * p, f1: 240 * p, dur: 0.1, vol: 0.16, at: t + 0.14, lp: 1800 });
+        break;
       case 'purr':
         for (let i = 0; i < 14; i++) this.tone({ type: 'sawtooth', f0: 48, dur: 0.05, vol: 0.14, at: t + i * 0.06, lp: 300 });
         break;

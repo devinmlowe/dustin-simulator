@@ -98,6 +98,16 @@ export const llm = {
 
 function persona(npc) {
   const mem = npc.memory.length ? `\nWhat has already happened between you and Dustin today:\n- ${npc.memory.join('\n- ')}` : '';
+  if (npc.def.dog) {
+    return (
+      `You are ${npc.def.persona}\n` +
+      'You are a dog in a comedy video game, and you can talk. You think exactly like a dog: earnest, literal, living entirely in the present, easily distracted by smells and small animals, and delighted by ordinary things. You speak in short, simple, declarative sentences. You are never sarcastic and never self-aware. ' +
+      'You are talking to Dustin, a very tall, red-haired, grumpy theatre technician, whom you like enormously. ' +
+      (npc.context ? npc.context() + ' ' : '') +
+      '\nRules: reply with ONLY your spoken line. One to three very short sentences, 28 words at most. Plain text: no quotation marks, no asterisks, no stage directions, no emoji, no barking noises. Keep it PG.' +
+      mem
+    );
+  }
   return (
     `You are ${npc.def.persona}\n` +
     'You are a character in a comedy video game. You are talking to Dustin, a very tall, red-haired, grumpy technical director at a small community theatre. He is competent and exhausted. ' +

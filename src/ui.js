@@ -201,10 +201,12 @@ export const ui = {
   },
 
   renderAchievements(defs) {
-    const got = defs.filter((a) => save.achievements[a.id]).length;
+    // hidden achievements are not listed, or counted, until they are earned
+    const shown = defs.filter((a) => !a.hidden || save.achievements[a.id]);
+    const got = shown.filter((a) => save.achievements[a.id]).length;
     this.el['pause-ach'].innerHTML =
-      `<b>ACHIEVEMENTS ${got}/${defs.length}</b>` +
-      defs.map((a) => (save.achievements[a.id] ? `<span title="${a.sub}">${a.name}</span>` : '<span class="no">???</span>')).join('');
+      `<b>ACHIEVEMENTS ${got}/${shown.length}</b>` +
+      shown.map((a) => (save.achievements[a.id] ? `<span title="${a.sub}">${a.name}</span>` : '<span class="no">???</span>')).join('');
   },
 };
 

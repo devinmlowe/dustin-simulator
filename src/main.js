@@ -24,6 +24,7 @@ import {
 } from './game/rules.js';
 import { openReply, closeDialog, dialogOpen, startMeeting, updateMeeting, sendDivaToStage, divaGuardLine, divaTwirlLine } from './game/dialogue.js';
 import { startMeltdown, updateMeltdown } from './game/meltdown.js';
+import { dogs, openDog } from './game/dogs.js';
 
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
 const SKY = 0x9fc4e8;
@@ -102,6 +103,8 @@ async function boot() {
   }
 
   cat = new Cat(gfx.scene);
+  dogs.init(gfx.scene);
+  G.dogs = dogs;
   pigeons = spawnPigeons(gfx.scene);
   rats = new Rats(gfx.scene, imageTexture(markImg, 128, 128));
   traffic = new Traffic(gfx.scene);
@@ -171,7 +174,7 @@ function wireUi() {
       sound.applyVolume();
       if (key === 'llmKey' || key === 'llmModel') llm.fails = 0;
     },
-    onReset: () => { resetSave(); ui.setScore(0); refreshTasks(); },
+    onReset: () => { resetSave(); ui.setScore(0); refreshTasks(); dogs.spawn(); },
     llmStatus: () => 'Status: ' + llm.describe(),
   });
 }
@@ -276,6 +279,7 @@ function updateWorld(dt, playing) {
   phys.step(dt);
   props.update(dt, G.npcs, propHit);
   cat.update(dt, player, sound);
+  dogs.update(dt, playing);
   for (const p of pigeons) p.update(dt, player, sound);
   // anything flying near a pigeon ends the pigeon's shift
   for (const pr of props.list) {
@@ -329,8 +333,12 @@ function findTarget() {
     v3.set(x - eye.x, y - eye.y, z - eye.z);
     const d = v3.length();
     if (d > reach) return;
-    if (d > 0.5 && v3.dot(f) / d < minDot) return;
-    const score = d + bias;
+    const dot = d > 0.5 ? v3.dot(f) / d : 1;
+    if (dot < minDot) return;
+    // nearest wins, but what the crosshair is actually on wins harder:
+    // a dog at your feet beats its owner talking over your shoulder
+    // (and dead centre wins outright against anyone merely talking nearby)
+    const score = d + bias + (1 - dot) * 4 - (dot > 0.97 ? 1.5 : 0);
     if (score < bestScore) { bestScore = score; best = { kind, obj }; }
   };
   for (const n of G.npcs) {
@@ -338,6 +346,7 @@ function findTarget() {
     consider('npc', n, n.pos.x, n.pos.y + 1.35, n.pos.z, 3.5, 0.55, n.busy || n.talking ? -1.6 : 0);
   }
   consider('cat', cat, cat.pos.x, cat.pos.y + 0.2, cat.pos.z, 2.6, 0.4, -0.4);
+  for (const d of dogs.list) consider('dog', d, d.pos.x, d.pos.y + d.height * 0.8, d.pos.z, 3.3, 0.45, d.talkT > 0 ? -1.2 : -0.3);
   for (const fxr of world.fixtures) consider('fixture', fxr, fxr.x, fxr.y, fxr.z, fxr.r + 0.7, 0.3, -0.2);
   if (!player.held) {
     const p = props.findCarry(eye, f);
@@ -361,6 +370,7 @@ function handleInput(dt) {
   if (!target) ui.setPrompt(null);
   else if (target.kind === 'npc') ui.setPrompt(key, 'Talk back to ' + target.obj.name, target.obj.def.role);
   else if (target.kind === 'cat') ui.setPrompt(key, 'Pet the cat');
+  else if (target.kind === 'dog') ui.setPrompt(key, 'Talk to ' + target.obj.name, target.obj.def.role);
   else if (target.kind === 'prop') ui.setPrompt(key, 'Pick up ' + target.obj.def.name);
   else ui.setPrompt(key, target.obj.label);
 
@@ -374,6 +384,7 @@ function handleInput(dt) {
   if (input.pressed('sigh') && sighCd <= 0) {
     sighCd = 1.1;
     sighAt();
+    dogs.onSigh();
     for (const n of G.npcs) {
       if ((n.state === 'talk' || n.state === 'wait') && n.distTo(player.pos) < 5 && !n.def.calming && !n.def.statue) {
         n.remember('Dustin sighed loudly at you.');
@@ -394,6 +405,9 @@ function interact(t) {
     addScore(25);
     completeTask('cat');
     dustinSays(pick(DUSTIN.pet));
+  } else if (t.kind === 'dog') {
+    sound.sfx('bark', 1.3);
+    openDog(t.obj);
   } else if (t.kind === 'prop') {
     props.pickUp(t.obj, player.fp.hand);
     player.held = t.obj;
@@ -402,7 +416,19 @@ function interact(t) {
 }
 
 function useFixture(f) {
-  if (f.kind === 'arcade') {
+  if (f.kind === 'raulk') {
+    openMini('raulk', ({ won, games = 0 }) => {
+      if (!games) return;
+      addRage(-15); // a quiet game with somebody who does not talk
+      if (won) {
+        achieve('raulk');
+        addScore(300, 'Won at Raulk.');
+      }
+      const lou = f.foe === 'Lou' && G.npcs.find((n) => n.id === 'lou');
+      if (lou && !lou.rag) G.after(0.8, () => lou.say({ t: won ? 'Good game. You see the whole board. Figures.' : 'Again some time. No hurry.', s: 0 }, { stupid: false }));
+      else if (f.foe !== 'Lou') ui.toast(won ? 'The Founder concedes.' : 'The Founder wins.', won ? 'He did not move. He has never moved.' : 'Nobody saw him move a piece.');
+    }, { foe: f.foe });
+  } else if (f.kind === 'arcade') {
     openMini('arcade', ({ score = 0 }) => {
       ui.toast(`LOAD-IN!  score ${score}`, score >= 1500 ? 'Lou nods, almost imperceptibly.' : 'The list wants 1500.');
       if (score >= 1500) completeTask('arcade');
@@ -435,7 +461,7 @@ function useFixture(f) {
   }
 }
 
-function openMini(kind, done) {
+function openMini(kind, done, opts) {
   setMode('minigame');
   input.enabled = false;
   input.releaseLock();
@@ -448,7 +474,7 @@ function openMini(kind, done) {
     setMode('play');
     input.requestLock();
     done(res);
-  });
+  }, opts);
 }
 
 function throwHeld(power) {

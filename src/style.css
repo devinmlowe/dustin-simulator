@@ -194,3 +194,9 @@ body.talking #subs { bottom: auto; }
 /* phones: the list leaves room for the buttons; toasts go top-centre */
 body.touch #tasks { width: min(calc(100vw - 250px), 600px); }
 body.touch #toasts { top: 44px; right: auto; left: 50%; transform: translateX(-50%); align-items: center; width: min(52vw, 360px); }
+
+/* board games use taps, not the left / right / GO buttons */
+#mini[data-kind="raulk"] #mini-touch [data-m]:not([data-m="exit"]) { display: none; }
+#mini[data-kind="raulk"] #mini-canvas { border-color: #5a3b25; box-shadow: 0 0 0 4px #000, 0 0 40px #d9b67644; cursor: pointer; touch-action: none; }
+#mini-hint b { color: #ffd84a; }
+@media (max-height: 460px) { #mini[data-kind="raulk"] #mini-hint { font-size: 11px; line-height: 1.25; } }

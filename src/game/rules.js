@@ -44,6 +44,12 @@ export const ACH = [
   { id: 'rats', name: 'blonch.', sub: 'Find every blonchmaid rat.' },
   { id: 'inbox', name: 'Inbox Two Hundred Forty-Seven', sub: 'Check your email.' },
   { id: 'ending', name: 'Fine.', sub: 'Get through the day.' },
+  { id: 'raulk', name: 'Corner Office', sub: 'Win a game of Raulk.' },
+  // hidden: these do not appear in the list, or in its count, until earned
+  { id: 'dogs', name: 'Pack Leader', sub: 'Collect six dogs.', hidden: true },
+  { id: 'steal', name: 'Technically A Felony', sub: "Take somebody else's dog.", hidden: true },
+  { id: 'alldogs', name: 'No Dog Left Behind', sub: 'Collect every dog in town.', hidden: true },
+  { id: 'fleas', name: 'Lord Of The Fleas', sub: 'Be the adult at the loading dock.', hidden: true },
 ];
 
 export function addScore(n, why) {
@@ -98,7 +104,10 @@ export function dustinSays(text, quiet = false) {
 }
 
 export function inQuiet(p) {
-  for (const q of QUIET) if (inRect(q.r, p.x, p.z) && p.y >= q.yMin) return q;
+  for (const q of QUIET) {
+    if (q.name === 'the break spot' && G.dockLoud) continue; // the dogs are chanting
+    if (inRect(q.r, p.x, p.z) && p.y >= q.yMin) return q;
+  }
   return null;
 }
 
@@ -181,13 +190,14 @@ export function updateRules(dt) {
     const inSpot = Math.hypot(p.x - POINTS.breakSpot.x, p.z - POINTS.breakSpot.z) < 3.2;
     let bothered = false;
     for (const n of G.npcs) if ((n.state === 'talk' || n.state === 'accost' || n.state === 'wait') && n.distTo(p) < 9) bothered = true;
+    if (G.dockLoud) bothered = true;
     if (inSpot && !bothered) {
       if (!G.breakT) G.ui.toast('Break started.', 'Fifteen seconds. Do not be perceived.');
       G.breakT = (G.breakT || 0) + dt;
       if (G.breakT >= 15) completeTask('break');
     } else if (G.breakT > 1) {
       G.breakT = 0;
-      G.ui.toast('Break over.', bothered ? 'Somebody had a question.' : 'You wandered off.', 'bad');
+      G.ui.toast('Break over.', G.dockLoud ? 'The dogs are chanting.' : bothered ? 'Somebody had a question.' : 'You wandered off.', 'bad');
     } else G.breakT = 0;
   }
 }
