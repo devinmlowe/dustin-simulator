@@ -25,6 +25,8 @@
 //  ERRANDS AND EMAIL are in the file next to this one: missions.js.
 // ============================================================================
 
+import { BILL } from './marquee.js'; // tonight's headliner: her name comes from the marquee
+
 const L = (t, s = 8, ...r) => ({ t, s, r });
 
 // zone names refer to rectangles defined in src/world/map.js (ZONES)
@@ -706,7 +708,7 @@ export const POOLS = {
     'That was a warning shove. The next one comes with paperwork.',
   ],
   shoveBackGuard: [
-    'Ms. Minestrone does not do shoving. I do.',
+    `Ms. ${BILL.last} does not do shoving. I do.`,
     'The rider says no touching. It says nothing about me touching.',
     'Sir. The casino has a strict policy.',
     'Step away from the talent. Further. Thank you.',
@@ -853,10 +855,10 @@ export const DUSTIN = {
 // agent that tonight's gig is the grand opening of a casino. It is not.
 
 export const DIVA = {
-  id: 'diva', name: 'Lyza Minestrone', role: 'Legend. Here For The Casino.', zone: 'lobby',
+  id: 'diva', name: BILL.star, role: 'Legend. Here For The Casino.', zone: 'lobby',
   look: { shirt: '#d0182c', pants: '#111111', hair: '#101014', skin: '#f2cdb0', face: 'lashes', height: 1.57, hairStyle: 'pixie', extra: 'sequins' },
   voice: { pitch: 1.25, rate: 1.05 }, oblivious: 1, chatty: 1.0,
-  persona: 'Lyza Minestrone, a warm, dazzling, larger-than-life showbiz legend who calls everyone "darling". Her agent Morty told her tonight is the grand opening of the Sapphire Sands Casino. It is actually a small community theatre, but nothing anyone says can convince her: every explanation becomes further proof that it is a casino. She thinks Dustin is the pit boss.',
+  persona: `${BILL.star}, a warm, dazzling, larger-than-life showbiz legend who calls everyone "darling". Her agent Morty told her tonight is the grand opening of the Sapphire Sands Casino. It is actually a small community theatre, but nothing anyone says can convince her: every explanation becomes further proof that it is a casino. She thinks Dustin is the pit boss.`,
   idle: [
     L('Darling, where are the slot machines? I can hear them. I can always hear them.', 12,
       ['That is the ice machine. This is a theatre lobby.', "An ice machine! For the high rollers' drinks. Darling, I knew it."],
@@ -890,7 +892,7 @@ export const DIVA = {
     "Darling, the house always says no first. That's how I know it's a casino.",
     'Such a poker face! Deal me in anyway, darling.',
   ],
-  guard: ['Ms. Minestrone does not do shoving.', 'Step away from the talent.', "The rider says no touching. And a casino."],
+  guard: [`Ms. ${BILL.last} does not do shoving.`, 'Step away from the talent.', "The rider says no touching. And a casino."],
   twirl: ['Ooh, choreography!', 'A lift! I love a lift!'],
   // Each round: her line, then three things Dustin can say, each with her answer.
   rounds: [

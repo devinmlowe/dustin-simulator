@@ -11,6 +11,7 @@ import { buildMaterials, imageTexture } from './world/tex.js';
 import { buildWorld, SPAWN, POINTS, inRect } from './world/map.js';
 import { markSvg, loadSvgImage } from './assets/logo.js';
 import { BRAND } from './assets/brand.js';
+import { BILL } from './data/marquee.js';
 import { makePlainMaterials, makeHumanoid, poseHumanoid } from './game/models.js';
 import { Player } from './game/player.js';
 import { NPC } from './game/npc.js';
@@ -156,6 +157,7 @@ async function boot() {
   };
   G.flags = { ghostLit: !!save.tasks.ghost };
   G.brand = BRAND;
+  G.bill = BILL; // tonight's show and headliner: the marquee and the star both read it
   G.errands = errands;
   G.llm = llm; // so the smoke run can watch how many lines were asked for and answered
   errands.init();
@@ -734,7 +736,7 @@ const ENDING = [
   ['The show opened.\nNobody noticed the lighting, which is how you know it was good.', 4.6],
   ['The director thanked the cast, the board, the donors,\nhis mother, and "the spirit of theatre".', 4.8],
   ['He did not thank the crew.', 3],
-  ['Ms. Minestrone played to a full house\nand tipped the "dealers" forty dollars each.', 4.6],
+  [`Ms. ${BILL.last} played to a full house\nand tipped the "dealers" forty dollars each.`, 4.6],
   ['Kyle coiled one cable correctly.\nHe does not know which one.', 4.2],
   null, // what HR thinks: see TIERS
   [`DUSTIN SIMULATOR\n\na ${BRAND.name} production\n\nStrike is at 9 AM.`, 5],

@@ -313,6 +313,9 @@ async function straysAndRaulk(browser) {
   const brand = await E(() => ({ name: window.__dustin.brand.name, shown: [...document.querySelectorAll('.brand')].map((x) => x.textContent), alt: document.querySelector('#splash-logo svg, #splash svg') ? document.querySelector('#splash-logo svg, #splash svg').getAttribute('aria-label') : null }));
   check(/^b[a-z ]+m[a-z]+$/i.test(brand.name) && brand.name.toLowerCase() !== 'benchmade', 'the publisher has a name today, and it is not the real one', brand.name);
   check(brand.shown.length >= 2 && brand.shown.every((x) => x === brand.name), 'and every mention on the page uses it', brand.shown.join(' | '));
+  const bill = await E(() => { const g = window.__dustin, d = g.npcs.find((n) => n.id === 'diva'); return { ...g.bill, diva: d.name, persona: d.def.persona.slice(0, 40) }; });
+  check([`NOW LOADING IN: ${bill.show}!`, `${bill.show}!`].includes(bill.lines[0]) && bill.lines[1] === `ONE NIGHT ONLY: ${bill.star.toUpperCase()}`, 'the marquee has tonight\'s show and headliner on it', bill.lines.join(' / '));
+  check(bill.diva === bill.star && bill.persona.startsWith(bill.star + ','), 'and the star in the lobby is whoever the marquee says she is', bill.diva);
   await page.click('#btn-start');
   await until(() => window.__dustin.mode === 'play');
   check((await mode()) === 'play', 'starts in play mode');
@@ -528,6 +531,8 @@ async function straysAndRaulk(browser) {
   await E(() => { const g = window.__dustin; g.save.been = { ...g.save.been }; delete g.save.been['Green Room']; delete g.save.been['The Dead Mic']; });
   await page.keyboard.press('KeyM');
   check(await until(() => !document.getElementById('map').hidden && document.querySelectorAll('#tasks li').length === 15, null, 5000), 'the map opens on the list');
+  const dealWith = await E(() => [...document.querySelectorAll('#tasks li')].map((li) => li.textContent).find((t) => /Deal with/.test(t)) || '');
+  check(dealWith.includes(`Ms. ${bill.last}`), 'the list calls the star by tonight\'s name', dealWith);
   const unseen = { meeting: await line(5), arcade: await line(14), been: await E(() => Object.keys(window.__dustin.save.been).length) };
   check(/production meeting$/.test(unseen.meeting) && /LOAD-IN!$/.test(unseen.arcade), 'a job somewhere Dustin has not been does not say where', JSON.stringify(unseen));
   check(unseen.been >= 1, 'the places he has walked into are remembered', unseen.been);
@@ -944,7 +949,7 @@ async function straysAndRaulk(browser) {
       lastBody = JSON.parse(route.request().postData() || '{}');
       await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ choices: [{ message: { content: '"Could the ladder be shorter, but reach higher?"' } }] }) });
     }),
-    query: '?brand=Bonk%20Monk',
+    query: '?brand=Bonk%20Monk&bill=matinee',
   }, { llmMode: 'auto', llmProxy: 'https://relay.test' });
   const pinned = await page2.evaluate(() => ({ name: window.__dustin.brand.name, first: window.__dustin.brand.first, shown: document.querySelector('.brand').textContent }));
   check(pinned.name === 'Bonk Monk' && pinned.shown === 'Bonk Monk' && pinned.name !== brand.name, 'the publisher is spelled differently on another load (and ?brand= pins it)', `${brand.name} / ${JSON.stringify(pinned)}`);
@@ -953,6 +958,14 @@ async function straysAndRaulk(browser) {
   const rats = ['Bonk Monk', 'Blenchmant', 'Monk Monk', 'Mad-Dog', '-Bonk', 'm'].map((n) => pinBrand(n).first);
   check(pinned.first === 'bonk' && rats.join() === 'bonk,blench,monk,mad,bonk,m' && pinBrand('123') === null, 'and a pinned name gives the rats one short word to say', `${pinned.first} / ${rats.join()}`);
   check(['Benchmade', 'benchmade', 'Bench-Made', "bench made", "Bench'made"].every((n) => pinBrand(n) === null) && pinBrand('Benchmaid').name === 'Benchmaid', 'and nobody can pin the real company\'s name', 'Benchmade, Bench-Made, bench made -> today\'s spelling');
+  // the bill: a seed pins it, the seeds between them reach every show and every soup, and the page and the star agree
+  const { makeBill, SHOWS, LASTS } = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'src', 'data', 'marquee.js')).href);
+  const { hashRnd } = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'src', 'assets', 'brand.js')).href);
+  const bills = Array.from({ length: 60 }, (_, i) => makeBill(hashRnd('night ' + i)));
+  check(SHOWS.includes('BRIGADOOM') && SHOWS.every((s) => bills.some((b) => b.show === s)) && LASTS.every((l) => bills.some((b) => b.last === l)), 'different nights put up every show and every headliner, Brigadoom among them', `${new Set(bills.map((b) => b.show)).size} shows, ${new Set(bills.map((b) => b.last)).size} headliners in 60 nights`);
+  const want = makeBill(hashRnd('matinee'));
+  const got2 = await page2.evaluate(() => { const g = window.__dustin; return { lines: g.bill.lines, diva: g.npcs.find((n) => n.id === 'diva').name }; });
+  check(got2.lines.join() === want.lines.join() && got2.diva === want.star, '?bill= pins the night, and the star on that page matches its marquee', `${got2.lines[1]} / ${got2.diva}`);
   const { logoSvg } = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'src', 'assets', 'logo.js')).href);
   const odd = logoSvg('B"><i>&\'', '#fff');
   check(!/<i>|label="B"/.test(odd) && odd.includes('B&#34;&#62;&#60;i&#62;&#38;&#39;</text>'), 'and the logo spells any name as text, never as markup', odd.slice(odd.indexOf('aria-label'), odd.indexOf('aria-label') + 60));
