@@ -39,7 +39,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          # Optional repository variable; the script has a default.
+          # Optional repository variables; the script has defaults.
           REVIEW_MODEL: ${{ vars.REVIEW_MODEL }}
+          REVIEW_REASONING: ${{ vars.REVIEW_REASONING }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
