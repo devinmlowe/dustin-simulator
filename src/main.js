@@ -474,7 +474,7 @@ function handleInput(dt) {
   }
   else if (target.kind === 'npc') ui.setPrompt(key, 'Talk back to ' + target.obj.name, target.obj.def.role);
   else if (target.kind === 'cat') ui.setPrompt(key, 'Pet the cat');
-  else if (target.kind === 'dog') ui.setPrompt(key, 'Talk to ' + target.obj.name, target.obj.def.role);
+  else if (target.kind === 'dog') ui.setPrompt(key, wanted.dogLabel(target.obj) || 'Talk to ' + target.obj.name, target.obj.def.role);
   else if (target.kind === 'prop') ui.setPrompt(key, 'Pick up ' + target.obj.def.name);
   else ui.setPrompt(key, errands.fixtureLabel(target.obj) || target.obj.label);
 
@@ -510,6 +510,7 @@ function interact(t) {
     completeTask('cat');
     dustinSays(pick(DUSTIN.pet));
   } else if (t.kind === 'dog') {
+    if (wanted.onDog(t.obj)) return;
     sound.sfx('bark', 1.3);
     openDog(t.obj);
   } else if (t.kind === 'prop') {
