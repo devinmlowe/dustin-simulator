@@ -16,7 +16,7 @@ const NOT = ['benchmade']; // the one spelling it must never land on
 
 const pick = (rnd, a) => a[Math.floor(rnd() * a.length)];
 
-function hashRnd(str) {
+export function hashRnd(str) {
   let a = 2166136261;
   for (const c of str) a = Math.imul(a ^ c.charCodeAt(0), 16777619);
   return () => {

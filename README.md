@@ -33,7 +33,7 @@ Glitches and slop are features, not bugs.
 - About two dozen NPCs who walk up and say things. Robot voices (browser text-to-speech)
   with subtitles. Kyle the intern follows you and does not respect walls.
 - Four ways to respond: **sigh**, **talk back**, **shove** (ragdolls), or **walk away**.
-  The cop and Ms. Minestrone's entourage shove back, and every one of those costs more
+  The cop and the headliner's entourage shove back, and every one of those costs more
   patience than the last.
 - A fold-out **map** (M, Tab, or MAP on a phone): where you are, which way you are facing,
   a numbered pin for every job on the to-do list (the list itself names a place only once
@@ -72,8 +72,11 @@ Glitches and slop are features, not bugs.
 - An optional to-do list of 15 jobs, two "real work" minigames (focus a light on the
   catwalk; coil a cable in the wings, stage right), an ending once 10 jobs are done and you
   call places at the stage manager's desk (stage left), and New Game+.
-- **Ms. Lyza Minestrone**, a legend, who is performing here soon and is certain this is the
-  grand opening of a casino. You cannot win that argument.
+- **Tonight's headliner**, a legend, who is performing here soon and is certain this is the
+  grand opening of a casino. You cannot win that argument. The marquee out front changes
+  every time the game loads (a show that has given up on itself, a star named after a soup
+  or a pasta: Lyza Minestrone, Lyza Tagliatelli...), and she is whoever it says she is.
+  The list is in `src/data/marquee.js`; `?bill=anything` in the address pins a night.
 - **LOAD-IN!**, a 2D arcade cabinet (green room and the bar) in which Dustin stands at the
   top of the truss and throws cable spools at people climbing toward him with notes.
 - **Raulk**, a board game for two, played here against the house. There is a board on a table

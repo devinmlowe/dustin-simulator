@@ -2,6 +2,7 @@ import { G, save, saveGame, stat, clamp, pick } from '../state.js';
 import { QUIET, AREAS, ZONES, POINTS, inRect } from '../world/map.js';
 import { DUSTIN } from '../data/cast.js';
 import { BRAND } from '../assets/brand.js';
+import { BILL } from '../data/marquee.js';
 
 // Score, rage, the to-do list and achievements.
 
@@ -23,7 +24,7 @@ export const TASKS = [
   { id: 'cable', text: 'Coil the cable properly', where: [[['Stage'], 'stage right, by the yellow sign']], at: [[-9.2, -16.6]] },
   { id: 'pigeons', text: () => `Evict the catwalk pigeons (${G.pigeonsOut || 0}/3)`, at: [[3.5, 0.8]] },
   { id: 'actors', text: 'Clear every actor off the stage at once', at: [[0, -13]] },
-  { id: 'diva', text: 'Deal with Ms. Minestrone', where: [[['Lobby'], 'lobby']], at: () => (G.diva ? [[G.diva.pos.x, G.diva.pos.z]] : [[0, 15.5]]) },
+  { id: 'diva', text: `Deal with Ms. ${BILL.last}`, where: [[['Lobby'], 'lobby']], at: () => (G.diva ? [[G.diva.pos.x, G.diva.pos.z]] : [[0, 15.5]]) },
   { id: 'break', text: 'Take a 15-second break. Uninterrupted.', where: [[['Loading Dock'], 'loading dock']], at: [[-14, -34.5]] },
   { id: 'cat', text: 'Pet the cat', at: () => { const c = G.catPos && G.catPos(); return c ? [[c.x, c.z]] : []; } },
   { id: 'arcade', text: 'Score 1500 on LOAD-IN!', where: [[['Green Room'], 'green room'], [['The Dead Mic'], 'the bar']], at: [[-14.2, 8], [21.8, 38]] },
