@@ -61,9 +61,10 @@ export const AREAS = [
   { name: 'Main Street', r: [-70, 20, 70, 34], song: 'town' },
 ];
 
+// r: where Dustin has to stand to be on it. out: how far the arrows hang off the middle of that, away from the wall.
 export const LADDERS = [
-  { r: [-12, 0.1, -10.9, 1.5], y0: 0, y1: 6.4 }, // house -> catwalk
-  { r: [20.15, 0, 21, 1.2], y0: 0, y1: 5.1 }, // outside east wall -> roof
+  { r: [-12, 0.1, -10.9, 1.5], y0: 0, y1: 6.4, out: 0.2 }, // house -> catwalk
+  { r: [20.15, 0, 21, 1.2], y0: 0, y1: 5.1, out: 0.1 }, // outside east wall -> roof
 ];
 
 export const WAKE = [
@@ -279,9 +280,8 @@ export function buildWorld(scene, phys, assets) {
   B.box(M.metal, -10.9, 5.85, 0, 11.85, 6, 1.6, { tint: 0.7 });
   B.box(M.metal, -10.9, 6, -0.06, 11.85, 6.95, 0, { tint: 0.55 });
   B.box(M.metal, -10.9, 6, 1.6, 11.85, 6.95, 1.66, { tint: 0.55 });
-  B.box(M.metal, -11.8, 0, 0.35, -11.72, 6.6, 0.43, { ghost: true });
-  B.box(M.metal, -11.8, 0, 1.17, -11.72, 6.6, 1.25, { ghost: true });
-  for (let y = 0.4; y < 6.5; y += 0.4) B.box(M.metal, -11.8, y, 0.43, -11.74, y + 0.05, 1.17, { ghost: true });
+  ladder(B, -11.8, 0.35, 1.25, 6.6);
+  ladder(B, 20.37, 0.18, 1.02, 5.45); // and the one up the outside of the east wall, to the roof
   // a duct at exactly forehead height, because of course
   B.box(M.metal, -0.4, 7.72, -0.3, 0.4, 8.3, 1.9, { ghost: true, tint: 0.8 });
   B.doors.push({ x0: -0.7, x1: 0.7, z0: 0, z1: 1.6, y: 6 });
@@ -524,6 +524,14 @@ export function buildWorld(scene, phys, assets) {
 
   B.finish();
   return { doors: B.doors, fixtures, lights, builder: B };
+}
+
+/** A ladder up a wall: two rails and rungs, painted the yellow of things you are meant to notice. x is the wall side of the rails. */
+function ladder(B, x, z0, z1, top) {
+  const paint = { ghost: true, fade: false, tint: [1.7, 1.3, 0.22] };
+  B.box(M.metal, x, 0, z0, x + 0.08, top, z0 + 0.08, paint);
+  B.box(M.metal, x, 0, z1 - 0.08, x + 0.08, top, z1, paint);
+  for (let y = 0.4; y < top - 0.1; y += 0.4) B.box(M.metal, x, y, z0 + 0.08, x + 0.06, y + 0.05, z1 - 0.08, paint);
 }
 
 function arcade(B, fixtures, id, x, y, z, face) {

@@ -15,6 +15,7 @@ import { Player } from './game/player.js';
 import { NPC } from './game/npc.js';
 import { Props, populateProps } from './game/props.js';
 import { Cat, Rats, Traffic, spawnPigeons } from './game/critters.js';
+import { Beacons } from './game/beacons.js';
 import { MiniHost } from './game/minigames.js';
 import { llm } from './game/llm.js';
 import { CAST, DIVA, DUSTIN, POOLS, GHOST_LIGHT } from './data/cast.js';
@@ -29,7 +30,7 @@ import { moodAt, HAZE } from './world/light.js';
 import { dogs, openDog } from './game/dogs.js';
 
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
-let gfx, phys, input, sound, voice, player, props, mini, cat, pigeons, rats, traffic, mirror, world;
+let gfx, phys, input, sound, voice, player, props, mini, cat, pigeons, rats, traffic, mirror, world, beacons;
 const _cam = new THREE.Vector3(), _mood = { sky: [0, 0, 0], ground: [0, 0, 0], key: [0, 0, 0], dir: [0, 1, 0], fog: [0, 0, 0], near: 16, far: 120 };
 let last = 0, modeAt = 0, target = null, shoveCd = 0, sighCd = 0, llmT = 0, ghostT = 20, smooth = 0, mapT = 0, mapView = null, hemi = null, sun = null;
 
@@ -112,6 +113,7 @@ async function boot() {
   dogs.init(gfx.scene);
   G.dogs = dogs;
   pigeons = spawnPigeons(gfx.scene);
+  beacons = G.beacons = new Beacons(gfx.scene, world.fixtures);
   rats = new Rats(gfx.scene, imageTexture(markImg, 128, 128));
   traffic = new Traffic(gfx.scene);
 
@@ -340,6 +342,7 @@ function updateWorld(dt, playing) {
   cat.update(dt, player, sound);
   dogs.update(dt, playing);
   for (const p of pigeons) p.update(dt, player, sound);
+  beacons.update(dt, gfx.camera.getWorldPosition(_cam), player.pos.y);
   // anything flying near a pigeon ends the pigeon's shift
   for (const pr of props.list) {
     if (pr.hot <= 0) continue;
@@ -426,7 +429,11 @@ function handleInput(dt) {
   if (input.pressed('cam')) { player.setThird(!player.third); sound.sfx('blip'); }
 
   target = G.meltdown > 0 ? null : findTarget();
-  if (!target) ui.setPrompt(null);
+  if (!target) {
+    const h = G.meltdown > 0 ? null : player.ladderHint();
+    if (h) ui.setPrompt(h.up ? '▲' : '▼', h.text, h.sub, false);
+    else ui.setPrompt(null);
+  }
   else if (target.kind === 'npc') ui.setPrompt(key, 'Talk back to ' + target.obj.name, target.obj.def.role);
   else if (target.kind === 'cat') ui.setPrompt(key, 'Pet the cat');
   else if (target.kind === 'dog') ui.setPrompt(key, 'Talk to ' + target.obj.name, target.obj.def.role);
