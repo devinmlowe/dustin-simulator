@@ -167,7 +167,7 @@ export function initRules() {
       return;
     }
     const mult = (1 + (save.endings || 0) * 0.25) * (d < 5 ? 1 : 0.5);
-    addRage((line.s ?? 8) * 0.55 * mult);
+    addRage(line.rage ?? (line.s ?? 8) * 0.55 * mult); // rage: a fixed amount, for set pieces tuned to one difficulty
     stat('heard');
     if (line.s) addScore(line.s);
     G.breakT = 0;

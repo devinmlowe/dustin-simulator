@@ -941,6 +941,13 @@ export const MEETING = [
   ['marge', "Great meeting. Let's schedule a follow-up to discuss what we decided. Which was nothing."],
 ];
 
+// for a sip of coffee taken while somebody is talking
+export const MEETING_CALLOUT = [
+  'Dustin, are you with us?',
+  'Sorry, is the coffee more interesting than the budget? Do not answer that.',
+  'Dustin. We can all hear you slurping.',
+];
+
 export const GHOST_LIGHT = [
   'I have seen every show. They were all too long.',
   'Someone left the work lights on in nineteen eighty-four. It was me.',

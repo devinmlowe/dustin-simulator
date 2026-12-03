@@ -1,5 +1,5 @@
 import { G, save, pick, stat, rand } from '../state.js';
-import { DUSTIN, POOLS, DIVA, MEETING } from '../data/cast.js';
+import { DUSTIN, POOLS, DIVA, MEETING, MEETING_CALLOUT } from '../data/cast.js';
 import { POINTS, ZONES, inRect } from '../world/map.js';
 import { llm } from './llm.js';
 import { addScore, addRage, achieve, completeTask, dustinSays } from './rules.js';
@@ -312,6 +312,13 @@ export function sendDivaToStage(npc) {
 }
 
 // ---------------------------------------------------- production meeting ---
+// A set piece at one difficulty, whatever day it is: each line lands a fixed
+// amount (the day's multiplier does not apply), the quiet between lines drains
+// as quiet does anywhere, and Dustin has three sips of coffee to spend. A sip
+// in a gap takes the edge off; a sip while somebody is talking gets him called
+// out, which costs rage and another line. From empty, doing nothing melts him
+// down by the end; spending every sip well gets him out at about three quarters.
+export const MEET = { line: 13, gap: 2.2, sips: 3, sip: 12, called: 12, lock: 1.2 };
 
 export function startMeeting() {
   if (G.meeting) return;
@@ -326,13 +333,21 @@ export function startMeeting() {
     n.state = 'scripted';
     people.push(n);
   });
-  G.meeting = { i: 0, t: 1.2, people };
+  G.meeting = { i: 0, t: 1.2, people, sips: MEET.sips, lock: 0, gap: true, callout: false };
   G.ui.toast('Production meeting.', 'Stay in the green room until it ends. Or do not.');
 }
+
+// nobody at the table is talking: the only safe moment for coffee
+const quietTable = (m) => m.people.every((x) => x.rag || !x.talking);
 
 export function updateMeeting(dt) {
   const m = G.meeting;
   if (!m) return;
+  stepMeeting(m, dt);
+  if (G.meeting === m) m.gap = quietTable(m); // after this frame's line, if one started
+}
+
+function stepMeeting(m, dt) {
   const p = G.player.pos;
   const here = inRect([-20, -2, -12, 10], p.x, p.z);
   const end = (ok) => {
@@ -350,12 +365,38 @@ export function updateMeeting(dt) {
     G.ui.toast('You walked out.', 'They did not notice.', 'bad');
     return end(false);
   }
+  m.lock -= dt;
   m.t -= dt;
   if (m.t > 0) return;
+  if (m.callout) {
+    m.callout = false;
+    const c = m.people.find((x) => x.id === 'director' && !x.rag) || m.people.find((x) => !x.rag);
+    if (c) {
+      m.t = c.say({ t: pick(MEETING_CALLOUT), s: 6, rage: MEET.called }) + MEET.gap;
+      return;
+    }
+  }
   if (m.i >= MEETING.length) return end(true);
   const [id, line] = MEETING[m.i++];
   const n = m.people.find((x) => x.id === id);
-  m.t = n && !n.rag ? n.say({ t: line, s: 11 }) + 0.5 : 0.3;
+  m.t = n && !n.rag ? n.say({ t: line, s: 11, rage: MEET.line }) + MEET.gap : 0.3;
+}
+
+/** E during the meeting. Returns false when there is no sip to take. */
+export function meetingSip() {
+  const m = G.meeting;
+  if (!m || m.sips <= 0 || m.lock > 0) return false;
+  m.sips--;
+  m.lock = MEET.lock;
+  G.sound.sfx('sip');
+  if (quietTable(m)) {
+    addRage(-MEET.sip);
+    G.ui.toast('A sip of coffee.', m.sips ? `${m.sips} left. Nobody noticed.` : 'That was the last of it.');
+  } else {
+    m.callout = true; // whoever has the floor finishes, then it is about Dustin
+    G.ui.toast('Slurp.', 'Mid-sentence. Everybody heard.', 'bad');
+  }
+  return true;
 }
 
 // ------------------------------------------------------------- the diva's

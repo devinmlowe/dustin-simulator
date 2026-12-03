@@ -27,7 +27,7 @@ import { ui } from './ui.js';
 import {
   ACH, TASKS_FOR_ENDING, initRules, updateRules, addScore, addRage, achieve, completeTask, tasksDone, taskList, refreshTasks, dustinSays, sighAt,
 } from './game/rules.js';
-import { openReply, closeDialog, dialogOpen, startMeeting, updateMeeting, sendDivaToStage, divaGuardLine, divaTwirlLine } from './game/dialogue.js';
+import { openReply, closeDialog, dialogOpen, startMeeting, updateMeeting, meetingSip, sendDivaToStage, divaGuardLine, divaTwirlLine } from './game/dialogue.js';
 import { startMeltdown, updateMeltdown } from './game/meltdown.js';
 import { MapView } from './mapview.js';
 import { moodAt, HAZE } from './world/light.js';
@@ -466,12 +466,15 @@ function handleInput(dt) {
   if (input.pressed('tasks')) toggleMap();
   if (input.pressed('cam')) { player.setThird(!player.third); sound.sfx('blip'); }
 
-  target = G.meltdown > 0 ? null : findTarget();
+  // in the production meeting, E is the coffee, while there is any left
+  const sip = G.meltdown <= 0 && G.meeting && G.meeting.sips > 0;
+  target = G.meltdown > 0 ? null : sip ? { kind: 'sip' } : findTarget();
   if (!target) {
     const h = G.meltdown > 0 ? null : player.ladderHint();
     if (h) ui.setPrompt(h.up ? '▲' : '▼', h.text, h.sub, false);
     else ui.setPrompt(null);
   }
+  else if (target.kind === 'sip') ui.setPrompt(key, `Sip coffee (${G.meeting.sips} left)`, 'Between lines. Not while somebody is talking.');
   else if (target.kind === 'npc') ui.setPrompt(key, 'Talk back to ' + target.obj.name, target.obj.def.role);
   else if (target.kind === 'cat') ui.setPrompt(key, 'Pet the cat');
   else if (target.kind === 'dog') ui.setPrompt(key, wanted.dogLabel(target.obj) || 'Talk to ' + target.obj.name, target.obj.def.role);
@@ -500,7 +503,8 @@ function handleInput(dt) {
 }
 
 function interact(t) {
-  if (t.kind === 'npc') {
+  if (t.kind === 'sip') meetingSip();
+  else if (t.kind === 'npc') {
     sound.sfx('select');
     openReply(t.obj);
   } else if (t.kind === 'cat') {
