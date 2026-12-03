@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#14060a">
+<meta name="description" content="Dustin Simulator: walk around as a tall, tired technical director while people say stupid things to you. A blonchmaid game.">
+<title>Dustin Simulator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='9' cy='9' r='7' fill='%238d8d99'/%3E%3Ccircle cx='23' cy='9' r='7' fill='%238d8d99'/%3E%3Cellipse cx='16' cy='18' rx='12' ry='11' fill='%239a9aa6'/%3E%3Ccircle cx='11' cy='16' r='2' fill='%23111'/%3E%3Ccircle cx='21' cy='16' r='2' fill='%23111'/%3E%3Cellipse cx='16' cy='21' rx='2.5' ry='2' fill='%23e0607a'/%3E%3Cpath d='M7 8 Q16 0 25 8 L23 11 Q16 5 9 11Z' fill='%23fff'/%3E%3C/svg%3E">
+</head>
+<body>
+<canvas id="game" tabindex="0" aria-label="Dustin Simulator game view"></canvas>
+
+<div id="hud" hidden>
+  <div id="meter">
+    <div id="meter-label">STUPIDITY TOLERANCE</div>
+    <div id="meter-bar"><i></i></div>
+  </div>
+  <div id="score">CHAOS <b>0</b></div>
+  <div id="area"></div>
+  <div id="cross"></div>
+  <div id="held"></div>
+  <div id="prompt"></div>
+  <div id="subs" aria-live="polite"></div>
+  <div id="toasts"></div>
+  <div id="tasks" hidden></div>
+  <div id="watermark">blonchmaid engine v0.3 · NOT FOR RETAIL · build "it's fine"</div>
+</div>
+
+<div id="touch" hidden>
+  <div id="lookpad"></div>
+  <div id="stick"><div id="stick-nub"></div></div>
+  <div id="tbtns">
+    <button data-act="shove" class="big">SHOVE</button>
+    <button data-act="interact">USE</button>
+    <button data-act="sigh">SIGH</button>
+    <button data-act="jump">JUMP</button>
+    <button data-act="crouch">DUCK</button>
+  </div>
+  <div id="ttop">
+    <button data-act="tasks">LIST</button>
+    <button data-act="cam">CAM</button>
+    <button data-act="pause">II</button>
+  </div>
+</div>
+
+<div id="dialog" hidden>
+  <div class="dlg-who"></div>
+  <div class="dlg-text"></div>
+  <div class="dlg-opts"></div>
+  <form class="dlg-input" hidden autocomplete="off">
+    <input type="text" maxlength="200" placeholder="Type what Dustin says…" aria-label="Type what Dustin says">
+    <button type="submit">SAY IT</button>
+  </form>
+</div>
+
+<div id="mini" hidden>
+  <div id="mini-frame">
+    <canvas id="mini-canvas"></canvas>
+    <div id="mini-hint"></div>
+    <div id="mini-touch">
+      <button data-m="left">◀</button>
+      <button data-m="right">▶</button>
+      <button data-m="action" class="big">GO</button>
+      <button data-m="exit">QUIT</button>
+    </div>
+  </div>
+</div>
+
+<div id="screen-splash" class="screen">
+  <div id="splash-logo"></div>
+  <div class="splash-sub">presents</div>
+  <div id="boot-msg">waking the rat…</div>
+</div>
+
+<div id="screen-title" class="screen" hidden>
+  <h1 class="logo"><span>DUSTIN</span><span>SIMULATOR</span></h1>
+  <p class="tag">a technical theatre experience</p>
+  <div class="menu">
+    <button id="btn-start" class="primary">START</button>
+    <button id="btn-settings">SETTINGS</button>
+    <button id="btn-how">HOW TO PLAY</button>
+  </div>
+  <p id="title-tip"></p>
+  <p class="fine">© blonchmaid. All glitches reserved. Any resemblance to actual directors is their own fault.</p>
+</div>
+
+<div id="screen-how" class="screen" hidden>
+  <div class="panel">
+    <h2>HOW TO BE DUSTIN</h2>
+    <p>Walk around. People will say stupid things. The screen blurs and reddens. Find quiet, or do something about it.</p>
+    <table class="keys">
+      <tr><td>W A S D / mouse</td><td>Walk and look</td></tr>
+      <tr><td>Shift · Space · C</td><td>Hurry · Jump · Duck (doors are short)</td></tr>
+      <tr><td>Click or F</td><td>Shove (or throw what you are holding)</td></tr>
+      <tr><td>E</td><td>Talk back · Pick up · Use · Pet</td></tr>
+      <tr><td>Q</td><td>Sigh</td></tr>
+      <tr><td>R</td><td>Drop what you are holding</td></tr>
+      <tr><td>V · Tab · Esc</td><td>Third person · To-do list · Pause</td></tr>
+    </table>
+    <p class="dim">On a phone: left thumb walks, right thumb looks, buttons do the rest.</p>
+    <button class="back primary">OK</button>
+  </div>
+</div>
+
+<div id="screen-settings" class="screen" hidden>
+  <div class="panel">
+    <h2>SETTINGS</h2>
+    <label>Volume <input id="set-volume" type="range" min="0" max="1" step="0.05"></label>
+    <label>Music <input id="set-music" type="range" min="0" max="1" step="0.05"></label>
+    <label>Look speed <input id="set-sens" type="range" min="0.3" max="2.5" step="0.1"></label>
+    <label class="row"><input id="set-tts" type="checkbox"> Robot voices (off = mumbling)</label>
+    <label class="row"><input id="set-invert" type="checkbox"> Invert look up/down</label>
+    <label class="row"><input id="set-hires" type="checkbox"> Expansion Pak (sharper picture)</label>
+    <h3>AI NPCs <span class="dim">(optional)</span></h3>
+    <p class="dim" id="llm-status"></p>
+    <label class="row"><input id="set-llm" type="checkbox"> Let NPCs improvise new stupid things</label>
+    <label>Your OpenRouter key <span class="dim">(stays in this browser)</span>
+      <input id="set-key" type="password" placeholder="sk-or-…" autocomplete="off" spellcheck="false">
+    </label>
+    <label>Model <span class="dim">(with your key)</span>
+      <input id="set-model" type="text" autocomplete="off" spellcheck="false">
+    </label>
+    <div class="menu horiz">
+      <button id="btn-reset">ERASE SAVE</button>
+      <button class="back primary">DONE</button>
+    </div>
+  </div>
+</div>
+
+<div id="screen-pause" class="screen" hidden>
+  <div class="panel">
+    <h2>PAUSED</h2>
+    <p class="dim" id="pause-quip"></p>
+    <div class="menu">
+      <button id="btn-resume" class="primary">BACK TO WORK</button>
+      <button id="btn-pause-settings">SETTINGS</button>
+      <button id="btn-pause-how">HOW TO PLAY</button>
+    </div>
+    <div id="pause-ach"></div>
+  </div>
+</div>
+
+<div id="screen-ending" class="screen" hidden>
+  <div id="ending-text"></div>
+  <button id="btn-ending" class="primary" hidden>KEEP WORKING</button>
+</div>
+
+<div id="wake" hidden></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

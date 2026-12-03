@@ -1,0 +1,84 @@
+import * as THREE from 'three';
+import { G, rand, pick, stat } from '../state.js';
+import { GRAVITY } from '../engine/phys.js';
+import { worldMats } from '../world/tex.js';
+import { WAKE } from '../world/map.js';
+import { DUSTIN } from '../data/cast.js';
+import { achieve, addScore } from './rules.js';
+import { closeDialog } from './dialogue.js';
+
+// When the stupidity meter fills, reality stops pretending. Physics, textures
+// and gravity all take a personal day; then Dustin wakes up somewhere.
+
+const SKY = new THREE.Color(0x9fc4e8);
+const GARBAGE = ['STUPID_LINE_NOT_FOUND', 'npc.say(undefined)', 'ERR: PATIENCE == NULL', 'missing string #D057', 'AAAAAAAAAAAAAAAA', 'please restart Dustin', 'texture "calm.png" failed to load'];
+
+export function startMeltdown() {
+  if (G.meltdown > 0) return;
+  G.meltdown = 11;
+  G.meltTick = 0;
+  closeDialog();
+  achieve('melt');
+  stat('meltdowns');
+  addScore(200);
+  G.sound.sfx('glitch');
+  G.voice.hush();
+  G.ui.toast('STUPIDITY OVERFLOW', 'Reality will resume shortly.', 'bad');
+  G.player.locked = false;
+  G.player.gravScale = 0.12;
+  G.player.ext.y = 7;
+  G.props.blast(G.player.pos, 40, 3);
+  for (const n of G.npcs) {
+    if (n.gone) continue;
+    n.ragdoll(rand(-6, 6), rand(8, 17), rand(-6, 6), 12);
+  }
+}
+
+export function updateMeltdown(dt) {
+  if (G.meltdown <= 0) return;
+  G.meltdown -= dt;
+  const t = G.meltdown;
+  const fx = G.gfx.fx;
+  fx.glitch = 1;
+  fx.flash = t < 1.6 ? 1 - t / 1.6 : 0;
+
+  G.meltTick -= dt;
+  if (G.meltTick <= 0 && t > 1.6) {
+    G.meltTick = rand(0.45, 0.9);
+    G.phys.setGravity(rand(-7, 7), rand(-9, 6), rand(-7, 7));
+    // somebody's texture is now somebody else's
+    const a = pick(worldMats), b = pick(worldMats);
+    a.map = b.userData.origMap;
+    G.gfx.scene.background.setHSL(Math.random(), 0.9, 0.55);
+    G.gfx.scene.fog.color.copy(G.gfx.scene.background);
+    G.sound.sfx('glitch');
+    G.voice.subtitle(pick(G.npcs).name, pick(GARBAGE), '#f33', 1.2);
+    const n = pick(G.npcs);
+    if (!n.gone) n.ragdoll(rand(-8, 8), rand(6, 14), rand(-8, 8), 6);
+    G.props.blast(G.player.pos, 30, 1.5);
+  }
+  if (t < 1.6 && !G.meltWhite) {
+    G.meltWhite = true;
+    G.sound.sfx('whiteout');
+  }
+  if (t <= 0) endMeltdown();
+}
+
+function endMeltdown() {
+  G.meltdown = 0;
+  G.meltWhite = false;
+  G.phys.setGravity(0, GRAVITY, 0);
+  for (const m of worldMats) m.map = m.userData.origMap;
+  G.gfx.scene.background.copy(SKY);
+  G.gfx.scene.fog.color.copy(SKY);
+  G.gfx.fx.glitch = 0;
+  G.gfx.fx.flash = 1;
+  G.flashOut = 1.4;
+  G.rage = 6;
+  const i = (Math.random() * WAKE.length) | 0;
+  const w = WAKE[i];
+  G.player.gravScale = 1;
+  G.player.teleport(w.x, w.y, w.z);
+  G.ui.wake('Dustin wakes up in ' + DUSTIN.wake[i]);
+  for (const n of G.npcs) if (n.rag) n.rag.t = rand(0.5, 3);
+}

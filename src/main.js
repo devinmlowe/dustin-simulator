@@ -1,0 +1,594 @@
+import './style.css';
+import * as THREE from 'three';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+import { G, settings, save, saveGame, resetSave, rand, pick, clamp, stat } from './state.js';
+import { Gfx } from './engine/gfx.js';
+import { Phys } from './engine/phys.js';
+import { Input } from './engine/input.js';
+import { Sound } from './engine/audio.js';
+import { Voice } from './engine/voice.js';
+import { buildMaterials, imageTexture } from './world/tex.js';
+import { buildWorld, SPAWN, POINTS, inRect } from './world/map.js';
+import { MARK_SVG, loadSvgImage } from './assets/logo.js';
+import { makePlainMaterials, makeHumanoid, poseHumanoid } from './game/models.js';
+import { Player } from './game/player.js';
+import { NPC } from './game/npc.js';
+import { Props, populateProps } from './game/props.js';
+import { Cat, Rats, Traffic, spawnPigeons } from './game/critters.js';
+import { MiniHost } from './game/minigames.js';
+import { llm } from './game/llm.js';
+import { CAST, DIVA, DUSTIN, POOLS, GHOST_LIGHT } from './data/cast.js';
+import { ui } from './ui.js';
+import {
+  ACH, TASKS_FOR_ENDING, initRules, updateRules, addScore, addRage, achieve, completeTask, tasksDone, refreshTasks, dustinSays, sighAt,
+} from './game/rules.js';
+import { openReply, closeDialog, dialogOpen, startMeeting, updateMeeting, sendDivaToStage, divaGuardLine, divaTwirlLine } from './game/dialogue.js';
+import { startMeltdown, updateMeltdown } from './game/meltdown.js';
+
+const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
+const SKY = 0x9fc4e8;
+let gfx, phys, input, sound, voice, player, props, mini, cat, pigeons, rats, traffic, mirror, world;
+let last = 0, modeAt = 0, target = null, shoveCd = 0, sighCd = 0, llmT = 0, ghostT = 20, smooth = 0;
+
+// tiny scheduler so "after he finishes talking" survives pausing
+const timers = [];
+G.after = (sec, fn) => timers.push({ t: sec, fn });
+
+boot().catch((e) => {
+  console.error(e);
+  ui.boot('It broke. (' + (e && e.message ? e.message : e) + ') Glitches are features, but not this one.');
+});
+
+async function boot() {
+  ui.init();
+  ui.show('splash');
+  const t0 = performance.now();
+  const canvas = document.getElementById('game');
+
+  gfx = G.gfx = new Gfx(canvas);
+  gfx.setHires(settings.hires);
+  gfx.scene.background = new THREE.Color(SKY);
+  gfx.scene.fog = new THREE.Fog(SKY, 30, 150);
+  gfx.scene.add(new THREE.HemisphereLight(0xffffff, 0x9a8f80, 2.3));
+  const sun = new THREE.DirectionalLight(0xfff0d8, 1.9);
+  sun.position.set(30, 60, 24);
+  gfx.scene.add(sun);
+
+  ui.boot('compiling physics (WebAssembly)…');
+  phys = G.phys = await Phys.create();
+  ui.boot('painting textures…');
+  buildMaterials();
+  makePlainMaterials();
+  const markImg = await loadSvgImage(MARK_SVG);
+  ui.boot('building the theatre…');
+  world = G.world = buildWorld(gfx.scene, phys, { markImg });
+
+  input = G.input = new Input(canvas);
+  sound = G.sound = new Sound();
+  voice = G.voice = new Voice(sound, ui.el.subs);
+  G.ui = ui;
+  player = G.player = new Player(gfx, phys, input, sound);
+  player.doors = world.doors;
+
+  props = G.props = new Props(gfx.scene, phys);
+  populateProps(props);
+
+  ui.boot('hiring the cast…');
+  const ctx = { scene: gfx.scene, phys, voice, player, sound };
+  G.npcs = CAST.map((def) => new NPC(def, ctx));
+  const kyle = G.npcs.find((n) => n.id === 'kyle');
+  kyle.pos.set(2, 0.05, -23);
+  kyle.cool = 1.5;
+
+  const diva = new NPC({ ...DIVA, lines: DIVA.idle, noTall: true, at: [POINTS.divaStart.x, 0.05, POINTS.divaStart.z] }, ctx);
+  G.npcs.push(diva);
+  G.diva = diva;
+  G.guards = [0, Math.PI].map((slot, i) => {
+    const g = new NPC({
+      id: 'guard' + i, name: 'Entourage', role: 'Sunglasses Indoors', zone: 'lobby', entourage: true,
+      look: { shirt: '#111114', pants: '#111114', hair: '#111', skin: i ? '#b98060' : '#e9b995', face: 'flat', height: 1.86, extra: 'shades' },
+      voice: { pitch: 0.4, rate: 0.9 }, lines: [], at: [POINTS.divaStart.x + (i ? 1.3 : -1.3), 0.05, POINTS.divaStart.z],
+    }, ctx);
+    g.state = g.baseState = 'escort';
+    g.boss = diva;
+    g.slot = slot;
+    G.npcs.push(g);
+    return g;
+  });
+  if (save.tasks.diva) {
+    sendDivaToStage(diva);
+    diva.pos.set(POINTS.stageCenter.x, 1, POINTS.stageCenter.z + 1.5);
+    diva.state = 'perform';
+  }
+
+  cat = new Cat(gfx.scene);
+  pigeons = spawnPigeons(gfx.scene);
+  rats = new Rats(gfx.scene, imageTexture(markImg, 128, 128));
+  traffic = new Traffic(gfx.scene);
+
+  // the founder: a statue who also had questions
+  const statue = makeHumanoid({ skin: '#8a8f96', shirt: '#8a8f96', pants: '#7a7f86', hair: '#6a6f76', face: 'blank', height: 2.2, hairStyle: 'bald' });
+  poseHumanoid(statue, 'tpose', 0);
+  statue.group.position.set(-38, 1.0, 10);
+  statue.shadow.visible = false;
+  gfx.scene.add(statue.group);
+
+  // dressing-room mirror: the only way to see Dustin without leaving his head
+  mirror = new Reflector(new THREE.PlaneGeometry(5.4, 1.8), { textureWidth: 384, textureHeight: 128, color: 0xb4bcc4, clipBias: 0.003 });
+  mirror.position.set(-19.83, 1.85, -8);
+  mirror.rotation.y = Math.PI / 2;
+  gfx.scene.add(mirror);
+  const rc = mirror.getReflectionCamera(gfx.camera);
+  rc.layers.enable(1);
+  rc.layers.disable(2);
+
+  initRules();
+  const heard = G.hooks.heard;
+  G.hooks.heard = (npc, line) => {
+    const before = G.rage;
+    heard(npc, line);
+    if (G.rage > before) G.spike = 1;
+  };
+  G.flags = { ghostLit: !!save.tasks.ghost };
+
+  mini = new MiniHost(ui, sound);
+  G.mini = mini;
+  wireUi();
+  input.bindTouch(document.getElementById('touch'));
+  input.onLockLost = () => { if (G.mode === 'play') pause(); };
+  ui.setScore(save.score || 0);
+  window.__dustin = G; // debug handle. A real 1998 game would have shipped with this too.
+  G.save = save;
+  G.catPos = () => ({ x: cat.pos.x, y: cat.pos.y, z: cat.pos.z });
+  window.__dustin_stats = () => save.stats;
+
+  ui.boot('ready.');
+  const wait = Math.max(0, 1700 - (performance.now() - t0));
+  setTimeout(() => {
+    ui.show('title');
+    setMode('title');
+  }, wait);
+  requestAnimationFrame(frame);
+}
+
+function setMode(m) {
+  G.mode = m;
+  modeAt = performance.now();
+}
+
+function wireUi() {
+  const on = (id, fn) => document.getElementById(id).addEventListener('click', fn);
+  on('btn-start', startGame);
+  on('btn-settings', () => { ui.backTo = 'title'; ui.show('settings'); });
+  on('btn-how', () => { ui.backTo = 'title'; ui.show('how'); });
+  on('btn-pause-settings', () => { ui.backTo = 'pause'; ui.show('settings'); });
+  on('btn-pause-how', () => { ui.backTo = 'pause'; ui.show('how'); });
+  on('btn-resume', resume);
+  on('btn-ending', endEnding);
+  ui.bindSettings({
+    onChange: (key) => {
+      if (key === 'hires') gfx.setHires(settings.hires);
+      sound.applyVolume();
+      if (key === 'llmKey' || key === 'llmModel') llm.fails = 0;
+    },
+    onReset: () => { resetSave(); ui.setScore(0); refreshTasks(); },
+    llmStatus: () => 'Status: ' + llm.describe(),
+  });
+}
+
+function startGame() {
+  sound.init();
+  ui.show(null);
+  ui.hud(true);
+  ui.touch(input.touch);
+  input.enabled = true;
+  input.requestLock();
+  setMode('play');
+  player.setThird(false);
+  sound.playSong('theatre');
+  if (!G.started) {
+    G.started = true;
+    G.showTasks = true;
+    refreshTasks();
+    ui.toast('9:00 AM. Load-in day.', 'The list is optional. Everything is optional.');
+    G.after(9, () => { if (G.showTasks) { G.showTasks = false; refreshTasks(); ui.toast('To-do list hidden.', input.touch ? 'LIST brings it back.' : 'Tab brings it back.'); } });
+  }
+}
+
+function pause() {
+  if (G.mode !== 'play' && G.mode !== 'dialogue') return;
+  if (dialogOpen()) closeDialog();
+  setMode('paused');
+  input.enabled = false;
+  input.releaseLock();
+  voice.hush();
+  ui.el['pause-quip'].textContent = pick(['Marge has noted the time.', 'The meeting continues without you.', 'Kyle is waiting. Kyle is always waiting.', 'Ten minute break. Thank you, ten.']);
+  ui.renderAchievements(ACH);
+  ui.show('pause');
+}
+
+function resume() {
+  ui.show(null);
+  input.enabled = true;
+  input.requestLock();
+  setMode('play');
+}
+
+// ------------------------------------------------------------------ frame ---
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+  last = now;
+  G.dt = dt;
+
+  if (input.pressed('pause') && now - modeAt > 300) {
+    if (G.mode === 'play') pause();
+    else if (G.mode === 'dialogue') closeDialog();
+    else if (G.mode === 'paused' && ui.current === 'pause') resume();
+  }
+
+  const mode = G.mode;
+  if (mode === 'title') {
+    G.time += dt;
+    const a = G.time * 0.07;
+    gfx.camera.position.set(Math.sin(a) * 34, 11 + Math.sin(a * 2) * 3, 30 + Math.cos(a) * 16);
+    gfx.camera.lookAt(0, 4, 6);
+    updateWorld(dt, false);
+  } else if (mode === 'play' || mode === 'dialogue') {
+    G.time += dt;
+    if (mode === 'play') handleInput(dt);
+    else {
+      for (let i = 0; i < 4; i++) if (input.pressed('opt' + (i + 1))) ui.dialogPick(i);
+      ui.setPrompt(null);
+    }
+    updateWorld(dt, true);
+  } else if (mode === 'minigame') {
+    mini.update(dt);
+  }
+
+  // screen effects
+  const fx = gfx.fx;
+  fx.bonk = Math.max(0, fx.bonk - dt * 2.2);
+  G.spike = Math.max(0, (G.spike || 0) - dt * 1.4);
+  if (G.flashOut > 0) {
+    G.flashOut -= dt;
+    fx.flash = clamp(G.flashOut / 1.4, 0, 1);
+  }
+  const r = mode === 'title' ? 0 : G.rage / 100;
+  smooth += (r - smooth) * clamp(dt * 4, 0, 1);
+  fx.rage = clamp(smooth * smooth * 0.35 + smooth * 0.65 + G.spike * 0.22 * (0.4 + smooth), 0, 1);
+  gfx.render(now / 1000);
+  input.endFrame();
+}
+
+function updateWorld(dt, playing) {
+  for (let i = timers.length - 1; i >= 0; i--) {
+    timers[i].t -= dt;
+    if (timers[i].t <= 0) {
+      const f = timers[i].fn;
+      timers.splice(i, 1);
+      f();
+    }
+  }
+  if (playing) player.update(dt);
+  for (const n of G.npcs) n.update(dt);
+  phys.step(dt);
+  props.update(dt, G.npcs, propHit);
+  cat.update(dt, player, sound);
+  for (const p of pigeons) p.update(dt, player, sound);
+  // anything flying near a pigeon ends the pigeon's shift
+  for (const pr of props.list) {
+    if (pr.hot <= 0) continue;
+    const t = pr.body.translation();
+    for (const p of pigeons) if (!p.gone && p.fly <= 0 && Math.abs(p.pos.x - t.x) < 0.9 && Math.abs(p.pos.y - t.y) < 0.9 && Math.abs(p.pos.z - t.z) < 0.9) scarePigeon(p, t);
+  }
+  traffic.update(dt, player, G.npcs, sound, () => { achieve('car'); addRage(10); });
+  voice.update(dt);
+
+  if (playing) {
+    rats.update(dt, player, (n) => {
+      sound.sfx('squeak');
+      ui.toast(`blonch. (${n}/7)`, 'A rat in a maid outfit curtsies and vanishes.');
+      addScore(150);
+    });
+    updateRules(dt);
+    updateMeeting(dt);
+    if (G.rage >= 99.5 && G.meltdown <= 0) startMeltdown(); // a full-looking meter always pops
+    updateMeltdown(dt);
+    ui.setMeter(G.rage, G.meltdown > 0);
+    ui.setHeld(player.held ? player.held.def.name : '');
+    G.heldName = player.held ? player.held.def.name : '';
+
+    llmT -= dt;
+    if (llmT <= 0) {
+      llmT = 1;
+      llm.prefetch(G.npcs, player);
+    }
+    updateGhostLight(dt);
+  }
+  sound.update(playing ? G.rage / 100 : 0, G.meltdown > 0);
+  mirror.visible = inRect([-20.5, -14.5, -11.5, -1.5], player.pos.x, player.pos.z) && playing;
+}
+
+function updateGhostLight(dt) {
+  if (!G.flags.ghostLit) return;
+  ghostT -= dt;
+  const p = player.pos;
+  if (ghostT > 0 || !inRect([-9, -19, 9, -8], p.x, p.z) || G.talkers > 0) return;
+  ghostT = rand(22, 40);
+  voice.say({ who: 'Ghost Light', text: pick(GHOST_LIGHT), pitch: 0.1, rate: 0.65, color: '#fff2b0', seed: 11 });
+}
+
+// ------------------------------------------------------------------ input ---
+
+function findTarget() {
+  const eye = player.eye(v1), f = player.forward(v2);
+  let best = null, bestScore = 1e9;
+  const consider = (kind, obj, x, y, z, reach, minDot, bias = 0) => {
+    v3.set(x - eye.x, y - eye.y, z - eye.z);
+    const d = v3.length();
+    if (d > reach) return;
+    if (d > 0.5 && v3.dot(f) / d < minDot) return;
+    const score = d + bias;
+    if (score < bestScore) { bestScore = score; best = { kind, obj }; }
+  };
+  for (const n of G.npcs) {
+    if (n.rag || n.gone || n.def.entourage) continue;
+    consider('npc', n, n.pos.x, n.pos.y + 1.35, n.pos.z, 3.5, 0.55, n.busy || n.talking ? -1.6 : 0);
+  }
+  consider('cat', cat, cat.pos.x, cat.pos.y + 0.2, cat.pos.z, 2.6, 0.4, -0.4);
+  for (const fxr of world.fixtures) consider('fixture', fxr, fxr.x, fxr.y, fxr.z, fxr.r + 0.7, 0.3, -0.2);
+  if (!player.held) {
+    const p = props.findCarry(eye, f);
+    if (p) {
+      const t = p.body.translation();
+      consider('prop', p, t.x, t.y, t.z, 2.7, 0.5, 0.3);
+    }
+  }
+  return best;
+}
+
+function handleInput(dt) {
+  shoveCd -= dt;
+  sighCd -= dt;
+  const key = input.touch ? 'USE' : 'E';
+
+  if (input.pressed('tasks')) { G.showTasks = !G.showTasks; refreshTasks(); sound.sfx('blip'); }
+  if (input.pressed('cam')) { player.setThird(!player.third); sound.sfx('blip'); }
+
+  target = G.meltdown > 0 ? null : findTarget();
+  if (!target) ui.setPrompt(null);
+  else if (target.kind === 'npc') ui.setPrompt(key, 'Talk back to ' + target.obj.name, target.obj.def.role);
+  else if (target.kind === 'cat') ui.setPrompt(key, 'Pet the cat');
+  else if (target.kind === 'prop') ui.setPrompt(key, 'Pick up ' + target.obj.def.name);
+  else ui.setPrompt(key, target.obj.label);
+
+  if (input.pressed('interact') && target) interact(target);
+  if (input.pressed('shove') && shoveCd <= 0) {
+    shoveCd = 0.35;
+    if (player.held) throwHeld(15);
+    else shove();
+  }
+  if (input.pressed('drop') && player.held) throwHeld(1.5);
+  if (input.pressed('sigh') && sighCd <= 0) {
+    sighCd = 1.1;
+    sighAt();
+    for (const n of G.npcs) {
+      if ((n.state === 'talk' || n.state === 'wait') && n.distTo(player.pos) < 5 && !n.def.calming && !n.def.statue) {
+        n.remember('Dustin sighed loudly at you.');
+        if (Math.random() < 0.35) G.after(0.9, () => { if (!n.rag && G.mode === 'play') n.say({ t: pick(POOLS.sighReact), s: 4 }); });
+        break;
+      }
+    }
+  }
+}
+
+function interact(t) {
+  if (t.kind === 'npc') {
+    sound.sfx('select');
+    openReply(t.obj);
+  } else if (t.kind === 'cat') {
+    sound.sfx('purr');
+    addRage(-14);
+    addScore(25);
+    completeTask('cat');
+    dustinSays(pick(DUSTIN.pet));
+  } else if (t.kind === 'prop') {
+    props.pickUp(t.obj, player.fp.hand);
+    player.held = t.obj;
+    sound.sfx('pickup');
+  } else useFixture(t.obj);
+}
+
+function useFixture(f) {
+  if (f.kind === 'arcade') {
+    openMini('arcade', ({ score = 0 }) => {
+      ui.toast(`LOAD-IN!  score ${score}`, score >= 1500 ? 'Lou nods, almost imperceptibly.' : 'The list wants 1500.');
+      if (score >= 1500) completeTask('arcade');
+      addScore(Math.round(score / 10));
+    });
+  } else if (f.id === 'focus') {
+    openMini('focus', ({ ok }) => {
+      if (!ok) return;
+      completeTask('focus');
+      const d = G.npcs.find((n) => n.id === 'director');
+      if (d && !d.rag) G.after(1, () => d.say({ t: 'I liked it better before. Before what? Before.', s: 12 }));
+    });
+  } else if (f.id === 'cable') {
+    openMini('cable', ({ ok }) => ok && completeTask('cable'));
+  } else if (f.id === 'meeting') {
+    startMeeting();
+  } else if (f.id === 'email') {
+    sound.sfx('error');
+    ui.toast('247 unread.', '240 from Marge. 6 are for Other Dustin. 1 is a coupon.', 'bad');
+    addRage(7);
+    completeTask('email');
+    achieve('inbox');
+  } else if (f.id === 'smdesk') {
+    const done = tasksDone();
+    if (done >= TASKS_FOR_ENDING) startEnding();
+    else {
+      sound.sfx('error');
+      ui.toast('Not yet.', `${done}/${TASKS_FOR_ENDING} things done. Marge has standards. (Tab: the list)`, 'bad');
+    }
+  }
+}
+
+function openMini(kind, done) {
+  setMode('minigame');
+  input.enabled = false;
+  input.releaseLock();
+  voice.hush();
+  if (kind === 'arcade') sound.duck(true);
+  ui.setPrompt(null);
+  mini.open(kind, (res) => {
+    sound.duck(false);
+    input.enabled = true;
+    setMode('play');
+    input.requestLock();
+    done(res);
+  });
+}
+
+function throwHeld(power) {
+  const p = player.held;
+  player.held = null;
+  const f = player.forward(v2);
+  const eye = player.eye(v1);
+  const pos = { x: eye.x + f.x * 0.8, y: eye.y + f.y * 0.8 - 0.15, z: eye.z + f.z * 0.8 };
+  const vel = { x: f.x * power + player.vel.x, y: f.y * power + (power > 5 ? 2.6 : 0.5), z: f.z * power + player.vel.z };
+  props.release(p, pos, vel, power > 5);
+  player.shoveT = 0.25;
+  sound.sfx(power > 5 ? 'throw' : 'pickup');
+}
+
+function scarePigeon(p, from) {
+  if (!p.scare(from, sound)) return;
+  if (p.task) {
+    G.pigeonsOut = (G.pigeonsOut || 0) + 1;
+    ui.toast(`Pigeon evicted. (${G.pigeonsOut}/3)`);
+    addScore(40);
+  }
+}
+
+function shove() {
+  player.shoveT = 0.25;
+  sound.sfx('shove');
+  const f = player.forward(v2);
+  const fl = Math.hypot(f.x, f.z) || 1;
+  const fx = f.x / fl, fz = f.z / fl;
+  const p = player.pos;
+  const strong = G.meltdown > 0;
+  let hit = false;
+  for (const n of G.npcs) {
+    if (n.rag || n.gone) continue;
+    const dx = n.pos.x - p.x, dz = n.pos.z - p.z;
+    const d = Math.hypot(dx, dz);
+    if (d > 2.5 || Math.abs(n.pos.y - p.y) > 1.7) continue;
+    if (d > 0.4 && (dx * fx + dz * fz) / d < 0.5) continue;
+    if (n === G.diva) {
+      const guard = G.guards.find((g) => !g.rag);
+      if (guard) guard.say({ t: divaGuardLine(), s: 5 });
+      else { n.say({ t: divaTwirlLine(), s: 6 }); n.yaw += 3; }
+      continue;
+    }
+    const pw = strong ? 17 : 8.5;
+    n.ragdoll(fx * pw + rand(-1, 1), (strong ? 9 : 4.6) + rand(0, 1.5), fz * pw + rand(-1, 1));
+    n.remember('Dustin shoved you across the room.');
+    addScore(40);
+    const c = stat('shoves');
+    achieve('shove1');
+    if (c >= 25) achieve('shove25');
+    hit = true;
+  }
+  for (const pr of props.list) {
+    if (pr.held) continue;
+    const t = pr.body.translation();
+    const dx = t.x - p.x, dz = t.z - p.z;
+    const d = Math.hypot(dx, dz);
+    if (d > 2.4 || Math.abs(t.y - p.y - 1) > 1.6) continue;
+    if (d > 0.3 && (dx * fx + dz * fz) / d < 0.5) continue;
+    const k = Math.min(pr.def.mass, 60) * (strong ? 14 : 7);
+    pr.body.applyImpulse({ x: fx * k, y: k * 0.35, z: fz * k }, true);
+    pr.hot = 1.5;
+    hit = true;
+  }
+  for (const pg of pigeons) {
+    if (pg.gone || pg.fly > 0) continue;
+    const dx = pg.pos.x - p.x, dz = pg.pos.z - p.z;
+    if (Math.hypot(dx, dz) < 2.3 && Math.abs(pg.pos.y - p.y - 1) < 1.8) scarePigeon(pg, p);
+  }
+  if (hit) sound.sfx('thud');
+}
+
+function propHit(prop, npc, v) {
+  sound.sfx('thud');
+  if (npc === G.diva) {
+    npc.say({ t: pick(['A bouquet! For me!', 'They are throwing chips! I love this casino!']), s: 6 });
+    return;
+  }
+  npc.ragdoll(v.x * 0.55, 4 + Math.abs(v.y) * 0.2, v.z * 0.55);
+  npc.remember(`Dustin threw ${prop.def.name} at you.`);
+  addScore(60, `Direct hit: ${prop.def.name}`);
+  stat('shoves');
+  achieve('shove1');
+  if (prop.type === 'duct' && npc.id === 'hank') achieve('duct');
+  if (prop.type === 'cupcake') achieve('cupcake');
+}
+
+// ----------------------------------------------------------------- ending ---
+
+const ENDING = [
+  ['OPENING NIGHT', 2.6],
+  ['The show opened.\nNobody noticed the lighting, which is how you know it was good.', 4.6],
+  ['The director thanked the cast, the board, the donors,\nhis mother, and "the spirit of theatre".', 4.8],
+  ['He did not thank the crew.', 3],
+  ['Ms. Minestrone played to a full house\nand tipped the "dealers" forty dollars each.', 4.6],
+  ['Kyle coiled one cable correctly.\nHe does not know which one.', 4.2],
+  ['Dustin was asked how it went.\n\nDustin said: "Fine."', 5],
+  ['DUSTIN SIMULATOR\n\na blonchmaid production\n\nStrike is at 9 AM.', 5],
+];
+
+function startEnding() {
+  setMode('ending');
+  input.enabled = false;
+  input.releaseLock();
+  voice.hush();
+  ui.hud(false);
+  ui.touch(false);
+  ui.show('ending');
+  sound.playSong('title');
+  const el = ui.el['ending-text'];
+  const btn = document.getElementById('btn-ending');
+  btn.hidden = true;
+  let i = 0;
+  const next = () => {
+    if (G.mode !== 'ending') return;
+    if (i >= ENDING.length) { btn.hidden = false; return; }
+    const [text, secs] = ENDING[i++];
+    el.innerHTML = '';
+    if (i === 1) {
+      const b = document.createElement('span');
+      b.className = 'big';
+      b.textContent = text;
+      el.append(b);
+    } else el.textContent = text;
+    setTimeout(next, secs * 1000);
+  };
+  next();
+}
+
+function endEnding() {
+  save.endings = (save.endings || 0) + 1;
+  saveGame();
+  ui.show(null);
+  ui.hud(true);
+  ui.touch(input.touch);
+  input.enabled = true;
+  input.requestLock();
+  setMode('play');
+  achieve('ending');
+  ui.toast('NEW GAME+', 'Everyone is now 25% more stupid.');
+  player.teleport(SPAWN.x, SPAWN.y, SPAWN.z, SPAWN.yaw);
+}

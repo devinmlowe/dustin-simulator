@@ -1,0 +1,170 @@
+// Keyboard + mouse + touch, folded into one set of "actions".
+
+const KEYMAP = {
+  KeyW: 'fwd', ArrowUp: 'fwd', KeyS: 'back', ArrowDown: 'back',
+  KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
+  Space: 'jump', KeyC: 'crouch', ControlLeft: 'crouch', ShiftLeft: 'sprint', ShiftRight: 'sprint',
+  KeyE: 'interact', KeyQ: 'sigh', KeyF: 'shove', KeyV: 'cam', Tab: 'tasks', KeyT: 'tasks',
+  Escape: 'pause', KeyP: 'pause', Digit1: 'opt1', Digit2: 'opt2', Digit3: 'opt3', Digit4: 'opt4',
+  Enter: 'confirm', KeyR: 'drop',
+};
+
+export class Input {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.down = Object.create(null);
+    this.hit = Object.create(null); // edge-triggered, cleared each frame
+    this.lookX = 0;
+    this.lookY = 0;
+    this.stick = { x: 0, y: 0 };
+    this.locked = false;
+    this.enabled = false; // gameplay capture on/off
+    this.touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+    this.onLockLost = null;
+    this._drag = null;
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      const a = KEYMAP[e.code];
+      if (!a) return;
+      if (this.enabled || a === 'pause' || a.startsWith('opt') || a === 'confirm') {
+        if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+      }
+      if (!this.down[a]) this.hit[a] = true;
+      this.down[a] = true;
+    });
+    window.addEventListener('keyup', (e) => {
+      const a = KEYMAP[e.code];
+      if (a) this.down[a] = false;
+    });
+    window.addEventListener('blur', () => {
+      for (const k in this.down) this.down[k] = false;
+    });
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (!this.enabled || this.touch) return;
+      if (!this.locked) {
+        this.requestLock();
+        this._drag = { x: e.clientX, y: e.clientY };
+        return;
+      }
+      if (e.button === 0) this.hit.shove = true;
+      if (e.button === 2) this.hit.interact = true;
+    });
+    window.addEventListener('mouseup', () => (this._drag = null));
+    window.addEventListener('mousemove', (e) => {
+      if (!this.enabled) return;
+      if (this.locked) {
+        this.lookX += e.movementX;
+        this.lookY += e.movementY;
+      } else if (this._drag) {
+        // fallback when pointer lock is unavailable: drag to look
+        this.lookX += e.clientX - this._drag.x;
+        this.lookY += e.clientY - this._drag.y;
+        this._drag = { x: e.clientX, y: e.clientY };
+      }
+    });
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    document.addEventListener('pointerlockchange', () => {
+      const was = this.locked;
+      this.locked = document.pointerLockElement === canvas;
+      if (was && !this.locked && this.enabled && this.onLockLost) this.onLockLost();
+    });
+  }
+
+  requestLock() {
+    if (this.touch || this.locked) return;
+    try {
+      const p = this.canvas.requestPointerLock();
+      if (p && p.catch) p.catch(() => {});
+    } catch {
+      /* no pointer lock: drag-to-look still works */
+    }
+  }
+  releaseLock() {
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+
+  /** Wire up the on-screen touch controls. */
+  bindTouch(root) {
+    const stickEl = root.querySelector('#stick');
+    const nub = root.querySelector('#stick-nub');
+    const lookEl = root.querySelector('#lookpad');
+    let sid = null, sx = 0, sy = 0, lid = null, lx = 0, ly = 0;
+
+    const stickMove = (t) => {
+      const dx = t.clientX - sx, dy = t.clientY - sy;
+      const m = Math.hypot(dx, dy) || 1, r = 46;
+      const k = Math.min(m, r) / m;
+      this.stick.x = (dx * k) / r;
+      this.stick.y = (dy * k) / r;
+      nub.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+    };
+    stickEl.addEventListener('pointerdown', (e) => {
+      sid = e.pointerId;
+      const b = stickEl.getBoundingClientRect();
+      sx = b.left + b.width / 2;
+      sy = b.top + b.height / 2;
+      try { stickEl.setPointerCapture(sid); } catch { /* pointer already gone */ }
+      stickMove(e);
+    });
+    stickEl.addEventListener('pointermove', (e) => e.pointerId === sid && stickMove(e));
+    const stickEnd = (e) => {
+      if (e.pointerId !== sid) return;
+      sid = null;
+      this.stick.x = this.stick.y = 0;
+      nub.style.transform = '';
+    };
+    stickEl.addEventListener('pointerup', stickEnd);
+    stickEl.addEventListener('pointercancel', stickEnd);
+
+    lookEl.addEventListener('pointerdown', (e) => {
+      lid = e.pointerId; lx = e.clientX; ly = e.clientY;
+      try { lookEl.setPointerCapture(lid); } catch { /* pointer already gone */ }
+    });
+    lookEl.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== lid) return;
+      this.lookX += (e.clientX - lx) * 2.2;
+      this.lookY += (e.clientY - ly) * 2.2;
+      lx = e.clientX; ly = e.clientY;
+    });
+    const lookEnd = (e) => e.pointerId === lid && (lid = null);
+    lookEl.addEventListener('pointerup', lookEnd);
+    lookEl.addEventListener('pointercancel', lookEnd);
+
+    root.querySelectorAll('[data-act]').forEach((btn) => {
+      const a = btn.dataset.act;
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (!this.down[a]) this.hit[a] = true;
+        this.down[a] = true;
+        btn.classList.add('on');
+      });
+      const up = () => {
+        this.down[a] = false;
+        btn.classList.remove('on');
+      };
+      btn.addEventListener('pointerup', up);
+      btn.addEventListener('pointercancel', up);
+      btn.addEventListener('pointerleave', up);
+    });
+  }
+
+  moveVec() {
+    let x = (this.down.right ? 1 : 0) - (this.down.left ? 1 : 0) + this.stick.x;
+    let y = (this.down.fwd ? 1 : 0) - (this.down.back ? 1 : 0) - this.stick.y;
+    const m = Math.hypot(x, y);
+    if (m > 1) { x /= m; y /= m; }
+    return { x, y };
+  }
+
+  pressed(a) {
+    return !!this.hit[a];
+  }
+
+  endFrame() {
+    for (const k in this.hit) this.hit[k] = false;
+    this.lookX = 0;
+    this.lookY = 0;
+  }
+}

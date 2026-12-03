@@ -1,2 +1,126 @@
-# dustin-simulator
-Dustin Simulator — a first-person browser game about a tall, curmudgeonly redhead in technical theatre. Published by blonchmaid.
+# Dustin Simulator
+
+*a blonchmaid production*
+
+<img src="assets/blonchmaid.svg" alt="blonchmaid logo: a rat in a maid outfit" width="120" align="right">
+
+A first-person sandbox in the spirit of the goat one. You are **Dustin**: tall, red-haired,
+technical director of the Plimpton Civic Playhouse, and surrounded by people who have
+questions. When you hear something stupid, the edges of the screen blur and everything
+turns a little red. When you hear enough of it, reality breaks.
+
+It runs entirely in a web browser, as **one HTML file**, on desktop and on phones.
+Glitches and slop are features, not bugs.
+
+**Play:** https://devinmlowe.github.io/dustin-simulator/ (live once `main` has been deployed)
+
+| | |
+| --- | --- |
+| ![The stage, with Ms. Minestrone on it](docs/screens/stage.png) | ![Hearing something stupid](docs/screens/rage.png) |
+| ![The casino argument](docs/screens/diva.png) | ![LOAD-IN! arcade cabinet](docs/screens/arcade.png) |
+| ![Meltdown](docs/screens/meltdown.png) | ![Phone controls](docs/screens/phone.png) |
+
+## What is in it
+
+- A low-poly, low-resolution, 1998-console-styled theatre (stage, house, lighting booth,
+  catwalk, scene shop, green room, dressing room with a working mirror, your office) and the
+  town around it (hardware store, coffee shop, bar, park, loading dock, parking lot).
+- About two dozen NPCs who walk up and say things. Robot voices (browser text-to-speech)
+  with subtitles. Kyle the intern follows you and does not respect walls.
+- Four ways to respond: **sigh**, **talk back**, **shove** (ragdolls), or **walk away**.
+- Tall-guy problems: Dustin hits his head on every door unless you duck. People comment on
+  the height and the hair. Press **V** or find the mirror to see him.
+- A stupidity meter. Fill it and you get a full glitch meltdown, then wake up somewhere odd.
+  There is no fail state.
+- An optional to-do list of 15 jobs, two "real work" minigames (focus a light, coil a cable),
+  an ending once 10 jobs are done, and New Game+.
+- **Ms. Lyza Minestrone**, a legend, who is performing here soon and is certain this is the
+  grand opening of a casino. You cannot win that argument.
+- **LOAD-IN!**, a 2D arcade cabinet (green room and the bar) in which Dustin stands at the
+  top of the truss and throws cable spools at people climbing toward him with notes.
+- Synthesised 90s-console music and sound effects, generated in code. No audio files.
+- Optional AI improvisation for NPC lines (see below). The game is complete without it.
+
+## Controls
+
+| Desktop | Phone | Does |
+| --- | --- | --- |
+| W A S D, mouse | left stick, drag right side | Walk, look |
+| Shift / Space / C | JUMP, DUCK | Hurry / jump / duck |
+| Click or F | SHOVE | Shove, or throw what you are holding |
+| E | USE | Talk back, pick up, use, pet |
+| Q | SIGH | Sigh |
+| R | | Drop what you are holding |
+| V / Tab / Esc | CAM / LIST / II | Third person / to-do list / pause |
+
+## Run it
+
+```sh
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # writes dist/index.html, the whole game in one file
+npm run smoke      # end-to-end test of the built file in headless Chromium
+```
+
+`dist/index.html` can be opened straight from disk or hosted anywhere. Pushing to `main`
+builds and publishes it to GitHub Pages (`.github/workflows/pages.yml`).
+
+## Make it yours: the script
+
+Every character, every line and every in-joke lives in **one file**:
+[`src/data/cast.js`](src/data/cast.js).
+
+- `CAST` is the list of people. Each has a `name`, a `role` (shown under the name), a `look`,
+  a `zone` they live in, and `lines`. A line is `L('what they say', stupidity)`, where the
+  number (0 to 20) is how much it hurts.
+- The entries marked `inJoke: true` (Trent, Aunt Carol, Steve, Other Dustin) are
+  **invented placeholders**. Replace them with the real ones.
+- `DUSTIN` holds his sighs, comebacks and head-bonk noises. `DIVA` is the whole casino
+  argument. `MEETING` is the production meeting. `POOLS` are shared one-liners (height,
+  hair, getting shoved).
+- `persona` is a one-sentence description used only by the AI improviser.
+
+Zone names and coordinates are in [`src/world/map.js`](src/world/map.js).
+
+## AI NPC lines (optional)
+
+With it on, NPCs get freshly improvised stupid lines, you can type your own replies, and
+each NPC remembers what you did to them. Requests go to a cheap model on OpenRouter.
+
+The game looks for a source in this order and falls back silently:
+
+1. A key the player typed into Settings (kept in that browser's local storage only).
+2. The game relay: a small Cloudflare Worker ([`proxy/worker.js`](proxy/worker.js)) that
+   holds the OpenRouter key as a secret, fixes the model, caps reply length, only answers
+   the game's own origins, and is rate limited. The key is never in this repository or in
+   the built game.
+3. The written lines in `cast.js`.
+
+The relay URL and model are baked in at build time from the repository variables
+`LLM_PROXY_URL` and `LLM_MODEL`. Players can switch AI off in Settings.
+
+## How it is built
+
+- [three.js](https://threejs.org) renders at 240 lines into a small target and upscales it;
+  a post-process shader does the blur, the red, and the meltdown.
+- [Rapier](https://rapier.rs) (WebAssembly) does collisions, thrown props and ragdolls.
+- Textures are painted on canvases at start-up. Models are boxes.
+- Vite with `vite-plugin-singlefile` inlines everything, WebAssembly included, into one page.
+
+```
+src/data/cast.js     the script (edit this)
+src/world/           the map, textures and the box-by-box world builder
+src/game/            player, NPCs, props, dialogue, rules, meltdown, minigames, arcade, AI
+src/engine/          rendering, physics, input, audio, voice
+proxy/               the Cloudflare Worker relay
+scripts/smoke.cjs    end-to-end test
+```
+
+## Known jank (intentional and otherwise)
+
+- NPCs steer in straight lines and get stuck on furniture. Kyle solves this by teleporting.
+- Voices depend on what the browser and device provide; with none, NPCs mumble in beeps.
+- Performance on old phones is untested. Settings has a higher-resolution toggle; leave it off.
+
+Dustin Simulator is a parody. Any resemblance to real stage managers is statistically
+unavoidable.
