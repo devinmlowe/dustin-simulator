@@ -16,6 +16,7 @@ Glitches and slop are features, not bugs.
 
 | | |
 | --- | --- |
+| ![Main Street in the morning](docs/screens/street.png) | ![Kyle has a question](docs/screens/people.png) |
 | ![The stage on load-in day](docs/screens/stage.png) | ![Hearing something stupid](docs/screens/rage.png) |
 | ![The casino argument](docs/screens/diva.png) | ![LOAD-IN! arcade cabinet](docs/screens/arcade.png) |
 | ![Meltdown](docs/screens/meltdown.png) | ![Phone controls](docs/screens/phone.png) |
