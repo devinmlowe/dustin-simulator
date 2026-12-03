@@ -1,11 +1,14 @@
 import * as THREE from 'three';
 import { M, flat, headTextures, bodyTexture } from '../world/tex.js';
 
-// Low-poly people, 1998 style: a few rings of vertices skinned into a torso
-// and limbs, a lump for a head, and the detail (face, hair, collar, belt)
-// painted on rather than modelled. Smooth shading across so few faces is what
-// gives them that look. Each limb's origin sits at its joint so the same
-// meshes can be animated, T-posed, or handed to the physics engine.
+// Low-poly people, 1998 style: every part is a handful of flat planes. Heads
+// are chamfered blocks with a wedge of a nose and a chin that comes to a
+// point; limbs are four-sided prisms that taper to the elbow and knee and
+// flare at the cuff; hands are mitts. Nothing is smoothed: each face catches
+// the light on its own, which is what makes them read as carved rather than
+// inflated. The detail (face, hair, collar, belt) is painted on. Each limb's
+// origin sits at its joint so the same meshes can be animated, T-posed, or
+// handed to the physics engine.
 
 const box = (w, h, d, ox = 0, oy = 0, oz = 0) => {
   const g = new THREE.BoxGeometry(w, h, d);
@@ -13,7 +16,7 @@ const box = (w, h, d, ox = 0, oy = 0, oz = 0) => {
   return g;
 };
 /** A low-poly lump (an ellipsoid with very few sides). */
-const blob = (rx, ry, rz, ox = 0, oy = 0, oz = 0, ws = 7, hs = 5) => {
+const blob = (rx, ry, rz, ox = 0, oy = 0, oz = 0, ws = 6, hs = 4) => {
   const g = new THREE.SphereGeometry(1, ws, hs);
   g.scale(rx, ry, rz);
   if (ox || oy || oz) g.translate(ox, oy, oz);
@@ -45,18 +48,20 @@ export const PART_DIMS = {
 };
 
 /**
- * Rings of vertices skinned into a closed shape. rings: [y, rx, rz, ox, oz]
- * from the bottom up. u runs once round with 0.25 facing +z, v from bottom to
- * top, so a texture wraps it like a label on a tin.
+ * Rings of vertices skinned into a closed shape. rings: [y, rx, rz, ox, oz, bulge]
+ * from the bottom up; bulge is an optional list of per-corner multipliers, for
+ * squaring a ring off. u runs once round with 0.25 facing +z, v from bottom to
+ * top, so a texture wraps it like a label on a tin. phase turns the corners:
+ * four sides with a phase of 45 degrees is a box, without it a diamond.
  */
-function loft(rings, seg = 6) {
+function loft(rings, seg = 6, phase = 0) {
   const pos = [], uv = [], idx = [], n = rings.length, w = seg + 1;
   const y0 = rings[0][0], y1 = rings[n - 1][0];
-  for (const [y, rx, rz, ox = 0, oz = 0] of rings) {
+  for (const [y, rx, rz, ox = 0, oz = 0, bulge = null] of rings) {
     for (let j = 0; j <= seg; j++) {
-      const u = j / seg, a = u * Math.PI * 2;
-      pos.push(ox - Math.cos(a) * rx, y, oz + Math.sin(a) * rz);
-      uv.push(u, (y - y0) / (y1 - y0));
+      const u = j / seg, a = u * Math.PI * 2 + phase, k = bulge ? bulge[j % seg] : 1;
+      pos.push(ox - Math.cos(a) * rx * k, y, oz + Math.sin(a) * rz * k);
+      uv.push(u + phase / (Math.PI * 2), (y - y0) / (y1 - y0));
     }
   }
   for (let i = 0; i < n - 1; i++) for (let j = 0; j < seg; j++) {
@@ -76,41 +81,40 @@ function loft(rings, seg = 6) {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
   g.computeVertexNormals();
-  // the seam is two columns of vertices in one place: give them one normal
-  const nor = g.attributes.normal;
-  for (let i = 0; i < n; i++) {
-    const a = i * w, b = a + seg;
-    const x = nor.getX(a) + nor.getX(b), y = nor.getY(a) + nor.getY(b), z = nor.getZ(a) + nor.getZ(b), l = Math.hypot(x, y, z) || 1;
-    nor.setXYZ(a, x / l, y / l, z / l); nor.setXYZ(b, x / l, y / l, z / l);
-  }
   return g;
 }
+const BOX = Math.PI / 4; // loft phase for a four-sided prism with a face, not a corner, to the front
 
-/** The head: a lump with a flattish face, a jaw and not much chin. The face texture wraps round the front. */
-function headGeo() {
-  const g = new THREE.SphereGeometry(1, 10, 8);
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    if (y < 0) { x *= 1 + y * 0.34; z *= 1 + y * 0.16; } // jaw narrows
-    if (z > 0.55) z = 0.55 + (z - 0.55) * 0.55; // face is flatter than the back of the skull
-    if (z > 0 && y < -0.35) z += 0.07; // a chin
-    p.setXYZ(i, x, y, z);
-  }
-  g.computeVertexNormals();
-  g.scale(0.172, 0.2, 0.19);
-  g.translate(0, 0.185, 0.012);
-  return g;
+// corners of the head's eight-sided rings pushed out, so the face is nearly a flat plane with a ridge down the middle
+const SQ = [1, 1.2, 0.98, 1.2, 1, 1.1, 1, 1.1];
+/**
+ * The head, cut from a block: a chin that comes to a point, a wide jaw,
+ * cheekbones, a flat brow and a narrow crown. Origin at the top of the neck.
+ * The face texture wraps round it with the face on the two front planes.
+ */
+function headGeo(long = 1) {
+  return loft([
+    [0.0, 0.05, 0.042, 0, 0.088],
+    [0.065 * long, 0.128, 0.118, 0, 0.032, SQ],
+    [0.165 * long, 0.19, 0.172, 0, 0.012, SQ],
+    [0.268 * long, 0.196, 0.184, 0, 0.004, SQ],
+    [0.352 * long, 0.15, 0.152, 0, -0.014, SQ],
+  ], 8);
 }
 
-/** Hair with some volume to it, sitting on the painted hair like a cap tipped back off the forehead. */
+/** Hair as a faceted shell over the crown, tipped back off the forehead and down over the back of the skull. */
 function hairCap(grow = 1) {
-  const g = new THREE.SphereGeometry(1, 8, 4, 0, Math.PI * 2, 0, Math.PI * 0.42);
-  g.scale(0.186 * grow, 0.214 * grow, 0.2 * grow);
-  g.rotateX(-0.46);
-  g.translate(0, 0.19, -0.004);
+  const g = loft([
+    [0.25, 0.212, 0.205, 0, -0.03, SQ],
+    [0.345, 0.178, 0.178, 0, -0.03, SQ],
+    [0.4, 0.085, 0.095, 0, -0.035],
+  ], 8);
+  g.translate(0, -0.3, 0).rotateX(-0.3).scale(grow, grow, grow).translate(0, 0.3, 0);
   return g;
 }
+
+/** A three-sided spike pointing down and forward: a lock of fringe. */
+const lock = (x, y, z, len = 0.11, wide = 0.05, tilt = 0.5) => new THREE.ConeGeometry(wide, len, 3).rotateX(Math.PI - tilt).translate(x, y, z);
 
 export function makeHumanoid(look, opts = {}) {
   const scale = (look.height || 1.7) / 1.72;
@@ -119,18 +123,18 @@ export function makeHumanoid(look, opts = {}) {
   const pants = flat(look.pants), hair = flat(look.hair);
   const P = {};
 
-  // torso: hips, waist, chest, shoulders, with the clothes painted on
-  const bodyMat = new THREE.MeshLambertMaterial({ map: bodyTexture(look, opts) });
+  // torso: six-sided, flat across the chest, narrow at the waist, square at the shoulders; the clothes are painted on
+  const bodyMat = new THREE.MeshLambertMaterial({ map: bodyTexture(look, opts), flatShading: true });
   P.torso = new THREE.Mesh(loft([
-    [-0.345, 0.15, 0.105], [-0.22, 0.185, 0.118], [-0.07, 0.168, 0.106], [0.13, 0.215, 0.132, 0, 0.008], [0.25, 0.238, 0.118], [0.31, 0.12, 0.085],
-  ], 8), bodyMat);
+    [-0.345, 0.168, 0.112], [-0.2, 0.192, 0.126], [-0.06, 0.158, 0.104], [0.14, 0.236, 0.142, 0, 0.01], [0.262, 0.262, 0.118], [0.315, 0.11, 0.085],
+  ], 6), bodyMat);
   P.torso.position.set(0, 1.08, 0);
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.07, 0.12, 6), skin);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.078, 0.12, 5), skin);
   neck.position.set(0, 0.35, 0);
   P.torso.add(neck);
 
   const faces = headTextures(look, opts);
-  const faceMat = new THREE.MeshLambertMaterial({ map: faces[0] });
+  const faceMat = new THREE.MeshLambertMaterial({ map: faces[0], flatShading: true });
   P.head = new THREE.Mesh(headGeo(), faceMat);
   P.head.position.set(0, 1.4, 0);
 
@@ -140,41 +144,55 @@ export function makeHumanoid(look, opts = {}) {
     P.head.add(m);
     return m;
   };
+  const fringe = () => { for (const [x, l] of [[-0.1, 0.1], [-0.005, 0.13], [0.095, 0.105]]) onHead(lock(x, 0.325, 0.168, l, 0.062)); };
   switch (look.hairStyle) {
     case 'bald':
       break; // what is left is painted on
     case 'long':
       onHead(hairCap(1.04));
-      onHead(loft([[-0.24, 0.13, 0.05], [-0.05, 0.19, 0.075], [0.16, 0.185, 0.09]], 6), hair, 0, 0.1, -0.11);
+      fringe();
+      // a slab down the back to the shoulders, and a lock in front of each ear
+      onHead(loft([[-0.2, 0.15, 0.04, 0, -0.02], [-0.02, 0.215, 0.075], [0.2, 0.2, 0.09]], 4, BOX), hair, 0, 0.1, -0.13);
+      for (const sx of [-1, 1]) onHead(lock(sx * 0.205, 0.17, 0.05, 0.3, 0.05, 0.05));
       break;
     case 'bob':
       onHead(hairCap(1.08));
-      onHead(loft([[-0.08, 0.2, 0.1], [0.02, 0.215, 0.13], [0.18, 0.18, 0.1]], 6), hair, 0, 0.1, -0.075);
+      fringe();
+      // cut square at the jaw
+      onHead(loft([[-0.06, 0.25, 0.14], [0.02, 0.245, 0.17], [0.2, 0.2, 0.13]], 4, BOX), hair, 0, 0.1, -0.085);
       break;
     case 'bun':
       onHead(hairCap());
-      onHead(blob(0.08, 0.08, 0.08, 0, 0.43, -0.09, 6, 4));
+      onHead(new THREE.OctahedronGeometry(0.095).translate(0, 0.43, -0.1));
       break;
     case 'pixie':
       onHead(hairCap(1.03));
       for (const [x, z] of [[-0.1, 0.06], [0.08, 0.08], [0, -0.05], [-0.08, -0.11], [0.11, -0.08]]) {
-        onHead(new THREE.ConeGeometry(0.05, 0.13, 4).translate(x, 0.43, z));
+        onHead(new THREE.ConeGeometry(0.055, 0.15, 3).translate(x, 0.44, z));
       }
       break;
     default:
       onHead(hairCap());
+      if (!opts.dustin && look.extra !== 'cap') fringe();
   }
-  // a nose you can see in profile
-  if (look.face !== 'blank') onHead(new THREE.ConeGeometry(0.026, 0.06, 4).rotateX(Math.PI / 2.4), flat(look.skin), 0, 0.165, 0.2);
+  if (look.face !== 'blank') {
+    // a wedge of a nose with a ridge along the top, and ears that stick out
+    const big = opts.dustin ? 1.25 : look.face === 'mustache' || look.face === 'smug' ? 1.15 : 1;
+    onHead(new THREE.ConeGeometry(0.044 * big, 0.125 * big, 3, 1, false, Math.PI).scale(0.78, 1, 1).rotateX(Math.PI / 2 + 0.32), flat('#' + new THREE.Color(look.skin).multiplyScalar(0.9).getHexString()), 0, 0.183, 0.2);
+    for (const sx of [-1, 1]) onHead(box(0.034, 0.08, 0.052).rotateY(sx * 0.45).rotateZ(-sx * 0.12), skin, sx * 0.2, 0.19, -0.012);
+  }
 
   const mkArm = (side) => {
-    const m = new THREE.Mesh(loft([[-0.6, 0.04, 0.042], [-0.33, 0.054, 0.056], [-0.06, 0.074, 0.076], [0.015, 0.062, 0.064]], 5), shirt);
+    // upper arm tapering to the elbow, a forearm that swings a little forward and flares at the cuff
+    const m = new THREE.Mesh(loft([
+      [-0.6, 0.08, 0.084, 0, 0.034], [-0.535, 0.086, 0.09, 0, 0.028], [-0.32, 0.06, 0.066, 0, -0.014], [-0.07, 0.098, 0.102], [0.02, 0.072, 0.076],
+    ], 4, BOX), shirt);
     m.position.set(side * 0.29, 1.36, 0);
-    // a mitten of a hand, thumb forward
-    const hand = new THREE.Mesh(loft([[-0.075, 0.03, 0.04], [-0.01, 0.042, 0.052], [0.045, 0.036, 0.04]], 5), skin);
-    hand.position.set(0, -0.655, 0.004);
-    const thumb = new THREE.Mesh(box(0.028, 0.05, 0.03), skin);
-    thumb.position.set(-side * 0.012, -0.005, 0.05);
+    // a mitt of a hand, thumb forward
+    const hand = new THREE.Mesh(loft([[-0.125, 0.04, 0.062], [-0.06, 0.07, 0.09], [0.0, 0.05, 0.066]], 4, BOX), skin);
+    hand.position.set(0, -0.615, 0.034);
+    const thumb = new THREE.Mesh(box(0.032, 0.062, 0.036), skin);
+    thumb.position.set(-side * 0.014, -0.05, 0.062);
     hand.add(thumb);
     m.add(hand);
     return m;
@@ -182,12 +200,15 @@ export function makeHumanoid(look, opts = {}) {
   P.armL = mkArm(-1);
   P.armR = mkArm(1);
   const mkLeg = (side) => {
-    const m = new THREE.Mesh(loft([[-0.75, 0.062, 0.07], [-0.4, 0.076, 0.084, 0, 0.006], [-0.07, 0.1, 0.104], [0.02, 0.09, 0.098]], 6), pants);
+    // a crease down the front, a knee, and a hem that flares over the shoe
+    const m = new THREE.Mesh(loft([
+      [-0.75, 0.09, 0.1], [-0.655, 0.094, 0.104], [-0.4, 0.072, 0.086, 0, 0.014], [-0.08, 0.116, 0.122], [0.02, 0.1, 0.106],
+    ], 4), pants);
     m.position.set(side * 0.11, 0.77, 0);
-    // a shoe: a wedge, higher at the heel
-    const sg = box(0.13, 0.1, 0.29, 0, 0, 0.055);
+    // a shoe: a wedge, higher at the heel, and bigger than it has any right to be
+    const sg = box(0.15, 0.11, 0.35, 0, 0, 0.075);
     const sp = sg.attributes.position;
-    for (let i = 0; i < sp.count; i++) if (sp.getZ(i) > 0.1 && sp.getY(i) > 0) sp.setY(i, -0.005);
+    for (let i = 0; i < sp.count; i++) if (sp.getZ(i) > 0.1 && sp.getY(i) > 0) sp.setY(i, -0.012);
     sg.computeVertexNormals();
     const shoe = new THREE.Mesh(sg, flat(opts.dustin ? '#2a2018' : '#1a1a1a'));
     shoe.position.set(0, -0.735, 0);
@@ -205,23 +226,23 @@ export function makeHumanoid(look, opts = {}) {
   };
   switch (look.extra) {
     case 'scarf':
-      onTorso(loft([[-0.04, 0.13, 0.1], [0.03, 0.14, 0.105]], 6), flat('#c0392b'), 0, 0.31, 0);
+      onTorso(loft([[-0.04, 0.135, 0.105], [0.035, 0.145, 0.11]], 6), flat('#c0392b'), 0, 0.31, 0);
       break;
     case 'beret':
-      onHead(blob(0.22, 0.055, 0.22, 0.03, 0.4, 0, 7, 4), flat('#1a1a1a'));
+      onHead(new THREE.CylinderGeometry(0.19, 0.25, 0.07, 6).rotateZ(-0.12), flat('#1a1a1a'), 0.03, 0.41, -0.01);
       break;
     case 'cap':
-      onHead(hairCap(1.1), flat(look.shirt));
-      onHead(box(0.27, 0.025, 0.16), flat(look.shirt), 0, 0.3, 0.23);
+      onHead(hairCap(1.07), flat(look.shirt));
+      onHead(box(0.3, 0.028, 0.17), flat(look.shirt), 0, 0.305, 0.25).rotation.x = 0.12;
       break;
     case 'headset':
-      onHead(new THREE.TorusGeometry(0.19, 0.016, 4, 8, Math.PI), flat('#111'), 0, 0.22, 0);
-      onHead(blob(0.03, 0.06, 0.05, 0.185, 0.21, 0), flat('#111'));
-      onHead(box(0.02, 0.02, 0.17), flat('#111'), 0.17, 0.1, 0.1);
+      onHead(new THREE.TorusGeometry(0.212, 0.018, 4, 6, Math.PI), flat('#111'), 0, 0.22, 0);
+      onHead(box(0.04, 0.11, 0.09), flat('#111'), 0.215, 0.2, 0);
+      onHead(box(0.022, 0.022, 0.19), flat('#111'), 0.2, 0.1, 0.1);
       break;
     case 'clipboard': {
       const cb = new THREE.Mesh(box(0.2, 0.28, 0.03), flat('#c9a56a'));
-      cb.position.set(0, -0.55, 0.1);
+      cb.position.set(0, -0.55, 0.12);
       P.armL.add(cb);
       break;
     }
@@ -230,8 +251,9 @@ export function makeHumanoid(look, opts = {}) {
   }
 
   if (opts.dustin) {
-    // the beard has some depth to it, and the wrench he can never find hangs off the belt
-    onHead(loft([[-0.03, 0.06, 0.03], [0.05, 0.115, 0.06], [0.12, 0.13, 0.045]], 6), hair, 0, 0.0, 0.13).material = flat('#c4501e');
+    // the beard comes to a point, and the wrench he can never find hangs off the belt
+    onHead(loft([[-0.085, 0.03, 0.03, 0, 0.095], [0.0, 0.105, 0.078, 0, 0.078], [0.092, 0.172, 0.122, 0, 0.056]], 6), flat('#c4501e'));
+    for (const sx of [-1, 0, 1]) onHead(lock(sx * 0.1, 0.33, 0.165, 0.09, 0.06, 0.7), flat('#c4501e'));
     onTorso(box(0.05, 0.22, 0.04), flat('#b8bcc4'), 0.2, -0.36, 0.1);
   }
 
@@ -597,11 +619,11 @@ export function makeFirstPersonRig() {
   const skin = flat('#f0c8a8'), sleeve = flat('#1f1f26'), red = flat('#c4501e');
   const arm = (side) => {
     const a = new THREE.Group();
-    // black sleeves to the wrist (he is crew), and a fist with knuckles
-    const fore = new THREE.Mesh(loft([[-0.3, 0.058, 0.05], [-0.1, 0.05, 0.044], [0.1, 0.04, 0.036]], 6).rotateX(-Math.PI / 2), sleeve);
-    const cuff = new THREE.Mesh(loft([[0.095, 0.045, 0.04], [0.125, 0.045, 0.04]], 6).rotateX(-Math.PI / 2), flat('#34343e'));
-    const fist = new THREE.Mesh(loft([[0.115, 0.036, 0.032], [0.155, 0.05, 0.044], [0.205, 0.052, 0.045], [0.24, 0.036, 0.03]], 6).rotateX(-Math.PI / 2), skin);
-    const thumb = new THREE.Mesh(loft([[0.15, 0.016, 0.016], [0.2, 0.02, 0.018], [0.225, 0.012, 0.012]], 4).rotateX(-Math.PI / 2).translate(-side * 0.05, 0.012, 0), skin);
+    // black sleeves to the wrist (he is crew), a turned-back cuff, and a fist cut from a block
+    const fore = new THREE.Mesh(loft([[-0.3, 0.07, 0.06], [-0.1, 0.056, 0.05], [0.1, 0.046, 0.04]], 4, BOX).rotateX(-Math.PI / 2), sleeve);
+    const cuff = new THREE.Mesh(loft([[0.085, 0.053, 0.046], [0.12, 0.053, 0.046]], 4, BOX).rotateX(-Math.PI / 2), flat('#3a3a46'));
+    const fist = new THREE.Mesh(loft([[0.112, 0.038, 0.034], [0.146, 0.054, 0.047], [0.2, 0.056, 0.048], [0.232, 0.04, 0.03]], 4, BOX).rotateX(-Math.PI / 2), skin);
+    const thumb = new THREE.Mesh(loft([[0.146, 0.018, 0.018], [0.194, 0.022, 0.02], [0.22, 0.014, 0.014]], 4, BOX).rotateX(-Math.PI / 2).translate(-side * 0.045, 0.011, 0), skin);
     for (const m of [fore, cuff, fist, thumb]) { m.position.z -= 0.185; a.add(m); }
     a.position.set(side * 0.3, -0.38, -0.18);
     a.rotation.set(0.3, side * -0.12, 0);
@@ -609,8 +631,8 @@ export function makeFirstPersonRig() {
     return a;
   };
   const armL = arm(-1), armR = arm(1);
-  const beard = new THREE.Mesh(blob(0.085, 0.034, 0.04), red);
-  beard.position.set(0, -0.228, -0.3); // just the tip of it, at the bottom of the screen
+  const beard = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.05, 4).rotateX(Math.PI).scale(1, 1, 0.5), red);
+  beard.position.set(0, -0.238, -0.3); // just the tip of it, at the bottom of the screen
   rig.add(beard);
   const hand = new THREE.Group(); // held item mount
   hand.position.set(0, 0.06, -0.44);

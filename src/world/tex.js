@@ -385,7 +385,7 @@ export function buildMaterials() {
 const flatCache = new Map();
 export function flat(color) {
   const key = String(color);
-  if (!flatCache.has(key)) flatCache.set(key, new THREE.MeshLambertMaterial({ color: new THREE.Color(color) }));
+  if (!flatCache.has(key)) flatCache.set(key, new THREE.MeshLambertMaterial({ color: new THREE.Color(color), flatShading: true })); // every face its own shade: nothing is rounded off
   return flatCache.get(key);
 }
 
@@ -491,17 +491,21 @@ function paintHead(g, look, open, dustin) {
   if (hs === 'long' || hs === 'bob') { g.fillRect(28, 12, 8, 52); g.fillRect(0, 12, 3, 52); g.fillRect(61, 12, 3, 52); }
 
   // eyes
-  const ey = style === 'vacant' ? 27 : 28, wide = style === 'vacant';
+  const ey = style === 'vacant' ? 28 : 29, wide = style === 'vacant';
   for (const sx of [-1, 1]) {
-    const ex = FX + sx * 6;
-    g.fillStyle = '#f6f2ea'; g.beginPath(); g.ellipse(ex, ey, 3.4, wide ? 3.2 : 2.2, 0, 0, 7); g.fill();
-    g.fillStyle = dustin ? '#3a6a8a' : '#3a2a1c'; g.beginPath(); g.arc(ex + (wide ? sx * 0.8 : 0), ey + (wide ? 0.4 : 0), wide ? 1.4 : 1.7, 0, 7); g.fill();
-    g.fillStyle = '#0c0c0c'; g.fillRect(Math.round(ex + (wide ? sx * 0.8 : 0)) - 1, ey - 0.5, 1.6, 1.6);
-    g.fillStyle = 'rgba(40,20,10,0.75)'; g.fillRect(ex - 3.5, ey - (wide ? 3.6 : 2.6), 7, 1); // upper lid
+    const ex = FX + sx * 6.2;
+    // cut with a knife rather than drawn with a compass: a flat lid, a corner at each end, plenty of white
+    const eh = wide ? 4.2 : 3.3, o = sx * 4.3, i = -sx * 3.7, px = ex + (wide ? sx * 0.7 : -sx * 0.3);
+    g.fillStyle = '#fffdf6'; g.beginPath();
+    g.moveTo(ex + i, ey + 0.3); g.lineTo(ex + i * 0.65, ey - eh); g.lineTo(ex + o * 0.75, ey - eh); g.lineTo(ex + o, ey - 0.8); g.lineTo(ex + o * 0.6, ey + eh); g.lineTo(ex + i * 0.5, ey + eh); g.fill();
+    g.fillStyle = dustin ? '#2f86c4' : look.eyes || '#6a3c1a'; g.fillRect(px - 1.5, ey - (wide ? 1.6 : eh - 1.1), 3, wide ? 3.2 : eh * 2 - 1.8);
+    g.fillStyle = '#0c0c0c'; g.fillRect(px - 0.8, ey - 0.6, 1.6, 1.9);
+    g.fillStyle = '#ffffff'; g.fillRect(px - 1.5, ey - 1.6, 1, 1);
+    g.fillStyle = '#1c0e08'; g.beginPath(); g.moveTo(ex + i * 1.06, ey - eh + 1.1); g.lineTo(ex + i * 0.65, ey - eh - 0.9); g.lineTo(ex + o * 0.8, ey - eh - 0.9); g.lineTo(ex + o * 1.14, ey - eh + 1); g.lineTo(ex + o * 0.75, ey - eh); g.lineTo(ex + i * 0.65, ey - eh); g.fill(); // upper lid
   }
   // brows carry most of the expression
-  g.strokeStyle = dustin ? '#8a3410' : tone(hair, hair > '#c' ? 0.5 : 0.75); g.lineWidth = dustin ? 2.4 : 1.8; g.lineCap = 'butt';
-  const brow = (sx, inner, outer) => { g.beginPath(); g.moveTo(FX + sx * 2.5, inner); g.lineTo(FX + sx * 10, outer); g.stroke(); };
+  g.strokeStyle = dustin ? '#8a3410' : tone(hair, hair > '#c' ? 0.5 : 0.75); g.lineWidth = dustin ? 2.8 : 2.1; g.lineCap = 'butt';
+  const brow = (sx, inner, outer) => { g.beginPath(); g.moveTo(FX + sx * 2.6, inner - 1.4); g.lineTo(FX + sx * 10.4, outer - 1.4); g.stroke(); };
   if (dustin) { brow(-1, 25.5, 23); brow(1, 25.5, 23); }
   else if (style === 'smug') { brow(-1, 23.5, 22.5); brow(1, 21, 23.5); }
   else if (style === 'vacant') { brow(-1, 20.5, 20); brow(1, 20.5, 20); }
@@ -511,7 +515,7 @@ function paintHead(g, look, open, dustin) {
   } else { brow(-1, 23.5, 23.5); brow(1, 23.5, 23.5); }
   if (style === 'glasses') {
     g.strokeStyle = '#141414'; g.lineWidth = 1.4;
-    g.strokeRect(FX - 10.5, ey - 4, 8, 7.5); g.strokeRect(FX + 2.5, ey - 4, 8, 7.5);
+    g.strokeRect(FX - 11.2, ey - 4.6, 9.2, 8.8); g.strokeRect(FX + 2, ey - 4.6, 9.2, 8.8);
     g.beginPath(); g.moveTo(FX - 2.5, ey - 1); g.lineTo(FX + 2.5, ey - 1); g.moveTo(FX - 10.5, ey - 1); g.lineTo(FX - 16, ey - 2); g.moveTo(FX + 10.5, ey - 1); g.lineTo(FX + 16, ey - 2); g.stroke();
     g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(FX - 9.5, ey - 3, 3, 2); g.fillRect(FX + 3.5, ey - 3, 3, 2);
   }
@@ -551,12 +555,17 @@ function paintHead(g, look, open, dustin) {
 
 function grainFlat(g) {
   let s = 77;
-  grain(g, 64, 64, () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, 5);
+  grain(g, g.canvas.width, g.canvas.height, () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, 5);
 }
 
 /** [mouth shut, mouth open] head textures for a look. */
 export function headTextures(look, { dustin = false } = {}) {
-  const make = (open) => canvasTex(64, 64, (g) => paintHead(g, look, open, dustin), false);
+  // painted at twice the size of everything else: the face is where people look
+  const make = (open) => {
+    const t = canvasTex(128, 128, (g) => { g.scale(2, 2); paintHead(g, look, open, dustin); }, false);
+    t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; // eyes stay eyes across the street
+    return t;
+  };
   const shut = make(false);
   return [shut, dustin ? shut : make(true)];
 }

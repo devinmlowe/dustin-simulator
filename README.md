@@ -139,8 +139,11 @@ The relay URL and model are baked in at build time from the repository variables
     in front of it. Distance fades into haze outdoors and into the dark indoors.
   - **Shapes that are not boxes.** Pitched roofs, awnings, cornices, door frames, round and
     conical trees, cars built from a side profile.
-  - **People.** A few rings of vertices skinned into a torso and limbs, a lump for a head, and
-    the detail (face, hair, collar, belt, lanyard) painted on.
+  - **People.** Cut from flat planes and left unsmoothed: a chamfered block of a head with a
+    wedge nose and a pointed chin, four-sided limbs that taper to the elbow and flare at the
+    cuff, mitts for hands. Hair is a faceted shell with spikes for a fringe. The detail (face,
+    collar, belt, lanyard) is painted on, the face at twice the resolution of everything else.
+    Dogs, the cat and props are faceted the same way.
 - The map is drawn on a 2D canvas from the same rectangles the game uses to name places.
 - Vite with `vite-plugin-singlefile` inlines everything, WebAssembly included, into one page.
 
