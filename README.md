@@ -102,11 +102,17 @@ Glitches and slop are features, not bugs.
 npm install
 npm run dev        # http://localhost:5173
 npm run build      # writes dist/index.html, the whole game in one file
-npm run smoke      # end-to-end test of the built file in headless Chromium
+npm run smoke      # end-to-end test of the built file in headless Chromium (about 15 minutes)
+npm run smoke:fast # its first few sections only (about 2 minutes)
 ```
+
+The smoke test needs a Chromium for Playwright: `npx playwright install chromium`, once.
 
 `dist/index.html` can be opened straight from disk or hosted anywhere. Pushing to `main`
 builds and publishes it to GitHub Pages (`.github/workflows/pages.yml`).
+
+Changes reach `main` through pull requests that merge by themselves once the fast smoke test
+and an automated review of the diff both pass. [`CLAUDE.md`](CLAUDE.md) has the details.
 
 ## Make it yours: the script
 
