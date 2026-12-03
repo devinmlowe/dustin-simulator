@@ -14,6 +14,7 @@ export class Input {
     this.canvas = canvas;
     this.down = Object.create(null);
     this.hit = Object.create(null); // edge-triggered, cleared each frame
+    this._lockAt = -1e9; // when the pointer lock was last taken
     this.lookX = 0;
     this.lookY = 0;
     this.stick = { x: 0, y: 0 };
@@ -55,6 +56,9 @@ export class Input {
     window.addEventListener('mousemove', (e) => {
       if (!this.enabled) return;
       if (this.locked) {
+        // Taking the lock moves the pointer to the middle of the page, and a browser can report that jump as
+        // movement. Anything from before the lock settled is not the player looking around.
+        if (e.timeStamp < this._lockAt + 200) return;
         this.lookX += e.movementX;
         this.lookY += e.movementY;
       } else if (this._drag) {
@@ -68,6 +72,7 @@ export class Input {
     document.addEventListener('pointerlockchange', () => {
       const was = this.locked;
       this.locked = document.pointerLockElement === canvas;
+      if (this.locked) this._lockAt = performance.now();
       if (was && !this.locked && this.enabled && this.onLockLost) this.onLockLost();
     });
   }
