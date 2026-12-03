@@ -19,6 +19,7 @@ html, body {
 /* Kept small on purpose: a meter, a score, and whatever is being said. The
    place name appears when it changes and then leaves. Everything else lives
    on the map (M / Tab / MAP). */
+#fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .25s linear; }
 #hud { position: fixed; inset: 0; pointer-events: none; font-family: var(--hud-font); }
 #hud > * { position: absolute; }
 #score, #area, #prompt, #meter-label, #held {

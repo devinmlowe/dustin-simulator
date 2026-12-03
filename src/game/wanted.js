@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { G, save, saveGame, pick, clamp, rand } from '../state.js';
+import { G, save, saveGame, pick, clamp, rand, mulberry } from '../state.js';
 import { inRect } from '../world/map.js';
 import { HR } from '../data/cast.js';
 import { NPC } from './npc.js';
-import { poseHumanoid } from './models.js';
+import { makeHumanoid, poseHumanoid } from './models.js';
 import { achieve, addScore } from './rules.js';
 import { closeDialog } from './dialogue.js';
 
@@ -15,9 +15,22 @@ import { closeDialog } from './dialogue.js';
 //
 // He can sit through it (the file gets lighter), or shove the presenter and
 // make for the door before she is back up. That is the renegade exit, and what
-// happens next is a scenario: the default is the conga line (every attempt on
-// a door brings another rep from another decade of workplace training; at five
-// they form a conga line across the door, and go down like dominoes).
+// happens next is one of four scenarios, chosen by how far the story has got:
+//
+//   conga     always. Every attempt on a door brings another rep from another
+//             decade of workplace training; at five they form a conga line
+//             across the door, and go down like dominoes.
+//   blackout  once he has talked to Marge. The booth takes the shove as a cue:
+//             blackout, and he is on stage, mid-presentation, in front of a full
+//             house. Out through a stage door, with HR after him.
+//   dogs      once the dog saga is done. The pack votes him into sensitivity
+//             training, taught by the dog with the Squeaky. Steal the Squeaky.
+//   swat      once all the others have happened (the dogs only if there was a
+//             dog saga to have). The fly crew comes
+//             down through the ceiling and flies him out like scenery.
+//
+// The one he has seen least goes next, so nothing repeats while there is
+// something he has not seen (save.hr.seen counts them).
 //
 // The level at the end of the day picks the ending: good, neutral or bad.
 
@@ -46,6 +59,7 @@ const DOORS = [{ x: -16.4, z: -14, inZ: -14.75, dir: -1 }, { x: -16.4, z: -22, i
 const SEAT = { x: -16.8, z: -17.6, yaw: -Math.PI / 2 }; // facing east, at the slides
 const STAND = { x: -13.3, z: -16.4 };
 const _f = new THREE.Vector3();
+const STAGE = { x: 0, z: -12.6 }; // his mark, centre stage
 
 export const wanted = {
   len: 30, // seconds of presentation (the smoke run shortens it)
@@ -204,6 +218,8 @@ export const wanted = {
     const r = this.reps[0];
     for (const x of this.reps) hide(x);
     show(r, STAND.x, 0.05, STAND.z, -Math.PI / 2);
+    this.board.position.set(-12.17, 1.85, -17.6);
+    this.board.rotation.y = -Math.PI / 2;
     this.board.visible = true;
     this.scene = { phase: 'talk', t: 0, slide: -1, blocks: 0, spawned: 1, spawnCd: 0, scenario: this.pickScenario(), door: null };
     G.hrBusy = true;
@@ -213,9 +229,38 @@ export const wanted = {
     G.after(0.6, () => { if (this.scene && this.scene.phase === 'talk' && !r.rag) r.say({ t: HR.open, s: 0 }, { stupid: false }); });
   },
 
-  /** The renegade exit: which way out this one goes. Only the conga line so far. */
+  /** Which renegade exits the story has unlocked, best first. */
+  eligible() {
+    const seen = (save.hr && save.hr.seen) || {}, st = save.stats || {};
+    const out = ['conga'];
+    if ((st.talk_marge || 0) >= 1) out.push('blackout');
+    if (save.pack && save.pack.done && G.dogs && G.dogs.count() >= 2) out.push('dogs');
+    // the finale: only once every other one has played out. The dogs are left
+    // out of that when there is no dog saga to have; the blackout never is.
+    const need = ['conga', 'blackout', ...(out.includes('dogs') ? ['dogs'] : [])];
+    if (need.every((k) => (seen[k] || 0) >= 1)) out.push('swat');
+    return out;
+  },
+
+  /** The renegade exit: the one he has seen least, best first on a tie. */
   pickScenario() {
-    return 'conga';
+    const seen = (save.hr && save.hr.seen) || {};
+    let best = null;
+    for (const k of this.eligible()) if (best === null || (seen[k] || 0) < (seen[best] || 0)) best = k;
+    return best;
+  },
+
+  startScenario() {
+    const s = this.scene;
+    this.reps[0].remember('Dustin shoved you in the middle of a presentation.');
+    G.voice.hush(); // she was mid-sentence
+    if (s.scenario === 'blackout') return this.blackoutStart();
+    if (s.scenario === 'dogs' && this.dogsStart()) return;
+    if (s.scenario === 'swat') return this.swatStart();
+    s.scenario = 'conga';
+    s.phase = 'escape';
+    G.ui.toast('HR is down.', 'The door is right there. Go.', 'lead');
+    this.drawSlide({ title: 'TECHNICAL', sub: 'difficulties' });
   },
 
   updateScene(dt) {
@@ -232,14 +277,7 @@ export const wanted = {
         this.drawSlide(HR.slides[i]);
         if (!r0.rag) r0.say({ t: HR.slides[i].say, s: 0 }, { stupid: false });
       }
-      if (r0.rag) {
-        // the renegade exit
-        s.phase = 'escape';
-        r0.remember('Dustin shoved you in the middle of a presentation.');
-        G.ui.toast('HR is down.', 'The door is right there. Go.', 'lead');
-        this.drawSlide({ title: 'TECHNICAL', sub: 'difficulties' });
-        return;
-      }
+      if (r0.rag) return this.startScenario(); // the renegade exit
       if ((!inside || door) && !s.blockCd) {
         // the door is part of the presentation
         s.blocks++;
@@ -307,6 +345,10 @@ export const wanted = {
       return;
     }
 
+    if (s.phase === 'blackout') return this.blackoutUpdate(dt);
+    if (s.phase === 'dogs') return this.dogsUpdate(dt, inside, door);
+    if (s.phase === 'swat') return this.swatUpdate(dt);
+
     if (s.phase === 'free') {
       if (!inside) this.escaped();
       return;
@@ -361,12 +403,265 @@ export const wanted = {
   },
 
   end() {
+    const s = this.scene;
+    if (s && s.dogs) for (const [d, st] of s.dogs) { d.state = st.state; d.nextState = st.next; }
+    if (s && s.scenario === 'swat') G.player.locked = false;
+    if (this.squeak) this.squeak.visible = false;
+    if (this.crowdG) this.crowdG.visible = false;
+    for (const c of this.crew || []) c.g.visible = false;
+    fade(0);
     this.scene = null;
     G.hrBusy = false;
     this.coolT = WANTED.cooldown;
     this.quietT = WANTED.quietAfter;
     this.board.visible = false;
     for (const r of this.reps) hide(r);
+  },
+
+  // ------------------------------------------------------- blackout ---
+  // The booth takes the shove as a cue. Lights down, and when they come up he
+  // is centre stage, mid-presentation, in front of a full house.
+
+  blackoutStart() {
+    const s = this.scene;
+    s.phase = 'blackout';
+    s.t = 0; s.step = 0; s.caught = 0; s.catchCd = 0; s.patT = 0;
+    fade(1);
+    G.sound.sfx('whiteout');
+    G.ui.toast(HR.blackout.cue[0], HR.blackout.cue[1], 'bad');
+  },
+
+  blackoutUpdate(dt) {
+    const s = this.scene, p = G.player.pos, r0 = this.reps[0];
+    s.t += dt;
+    if (s.step === 0) {
+      if (s.t < 1.2) return;
+      s.step = 1; s.t = 0;
+      G.player.teleport(STAGE.x, 1.1, STAGE.z, Math.PI);
+      show(r0, STAGE.x + 2.2, 1.0, STAGE.z - 0.4, 0);
+      this.board.position.set(-6, 3.1, -19.8);
+      this.board.rotation.y = 0;
+      this.drawSlide({ title: 'PROFESSIONALISM', sub: 'the musical' });
+      this.crowd(true);
+      fade(0, 1.4);
+      G.ui.toast(HR.blackout.up[0], HR.blackout.up[1], 'lead');
+      G.sound.sfx('jazz');
+      return;
+    }
+    // the house, cheering
+    this.crowdG.children.forEach((h, i) => poseHumanoid(h.userData.h, i % 3 ? 'idle' : 'jazz', G.time * 4 + i, 1));
+    s.catchCd -= dt;
+    if (s.step === 1 && !r0.rag && (s.patT -= dt) <= 0) {
+      s.patT = rand(4, 6);
+      r0.say({ t: pick(HR.blackout.pat), s: 0 }, { stupid: false });
+    }
+    // out through either stage door, into the wings
+    if (Math.abs(p.x) > 11.6 && p.z > -12.6 && p.z < -10.2) {
+      G.ui.toast(HR.blackout.free[0], HR.blackout.free[1], 'ach');
+      return this.escaped();
+    }
+    // anywhere else off the stage, or caught by the presenter: back to the mark
+    const off = !inRect([-12, -20, 12, -6.5], p.x, p.z) || p.y < 0.7;
+    if (!r0.rag) {
+      const dx = p.x - r0.pos.x, dz = p.z - r0.pos.z, d = Math.hypot(dx, dz) || 1;
+      if (d > 1.4) { r0.state = 'goto'; r0.gotoT = 0; r0.target = { x: p.x - (dx / d) * 1.0, z: p.z - (dz / d) * 1.0, y: 1.0 }; }
+      if ((off || (d < 1.3 && Math.hypot(p.x - STAGE.x, p.z - STAGE.z) > 1.6)) && s.catchCd <= 0) {
+        s.caught++;
+        s.catchCd = 2;
+        G.player.teleport(STAGE.x, 1.1, STAGE.z, Math.PI);
+        r0.pos.set(STAGE.x + 2.2, 1.0, STAGE.z - 0.4);
+        r0.state = 'scripted';
+        r0.say({ t: pick(HR.blackout.caught), s: 0 }, { stupid: false });
+        G.ui.toast(pick(HR.blackout.house), '', 'bad');
+      }
+    } else if (off && s.catchCd <= 0) {
+      s.catchCd = 2;
+      G.player.teleport(STAGE.x, 1.1, STAGE.z, Math.PI);
+    }
+  },
+
+  /** A full house: plain figures in the seats, made the first time they are needed. */
+  crowd(on) {
+    if (on && !this.crowdG) {
+      const g = (this.crowdG = new THREE.Group()), rnd = mulberry(1998);
+      const shirts = ['#8a2b2b', '#2b4a8a', '#3a6a3a', '#c9a040', '#6a3a7a', '#d0d0d0', '#222', '#b06a30'];
+      const skins = ['#f0c8a0', '#d9a57e', '#b98060', '#8a5a3a', '#e9b995'];
+      const hairs = ['#1a1a1a', '#6b3f1f', '#c9a040', '#8a8a8a', '#3a2a1a', '#b04a1a'];
+      const styles = [undefined, 'bald', 'long', 'bob', 'bun', 'pixie'];
+      const p = (a) => a[(rnd() * a.length) | 0];
+      for (let row = 0; row < 6; row++) {
+        for (const x of [-8.2, -6, -3.6, 3.6, 6, 8.2]) {
+          const h = makeHumanoid({ shirt: p(shirts), pants: '#2a2a33', skin: p(skins), hair: p(hairs), hairStyle: p(styles), face: 'flat', height: 1.5 + rnd() * 0.35 });
+          h.group.position.set(x + (rnd() - 0.5) * 0.6, 0, -2.5 + row * 1.5 + 0.25);
+          h.group.rotation.y = Math.PI;
+          h.shadow.visible = false;
+          h.group.userData.h = h;
+          g.add(h.group);
+        }
+      }
+      G.gfx.scene.add(g);
+    }
+    if (this.crowdG) this.crowdG.visible = on;
+  },
+
+  // ----------------------------------------------------------- dogs ---
+  // The pack calls an emergency meeting and votes him into sensitivity
+  // training, taught by the dog with the Squeaky. Take the Squeaky and there
+  // are no rules, so he can leave.
+
+  dogsStart() {
+    const s = this.scene, D = G.dogs;
+    const pack = D.list.filter((d) => d.collected);
+    if (pack.length < 2) return false;
+    const chief = D.byId(save.pack && save.pack.roles && save.pack.roles.chief);
+    const teacher = chief && chief.collected ? chief : pack[0];
+    const rest = pack.filter((d) => d !== teacher).slice(0, 6);
+    s.phase = 'dogs';
+    s.t = 0; s.step = 0; s.lessonT = 3.5; s.lesson = 0; s.doorCd = 0;
+    s.teacher = teacher;
+    s.dogs = new Map([teacher, ...rest].map((d) => [d, { state: d.state, next: d.nextState }]));
+    hide(this.reps[0]); // Pat has been asked to wait outside
+    const pl = G.player.pos;
+    teacher.state = 'scripted';
+    teacher.snapTo(STAND.x, STAND.z - 1.2, 0.3);
+    rest.forEach((d, i) => {
+      d.state = 'scripted';
+      const a = -Math.PI * 0.85 + (i / Math.max(1, rest.length - 1)) * Math.PI * 0.7;
+      d.snapTo(clamp(pl.x + Math.cos(a) * 1.6, -19.4, -12.6), clamp(pl.z + Math.sin(a) * 1.6, -21.4, -14.6), 0.3);
+    });
+    if (!this.squeak) {
+      this.squeak = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.14), new THREE.MeshLambertMaterial({ color: '#ffd23a' }));
+      G.gfx.scene.add(this.squeak);
+    }
+    this.squeak.visible = true;
+    this.drawSlide({ title: 'SENSITIVITY', sub: '(the dogs have the clicker)' });
+    G.ui.toast(HR.dogs.call[0], HR.dogs.call[1], 'bad');
+    G.sound.sfx('bark', 1.2);
+    teacher.say(HR.dogs.vote[0]);
+    G.after(1.8, () => { if (this.scene === s && rest[0]) { rest[0].say(HR.dogs.vote[1]); G.sound.sfx('bark', 0.9); } });
+    G.after(3.4, () => { if (this.scene === s && !s.stolen) teacher.say(HR.dogs.vote[2]); });
+    return true;
+  },
+
+  dogsUpdate(dt, inside, door) {
+    const s = this.scene, t = s.teacher;
+    s.t += dt;
+    s.doorCd -= dt;
+    if (!s.stolen) {
+      // the Squeaky, in the teacher's mouth
+      const y = t.yaw || 0;
+      this.squeak.position.set(t.pos.x + Math.sin(y) * 0.32, t.pos.y + (t.height || 0.6) * 0.72, t.pos.z + Math.cos(y) * 0.32);
+      this.squeak.rotation.y = y;
+      if (s.t > 5 && (s.lessonT -= dt) <= 0) {
+        s.lessonT = rand(4.5, 6);
+        t.say(HR.dogs.lesson[s.lesson++ % HR.dogs.lesson.length]);
+        if (s.lesson % 2) G.sound.sfx('squeak');
+      }
+      if ((door || !inside) && s.doorCd <= 0) {
+        s.doorCd = 1;
+        push(null, door || DOORS[nearestDoor(G.player.pos)], !inside);
+        pick([...s.dogs.keys()]).say(pick(HR.dogs.door));
+      }
+      return;
+    }
+    if (!inside) {
+      G.ui.toast(HR.dogs.free[0], HR.dogs.free[1], 'ach');
+      this.escaped();
+    }
+  },
+
+  /** E on a dog. True if this was the teacher and he has taken the Squeaky. */
+  onDog(dog) {
+    const s = this.scene;
+    if (!s || s.phase !== 'dogs' || s.stolen || dog !== s.teacher) return false;
+    s.stolen = true;
+    this.squeak.visible = false;
+    G.sound.sfx('squeak');
+    G.ui.toast(HR.dogs.stolen[0], HR.dogs.stolen[1], 'lead');
+    dog.say(HR.dogs.howl);
+    for (const d of s.dogs.keys()) if (d !== dog) G.after(rand(0.3, 1.2), () => d.say('SQUEAK?'));
+    return true;
+  },
+
+  /** What E says on a dog, if the meeting has something to say about it. */
+  dogLabel(dog) {
+    const s = this.scene;
+    return s && s.phase === 'dogs' && !s.stolen && dog === s.teacher ? HR.dogs.steal : null;
+  },
+
+  // ----------------------------------------------------------- swat ---
+  // The fly crew rappels through the ceiling, clips him to a line and flies
+  // him out of his own office like a piece of scenery, onto his mark on stage.
+
+  swatStart() {
+    const s = this.scene, p = G.player.pos;
+    s.phase = 'swat';
+    s.t = 0; s.step = 0;
+    s.from = { x: p.x, y: p.y, z: p.z };
+    if (!this.crew) {
+      this.crew = [0, 1, 2].map((i) => {
+        const h = makeHumanoid({ shirt: '#141418', pants: '#141418', hair: ['#1a1a1a', '#6b3f1f', '#8a8a8a'][i], skin: ['#e0b28e', '#8a5a3a', '#d9a57e'][i], face: 'flat', height: 1.74 + i * 0.05, extra: 'headset', hairStyle: i === 1 ? 'bald' : undefined });
+        const rope = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1, 0.03), new THREE.MeshBasicMaterial({ color: '#d8d0b8' }));
+        const g = new THREE.Group();
+        g.add(h.group, rope);
+        G.gfx.scene.add(g);
+        return { g, h, rope };
+      });
+      this.line = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1, 0.03), new THREE.MeshBasicMaterial({ color: '#d8d0b8' }));
+      this.line.visible = false;
+      G.gfx.scene.add(this.line);
+    }
+    this.crew.forEach((c, i) => {
+      const a = (i / 3) * Math.PI * 2 + 0.5;
+      c.x = clamp(p.x + Math.cos(a) * 1.2, -19.5, -12.5);
+      c.z = clamp(p.z + Math.sin(a) * 1.2, -21.5, -14.5);
+      c.h.group.rotation.y = Math.atan2(p.x - c.x, p.z - c.z);
+      c.g.visible = true;
+    });
+    G.ui.toast(HR.swat.call[0], HR.swat.call[1], 'bad');
+    G.sound.sfx('error');
+  },
+
+  swatUpdate(dt) {
+    const s = this.scene, pl = G.player;
+    s.t += dt;
+    // down the ropes, from the grid (through the ceiling, which they do not mention)
+    const k = clamp(s.t / 1.6, 0, 1), top = 4.5;
+    for (const c of this.crew) {
+      const y = top - (top - 0.05) * k * (2 - k);
+      c.h.group.position.set(c.x, y, c.z);
+      poseHumanoid(c.h, k < 1 ? 'tpose' : 'idle', G.time * 3, 1);
+      c.rope.position.set(c.x, (y + 1.8 + 14) / 2, c.z);
+      c.rope.scale.y = Math.max(0.1, 14 - y - 1.8);
+    }
+    if (s.step === 0 && s.t > 1.7) {
+      s.step = 1;
+      G.voice.say({ who: 'Fly Crew', text: HR.swat.crew.join(' '), pitch: 0.6, rate: 1.25, color: '#9ab', seed: 41 });
+      pl.locked = true;
+    }
+    if (s.step === 1 && s.t > 2.6) {
+      s.step = 2;
+      G.ui.toast(HR.swat.go[0], HR.swat.go[1], 'lead');
+      G.sound.sfx('whiteout');
+      this.line.visible = true;
+    }
+    if (s.step === 2) {
+      // up, over and in: a cubic from his chair to his mark on stage
+      const u = clamp((s.t - 2.6) / 5, 0, 1), e = u * u * (3 - 2 * u), f = s.from;
+      const P = [[f.x, f.y, f.z], [f.x, 15, f.z], [STAGE.x, 15, STAGE.z], [STAGE.x, 1.1, STAGE.z]];
+      const b = (i) => (1 - e) ** 3 * P[0][i] + 3 * (1 - e) ** 2 * e * P[1][i] + 3 * (1 - e) * e * e * P[2][i] + e ** 3 * P[3][i];
+      pl.teleport(b(0), b(1), b(2));
+      this.line.position.set(b(0), (b(1) + 2 + 18) / 2, b(2));
+      this.line.scale.y = Math.max(0.1, 18 - b(1) - 2);
+      if (u >= 1) {
+        s.step = 3;
+        pl.locked = false;
+        this.line.visible = false;
+        G.voice.say({ who: 'Fly Crew', text: pick(HR.swat.land), pitch: 0.6, rate: 1.2, color: '#9ab', seed: 41 });
+        G.ui.toast(HR.swat.free[0], HR.swat.free[1], 'ach');
+        this.escaped();
+      }
+    }
   },
 
   drawSlide(sl) {
@@ -391,14 +686,24 @@ export const wanted = {
   },
 };
 
+/** Put the pieces back without anyone saying "ow" from inside a wall. */
+function standUp(n) {
+  if (!n.rag) return;
+  const say = n.say, landed = G.hooks.landed;
+  n.say = () => 0; G.hooks.landed = null;
+  n.getUp();
+  n.say = say; G.hooks.landed = landed;
+}
+
+function fade(to, secs = 0.25) {
+  const el = document.getElementById('fade');
+  if (!el) return;
+  el.style.transitionDuration = secs + 's';
+  el.style.opacity = String(to);
+}
+
 function hide(n) {
-  if (n.rag) {
-    // put the pieces back without anyone saying "ow" from inside a wall
-    const say = n.say, landed = G.hooks.landed;
-    n.say = () => 0; G.hooks.landed = null;
-    n.getUp();
-    n.say = say; G.hooks.landed = landed;
-  }
+  standUp(n);
   n.gone = true;
   n.talkT = 0;
   n.group.visible = false;
@@ -408,7 +713,7 @@ function hide(n) {
 }
 
 function show(n, x, y, z, yaw) {
-  if (n.rag) n.getUp();
+  standUp(n);
   n.gone = false;
   n.group.visible = true;
   n.capsule.setEnabled(true);
@@ -423,7 +728,7 @@ function push(rep, d, outside) {
   const pl = G.player;
   if (outside) pl.teleport(d.x, 0.1, d.inZ + d.dir * 1.1);
   pl.ext.set(0, 2.5, d.dir * 7);
-  rep.pushT = 0.45;
+  if (rep) rep.pushT = 0.45;
   G.gfx.fx.bonk = 0.7;
   G.sound.sfx('shove');
 }

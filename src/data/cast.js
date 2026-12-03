@@ -1298,5 +1298,31 @@ export const HR = {
   conga: ['Everybody! Professional conduct!', 'One, two, three, compliance!', 'Synergy, synergy, synergy, hey!', 'Nobody leaves the training!'],
   congaShove: 'They go down like a seminar on a Friday.',
   free: ['Dustin has left the training.', 'HR will remember this. HR remembers everything.'],
+  // the other ways out. Which one happens depends on how far the story has got (see pickScenario in wanted.js)
+  blackout: {
+    cue: ['GO: LX 99. BLACKOUT.', 'Somebody in the booth took the shove as a cue.'],
+    up: ['Lights up. Full house.', 'He is on stage. Mid-presentation. Get to a stage door, in character.'],
+    pat: ['And here he is, our volunteer!', 'Ladies and gentlemen: professionalism!', 'Dustin will now demonstrate an appropriate tone of voice.', 'Please hold your applause until the quiz.', 'Slide four. Props are not projectiles. Dustin, the prop.'],
+    caught: ['Where are we going? The show is this way.', 'Our volunteer is shy! Let us encourage him!', 'Back to your mark, please. Marge is watching.'],
+    house: ['The house cheers.', 'Somebody in row F is filming.'],
+    free: ['Exit, pursued by HR.', 'The house gives it a standing ovation. Nobody knows why.'],
+  },
+  dogs: {
+    call: ['The pack has called an emergency meeting.', 'You are on the agenda.'],
+    vote: ['All in favour of sensitivity training for the Beast?', 'WOOF.', 'Motion carried. The Beast will now be sensitive.'],
+    lesson: ['Lesson one. We do not shove. We lean. Like this.', 'Lesson two. When you are angry, lie down on the floor. All of you. On the floor.', 'Lesson three. Sniff, then speak. You never sniff.', 'Lesson four. The Squeaky speaks. Nobody else speaks. Squeak.', 'Questions? Questions must be barked.'],
+    door: ['The meeting is in session.', 'Sit. SIT. The door is not on the agenda.', 'Nobody leaves until the Squeaky says.'],
+    steal: 'Steal the Squeaky',
+    stolen: ['Dustin has the Squeaky.', 'The meeting has no chair. There are no rules. Leave.'],
+    howl: 'He has the Squeaky. He has the Squeaky!',
+    free: ['Meeting adjourned.', 'The pack will want it back. Later.'],
+  },
+  swat: {
+    call: ['FLY CREW, STAND BY.', 'Something is coming through the ceiling.'],
+    crew: ['Rigging. Coming down.', 'Clip him. Clip him.', 'Line is set. Go fly twelve.'],
+    go: ['GO: FLY 12.', 'Dustin is struck like a piece of scenery.'],
+    land: ['In. And dead on his mark.', 'Nice landing. Somebody spike that.'],
+    free: ['Dustin has been flown out of his own meeting.', 'The crew does not ask why. The crew never asks why.'],
+  },
   sat: ['Training complete.', 'Your HR file is a little lighter.'],
 };

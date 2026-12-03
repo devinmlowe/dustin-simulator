@@ -603,9 +603,70 @@ async function straysAndRaulk(browser) {
   check(esc.file === 3 && esc.escaped === 1 && esc.conga === 1, 'which the file remembers', JSON.stringify(esc));
   check(await until(() => !window.__dustin.wanted.busy && window.__dustin.wanted.reps.every((r) => r.gone), null, 20000), 'and HR leaves');
   check(await W(() => { const g = window.__dustin, t = []; for (const l of [0, 1.4, 1.6, 3.4, 3.6, 5]) { g.save.wanted = l; t.push(g.wanted.tier()); } g.save.wanted = 0; return t.join(' '); }) === 'good good neutral neutral bad bad', 'the file decides the ending: good, neutral or bad');
+  // which renegade exit comes next: the story unlocks them, and the least seen goes first
+  const picks = await W(() => {
+    const g = window.__dustin, S = g.save, keep = { seen: { ...S.hr.seen }, marge: S.stats.talk_marge, done: S.pack.done };
+    const D = g.dogs.list.slice(0, 2), had = D.map((d) => d.collected);
+    const at = (seen, marge, dogs) => { S.hr.seen = seen; S.stats.talk_marge = marge; S.pack.done = dogs; D.forEach((d) => (d.collected = dogs)); return g.wanted.pickScenario(); };
+    const out = [
+      at({}, 0, false), at({ conga: 1 }, 0, false), at({ conga: 1 }, 1, false), at({ conga: 1, blackout: 1 }, 1, false),
+      at({ conga: 1, blackout: 1 }, 1, true), at({ conga: 1, blackout: 1, dogs: 1 }, 1, true), at({ conga: 1, blackout: 1, dogs: 1, swat: 1 }, 1, true),
+    ];
+    S.hr.seen = keep.seen; S.stats.talk_marge = keep.marge; S.pack.done = keep.done; D.forEach((d, i) => (d.collected = had[i]));
+    return out.join(' ');
+  });
+  check(picks === 'conga conga blackout swat dogs swat conga', 'the conga line first; the blackout once he has talked to Marge; the dogs once the saga is done; the fly crew once everything else has played', picks);
   await calm();
 
   if (FAST) return finish(browser);
+
+  section('renegade exits');
+  // the same presentation, three more ways out of it. Each is started by shoving the presenter.
+  const hrAgain = async () => {
+    await W(() => { const g = window.__dustin; g.wanted.coolT = 0; g.save.wanted = 5; });
+    const ok = await until(() => window.__dustin.wanted.busy && window.__dustin.wanted.scene.phase === 'talk', null, 10000);
+    await gsleep(0.5);
+    await tp(-14.9, 0.1, -16.4, -Math.PI / 2);
+    await page.keyboard.press('KeyF');
+    return ok;
+  };
+  // the blackout: he has talked to Marge
+  await W(() => { const g = window.__dustin; g.save.stats.talk_marge = Math.max(1, g.save.stats.talk_marge || 0); });
+  check(await hrAgain(), 'HR, with Marge on his side');
+  check(await until(() => { const g = window.__dustin, s = g.wanted.scene; return s && s.scenario === 'blackout' && s.step === 1 && g.areaName === 'Stage' && g.wanted.crowdG.visible; }, null, 10000), 'blackout: he is on stage, in front of a full house', await W(() => window.__dustin.areaName));
+  await gsleep(1.6); await shot('23-hr-blackout');
+  await tp(0, 0.2, -3, 0);
+  check(await until(() => window.__dustin.wanted.scene && window.__dustin.wanted.scene.caught >= 1 && window.__dustin.areaName === 'Stage', null, 6000), 'off the front of the stage: back to his mark');
+  await gsleep(2.2);
+  await tp(-11.8, 1.1, -11.4, Math.PI / 2);
+  check(await until(() => (window.__dustin.save.hr.seen.blackout || 0) === 1, null, 6000), 'out through a stage door: escaped');
+  check(await until(() => !window.__dustin.wanted.busy && !window.__dustin.wanted.crowdG.visible, null, 20000), 'and the house empties');
+  // the dogs: the saga is done, and there are dogs in the office
+  await W(() => { const g = window.__dustin; g.__dogs = g.dogs.list.slice(0, 3).map((d) => d.id); for (const id of g.__dogs) { g.dogs.byId(id).collected = true; } g.__done = g.save.pack.done; g.save.pack.done = true; });
+  check(await hrAgain(), 'HR, with the dog saga done');
+  check(await until(() => { const s = window.__dustin.wanted.scene; return s && s.scenario === 'dogs' && s.phase === 'dogs' && window.__dustin.wanted.squeak.visible; }, null, 6000), 'the pack calls an emergency meeting, and the teacher has the Squeaky');
+  await gsleep(1.5); await shot('24-hr-dogs');
+  await tp(-16.4, 0.1, -14.5, Math.PI);
+  await gsleep(0.6);
+  check(await W(() => { const p = window.__dustin.player.pos; return p.z < -14.2; }), 'the door is not on the agenda', await pos());
+  const tch = await W(() => { const t = window.__dustin.wanted.scene.teacher; return { x: t.pos.x, z: t.pos.z }; });
+  await tp(tch.x - 1.5, 0.1, tch.z, -Math.PI / 2, -0.55);
+  const dogPrompt = await W(() => document.querySelector('#prompt').textContent);
+  await page.keyboard.press('KeyE');
+  check(await until(() => window.__dustin.wanted.scene && window.__dustin.wanted.scene.stolen, null, 5000), 'E on the teacher steals the Squeaky', dogPrompt);
+  await tp(-16.4, 0.1, -12.6, Math.PI);
+  check(await until(() => (window.__dustin.save.hr.seen.dogs || 0) === 1, null, 6000), 'and then he can leave');
+  check(await until(() => !window.__dustin.wanted.busy, null, 20000), 'meeting adjourned');
+  await W(() => { const g = window.__dustin; for (const id of g.__dogs) g.dogs.byId(id).collected = false; g.save.pack.done = g.__done; });
+  // the fly crew: everything else has played
+  check(await hrAgain(), 'HR, once every other way out has been seen');
+  check(await until(() => { const s = window.__dustin.wanted.scene; return s && s.scenario === 'swat' && s.step >= 2; }, null, 8000), 'the fly crew comes down through the ceiling and clips him on');
+  await gsleep(1.5); await shot('25-hr-swat');
+  check(await until(() => (window.__dustin.save.hr.seen.swat || 0) === 1, null, 20000), 'and flies him out');
+  const landed = await W(() => ({ area: window.__dustin.areaName, locked: window.__dustin.player.locked }));
+  check(landed.area === 'Stage' && !landed.locked, 'onto his mark on stage, free to go', JSON.stringify(landed));
+  check(await until(() => !window.__dustin.wanted.busy, null, 20000), 'and the crew goes back up');
+  await calm();
 
   section('diva');
   await calm();

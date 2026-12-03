@@ -25,6 +25,7 @@ export function begin(npc) {
   G.player.locked = true;
   G.input.releaseLock();
   if (npc) {
+    if (npc.id === 'marge') stat('talk_marge'); // the stage manager knows his cues: see the blackout in wanted.js
     npc.prevState = npc.state;
     npc.state = 'scripted';
   }
