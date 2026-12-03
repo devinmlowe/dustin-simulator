@@ -513,6 +513,27 @@ async function straysAndRaulk(browser) {
   await until(() => window.__dustin.mode === 'play', null, 20000);
   await E(() => { const g = window.__dustin; g.npcs.find((x) => x.id === 'director').release(30); });
 
+  section('where the jobs are');
+  // The list says where a job is once Dustin has been there. Forget the green room, then go in.
+  await calm();
+  const line = (n) => E((n) => { const li = document.querySelectorAll('#tasks li')[n - 1]; return li ? li.textContent : ''; }, n);
+  await E(() => { const g = window.__dustin; g.save.been = { ...g.save.been }; delete g.save.been['Green Room']; delete g.save.been['The Dead Mic']; });
+  await page.keyboard.press('KeyM');
+  check(await until(() => !document.getElementById('map').hidden && document.querySelectorAll('#tasks li').length === 15, null, 5000), 'the map opens on the list');
+  const unseen = { meeting: await line(5), arcade: await line(14), been: await E(() => Object.keys(window.__dustin.save.been).length) };
+  check(/production meeting$/.test(unseen.meeting) && /LOAD-IN!$/.test(unseen.arcade), 'a job somewhere Dustin has not been does not say where', JSON.stringify(unseen));
+  check(unseen.been >= 1, 'the places he has walked into are remembered', unseen.been);
+  await page.keyboard.press('KeyM'); await page.keyboard.press('KeyM');
+  await until(() => document.getElementById('map').hidden, null, 5000);
+  await tp(-18, 0.2, 7.5, Math.PI / 2);
+  check(await until(() => !!window.__dustin.save.been['Green Room'], null, 10000), 'walking into the green room is noted', await E(() => window.__dustin.areaName));
+  await page.keyboard.press('KeyM');
+  await until(() => !document.getElementById('map').hidden, null, 5000);
+  const known = { meeting: await line(5), arcade: await line(14) };
+  check(/production meeting \(green room\)$/.test(known.meeting) && /LOAD-IN! \(green room\)$/.test(known.arcade), 'then the list says where: only the places he knows', JSON.stringify(known));
+  await page.keyboard.press('KeyM'); await page.keyboard.press('KeyM');
+  await until(() => document.getElementById('map').hidden, null, 5000);
+
   if (FAST) return finish(browser);
 
   section('diva');
