@@ -263,6 +263,8 @@ async function straysAndRaulk(browser) {
   let s1 = await stats();
   check(ok, 'walks through the office door', await pos());
   check((s1.bonks || 0) === (s0.bonks || 0) + 1, 'and bonks his head on the frame', `${s0.bonks || 0} -> ${s1.bonks || 0}`);
+  check(await until(() => /duck/i.test(document.querySelector('#subs').textContent), null, 4000), 'and the first time, says he should have ducked', await E(() => document.querySelector('#subs').textContent));
+  check(await E(() => [...document.querySelectorAll('.toast')].some((t) => /duck/i.test(t.textContent))), 'with a one-time hint for the duck control');
   await tp(-16.4, 0.2, -20.4, 0);
   ok = await walkUntil(['KeyC', 'KeyW'], () => window.__dustin.player.pos.z < -22.8);
   const s2 = await stats();
@@ -283,6 +285,19 @@ async function straysAndRaulk(browser) {
   await walkUntil(['KeyW'], () => window.__dustin.player.pos.x < -11.05, 8000);
   await E(() => { window.__dustin.player.yaw = -Math.PI / 2; });
   check(await walkUntil(['KeyW'], () => { const p = window.__dustin.player.pos; return p.y > 5.9 && p.x > -10.4; }), 'climbs the ladder onto the catwalk', await pos());
+  // markers: a job arrow over the light to focus, and the ladder arrow that points down from up here
+  const marks = () => E(() => { const b = window.__dustin.beacons.list, vis = (x) => x.g.visible; return { focus: b.some((x) => x.task === 'focus' && vis(x)), games: b.filter((x) => x.kind === 'game' && vis(x)).length, up: b.filter((x) => x.ladder && !x.ladder.top && vis(x)).length, down: b.filter((x) => x.ladder && x.ladder.top && vis(x)).length }; });
+  let mk = await marks();
+  check(mk.focus && mk.games >= 3, 'the focus job and the games have arrows floating over them', JSON.stringify(mk));
+  check(mk.down === 2 && mk.up === 0, 'from the catwalk the ladders are marked with down arrows', JSON.stringify(mk));
+  // and back down: walk onto the ladder from the catwalk and keep holding forward
+  await tp(-8, 6.2, 0.8, Math.PI / 2);
+  check(/Ladder down/.test(await E(() => document.querySelector('#prompt').textContent)), 'near the top of the ladder the prompt says it goes down');
+  check(await walkUntil(['KeyW'], () => window.__dustin.player.pos.y < 0.3), 'walking onto the ladder from the top and holding forward climbs down', await pos());
+  await gsleep(0.3);
+  mk = await marks();
+  check(mk.up === 2 && mk.down === 0, 'and from the floor they are marked with up arrows', JSON.stringify(mk));
+  await tp(-9.2, 6.2, 0.8, -Math.PI / 2);
   await E(() => { window.__dustin.player.pitch = -0.5; });
   await gsleep(0.3);
   await shot('05-catwalk');
@@ -398,6 +413,7 @@ async function straysAndRaulk(browser) {
   await until(() => window.__dustin.mode === 'play', null, 120000);
   await E(() => clearInterval(window.__dustin.__bot));
   check(await task('focus'), 'focusing the light completes the task');
+  check(await E(() => window.__dustin.beacons.list.some((x) => x.task === 'focus' && !x.g.visible)), 'and its arrow goes away');
 
   await tp(-9.6, 1.1, -15.8, 0, -0.3);
   await page.keyboard.press('KeyE');

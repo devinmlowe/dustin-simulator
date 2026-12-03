@@ -68,12 +68,13 @@ export const ui = {
   },
 
   /** key: 'E', text: 'Talk back', sub: optional second line */
-  setPrompt(key, text, sub) {
-    const html = key ? `<kbd>${key}</kbd>${text}${sub ? `<small>${sub}</small>` : ''}` : '';
+  /** use: false for a hint that is not something to press USE on (a ladder). */
+  setPrompt(key, text, sub, use = true) {
+    const html = key ? `<kbd${use ? '' : ' class="hint"'}>${key}</kbd>${text}${sub ? `<small>${sub}</small>` : ''}` : '';
     if (this._prompt !== html) {
       this._prompt = html;
       this.el.prompt.innerHTML = html;
-      this.el.useBtn.classList.toggle('ready', !!key); // the USE button lights up when it would do something
+      this.el.useBtn.classList.toggle('ready', !!key && use); // the USE button lights up when it would do something
     }
   },
 

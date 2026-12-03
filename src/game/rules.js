@@ -136,9 +136,10 @@ export function initRules() {
     G.breakT = 0;
   };
 
-  G.hooks.onBonk = (hard) => {
+  G.hooks.onBonk = (hard, door) => {
     addRage(hard ? 9 : 5);
     const n = stat('bonks');
+    if (door && stat('doorBonks') === 1) G.ui.toast('Doorframes are lower than Dustin.', document.body.classList.contains('touch') ? 'Hold DUCK to get under them.' : 'Hold C or Ctrl to duck under them.');
     achieve('bonk1');
     if (n >= 25) achieve('bonk25');
     addScore(5);

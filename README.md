@@ -35,8 +35,13 @@ Glitches and slop are features, not bugs.
   patience than the last.
 - A fold-out **map** (M, Tab, or MAP on a phone): where you are, which way you are facing,
   and a numbered pin for every job on the to-do list. The game keeps running under it.
-- Tall-guy problems: Dustin hits his head on every door unless you duck. People comment on
-  the height and the hair. Press **V** or find the mirror to see him.
+- **Floating arrows** over anything worth walking up to: gold for a job on the list (it goes
+  away when the job is done), green for a game, blue for a ladder. Ladders are painted
+  yellow, the arrow points the way the ladder goes from where you are, and whichever end you
+  get on at, holding forward takes you to the other one.
+- Tall-guy problems: Dustin hits his head on every door unless you duck, and now and then
+  says he should have. People comment on the height and the hair. Press **V** or find the
+  mirror to see him.
 - A stupidity meter. Fill it and you get a full glitch meltdown, then wake up somewhere odd.
   There is no fail state.
 - An optional to-do list of 15 jobs, two "real work" minigames (focus a light, coil a cable),
@@ -152,7 +157,7 @@ src/data/cast.js     the script (edit this)
 src/world/           the world layout, textures, baked lighting and the world builder
 src/mapview.js       the fold-out map
 src/game/            player, NPCs, dogs, props, dialogue, rules, meltdown, minigames,
-                     arcade, Raulk (rules, house player and board), AI
+                     arcade, Raulk (rules, house player and board), AI, floating arrows
 src/engine/          rendering, physics, input, audio, voice
 proxy/               the Cloudflare Worker relay
 scripts/smoke.cjs    end-to-end test

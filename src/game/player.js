@@ -28,6 +28,9 @@ export class Player {
     this.bob = 0;
     this.stepAcc = 0;
     this.bonkCd = 0;
+    this.doorBonks = 0;
+    this.ladder = null; // the one he is on
+    this.ladderDir = 1; // which way forward takes him on it
     this.inDoor = null;
     this.shoveT = 0;
     this.held = null;
@@ -97,12 +100,17 @@ export class Player {
     else { cam.layers.disable(1); cam.layers.enable(2); }
   }
 
-  bonk(hard = false) {
+  /** door: it was a doorframe (or the duct), the kind of thing ducking would have avoided. */
+  bonk(hard = false, door = false) {
     this.bonkCd = 1.2;
     this.gfx.fx.bonk = 1;
     this.sound.sfx('bonk');
-    G.hooks.onBonk && G.hooks.onBonk(hard);
-    if (Math.random() < 0.5) G.hooks.dustinSays && G.hooks.dustinSays(pick(DUSTIN.bonks));
+    G.hooks.onBonk && G.hooks.onBonk(hard, door);
+    if (!G.hooks.dustinSays) return;
+    // the first doorframe of the day always gets the line that says what to do about it; after that, now and then
+    const first = door && !this.doorBonks++;
+    if (first || (door && Math.random() < 0.35)) G.hooks.dustinSays(pick(DUSTIN.duck));
+    else if (Math.random() < 0.5) G.hooks.dustinSays(pick(DUSTIN.bonks));
   }
 
   update(dt) {
@@ -133,10 +141,21 @@ export class Player {
     if (G.coffee > 0) speed *= 1.35;
 
     const ladder = this.onLadder();
-    let fwd = mv.y;
+    if (ladder !== this.ladder) {
+      // whichever end he gets on at, pushing forward takes him to the other one
+      this.ladder = ladder;
+      this.ladderDir = ladder && this.pos.y > (ladder.y0 + ladder.y1) / 2 ? -1 : 1;
+    }
+    let fwd = mv.y, climb = 0;
     if (ladder) {
       speed = 1.6;
-      if (this.pos.y < ladder.y1 - 0.35) fwd = 0; // climbing, not walking
+      const push = mv.y > 0.1 ? 1 : mv.y < -0.1 ? -1 : 0;
+      // looking hard up or down the ladder and pushing forward always goes that way
+      climb = push > 0 && this.pitch < -0.6 ? -1 : push > 0 && this.pitch > 0.6 ? 1 : push * this.ladderDir;
+      const atFoot = this.grounded && this.pos.y < ladder.y0 + 0.4;
+      if (atFoot && this.ladderDir < 0 && push === 0) this.ladderDir = 1; // down, and let go: next time forward is up again
+      // at the foot and still heading down: that is just walking. Otherwise he is climbing, not walking
+      if (!(atFoot && climb < 0) && this.pos.y < ladder.y1 - 0.35) fwd = 0;
     }
     const tx = (-sy * fwd + cy * mv.x) * speed;
     const tz = (-cy * fwd - sy * mv.x) * speed;
@@ -145,7 +164,7 @@ export class Player {
     this.vel.z = lerp(this.vel.z, tz, clamp(a * dt, 0, 1));
 
     if (ladder) {
-      this.vel.y = mv.y > 0.1 ? 3.4 : mv.y < -0.1 ? -3.4 : 0;
+      this.vel.y = climb * 3.4;
       if (can && inp.pressed('jump')) this.vel.y = 5;
     } else {
       this.vel.y += GRAVITY * this.gravScale * dt;
@@ -192,7 +211,7 @@ export class Player {
         break;
       }
     }
-    if (now && now !== this.inDoor && this.crouch < 0.5 && this.bonkCd <= 0) this.bonk();
+    if (now && now !== this.inDoor && this.crouch < 0.5 && this.bonkCd <= 0) this.bonk(false, true);
     else if (now && now !== this.inDoor && this.crouch >= 0.5) stat('ducks');
     this.inDoor = now;
 
@@ -208,6 +227,23 @@ export class Player {
     }
     this.hspeed = hs;
     this.updateCamera(dt, hs);
+  }
+
+  /** What to tell the player about the ladder he is on or beside: { up, text, sub } or null. */
+  ladderHint() {
+    const l = this.ladder;
+    if (l) {
+      if (this.pos.y < l.y0 + 0.5) return { up: true, text: 'Climb up', sub: 'hold forward' };
+      if (this.pos.y > l.y1 - 0.6) return { up: false, text: 'Climb down', sub: 'hold back, or look down and hold forward' };
+      return { up: this.ladderDir > 0, text: this.ladderDir > 0 ? 'Climbing' : 'Climbing down', sub: 'forward keeps going, back turns round' };
+    }
+    for (const k of LADDERS) {
+      const dx = Math.max(k.r[0] - this.pos.x, 0, this.pos.x - k.r[2]), dz = Math.max(k.r[1] - this.pos.z, 0, this.pos.z - k.r[3]);
+      if (Math.hypot(dx, dz) > 2.2) continue;
+      if (Math.abs(this.pos.y - k.y0) < 0.8) return { up: true, text: 'Ladder up', sub: 'walk into it and hold forward' };
+      if (this.pos.y > k.y1 - 1.2 && this.pos.y < k.y1 + 1) return { up: false, text: 'Ladder down', sub: 'walk onto it and hold forward' };
+    }
+    return null;
   }
 
   onLadder() {

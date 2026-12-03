@@ -414,6 +414,12 @@ export const DUSTIN = {
     "I'm going to go look at a wall for a while.",
   ],
   bonks: ['Ow.', 'Every. Time.', 'Who builds doors this short.', 'Son of a—', 'Yep.', 'Great.'],
+  // said after walking into a doorframe: the hint is that ducking exists
+  duck: [
+    'You would think I would learn to duck.', 'Duck. I keep meaning to duck.', 'Six foot five. Doors are six foot four. Duck, Dustin.',
+    'One day I will remember to duck.', 'Should have ducked.', 'The door has not moved in forty years. I could duck.',
+    'Note to self: duck.', 'Every doorway in this building. Duck. Just duck.',
+  ],
   pet: ['Hey, cat.', "You're the only one here with any sense.", 'Good cat.'],
   wake: [
     'the dumpster. He does not want to talk about it.',
