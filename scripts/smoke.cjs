@@ -641,6 +641,14 @@ async function straysAndRaulk(browser) {
   await tp(-11.8, 1.1, -11.4, Math.PI / 2);
   check(await until(() => (window.__dustin.save.hr.seen.blackout || 0) === 1, null, 6000), 'out through a stage door: escaped');
   check(await until(() => !window.__dustin.wanted.busy && !window.__dustin.wanted.crowdG.visible, null, 20000), 'and the house empties');
+  // a new day in the middle of one tidies it all away
+  await W(() => { const g = window.__dustin; g.wanted.coolT = 0; g.save.wanted = 5; });
+  await until(() => window.__dustin.wanted.busy, null, 10000);
+  await W(() => { const g = window.__dustin; g.wanted.reps[0].ragdoll(1, 2, 0); });
+  await until(() => window.__dustin.wanted.scene && window.__dustin.wanted.scene.step === 1, null, 10000);
+  const tidy = await W(() => { const g = window.__dustin; g.wanted.reset(); return { busy: g.wanted.busy, crowd: g.wanted.crowdG.visible, fade: document.getElementById('fade').style.opacity, reps: g.wanted.reps.every((r) => r.gone), hr: !!g.hrBusy }; });
+  check(!tidy.busy && !tidy.crowd && tidy.fade === '0' && tidy.reps && !tidy.hr, 'ending the day mid-scene leaves nothing behind', JSON.stringify(tidy));
+  await W(() => { const g = window.__dustin; g.wanted.coolT = 0; g.save.hr.seen.blackout = 1; });
   // the dogs: the saga is done, and there are dogs in the office
   await W(() => { const g = window.__dustin; g.__dogs = g.dogs.list.slice(0, 3).map((d) => d.id); for (const id of g.__dogs) { g.dogs.byId(id).collected = true; } g.__done = g.save.pack.done; g.save.pack.done = true; });
   check(await hrAgain(), 'HR, with the dog saga done');
