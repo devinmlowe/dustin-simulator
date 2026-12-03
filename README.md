@@ -1,8 +1,8 @@
 # Dustin Simulator
 
-*a blonchmaid production*
+*a Bonchmate production. Or Blenchmant. Possibly Bonk Monk.*
 
-<img src="assets/blonchmaid.svg" alt="blonchmaid logo: a rat in a maid outfit" width="120" align="right">
+<img src="assets/logo.svg" alt="The publisher's mark: an angular rat in a maid's cap, over one of its many spellings" width="130" align="right">
 
 A first-person sandbox in the spirit of the goat one. You are **Dustin**: tall, red-haired,
 technical director of the Plimpton Civic Playhouse, and surrounded by people who have
@@ -16,12 +16,14 @@ Glitches and slop are features, not bugs.
 
 | | |
 | --- | --- |
-| ![Main Street in the morning](docs/screens/street.png) | ![Kyle has a question](docs/screens/people.png) |
+| ![Main Street in the morning](docs/screens/street.png) | ![Kyle has a question, and Dustin has answers](docs/screens/people.png) |
 | ![The stage on load-in day](docs/screens/stage.png) | ![Hearing something stupid](docs/screens/rage.png) |
 | ![The casino argument](docs/screens/diva.png) | ![LOAD-IN! arcade cabinet](docs/screens/arcade.png) |
 | ![Meltdown](docs/screens/meltdown.png) | ![Phone controls](docs/screens/phone.png) |
 | ![Raulk against the house](docs/screens/raulk.png) | ![A dog with something to say](docs/screens/dog.png) |
 | ![The fold-out map and to-do list](docs/screens/map.png) | ![The cop shoves back](docs/screens/shoved-back.png) |
+| ![An errand, handled](docs/screens/errand.png) | ![The notebook page of the map](docs/screens/notebook.png) |
+| ![The office, now with dogs](docs/screens/office.png) | ![An email that wants something](docs/screens/email.png) |
 
 ## What is in it
 
@@ -34,18 +36,32 @@ Glitches and slop are features, not bugs.
   The cop and Ms. Minestrone's entourage shove back, and every one of those costs more
   patience than the last.
 - A fold-out **map** (M, Tab, or MAP on a phone): where you are, which way you are facing,
-  and a numbered pin for every job on the to-do list. The game keeps running under it.
+  a numbered pin for every job on the to-do list, a star on the stage manager's desk, and a
+  **notebook** of errands and things overheard. The game keeps running under it.
+- **Errands.** Small jobs with a beginning and an end, in the manner of the open-world games
+  this one admires. People with a pink arrow over them want something; some errands arrive by
+  **email**; one is just an idea Dustin has on the roof. The one you are on is written at the
+  top of the screen with an arrow and a distance, and a pink marker stands over where to go.
+  They work from both ends: find a cupcake before you meet the dog who wants one and Dustin
+  makes a note of it, and when you meet the dog it falls into place.
 - **Floating arrows** over anything worth walking up to: gold for a job on the list (it goes
-  away when the job is done), green for a game, blue for a ladder. Ladders are painted
-  yellow, the arrow points the way the ladder goes from where you are, and whichever end you
-  get on at, holding forward takes you to the other one.
+  away when the job is done), green for a game (labelled, with a lit-up screen or a board you
+  can see from across the room), pink for an errand, blue for a ladder. Ladders are painted
+  yellow and the arrow points the way the ladder goes from where you are. Whichever end you
+  get on at, holding forward takes you to the other one, where it puts you down a step clear
+  and leaves you alone until you let go.
+- **Email.** The monitor in Dustin's office shows how many are unread. Reading one takes the
+  number down by one. Leaving the room puts it up by twenty to a hundred and fifty.
+- **The roof** (the ladder up the outside of the east wall): an air handler to kick,
+  somebody's lunch, a way up onto the shop roof, and a dumpster a long way below.
 - Tall-guy problems: Dustin hits his head on every door unless you duck, and now and then
   says he should have. People comment on the height and the hair. Press **V** or find the
   mirror to see him.
 - A stupidity meter. Fill it and you get a full glitch meltdown, then wake up somewhere odd.
   There is no fail state.
-- An optional to-do list of 15 jobs, two "real work" minigames (focus a light, coil a cable),
-  an ending once 10 jobs are done, and New Game+.
+- An optional to-do list of 15 jobs, two "real work" minigames (focus a light on the
+  catwalk; coil a cable in the wings, stage right), an ending once 10 jobs are done and you
+  call places at the stage manager's desk (stage left), and New Game+.
 - **Ms. Lyza Minestrone**, a legend, who is performing here soon and is certain this is the
   grand opening of a casino. You cannot win that argument.
 - **LOAD-IN!**, a 2D arcade cabinet (green room and the bar) in which Dustin stands at the
@@ -56,8 +72,13 @@ Glitches and slop are features, not bugs.
   Sweeps slide up to three diagonally; win by taking everything or holding all four corners.
   Three board sizes. No pass-and-play, no manual set-up: just you and something patient.
 - Stray dogs. You can talk to them, and they talk back, and they have a lot on their minds
-  (mostly one thing at a time). Some will come with you. Some belong to people, which is a
-  detail. There are hidden achievements here, so this paragraph stops.
+  (mostly one thing at a time). Some will come with you, and the ones that do move into your
+  office. Some belong to people, which is a detail. Four dogs in one office is a meeting.
+  There are hidden achievements here, so this paragraph stops.
+- A publisher whose name is **spelled differently every time the game loads** (the title
+  screen, the posters, the rats hidden around town, the credits). It began as a knock-off of
+  a good knife company's name on a bad wooden knife. Add `?brand=Bonk Monk` to the address
+  to pin it.
 - Synthesised 90s-console music and sound effects, generated in code. No audio files.
 - Optional AI improvisation for NPC lines (see below). The game is complete without it.
 
@@ -89,12 +110,20 @@ builds and publishes it to GitHub Pages (`.github/workflows/pages.yml`).
 
 ## Make it yours: the script
 
-Every character, every line and every in-joke lives in **one file**:
-[`src/data/cast.js`](src/data/cast.js).
+Every character, every line and every in-joke lives in [`src/data/cast.js`](src/data/cast.js).
+Errands, the notebook and the inbox are next to it in
+[`src/data/missions.js`](src/data/missions.js).
 
 - `CAST` is the list of people. Each has a `name`, a `role` (shown under the name), a `look`,
-  a `zone` they live in, and `lines`. A line is `L('what they say', stupidity)`, where the
-  number (0 to 20) is how much it hurts.
+  a `zone` they live in, and `lines`. A line is
+  `L('what they say', stupidity, ['what Dustin can say back', 'what they say to that'], ...)`,
+  where the number (0 to 20) is how much it hurts. The pairs are the conversation: each reply
+  on offer belongs to that line, and gets the answer written for it. `back` is what that
+  person says to a flat "No."
+- `ERRANDS` (in `missions.js`) are the small jobs: who asks (`who`), whether it also turns up
+  as an email (`mail`), and the `steps` (bring a thing to someone, say something to someone,
+  use a fixture). `EMAILS` is the junk in the inbox. `HEARD` is what gets written in the
+  notebook when somebody says something useful.
 - The entries marked `inJoke: true` (Trent, Aunt Carol, Steve, Other Dustin) are
   **invented placeholders**. Replace them with the real ones.
 - `DUSTIN` holds his sighs, comebacks and head-bonk noises. `DIVA` is the whole casino
@@ -103,7 +132,7 @@ Every character, every line and every in-joke lives in **one file**:
 - `persona` is a one-sentence description used only by the AI improviser.
 - `DOGS` is the list of dogs (name, where they hang around, `look`, `lines`, and for a dog
   with an `owner`, what the owner says when it goes missing). `DOG_POOLS` are the lines dogs
-  share. `PACK` is the script for what happens when enough of them end up in one place:
+  share. `PACK` is the script for what happens when enough of them end up in Dustin's office:
   how many it takes, who gets which job, and every line of every scene. Spoilers in there.
 
 Zone names and coordinates are in [`src/world/map.js`](src/world/map.js).
@@ -153,11 +182,14 @@ The relay URL and model are baked in at build time from the repository variables
 - Vite with `vite-plugin-singlefile` inlines everything, WebAssembly included, into one page.
 
 ```
-src/data/cast.js     the script (edit this)
+src/data/cast.js     the script: people, dogs, conversations (edit this)
+src/data/missions.js errands, the notebook, the inbox (and this)
+src/assets/brand.js  today's spelling of the publisher; logo.js draws its rat
 src/world/           the world layout, textures, baked lighting and the world builder
 src/mapview.js       the fold-out map
-src/game/            player, NPCs, dogs, props, dialogue, rules, meltdown, minigames,
-                     arcade, Raulk (rules, house player and board), AI, floating arrows
+src/game/            player, NPCs, dogs, props, dialogue, rules, errands, the office,
+                     meltdown, minigames, arcade (and its attract screens), Raulk (rules,
+                     house player and board), AI, floating arrows
 src/engine/          rendering, physics, input, audio, voice
 proxy/               the Cloudflare Worker relay
 scripts/smoke.cjs    end-to-end test
@@ -166,7 +198,9 @@ scripts/smoke.cjs    end-to-end test
 ## Known jank (intentional and otherwise)
 
 - NPCs steer in straight lines and get stuck on furniture. Kyle solves this by teleporting.
-  Dogs do the same thing, lower down.
+  Dogs do the same thing, lower down, which is how they get into the office.
+- Stage left is the east side of the building (the stage manager's desk); stage right is the
+  west (the cable). The audience would disagree, but nobody asks them.
 - The Raulk house player looks two moves ahead and makes deliberate mistakes. It is beatable.
 - Voices depend on what the browser and device provide; with none, NPCs mumble in beeps.
 - Performance on old phones is untested. Settings has a higher-resolution toggle; leave it off.

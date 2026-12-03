@@ -28,12 +28,12 @@ async function open(browser, opts = {}, settings = { llmMode: 'off' }) {
     try { if (!localStorage.getItem('__seeded')) { localStorage.setItem('dustinsim.settings.v1', JSON.stringify(s)); localStorage.setItem('__seeded', '1'); } } catch {}
   }, settings);
   if (opts.route) await opts.route(page);
-  await page.goto(file);
+  await page.goto(file + (opts.query || ''));
   await page.waitForSelector('#screen-title:not([hidden])', { timeout: 60000 });
   return page;
 }
 
-// Raulk and the dogs get their own page and their own save, so the long dock
+// Raulk and the dogs get their own page and their own save, so the long office
 // saga cannot disturb (or be disturbed by) the main run above.
 async function straysAndRaulk(browser) {
   const page = await open(browser);
@@ -145,27 +145,65 @@ async function straysAndRaulk(browser) {
   await E(() => { const g = window.__dustin, j = g.npcs.find((n) => n.id === 'jogger'); if (j && j.state === 'scripted') j.release(3); });
   await until(() => window.__dustin.mode === 'play', null, 20000);
 
-  // the cupcake dog
+  // the cupcake dog: an errand that works from both ends
+  const errand = (id) => E((id) => ({ ...window.__dustin.save.errands[id] }), id);
+  const tracker = () => E(() => document.querySelector('#tracker').innerText.replace(/\n/g, ' / '));
+  const leads = () => E(() => (window.__dustin.errands.leads || []).map((l) => l.key));
+  await face('gravy', 6);
+  await gsleep(0.5);
+  check((await leads()).includes('ask-cupcake'), 'a dog with something to ask gets a marker', (await leads()).join(' '));
+  check(/Dog Situation/i.test(await tracker()), 'having met a talking dog, the dogs are on the tracker', await tracker());
   await face('gravy', 2.2);
   await page.keyboard.press('KeyE');
   await until(() => window.__dustin.mode === 'dialogue', null, 5000);
+  const gd = await E(() => ({ text: window.__dustin.ui._dlg.text, opts: window.__dustin.ui._dlg.options.map((o) => o.label).join(' | ') }));
+  check(/cupcake/i.test(gd.text) && /see what I can do/.test(gd.opts), 'Gravy opens by asking for a cupcake, and Dustin can take it on', gd.opts);
   await E(() => { window.__seen = window.__dustin.ui._dlg; });
   await pickLabel('With me');
   await until(() => window.__dustin.ui._dlg && window.__dustin.ui._dlg !== window.__seen, null, 40000);
   check(await E(() => !window.__dustin.dogs.byId('gravy').collected), 'Gravy will not come without a cupcake');
-  await E(() => { const g = window.__dustin; g.player.held = { type: 'cupcake', def: { name: 'cupcake' } }; });
-  await pickLabel('With me');
-  check(await until(() => window.__dustin.dogs.byId('gravy').collected, null, 40000), 'and comes for one');
+  await E(() => { window.__seen = window.__dustin.ui._dlg; });
+  await pickLabel('see what I can do');
+  check(await until(() => window.__dustin.save.errands.cupcake.st === 1, null, 40000), 'saying so starts the errand');
+  await until(() => window.__dustin.ui._dlg && window.__dustin.ui._dlg !== window.__seen, null, 40000);
+  await E(() => { const b = document.querySelector('#dialog .leave'); if (b) b.click(); });
   await until(() => window.__dustin.mode === 'play', null, 20000);
-  await E(() => { window.__dustin.player.held = null; });
+  check(/Find Gravy a cupcake/.test(await tracker()), 'and puts it at the top of the screen', await tracker());
+  // the cupcakes are in the lighting booth
+  const cup = await E(() => { const p = window.__dustin.props.list.find((x) => x.type === 'cupcake' && !x.held), t = p.body.translation(); return { x: t.x, y: t.y, z: t.z }; });
+  await tp(cup.x, cup.y - 0.6, cup.z + 1.0, 0, -0.7);
+  await page.keyboard.press('KeyE');
+  check(await until(() => window.__dustin.player.held && window.__dustin.player.held.type === 'cupcake', null, 5000), 'picks up a cupcake', JSON.stringify(cup));
+  await gsleep(0.5);
+  check(/Take the cupcake to Gravy/.test(await tracker()) && (await errand('cupcake')).have === 1, 'picking one up connects it to the dog who wants it', await tracker());
+  await face('gravy', 2.2);
+  check((await leads()).includes('track'), 'and the way there is marked');
+  await page.keyboard.press('KeyE');
+  await until(() => window.__dustin.mode === 'dialogue', null, 5000);
+  await pickLabel('One cupcake');
+  check(await until(() => window.__dustin.save.errands.cupcake.st === 2 && !window.__dustin.player.held, null, 40000), 'handing it over finishes the errand and takes the cupcake');
+  check(await E(() => !document.getElementById('banner').hidden && /HANDLED/.test(document.getElementById('banner').textContent)), 'with a banner', await E(() => document.getElementById('banner').textContent));
+  await gsleep(0.4); await shot('51-handled');
+  await until(() => window.__dustin.ui._dlg && window.__dustin.mode === 'dialogue' && !window.__dustin.dogs.byId('gravy').talkT, null, 20000);
+  if ((await E(() => window.__dustin.mode)) !== 'dialogue') { await face('gravy', 2.2); await page.keyboard.press('KeyE'); await until(() => window.__dustin.mode === 'dialogue', null, 5000); }
+  await until(() => window.__dustin.ui._dlg && window.__dustin.ui._dlg.options.some((o) => /With me/.test(o.label)), null, 40000);
+  await pickLabel('With me');
+  check(await until(() => window.__dustin.dogs.byId('gravy').collected, null, 40000), 'a dog that has had its cupcake comes along');
+  await until(() => window.__dustin.mode === 'play', null, 20000);
 
-  // to the dock
-  await tp(-1.5, 0.2, -33, 0);
-  check(await until(() => window.__dustin.dogs.pack().length === 3, null, 40000), 'followers settle at the dock when Dustin gets there', await info());
-  await gsleep(1.5); await shot('43-dock');
-  await E(() => { const g = window.__dustin; for (const id of ['pickles', 'waffles', 'static', 'moth']) { const d = g.dogs.byId(id); g.dogs.collect(d); g.dogs.arrive(d); } });
+  // home is Dustin's office
+  await tp(-15.6, 0.2, -15.2, 0, -0.3);
+  check(await until(() => window.__dustin.dogs.pack().length === 3, null, 40000), 'followers settle in the office when Dustin gets there', await info());
+  check(await E(() => window.__dustin.dogs.pack().every((d) => d.pos.x > -20 && d.pos.x < -12 && d.pos.z > -22 && d.pos.z < -14)), 'all of them inside it', await info());
+  await gsleep(1.5); await shot('43-office');
+  check(await E(() => !window.__dustin.dogs.beatReady()), 'three dogs is not yet a meeting');
+  await E(() => { const g = window.__dustin; const d = g.dogs.byId('pickles'); g.dogs.collect(d); g.dogs.arrive(d); });
+  check(await E(() => window.__dustin.dogs.beatReady()), 'four is: a critical mass of dogs is ready to organise');
+  await tp(0, 0.2, 26, 0);
+  check(await until(() => /dogs want a word/i.test(document.querySelector('#tracker').innerText), null, 20000), 'and the tracker says they want a word, wherever he is', await tracker());
+  check((await leads()).some((k) => k === 'track' || k === 'dogs'), 'with a marker over the office', (await leads()).join(' '));
+  await E(() => { const g = window.__dustin; for (const id of ['waffles', 'static', 'moth']) { const d = g.dogs.byId(id); g.dogs.collect(d); g.dogs.arrive(d); } });
   check(await E(() => !!window.__dustin.save.achievements.dogs && window.__dustin.dogs.packCount() === 7), 'six dogs earns the hidden Pack Leader');
-  check(await E(() => window.__dustin.dogs.beatReady()), 'a critical mass of dogs is ready to organise');
 
   console.log('lord of the fleas');
   for (let b = 0; b < 6; b++) {
@@ -181,8 +219,8 @@ async function straysAndRaulk(browser) {
     await page.keyboard.press('Digit' + (1 + (b % 3)));
     const adv = await until((n) => window.__dustin.save.pack.beat === n && window.__dustin.mode === 'play', b + 1, 90000);
     check(adv, `beat ${b + 1}: ${title.who}: ${title.text}`);
-    if (b === 3) { await tp(-1.8, 0.2, -33.5, 0, -0.1); await gsleep(2); await shot('45-pack-camps'); }
-    if (b === 4) { await tp(-1.8, 0.2, -34.5, 0, -0.15); await gsleep(3); await shot('46-pack-circle'); check(await E(() => window.__dustin.dockLoud === true), 'the dock is no longer a quiet place'); }
+    if (b === 3) { await tp(-16.4, 0.2, -14.6, 0, -0.3); await gsleep(2); await shot('45-pack-camps'); }
+    if (b === 4) { await tp(-16.4, 0.2, -14.6, 0, -0.3); await gsleep(3); await shot('46-pack-circle'); check(await E(() => window.__dustin.packLoud === true), 'the office is no longer a quiet place'); }
   }
   check(await E(() => window.__dustin.dogs.hunting), 'the pack hunts Dustin');
   await tp(-37, 0.2, 9, Math.PI / 2); // across town, and clear of the car
@@ -198,7 +236,7 @@ async function straysAndRaulk(browser) {
   check(await until(() => window.__dustin.save.pack.done && !!window.__dustin.save.achievements.fleas, null, 30000), 'SIT. ends it and earns Lord Of The Fleas');
   await gsleep(1.5); await shot('49-sit');
   check(await until(() => window.__dustin.mode === 'play', null, 90000), 'and the conversation winds up');
-  check(await E(() => !window.__dustin.dogs.hunting && window.__dustin.dockLoud === false && window.__dustin.dogs.mood() === 'calm'), 'the dock is calm again');
+  check(await E(() => !window.__dustin.dogs.hunting && window.__dustin.packLoud === false && window.__dustin.dogs.mood() === 'calm'), 'the office is calm again');
   console.log('the pack is saved');
   // The save is checked by handing its stored text to a brand-new browser
   // profile, not by reloading this one: headless Chromium's in-memory
@@ -210,12 +248,12 @@ async function straysAndRaulk(browser) {
   const page2 = await open(browser, { route: (pg) => pg.addInitScript((r) => { try { localStorage.setItem('dustinsim.save.v1', r); } catch {} }, raw) });
   await page2.waitForFunction(() => window.__dustin && window.__dustin.dogs, null, { timeout: 60000 });
   const st = await page2.evaluate(() => { const g = window.__dustin; return { pack: g.dogs.packCount(), done: g.save.pack.done, strays: g.dogs.list.filter((d) => !d.collected).length, ach: ['raulk', 'dogs', 'steal', 'fleas'].filter((k) => g.save.achievements[k]).length, calm: g.dogs.mood() === 'calm' && !g.dogs.hunting }; });
-  check(st.pack === 7 && st.done && st.strays === 3 && st.ach === 4 && st.calm, 'a new session loads it: seven dogs at a calm dock, three still out there', JSON.stringify(st));
+  check(st.pack === 7 && st.done && st.strays === 3 && st.ach === 4 && st.calm, 'a new session loads it: seven dogs in a calm office, three still out there', JSON.stringify(st));
   await page2.click('#btn-start');
   await page2.waitForFunction(() => window.__dustin.mode === 'play');
-  await page2.evaluate(() => { const g = window.__dustin; g.showTasks = false; g.player.teleport(-1.8, 0.2, -32.5, 0); g.player.pitch = -0.2; window.__t0 = g.time + 2; });
+  await page2.evaluate(() => { const g = window.__dustin; g.showTasks = false; g.player.teleport(-16.4, 0.2, -14.6, 0); g.player.pitch = -0.3; window.__t0 = g.time + 2; });
   await page2.waitForFunction(() => window.__dustin.time >= window.__t0, null, { timeout: 120000 });
-  await page2.screenshot({ path: path.join(out, '50-dock-after.png') });
+  await page2.screenshot({ path: path.join(out, '50-office-after.png') });
   await page2.context().close();
 }
 
@@ -250,9 +288,13 @@ async function straysAndRaulk(browser) {
   console.log('boot + title');
   await sleep(600);
   await shot('01-title');
+  const brand = await E(() => ({ name: window.__dustin.brand.name, shown: [...document.querySelectorAll('.brand')].map((x) => x.textContent), alt: document.querySelector('#splash-logo svg, #splash svg') ? document.querySelector('#splash-logo svg, #splash svg').getAttribute('aria-label') : null }));
+  check(/^b[a-z ]+m[a-z]+$/i.test(brand.name) && brand.name.toLowerCase() !== 'benchmade', 'the publisher has a name today, and it is not the real one', brand.name);
+  check(brand.shown.length >= 2 && brand.shown.every((x) => x === brand.name), 'and every mention on the page uses it', brand.shown.join(' | '));
   await page.click('#btn-start');
   await until(() => window.__dustin.mode === 'play');
   check((await mode()) === 'play', 'starts in play mode');
+  check(/Today: 0\/10 jobs/i.test(await E(() => document.querySelector('#tracker').innerText)), 'the goal is on screen from the start', await E(() => document.querySelector('#tracker').innerText.replace(/\n/g, ' / ')));
   const fps = await E(() => new Promise((res) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else res(Math.round(n / 2)); }; requestAnimationFrame(f); }));
   console.log(`  (headless software rendering: ${fps} fps)`);
   await gsleep(0.8);
@@ -284,13 +326,32 @@ async function straysAndRaulk(browser) {
   await shot('04-booth');
 
   await tp(20.6, 0.1, 0.6, Math.PI / 2);
-  ok = await walkUntil(['KeyW'], () => { const p = window.__dustin.player.pos; return p.y > 4.6 && p.x < 19.6; });
+  await page.keyboard.down('KeyW');
+  ok = await until(() => { const p = window.__dustin.player.pos; return p.y > 4.6 && p.x < 19.6; }, null, 20000);
   check(ok && (await until(() => !!window.__dustin.save.achievements.roof, null, 5000)), 'the outside ladder leads to the roof (and the roof counts)', await pos());
+  await gsleep(1.2);
+  check(await E(() => { const p = window.__dustin.player.pos; return p.y > 4.5 && p.x < 18; }), 'at the top it puts him down clear of the ladder: forward keeps walking, not back down', await pos());
+  await page.keyboard.up('KeyW');
+
+  console.log('the roof');
+  await tp(16, 4.8, -2.2, 0, -0.25);
+  check(/air handler/i.test(await E(() => document.querySelector('#prompt').textContent)), 'there is an air handler up there to kick');
+  await page.keyboard.press('KeyE');
+  check(await until(() => [...document.querySelectorAll('.toast')].some((t) => /rattles|shudders/i.test(t.textContent)), null, 5000), 'kicking it does something (not much)');
+  await shot('52-roof');
+  await tp(-2, 6.5, -24, 0, -0.5);
+  check(await until(() => window.__dustin.save.errands.three.st === 1, null, 8000), 'on the shop roof Dustin notices the dumpster: an errand that starts by itself');
+  await E(() => { const g = window.__dustin; const p = g.props.list.find((x) => !x.held); p.fromRoof = true; g.props.release(p, { x: -7.5, y: 3, z: -35.1 }, { x: 0, y: -1, z: 0 }, true); });
+  check(await until(() => window.__dustin.save.errands.three.st === 2 && !!window.__dustin.save.achievements.hoops, null, 30000), 'something thrown from the roof into the dumpster finishes it');
 
   await tp(-10.4, 0.2, 0.8, Math.PI / 2);
   await walkUntil(['KeyW'], () => window.__dustin.player.pos.x < -11.05, 8000);
   await E(() => { window.__dustin.player.yaw = -Math.PI / 2; });
-  check(await walkUntil(['KeyW'], () => { const p = window.__dustin.player.pos; return p.y > 5.9 && p.x > -10.4; }), 'climbs the ladder onto the catwalk', await pos());
+  await page.keyboard.down('KeyW');
+  check(await until(() => { const p = window.__dustin.player.pos; return p.y > 5.9 && p.x > -10.4; }, null, 20000), 'climbs the ladder onto the catwalk', await pos());
+  await gsleep(1.2);
+  check(await E(() => window.__dustin.player.pos.y > 5.9), 'and stays up there with forward still held', await pos());
+  await page.keyboard.up('KeyW');
   // markers: a job arrow over the light to focus, and the ladder arrow that points down from up here
   const marks = () => E(() => { const b = window.__dustin.beacons.list, vis = (x) => x.g.visible; return { focus: b.some((x) => x.task === 'focus' && vis(x)), games: b.filter((x) => x.kind === 'game' && vis(x)).length, up: b.filter((x) => x.ladder && !x.ladder.top && vis(x)).length, down: b.filter((x) => x.ladder && x.ladder.top && vis(x)).length }; });
   let mk = await marks();
@@ -299,7 +360,12 @@ async function straysAndRaulk(browser) {
   // and back down: walk onto the ladder from the catwalk and keep holding forward
   await tp(-9.4, 6.2, 0.8, Math.PI / 2);
   check(/Ladder down/.test(await E(() => document.querySelector('#prompt').textContent)), 'near the top of the ladder the prompt says it goes down');
-  check(await walkUntil(['KeyW'], () => window.__dustin.player.pos.y < 0.3), 'walking onto the ladder from the top and holding forward climbs down', await pos());
+  // forward is held the whole way down and for a while after: letting go and pushing again would be asking to climb
+  await page.keyboard.down('KeyW');
+  check(await until(() => window.__dustin.player.pos.y < 0.3 && !window.__dustin.player.hop, null, 20000), 'walking onto the ladder from the top and holding forward climbs down', await pos());
+  await gsleep(1.2);
+  check(await E(() => window.__dustin.player.pos.y < 0.5), 'at the foot it lets go of him: forward does not start back up', await pos());
+  await page.keyboard.up('KeyW');
   await gsleep(0.3);
   mk = await marks();
   check(mk.up === 2 && mk.down === 0, 'and from the floor they are marked with up arrows', JSON.stringify(mk));
@@ -339,21 +405,66 @@ async function straysAndRaulk(browser) {
 
   console.log('dialogue');
   await calm();
-  await E(() => { const g = window.__dustin; const n = g.npcs.find((x) => x.id === 'director'); n.pos.set(-4, 0.05, -4.6); n.state = 'scripted'; });
-  await tp(-4, 0.2, -2.7, 0);
-  await page.keyboard.press('KeyE');
-  check(await until(() => window.__dustin.mode === 'dialogue', null, 5000), 'E opens the reply box');
+  // Kyle: every reply on offer was written for the line he said, and gets the answer written for it
+  const talkTo = async (id) => {
+    // a quiet corner of the park: nobody else within reach, no props lying about, and the crosshair on their chest
+    // (and on their feet: Kyle follows Dustin about, and tends to be standing where things get thrown)
+    await until((id) => !window.__dustin.npcs.find((x) => x.id === id).rag, id, 120000);
+    await E((id) => { const g = window.__dustin; for (const n of [...g.npcs, ...g.dogs.list]) if (n.id !== id && Math.hypot(n.pos.x + 30, n.pos.z - 4) < 5) n.pos.set(30 + Math.random() * 4, n.pos.y, -38); const n = g.npcs.find((x) => x.id === id); n.pos.set(-30, 0.05, 4); n.state = 'scripted'; }, id);
+    await tp(-30, 0.2, 5.9, 0, -0.1);
+    for (let i = 0; i < 2; i++) {
+      await page.keyboard.press('KeyE');
+      if (await until(() => window.__dustin.mode === 'dialogue' && !!window.__dustin.ui._dlg, null, 6000)) return true;
+      console.log('    (no conversation: prompt "' + await E(() => document.querySelector('#prompt').textContent) + '", mode ' + await mode() + ')');
+      await gsleep(1);
+    }
+    return false;
+  };
+  check(await talkTo('kyle'), 'E opens the reply box');
   await gsleep(0.5);
   await shot('08-dialogue');
   const subsTop = await E(() => { const s = document.getElementById('subs').getBoundingClientRect(), d = document.getElementById('dialog').getBoundingClientRect(); return s.bottom <= d.top + 1; });
   check(subsTop, 'subtitles are not hidden behind the reply box');
+  const conv = await E(() => { const g = window.__dustin, n = g.npcs.find((x) => x.id === 'kyle'), l = n.lastLine || {}, d = g.ui._dlg || { options: [] }; return { line: l.t, shown: d.text, pairs: l.r || [['', '']], opts: d.options.map((o) => o.label) }; });
+  check(conv.shown === conv.line && conv.pairs.length >= 2 && conv.pairs.every((p, i) => conv.opts[i] === p[0]) && /Walk away/.test(conv.opts[conv.opts.length - 1]), 'the replies on offer are the ones written for what he just said', JSON.stringify(conv.opts));
   await E(() => { window.__seenDlg = window.__dustin.ui._dlg; });
   await page.keyboard.press('Digit1');
-  check(await until(() => { const g = window.__dustin; return g.mode === 'play' || (g.ui._dlg && g.ui._dlg !== window.__seenDlg); }, null, 60000), 'a sarcastic reply gets a response (deflated, or doubling down)', await mode());
+  check(await until((want) => window.__dustin.npcs.find((x) => x.id === 'kyle').lastLine.t === want, conv.pairs[0][1], 60000), 'and the reply gets the answer written for it', conv.pairs[0].join('  ->  '));
+  await until(() => { const g = window.__dustin; return g.mode === 'play' || (g.ui._dlg && g.ui._dlg !== window.__seenDlg && g.ui._dlg.options.length >= 2); }, null, 60000);
   if ((await mode()) === 'dialogue') {
+    const more = await E(() => window.__dustin.ui._dlg.options.map((o) => o.label));
+    check(more.length === 2 && /Walk away/.test(more[1]), 'after which he can ask for more, or go', more.join(' | '));
     await E(() => { const b = document.querySelector('#dialog .leave'); if (b) b.click(); });
   }
   check(await until(() => window.__dustin.mode === 'play', null, 5000), 'walking away closes the reply box');
+  await E(() => { const g = window.__dustin; g.npcs.find((x) => x.id === 'kyle').pos.set(30, 0.1, -38); });
+
+  console.log('errands');
+  // somebody asks: the director wants a coffee
+  await calm();
+  check(await talkTo('director'), 'the director can be talked to');
+  const ask = await E(() => { const d = window.__dustin.ui._dlg || { text: '', options: [] }; return { text: d.text, opts: d.options.map((o) => o.label) }; });
+  check(/coffee/i.test(ask.text) && /find you a coffee/.test(ask.opts[0]), 'he opens with what he wants, and the first reply takes it on', ask.opts.join(' | '));
+  await page.keyboard.press('Digit1');
+  check(await until(() => window.__dustin.save.errands.coffee.st === 1 && window.__dustin.mode === 'play', null, 60000), 'accepting starts the errand and ends the conversation');
+  check(/coffee/i.test(await E(() => document.querySelector('#tracker').innerText)), 'and it is tracked on screen', await E(() => document.querySelector('#tracker').innerText.replace(/\n/g, ' / ')));
+  // somewhere with nobody in the way: a cup, dropped at his feet
+  await E(() => { const g = window.__dustin; for (const n of g.npcs) if (Math.hypot(n.pos.x, n.pos.z + 10) < 4) n.pos.set(30 + Math.random() * 4, 0.1, -38); });
+  await tp(0, 1.1, -10.5, Math.PI);
+  await E(() => { window.__dustin.props.spawn('cup', 0, 2.0, -9.2); });
+  await gsleep(1);
+  await E(() => { window.__dustin.player.pitch = -0.75; });
+  await gsleep(0.2);
+  await page.keyboard.press('KeyE');
+  check(await until(() => window.__dustin.player.held && window.__dustin.player.held.type === 'cup', null, 8000), 'any cup will do: picks one up', await E(() => document.querySelector('#prompt').textContent));
+  check(await talkTo('director'), 'back to the director with it');
+  const give = await E(() => (window.__dustin.ui._dlg || { options: [] }).options.map((o) => o.label));
+  check(/Your coffee/.test(give[0] || ''), 'now the first reply hands it over', give.join(' | '));
+  if (/Your coffee/.test(give[0] || '')) await page.keyboard.press('Digit1');
+  check(await until(() => window.__dustin.save.errands.coffee.st === 2 && !window.__dustin.player.held, null, 60000), 'which finishes the errand');
+  await E(() => { const b = document.querySelector('#dialog .leave'); if (b && window.__dustin.mode === 'dialogue') b.click(); });
+  await until(() => window.__dustin.mode === 'play', null, 20000);
+  await E(() => { const g = window.__dustin; g.npcs.find((x) => x.id === 'director').release(30); });
 
   console.log('diva');
   await calm();
@@ -438,15 +549,43 @@ async function straysAndRaulk(browser) {
   console.log('fixtures, cat, rats');
   await calm();
   await tp(-18.1, 0.2, -16.6, 0, -0.4);
+  const in0 = await E(() => window.__dustin.save.inbox);
   await page.keyboard.press('KeyE');
   check(await until(() => !!window.__dustin.save.tasks.email, null, 5000), 'checking email completes the task');
+  check((await E(() => window.__dustin.save.inbox)) === in0 - 1, 'and takes the number on the monitor down by one', `${in0} -> ${await E(() => window.__dustin.save.inbox)}`);
+  // the next one is somebody wanting something: form 12-B, to be signed by Marge and filed in here
+  await gsleep(0.3);
+  await page.keyboard.press('KeyE');
+  check(await until(() => window.__dustin.save.errands.form.st === 1, null, 5000), 'every so often an email is an errand', JSON.stringify(await E(() => ({ i: window.__dustin.save.mailI, f: window.__dustin.save.errands.form }))));
+  check((await E(() => window.__dustin.save.inbox)) === in0 - 2, 'and that counts as read too');
+  await gsleep(0.5); await shot('53-email');
+  await E(() => { const g = window.__dustin, n = g.npcs.find((x) => x.id === 'marge'); window.__marge = [n.pos.x, n.pos.y, n.pos.z, n.state]; n.pos.set(-15.2, 0.05, -18.6); n.state = 'scripted'; });
+  await tp(-15.2, 0.2, -16.7, 0);
+  await page.keyboard.press('KeyE');
+  await until(() => window.__dustin.mode === 'dialogue' && !!window.__dustin.ui._dlg, null, 5000);
+  const sign = await E(() => (window.__dustin.ui._dlg || { options: [] }).options.findIndex((o) => /Sign this/.test(o.label)));
+  check(sign >= 0, 'Marge can be asked to sign it', await E(() => (window.__dustin.ui._dlg || { options: [] }).options.map((o) => o.label).join(' | ')));
+  if (sign >= 0) await page.keyboard.press('Digit' + (sign + 1));
+  check(await until(() => window.__dustin.save.errands.form.step === 1 && window.__dustin.mode === 'play', null, 60000), 'and signs');
+  await E(() => { const g = window.__dustin, n = g.npcs.find((x) => x.id === 'marge'), m = window.__marge; n.pos.set(m[0], m[1], m[2]); n.release(30); });
+  await tp(-14.2, 0.2, -19.4, -Math.PI / 2, -0.3);
+  check(/File form 12-B/.test(await E(() => document.querySelector('#prompt').textContent)), 'the filing cabinet in the office now offers to file it', await E(() => document.querySelector('#prompt').textContent));
+  await page.keyboard.press('KeyE');
+  check(await until(() => window.__dustin.save.errands.form.st === 2, null, 5000), 'filing it finishes the errand');
+  check(await E(() => !document.getElementById('banner').hidden && /HANDLED/.test(document.getElementById('banner').textContent)), 'with HANDLED. across the screen');
+  await gsleep(0.3); await shot('54-handled');
+  const in1 = await E(() => window.__dustin.save.inbox);
+  await tp(-16.4, 0.2, -10, 0);
+  await gsleep(0.5);
+  const in2 = await E(() => window.__dustin.save.inbox);
+  check(in2 - in1 >= 20 && in2 - in1 <= 150, 'leaving the office puts the number up by 20 to 150', `${in1} -> ${in2}`);
   const cat = await E(() => window.__dustin.catPos());
   await tp(cat.x, cat.y, cat.z + 1.3, 0, -0.6);
   await page.keyboard.press('KeyE');
   check(await until(() => !!window.__dustin.save.tasks.cat, null, 5000), 'petting the cat completes the task');
   const r0 = await E(() => Object.keys(window.__dustin.save.rats).length);
   await tp(-19, 0.2, -29, 0);
-  check(await until((n) => Object.keys(window.__dustin.save.rats).length === n + 1, r0, 5000), 'walking into a blonchmaid rat collects it');
+  check(await until((n) => Object.keys(window.__dustin.save.rats).length === n + 1, r0, 5000), "walking into one of the publisher's rats collects it");
 
   console.log('pause');
   await page.keyboard.press('KeyP');
@@ -500,7 +639,12 @@ async function straysAndRaulk(browser) {
   const mz = await E(() => window.__dustin.player.pos.z);
   check(mp.mode === 'play' && (await walkUntil(['KeyW'], () => window.__dustin.player.pos.z > -27.6, 15000)), 'the game keeps running and Dustin can walk with the map open', mz.toFixed(1));
   await page.keyboard.press('Tab');
-  check(await until(() => document.getElementById('map').hidden, null, 5000), 'Tab folds it away again');
+  check(await until(() => document.getElementById('map-side').classList.contains('book') && document.querySelectorAll('#notes li').length >= 3 && !document.getElementById('map').hidden, null, 5000), 'Tab turns to the notebook: errands and things overheard', await E(() => document.querySelectorAll('#notes li').length + ' entries'));
+  const nb = await E(() => { const side = document.getElementById('map-side').getBoundingClientRect(); return { text: document.getElementById('notes').innerText.slice(0, 400), done: document.querySelectorAll('#notes li.done').length, tasksHidden: getComputedStyle(document.getElementById('tasks')).display === 'none', footIn: document.getElementById('map-foot').getBoundingClientRect().bottom <= side.bottom + 1 }; });
+  check(nb.done >= 2 && nb.tasksHidden && nb.footIn, 'it lists what has been handled, in place of the to-do list', JSON.stringify(nb));
+  await gsleep(0.3); await shot('27-notebook');
+  await page.keyboard.press('Tab');
+  check(await until(() => document.getElementById('map').hidden, null, 5000), 'Tab again folds it away');
 
   console.log('production meeting');
   await calm();
@@ -553,7 +697,10 @@ async function straysAndRaulk(browser) {
       lastBody = JSON.parse(route.request().postData() || '{}');
       await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ choices: [{ message: { content: '"Could the ladder be shorter, but reach higher?"' } }] }) });
     }),
+    query: '?brand=Bonk%20Monk',
   }, { llmMode: 'auto', llmProxy: 'https://relay.test' });
+  const pinned = await page2.evaluate(() => ({ name: window.__dustin.brand.name, first: window.__dustin.brand.first, shown: document.querySelector('.brand').textContent }));
+  check(pinned.name === 'Bonk Monk' && pinned.shown === 'Bonk Monk' && pinned.name !== brand.name, 'the publisher is spelled differently on another load (and ?brand= pins it)', `${brand.name} / ${JSON.stringify(pinned)}`);
   await page2.click('#btn-start');
   await page2.waitForFunction(() => window.__dustin.npcs.some((n) => n.fresh), null, { timeout: 60000 }).catch(() => {});
   const fresh = await page2.evaluate(() => window.__dustin.npcs.filter((n) => n.fresh).map((n) => n.fresh.t || n.fresh));
@@ -614,6 +761,10 @@ async function straysAndRaulk(browser) {
   });
   check(pmFit.inside && pmFit.clipped === 0, 'the map and all fifteen jobs fit the phone screen', JSON.stringify(pmFit));
   await page3.screenshot({ path: path.join(out, '22-phone-map.png') });
+  await page3.tap('#notes-title');
+  check(await page3.waitForFunction(() => document.getElementById('map-side').classList.contains('book') && !document.getElementById('map').hidden, null, { timeout: 8000 }).then(() => true).catch(() => false), 'tapping NOTEBOOK turns to the notebook, and does not fold the map');
+  await sleep(300);
+  await page3.screenshot({ path: path.join(out, '22b-phone-notebook.png') });
   await page3.touchscreen.tap(300, 200);
   check(await page3.waitForFunction(() => document.getElementById('map').hidden, null, { timeout: 8000 }).then(() => true).catch(() => false), 'a tap folds it away');
   await sleep(800);
