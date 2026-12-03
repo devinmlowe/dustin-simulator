@@ -8,16 +8,38 @@ change gets to `main`.
 
 `main` deploys to GitHub Pages on every push. Nothing is pushed to `main`
 directly: a change goes through a pull request, and the pull request merges by
-itself once two required checks pass.
+itself once three required checks pass.
 
 - `test` (`.github/workflows/ci.yml`): `npm ci`, `npm run build`,
   `npm run smoke:fast`.
 - `agent-review` (`.github/workflows/agent-review.yml`): a model reads the
   diff. Only a blocker it is highly confident in fails the check; the rest of
   what it says is advice in a comment on the pull request.
+- `pr-title` (`.github/workflows/pr-title.yml`): the pull request's title is
+  a Conventional Commit (`fix: ...`, `feat(map): ...`, `feat!: ...`).
 
 `smoke (full)` also runs, takes about a quarter of an hour, and is not
 required. Look at it anyway.
+
+## A merge can also cut a release
+
+The pull request's title becomes the squash commit on `main`, and once `test`
+and `smoke (full)` pass on that push, the `release` job in `ci.yml` reads the
+Conventional Commits since the last `v*` tag with git-cliff (`cliff.toml`):
+`fix` makes a patch release, `feat` a minor one, `!` or a `BREAKING CHANGE:`
+footer a major one. It tags the commit and publishes a GitHub Release with the
+notes. `chore`, `ci`, `docs`, `test` and dependency bumps release nothing on
+their own. No CHANGELOG file is committed; the notes live on the Releases page.
+So pick the title's type for what a player would notice.
+
+To see what the next release would be, without publishing anything:
+
+```sh
+npx git-cliff@2.14.2 --bump --unreleased --strip all   # the notes
+npx git-cliff@2.14.2 --bumped-version                   # the version
+```
+
+Empty notes mean no release, even when `--bumped-version` prints a version.
 
 The rules on `main` live in the repository's settings, not in a workflow.
 `.github/rulesets/main.json` is a copy of them that Settings, Rules, Rulesets
