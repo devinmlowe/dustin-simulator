@@ -584,6 +584,20 @@ async function straysAndRaulk(browser) {
   await page2.screenshot({ path: path.join(out, '21-typed-reply.png') });
   await page2.context().close();
 
+  // a model that has lost the thread: its lines are dropped, and the written ones carry on
+  let garbled = 0;
+  const page2b = await open(browser, {
+    route: (pg) => pg.route('**/chat', async (route) => {
+      garbled++;
+      await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ choices: [{ message: { content: garbled % 2 ? 'Dustin, the 灯光 需要 more gaffer tape.' : 'Oh D thwner wased because ta kessners cowak soundtracks don make a tonk and the barrels not pasting its pasty straight so the wiib armjack up audio incorrectyl and then the flats use a curtain to the mordern soundboard or cable economy makes it easier to radiate big curb' } }] }) });
+    }),
+  }, { llmMode: 'auto', llmProxy: 'https://relay.test' });
+  await page2b.click('#btn-start');
+  for (let i = 0; i < 600 && garbled < 3; i++) await sleep(100);
+  const kept = await page2b.evaluate(() => window.__dustin.npcs.filter((n) => n.fresh).length);
+  check(garbled >= 3 && kept === 0, 'garbled AI lines (foreign script, rambling) are thrown away', `${garbled} replies, ${kept} kept`);
+  await page2b.context().close();
+
   section('phone layout');
   const page3 = await open(browser, { device: { ...devices['iPhone 13 landscape'] } });
   await page3.tap('#btn-start');
