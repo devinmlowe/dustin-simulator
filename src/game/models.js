@@ -365,6 +365,18 @@ export const PROP_TYPES = {
       return g;
     },
   },
+  sandwich: {
+    name: 'prop sandwich (1998)', mass: 0.4, carry: true, shape: { box: [0.1, 0.045, 0.08] },
+    make: () => {
+      const g = new THREE.Group();
+      for (const [y, c, w] of [[-0.03, '#b9853e', 0.2], [0, '#6fa84a', 0.21], [0.012, '#e9c94a', 0.19], [0.036, '#c8964a', 0.2]]) {
+        const m = new THREE.Mesh(box(w, y === 0 || y === 0.012 ? 0.012 : 0.03, 0.16), flat(c));
+        m.position.y = y;
+        g.add(m);
+      }
+      return g;
+    },
+  },
   applebox: { name: 'apple box', mass: 3, carry: true, shape: { box: [0.25, 0.1, 0.15] }, make: () => new THREE.Mesh(box(0.5, 0.2, 0.3), flat('#b28149')) },
   paint: { name: 'paint can', mass: 1.6, carry: true, shape: { cyl: [0.1, 0.09] }, make: () => new THREE.Mesh(cyl(0.09, 0.2, 8), flat('#d8d8d8')) },
   chair: {

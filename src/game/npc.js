@@ -102,6 +102,7 @@ export class NPC {
     const dur = this.ctx.voice.say({ who: this.name, text: l.t, pitch: v.pitch, rate: v.rate, seed: this.seed, color: this.color, quiet });
     this.talkT = dur;
     this.lastLine = l;
+    this.lineAt = G.time + dur; // when they finished saying it
     this.remember(`You said: "${l.t}"`);
     if (stupid && G.hooks.heard) G.hooks.heard(this, l);
     return dur;

@@ -31,6 +31,10 @@ export class Player {
     this.doorBonks = 0;
     this.ladder = null; // the one he is on
     this.ladderDir = 1; // which way forward takes him on it
+    this.ladderCd = 0; // just stepped off one: it leaves him alone for a moment
+    this.hop = null; // being put down at the end of a ladder
+    this.ladderHold = false; // just put down: the ladder waits until he lets go of forward, or walks clear
+    this.ladderStuck = 0; // somebody is standing at the bottom of it (Kyle)
     this.inDoor = null;
     this.shoveT = 0;
     this.held = null;
@@ -116,6 +120,8 @@ export class Player {
   update(dt) {
     const inp = this.input;
     const can = !this.locked;
+    this.ladderCd -= dt;
+    if (this.hop) return this.updateHop(dt);
 
     // look
     if (can) {
@@ -140,7 +146,8 @@ export class Player {
     let speed = wantCrouch ? 2.2 : inp.down.sprint ? 6.8 : 4.3;
     if (G.coffee > 0) speed *= 1.35;
 
-    const ladder = this.onLadder();
+    if (this.ladderHold && this.ladderCd <= 0 && (mv.y <= 0.1 || !this.nearLadder(1.5))) this.ladderHold = false;
+    const ladder = this.ladderHold ? null : this.onLadder();
     if (ladder !== this.ladder) {
       // whichever end he gets on at, pushing forward takes him to the other one
       this.ladder = ladder;
@@ -156,6 +163,9 @@ export class Player {
       if (atFoot && this.ladderDir < 0 && push === 0) this.ladderDir = 1; // down, and let go: next time forward is up again
       // at the foot and still heading down: that is just walking. Otherwise he is climbing, not walking
       if (!(atFoot && climb < 0) && this.pos.y < ladder.y1 - 0.35) fwd = 0;
+      // the end of the ladder: step off it, a pace clear, rather than hang there and start back the other way
+      if (climb > 0 && this.pos.y >= ladder.y1 - 0.2) return this.stepOff(ladder, ladder.top);
+      if (climb < 0 && atFoot) return this.stepOff(ladder, ladder.foot);
     }
     const tx = (-sy * fwd + cy * mv.x) * speed;
     const tz = (-cy * fwd - sy * mv.x) * speed;
@@ -184,6 +194,9 @@ export class Player {
     const wasGrounded = this.grounded;
     const fallV = this.vel.y;
     this.grounded = this.kcc.computedGrounded();
+    // climbing down onto somebody's head: get off the ladder anyway
+    this.ladderStuck = ladder && climb < 0 && m.y > d.y * 0.3 ? this.ladderStuck + dt : 0;
+    if (this.ladderStuck > 0.35) { this.ladderStuck = 0; return this.stepOff(ladder, ladder.foot); }
     if (d.y > 0 && m.y < d.y * 0.5 && !ladder) {
       // hit his head on a ceiling
       if (this.vel.y > 3 && this.bonkCd <= 0) this.bonk();
@@ -246,7 +259,43 @@ export class Player {
     return null;
   }
 
+  /** Put down at the end of a ladder: a short hop to a spot clear of it. */
+  stepOff(ladder, to) {
+    this.hop = { t: 0, x: this.pos.x, y: this.pos.y, z: this.pos.z, to };
+    this.ladder = null;
+    this.ladderDir = 1;
+    this.vel.set(0, 0, 0);
+    this.sound.sfx('step', 0.7);
+  }
+
+  updateHop(dt) {
+    const h = this.hop, inp = this.input;
+    h.t = Math.min(1, h.t + dt / 0.28);
+    const k = h.t * h.t * (3 - 2 * h.t);
+    // he can still look about while it happens
+    if (!this.locked) {
+      const s = 0.0023 * settings.sens;
+      this.yaw -= inp.lookX * s;
+      this.pitch = clamp(this.pitch - inp.lookY * s * (settings.invertY ? -1 : 1), -1.45, 1.45);
+    }
+    this.pos.set(lerp(h.x, h.to[0], k), lerp(h.y, h.to[1], k) + Math.sin(k * Math.PI) * 0.25, lerp(h.z, h.to[2], k));
+    if (h.t >= 1) {
+      this.hop = null;
+      this.ladderCd = 0.5;
+      this.ladderHold = true;
+      this.grounded = true;
+      this.teleport(h.to[0], h.to[1], h.to[2]);
+    } else this.syncBody();
+    this.hspeed = 0;
+    this.updateCamera(dt, 0);
+  }
+
+  nearLadder(m) {
+    return LADDERS.some((l) => this.pos.x > l.r[0] - m && this.pos.x < l.r[2] + m && this.pos.z > l.r[1] - m && this.pos.z < l.r[3] + m);
+  }
+
   onLadder() {
+    if (this.ladderCd > 0) return null;
     for (const l of LADDERS) {
       if (inRect(l.r, this.pos.x, this.pos.z) && this.pos.y >= l.y0 - 0.3 && this.pos.y <= l.y1) return l;
     }

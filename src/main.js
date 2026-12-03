@@ -9,13 +9,17 @@ import { Sound } from './engine/audio.js';
 import { Voice } from './engine/voice.js';
 import { buildMaterials, imageTexture } from './world/tex.js';
 import { buildWorld, SPAWN, POINTS, inRect } from './world/map.js';
-import { MARK_SVG, loadSvgImage } from './assets/logo.js';
+import { markSvg, loadSvgImage } from './assets/logo.js';
+import { BRAND } from './assets/brand.js';
 import { makePlainMaterials, makeHumanoid, poseHumanoid } from './game/models.js';
 import { Player } from './game/player.js';
 import { NPC } from './game/npc.js';
 import { Props, populateProps } from './game/props.js';
 import { Cat, Rats, Traffic, spawnPigeons } from './game/critters.js';
 import { Beacons } from './game/beacons.js';
+import { Attract } from './game/attract.js';
+import { errands } from './game/errands.js';
+import { office } from './game/office.js';
 import { MiniHost } from './game/minigames.js';
 import { llm } from './game/llm.js';
 import { CAST, DIVA, DUSTIN, POOLS, GHOST_LIGHT } from './data/cast.js';
@@ -30,7 +34,8 @@ import { moodAt, HAZE } from './world/light.js';
 import { dogs, openDog } from './game/dogs.js';
 
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
-let gfx, phys, input, sound, voice, player, props, mini, cat, pigeons, rats, traffic, mirror, world, beacons;
+let gfx, phys, input, sound, voice, player, props, mini, cat, pigeons, rats, traffic, mirror, world, beacons, attract;
+let hvacAt = -99, hintT = 0;
 const _cam = new THREE.Vector3(), _mood = { sky: [0, 0, 0], ground: [0, 0, 0], key: [0, 0, 0], dir: [0, 1, 0], fog: [0, 0, 0], near: 16, far: 120 };
 let last = 0, modeAt = 0, target = null, shoveCd = 0, sighCd = 0, llmT = 0, ghostT = 20, smooth = 0, mapT = 0, mapView = null, hemi = null, sun = null;
 
@@ -65,9 +70,9 @@ async function boot() {
   ui.boot('painting textures…');
   buildMaterials();
   makePlainMaterials();
-  const markImg = await loadSvgImage(MARK_SVG);
+  const markImg = await loadSvgImage(markSvg(BRAND.accent));
   ui.boot('building the theatre…');
-  world = G.world = buildWorld(gfx.scene, phys, { markImg });
+  world = G.world = buildWorld(gfx.scene, phys, { markImg, brand: BRAND.name });
 
   input = G.input = new Input(canvas);
   sound = G.sound = new Sound();
@@ -75,6 +80,7 @@ async function boot() {
   G.ui = ui;
   mapView = new MapView(ui.el['map-canvas']);
   ui.onMapTap = () => toggleMap(false);
+  ui.onMapTab = (tab) => { if (ui.mapTab !== tab) { ui.mapTab = tab; refreshTasks(); sound.sfx('blip'); } };
   player = G.player = new Player(gfx, phys, input, sound);
   player.doors = world.doors;
 
@@ -114,6 +120,9 @@ async function boot() {
   G.dogs = dogs;
   pigeons = spawnPigeons(gfx.scene);
   beacons = G.beacons = new Beacons(gfx.scene, world.fixtures);
+  attract = new Attract(gfx.scene, world.fixtures);
+  office.init(gfx.scene);
+  G.office = office;
   rats = new Rats(gfx.scene, imageTexture(markImg, 128, 128));
   traffic = new Traffic(gfx.scene);
 
@@ -136,11 +145,17 @@ async function boot() {
   initRules();
   const heard = G.hooks.heard;
   G.hooks.heard = (npc, line) => {
+    if (npc.distTo(player.pos) < 11) errands.onHeard(npc, line);
     const before = G.rage;
     heard(npc, line);
     if (G.rage > before) G.spike = 1;
   };
   G.flags = { ghostLit: !!save.tasks.ghost };
+  G.brand = BRAND;
+  G.errands = errands;
+  errands.init();
+  G.hooks.refreshTasks = refreshTasks;
+  G.hooks.journal = () => errands.journal();
 
   mini = new MiniHost(ui, sound);
   G.mini = mini;
@@ -183,7 +198,7 @@ function wireUi() {
       sound.applyVolume();
       if (key === 'llmKey' || key === 'llmModel') llm.fails = 0;
     },
-    onReset: () => { resetSave(); ui.setScore(0); refreshTasks(); dogs.spawn(); },
+    onReset: () => { resetSave(); ui.setScore(0); refreshTasks(); dogs.spawn(); errands.init(); office.init(gfx.scene); },
     llmStatus: () => 'Status: ' + llm.describe(),
   });
 }
@@ -200,7 +215,7 @@ function startGame() {
   sound.playSong('theatre');
   if (!G.started) {
     G.started = true;
-    ui.toast('9:00 AM. Load-in day.', input.touch ? 'MAP shows the to-do list and where things are.' : 'M opens the map and the to-do list. All of it is optional.');
+    ui.toast('9:00 AM. Load-in day.', `Get ${TASKS_FOR_ENDING} jobs done, then call places at Marge's desk (stage left). ${input.touch ? 'MAP' : 'M'} shows the list and where things are.`);
   }
 }
 
@@ -234,9 +249,15 @@ function setMood(dt, snap = false) {
   gfx.scene.background.copy(fog.color);
 }
 
-function toggleMap(on = !G.showTasks) {
+/** M or Tab: the map with the to-do list, then the notebook page, then away again. */
+function toggleMap(on) {
+  if (on === undefined) {
+    if (G.showTasks && ui.mapTab === 'todo') return ui.onMapTab('book');
+    on = !G.showTasks;
+  }
   if (on === !!G.showTasks) return;
   G.showTasks = on;
+  ui.mapTab = 'todo';
   mapT = 0;
   refreshTasks();
   sound.sfx('blip');
@@ -253,7 +274,8 @@ function updateMap(dt) {
   const pins = [];
   for (const t of taskList()) for (const at of t.at) pins.push({ n: t.n, x: at[0], z: at[1], done: t.done });
   const spots = world.fixtures.filter((x) => x.kind === 'raulk').map((x) => ({ x: x.x, z: x.z, label: 'R' }));
-  if (tasksDone() >= TASKS_FOR_ENDING) spots.push({ x: 10.6, z: -18.2, label: '★' });
+  spots.push({ x: 10.6, z: -18.2, label: '★' }); // where the day ends
+  for (const t of errands.leads || []) if (t.key === 'track' || t.key.startsWith('ask-')) spots.push({ x: t.x, z: t.z, label: t.key === 'track' ? '!' : '?' });
   mapView.draw({ x: p.x, z: p.z, fx: f.x, fz: f.z, area: G.areaName, pins, spots, time: G.time });
 }
 
@@ -343,6 +365,7 @@ function updateWorld(dt, playing) {
   dogs.update(dt, playing);
   for (const p of pigeons) p.update(dt, player, sound);
   beacons.update(dt, gfx.camera.getWorldPosition(_cam), player.pos.y);
+  attract.update(dt, _cam, sound, !playing || G.mode !== 'play' || G.meltdown > 0);
   // anything flying near a pigeon ends the pigeon's shift
   for (const pr of props.list) {
     if (pr.hot <= 0) continue;
@@ -355,10 +378,13 @@ function updateWorld(dt, playing) {
   if (playing) {
     rats.update(dt, player, (n) => {
       sound.sfx('squeak');
-      ui.toast(`blonch. (${n}/7)`, 'A rat in a maid outfit curtsies and vanishes.');
+      ui.toast(`${BRAND.first}. (${n}/7)`, `A ${BRAND.name} rat in a maid's cap curtsies and vanishes.`);
       addScore(150);
     });
     updateRules(dt);
+    office.update();
+    errands.update(dt);
+    gameHints(dt);
     updateMeeting(dt);
     if (G.rage >= 99.5 && G.meltdown <= 0) startMeltdown(); // a full-looking meter always pops
     updateMeltdown(dt);
@@ -409,7 +435,13 @@ function findTarget() {
   }
   consider('cat', cat, cat.pos.x, cat.pos.y + 0.2, cat.pos.z, 2.6, 0.4, -0.4);
   for (const d of dogs.list) consider('dog', d, d.pos.x, d.pos.y + d.height * 0.8, d.pos.z, 3.3, 0.45, d.talkT > 0 ? -1.2 : -0.3);
-  for (const fxr of world.fixtures) consider('fixture', fxr, fxr.x, fxr.y, fxr.z, fxr.r + 0.7, 0.3, -0.2);
+  // what he came here to do wins over whatever else is lying or standing about:
+  // the desk once the day can be ended, and anywhere an errand ends
+  const ready = tasksDone() >= TASKS_FOR_ENDING;
+  for (const fxr of world.fixtures) {
+    const wanted = (fxr.id === 'smdesk' && ready) || !!errands.fixtureLabel(fxr);
+    consider('fixture', fxr, fxr.x, fxr.y, fxr.z, fxr.r + 0.7, 0.3, wanted ? -2.2 : -0.2);
+  }
   if (!player.held) {
     const p = props.findCarry(eye, f);
     if (p) {
@@ -438,7 +470,7 @@ function handleInput(dt) {
   else if (target.kind === 'cat') ui.setPrompt(key, 'Pet the cat');
   else if (target.kind === 'dog') ui.setPrompt(key, 'Talk to ' + target.obj.name, target.obj.def.role);
   else if (target.kind === 'prop') ui.setPrompt(key, 'Pick up ' + target.obj.def.name);
-  else ui.setPrompt(key, target.obj.label);
+  else ui.setPrompt(key, errands.fixtureLabel(target.obj) || target.obj.label);
 
   if (input.pressed('interact') && target) interact(target);
   if (input.pressed('shove') && shoveCd <= 0) {
@@ -478,6 +510,7 @@ function interact(t) {
     props.pickUp(t.obj, player.fp.hand);
     player.held = t.obj;
     sound.sfx('pickup');
+    errands.onPickup(t.obj);
   } else useFixture(t.obj);
 }
 
@@ -512,18 +545,40 @@ function useFixture(f) {
   } else if (f.id === 'meeting') {
     startMeeting();
   } else if (f.id === 'email') {
-    sound.sfx('error');
-    ui.toast('247 unread.', '240 from Marge. 6 are for Other Dustin. 1 is a coupon.', 'bad');
-    addRage(7);
-    completeTask('email');
-    achieve('inbox');
+    office.check(f);
+  } else if (f.id === 'files') {
+    if (!errands.useFixture(f)) { sound.sfx('blip'); ui.toast('Nothing to file.', 'For once.'); }
+  } else if (f.id === 'hvac') {
+    player.shoveT = 0.25;
+    sound.sfx('thud', 0.7);
+    gfx.fx.bonk = 0.5;
+    if (!errands.useFixture(f)) {
+      ui.toast('It rattles.', G.time - hvacAt > 20 ? 'Nothing changes. It felt good, though.' : 'It has had enough.');
+      if (G.time - hvacAt > 20) addRage(-6);
+      hvacAt = G.time;
+    }
   } else if (f.id === 'smdesk') {
     const done = tasksDone();
     if (done >= TASKS_FOR_ENDING) startEnding();
     else {
       sound.sfx('error');
-      ui.toast('Not yet.', `${done}/${TASKS_FOR_ENDING} things done. Marge has standards. (Tab: the list)`, 'bad');
+      ui.toast('Not yet.', `${done}/${TASKS_FOR_ENDING} jobs done. Marge has standards. (${input.touch ? 'MAP' : 'M'}: the list)`, 'bad');
     }
+  }
+}
+
+/** The first time he comes near a game, say that it is one. */
+function gameHints(dt) {
+  hintT -= dt;
+  if (hintT > 0 || G.meltdown > 0) return;
+  hintT = 0.5;
+  const p = player.pos, use = input.touch ? 'USE' : 'E';
+  for (const f of world.fixtures) {
+    if (f.kind !== 'arcade' && f.kind !== 'raulk') continue;
+    if (Math.hypot(f.x - p.x, f.z - p.z) > 5 || Math.abs(f.y - p.y) > 2.5 || save.stats['seen_' + f.kind]) continue;
+    stat('seen_' + f.kind);
+    if (f.kind === 'arcade') ui.toast('LOAD-IN! An arcade cabinet.', `Walk up to it and press ${use} to play. The list wants 1500.`, 'ach');
+    else ui.toast('A Raulk board, set up for a game.', `Walk up to it and press ${use}. ${f.foe === 'Lou' ? 'Lou plays.' : 'Somebody plays.'} It is quiet.`, 'ach');
   }
 }
 
@@ -551,6 +606,7 @@ function throwHeld(power) {
   const pos = { x: eye.x + f.x * 0.8, y: eye.y + f.y * 0.8 - 0.15, z: eye.z + f.z * 0.8 };
   const vel = { x: f.x * power + player.vel.x, y: f.y * power + (power > 5 ? 2.6 : 0.5), z: f.z * power + player.vel.z };
   props.release(p, pos, vel, power > 5);
+  p.fromRoof = !!G.onRoof; // somebody is keeping score
   player.shoveT = 0.25;
   sound.sfx(power > 5 ? 'throw' : 'pickup');
 }
@@ -666,7 +722,7 @@ const ENDING = [
   ['Ms. Minestrone played to a full house\nand tipped the "dealers" forty dollars each.', 4.6],
   ['Kyle coiled one cable correctly.\nHe does not know which one.', 4.2],
   ['Dustin was asked how it went.\n\nDustin said: "Fine."', 5],
-  ['DUSTIN SIMULATOR\n\na blonchmaid production\n\nStrike is at 9 AM.', 5],
+  [`DUSTIN SIMULATOR\n\na ${BRAND.name} production\n\nStrike is at 9 AM.`, 5],
 ];
 
 function startEnding() {

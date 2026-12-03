@@ -108,7 +108,7 @@ export class Pigeon {
   }
 }
 
-/** The blonchmaid mascot, hidden around town. Walk into one to collect it. */
+/** The publisher's rat (see assets/brand.js for what the publisher is called today), hidden around town. Walk into one to collect it. */
 export class Rats {
   constructor(scene, markTexture) {
     this.items = [];

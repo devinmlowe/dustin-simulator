@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#14060a">
-<meta name="description" content="Dustin Simulator: walk around as a tall, tired technical director while people say stupid things to you. A blonchmaid game.">
+<meta name="description" content="Dustin Simulator: walk around as a tall, tired technical director while people say stupid things to you. A Blenchmant game. (It is spelled differently every time.)">
 <title>Dustin Simulator</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='9' cy='9' r='7' fill='%238d8d99'/%3E%3Ccircle cx='23' cy='9' r='7' fill='%238d8d99'/%3E%3Cellipse cx='16' cy='18' rx='12' ry='11' fill='%239a9aa6'/%3E%3Ccircle cx='11' cy='16' r='2' fill='%23111'/%3E%3Ccircle cx='21' cy='16' r='2' fill='%23111'/%3E%3Cellipse cx='16' cy='21' rx='2.5' ry='2' fill='%23e0607a'/%3E%3Cpath d='M7 8 Q16 0 25 8 L23 11 Q16 5 9 11Z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='12,8 45,22 37,52 6,38' fill='%237d7d8a'/%3E%3Cpolygon points='88,8 55,22 63,52 94,38' fill='%237d7d8a'/%3E%3Cpolygon points='17,17 38,26 33,44 13,35' fill='%23e0607a'/%3E%3Cpolygon points='83,17 62,26 67,44 87,35' fill='%23e0607a'/%3E%3Cpolygon points='24,36 76,36 84,60 50,94 16,60' fill='%23a4a4b0'/%3E%3Cpolygon points='28,37 34,24 42,33 50,21 58,33 66,24 72,37' fill='%23fff' stroke='%231d1d26' stroke-width='3'/%3E%3Crect x='25' y='35' width='50' height='6' fill='%231d1d26'/%3E%3Crect x='33' y='52' width='9' height='9' fill='%231d1d26'/%3E%3Crect x='58' y='52' width='9' height='9' fill='%231d1d26'/%3E%3Cpolygon points='43,81 57,81 50,93' fill='%23e0607a'/%3E%3C/svg%3E">
 </head>
 <body>
 <canvas id="game" tabindex="0" aria-label="Dustin Simulator game view"></canvas>
@@ -20,6 +20,8 @@
   <div id="area"></div>
   <div id="cross"></div>
   <div id="held"></div>
+  <div id="tracker"><b></b><span class="way"><i>&#9650;</i><em></em></span><div class="obj"></div><div class="also"></div></div>
+  <div id="banner" hidden><b></b><span></span><small></small><em></em></div>
   <div id="prompt"></div>
   <div id="subs" aria-live="polite"></div>
   <div id="toasts"></div>
@@ -29,8 +31,10 @@
   <div id="map-panel">
     <canvas id="map-canvas" aria-label="Map of the playhouse and the town"></canvas>
     <div id="map-side">
-      <h3 id="map-title">TO DO</h3>
+      <div id="map-tabs"><h3 id="map-title">TO DO</h3><h3 id="notes-title">NOTEBOOK</h3></div>
+      <div id="map-sub"></div>
       <ol id="tasks"></ol>
+      <ul id="notes"></ul>
       <div id="map-foot"></div>
     </div>
   </div>
@@ -77,7 +81,7 @@
 
 <div id="screen-splash" class="screen">
   <div id="splash-logo"></div>
-  <div class="splash-sub">presents</div>
+  <div class="splash-sub" id="splash-sub">presents</div>
   <div id="boot-msg">waking the rat…</div>
 </div>
 
@@ -90,13 +94,14 @@
     <button id="btn-how">HOW TO PLAY</button>
   </div>
   <p id="title-tip"></p>
-  <p class="fine">© blonchmaid. All glitches reserved. Any resemblance to actual directors is their own fault.</p>
+  <p class="fine">© <span class="brand">Bonchmate</span>. All glitches reserved. Any resemblance to actual directors is their own fault.</p>
 </div>
 
 <div id="screen-how" class="screen" hidden>
   <div class="panel">
     <h2>HOW TO BE DUSTIN</h2>
     <p>Walk around. People will say stupid things. The screen blurs and reddens. Find quiet, or do something about it.</p>
+    <p>Get ten jobs on the list done, then call places at Marge's desk (stage left) to end the day. People, dogs and your inbox have errands as well: the line under the meter says what is next and which way it is.</p>
     <table class="keys">
       <tr><td>W A S D / mouse</td><td>Walk and look</td></tr>
       <tr><td>Shift · Space · C</td><td>Hurry · Jump · Duck (doors are short)</td></tr>
@@ -104,7 +109,7 @@
       <tr><td>E</td><td>Talk back · Pick up · Use · Pet</td></tr>
       <tr><td>Q</td><td>Sigh</td></tr>
       <tr><td>R</td><td>Drop what you are holding</td></tr>
-      <tr><td>M or Tab</td><td>Map and to-do list</td></tr>
+      <tr><td>M or Tab</td><td>Map, to-do list and notebook</td></tr>
       <tr><td>V · Esc</td><td>Third person · Pause</td></tr>
     </table>
     <p class="dim">On a phone: left thumb walks, right thumb looks. MAP shows where things are; third person is on the pause screen.</p>
@@ -148,7 +153,7 @@
       <button id="btn-pause-how">HOW TO PLAY</button>
     </div>
     <div id="pause-ach"></div>
-    <p class="fine build">blonchmaid engine v0.4 · NOT FOR RETAIL · build "it's fine"</p>
+    <p class="fine build"><span class="brand">Bonchmate</span> engine v0.5 · NOT FOR RETAIL · build "it's fine"</p>
   </div>
 </div>
 

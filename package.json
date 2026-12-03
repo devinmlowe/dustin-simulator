@@ -2,7 +2,7 @@
   "name": "dustin-simulator",
   "version": "0.1.0",
   "private": true,
-  "description": "Dustin Simulator — a first-person browser game about a tall, curmudgeonly redhead in technical theatre. Published by blonchmaid.",
+  "description": "Dustin Simulator — a first-person browser game about a tall, curmudgeonly redhead in technical theatre. Published by Blenchmant. (It is spelled differently every time.)",
   "type": "module",
   "scripts": {
     "dev": "vite",
