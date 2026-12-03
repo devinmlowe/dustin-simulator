@@ -731,6 +731,7 @@ async function straysAndRaulk(browser) {
   const { pinBrand } = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'src', 'assets', 'brand.js')).href);
   const rats = ['Bonk Monk', 'Blenchmant', 'Monk Monk', 'Mad-Dog', '-Bonk', 'm'].map((n) => pinBrand(n).first);
   check(pinned.first === 'bonk' && rats.join() === 'bonk,blench,monk,mad,bonk,m' && pinBrand('123') === null, 'and a pinned name gives the rats one short word to say', `${pinned.first} / ${rats.join()}`);
+  check(['Benchmade', 'benchmade', 'Bench-Made', "bench made", "Bench'made"].every((n) => pinBrand(n) === null) && pinBrand('Benchmaid').name === 'Benchmaid', 'and nobody can pin the real company\'s name', 'Benchmade, Bench-Made, bench made -> today\'s spelling');
   const { logoSvg } = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'src', 'assets', 'logo.js')).href);
   const odd = logoSvg('B"><i>&\'', '#fff');
   check(!/<i>|label="B"/.test(odd) && odd.includes('B&#34;&#62;&#60;i&#62;&#38;&#39;</text>'), 'and the logo spells any name as text, never as markup', odd.slice(odd.indexOf('aria-label'), odd.indexOf('aria-label') + 60));

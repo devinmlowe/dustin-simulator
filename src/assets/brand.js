@@ -49,7 +49,8 @@ export function makeBrand(rnd = Math.random) {
 /** The spelling somebody asked for (?brand=...), or null if they asked for nothing. */
 export function pinBrand(q) {
   const name = String(q || '').replace(/[^A-Za-z '-]/g, '').slice(0, 24).trim();
-  if (!name) return null;
+  // Asking for the real company's name gets today's spelling instead.
+  if (!name || NOT.includes(name.toLowerCase().replace(/[^a-z]/g, ''))) return null;
   // What a rat says is the first word, up to its m: "Bonchmaid" -> "bonch."
   // A word that starts with its m ("Monk Monk") is said whole: "monk."
   const word = (name.split(/[\s-]+/).find(Boolean) || name).toLowerCase();
