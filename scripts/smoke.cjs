@@ -96,7 +96,9 @@ async function straysAndRaulk(browser) {
   await until(() => window.__dustin.mode === 'play', null, 5000);
 
   console.log('dogs');
-  const face = async (id, d = 1.7) => { const p = await E((id) => { const dg = window.__dustin.dogs.byId(id); return { x: dg.pos.x, y: dg.pos.y, z: dg.pos.z }; }, id); await tp(p.x, p.y + 0.15, p.z + d, 0, -0.62); };
+  const face = async (id, d = 1.7) => { const p = await E((id) => { const dg = window.__dustin.dogs.byId(id); return { x: dg.pos.x, y: dg.pos.y, z: dg.pos.z }; }, id); await tp(p.x, p.y + 0.15, p.z + d, 0, -0.62);
+    // dogs already at heel wait behind Dustin, so the one on the crosshair is the one asked for
+    await E((id) => { const g = window.__dustin, pl = g.player.pos; g.dogs.list.filter((x) => x.state === 'follow' && x.id !== id).forEach((x, i) => x.pos.set(pl.x + (i % 3 - 1) * 0.5, x.pos.y, pl.z + 1.2 + ((i / 3) | 0) * 0.4)); }, id); };
   const pickLabel = async (re) => { const i = await E((src) => { const o = window.__dustin.ui._dlg.options; return o.findIndex((x) => new RegExp(src).test(x.label)); }, re); await page.keyboard.press('Digit' + (i + 1)); return i; };
   const info = () => E(() => window.__dustin.dogs.list.map((d) => `${d.id}:${d.state}@${d.pos.x.toFixed(0)},${d.pos.y.toFixed(1)},${d.pos.z.toFixed(0)}`).join(' '));
   console.log('  ' + await info());
