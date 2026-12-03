@@ -533,6 +533,14 @@ async function straysAndRaulk(browser) {
   check(/production meeting \(green room\)$/.test(known.meeting) && /LOAD-IN! \(green room\)$/.test(known.arcade), 'then the list says where: only the places he knows', JSON.stringify(known));
   await page.keyboard.press('KeyM'); await page.keyboard.press('KeyM');
   await until(() => document.getElementById('map').hidden, null, 5000);
+  await tp(16, 0.2, 40, Math.PI);
+  check(await until(() => !!window.__dustin.save.been['The Dead Mic'], null, 10000), 'and the bar', await E(() => window.__dustin.areaName));
+  await page.keyboard.press('KeyM');
+  await until(() => !document.getElementById('map').hidden, null, 5000);
+  const both = await line(14);
+  check(/LOAD-IN! \(green room or the bar\)$/.test(both), 'a job in two places names both, once he knows both', both);
+  await page.keyboard.press('KeyM'); await page.keyboard.press('KeyM');
+  await until(() => document.getElementById('map').hidden, null, 5000);
 
   if (FAST) return finish(browser);
 
