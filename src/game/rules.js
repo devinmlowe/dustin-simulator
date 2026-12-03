@@ -52,6 +52,8 @@ export const ACH = [
   { id: 'errand1', name: 'Handled', sub: 'See an errand through.' },
   { id: 'errands', name: 'Other Duties As Assigned', sub: 'See every errand through.' },
   { id: 'hoops', name: 'Nothing But Dumpster', sub: 'From the roof. Into the dumpster.' },
+  { id: 'hrsat', name: 'Thank You For Your Attention', sub: 'Sit through a whole HR presentation.' },
+  { id: 'hresc', name: 'Renegade Exit', sub: 'Leave an HR presentation early.' },
   // hidden: these do not appear in the list, or in its count, until earned
   { id: 'dogs', name: 'Pack Leader', sub: 'Collect six dogs.', hidden: true },
   { id: 'steal', name: 'Technically A Felony', sub: "Take somebody else's dog.", hidden: true },

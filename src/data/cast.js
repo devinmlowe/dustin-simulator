@@ -1251,3 +1251,52 @@ export const PACK = {
     close: 'Fine. You can stay. No tribes. And get off my desk.',
   },
 };
+
+// ------------------------------------------------------------------- HR ---
+// What everybody else thinks of Dustin (src/game/wanted.js). Trouble fills a
+// row of marks; at the top, Human Resources arrives. `reps` are the people HR
+// sends, one after another, each from a different era of workplace training.
+export const HR = {
+  label: ['HR FILE', 'HR FILE: NOTED', 'HR FILE: A PATTERN', 'HR FILE: CONCERNING', 'HR FILE: ON THEIR WAY', 'HR FILE: HERE'],
+  reps: [
+    { name: 'Pat From HR', role: 'Human Resources', era: 'the current one', look: { shirt: '#5b6f8c', pants: '#2c2f3a', hair: '#6b4a2a', skin: '#e0b28e', face: 'smug', height: 1.68, hairStyle: 'bob', extra: 'clipboard' } },
+    { name: 'Gary (1983)', role: 'Overhead Projector', era: 'overhead projector', look: { shirt: '#c8b48a', pants: '#6b4f2e', hair: '#3a2a1a', skin: '#d9a880', face: 'mustache', height: 1.8, extra: 'clipboard' } },
+    { name: 'Donna (1996)', role: 'Trust Fall Facilitator', era: 'trust fall', look: { shirt: '#8a2b6a', pants: '#20203a', hair: '#c9a040', skin: '#f0c8a0', face: 'smug', height: 1.7, hairStyle: 'long' } },
+    { name: 'Brayden (2009)', role: 'SYNERGY', era: 'flip chart', look: { shirt: '#e0e0e0', pants: '#3a3a44', hair: '#1a1a1a', skin: '#b98060', height: 1.82, extra: 'headset' } },
+    { name: 'Corporate Video Man', role: 'VHS, 1974', era: 'training video', look: { shirt: '#4a5a3a', pants: '#4a3a2a', hair: '#8a8a8a', skin: '#e9b995', face: 'flat', height: 1.76, hairStyle: 'bald' } },
+  ],
+  // somebody has noticed: shown as a toast, once per mark
+  notice: [
+    null,
+    ['Somebody saw that.', 'There is a row of marks under your patience now.'],
+    ['People are talking.', 'About you. Not to you.'],
+    ['Nobody wants to talk to Dustin.', 'Which is the first good news today.'],
+    ['Human Resources is in the building.', 'Keep your head down. Your office is a good place for it.'],
+    null,
+  ],
+  coming: ['Dustin? Do you have a minute?', 'Dustin. A word. Several words, actually. There are slides.', 'There you are. I have booked your office.'],
+  open: 'Hi Dustin. Have a seat. This will only take thirty seconds. That is a lie. It will feel much longer.',
+  slides: [
+    { title: 'PROFESSIONALISM', sub: 'in the workplace', say: 'Professionalism. In the workplace. The workplace is here. You are in it.' },
+    { title: 'HANDS', sub: 'are for working', say: 'Hands are for working. Not for moving colleagues across the room.' },
+    { title: 'FEELINGS', sub: 'use your words', say: 'When you feel frustrated, use your words. Not those words.' },
+    { title: 'THE STAGE', sub: 'is not a launchpad', say: 'People are not props. Props are not projectiles. The roof is not a place.' },
+    { title: 'QUIZ', sub: 'there is a quiz', say: 'There is a quiz. You will not be graded. You will be remembered.' },
+    { title: 'THANK YOU', sub: 'questions?', say: 'Thank you for your attention. Do you have any questions? Good.' },
+  ],
+  block: ['We are not finished.', 'Sit down, please. There is a quiz.', 'The door is part of the presentation.', 'Leaving is also a choice. Not one you have.', 'I can do this all day. I am salaried.'],
+  done: ['That is everything. Your file has been updated. Favourably. Mostly.', 'And that concludes the session. Please do not be like this again.'],
+  shoved: 'Ow. That is going in the file.',
+  // the conga line, the default way out: one more rep at every attempt on a door
+  spawn: [
+    null,
+    'Excuse me. I was sent from nineteen eighty-three. Please direct your attention to the overhead projector.',
+    'Hi. Fall backwards. We will catch you. That is a lie, but fall anyway.',
+    'Synergy! I wrote it on the flip chart. I wrote it on the other flip chart.',
+    'This training video is forty minutes long. I am the training video.',
+  ],
+  conga: ['Everybody! Professional conduct!', 'One, two, three, compliance!', 'Synergy, synergy, synergy, hey!', 'Nobody leaves the training!'],
+  congaShove: 'They go down like a seminar on a Friday.',
+  free: ['Dustin has left the training.', 'HR will remember this. HR remembers everything.'],
+  sat: ['Training complete.', 'Your HR file is a little lighter.'],
+};
