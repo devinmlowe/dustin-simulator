@@ -278,7 +278,8 @@ async function straysAndRaulk(browser) {
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });
-  const browser = await chromium.launch({ args: ARGS });
+  // Full Chromium, not the headless shell: on macOS the shell refuses the pointer lock, and the lock check below needs it held.
+  const browser = await chromium.launch({ args: ARGS, channel: 'chromium' });
   const page = await open(browser);
   const shot = (name) => page.screenshot({ path: path.join(out, name + '.png') });
   const E = (fn, arg) => page.evaluate(fn, arg);
@@ -334,6 +335,7 @@ async function straysAndRaulk(browser) {
   // Taking the pointer lock must not turn Dustin's head: movement reported in the moment the lock is taken is dropped, and looking around works again straight after.
   const view = () => E(() => { const p = window.__dustin.player; return [p.yaw, p.pitch]; });
   const nudge = () => E(() => window.dispatchEvent(new MouseEvent('mousemove', { movementX: 400, movementY: -270 })));
+  // Without the lock the check would test nothing, so a run where the click on Start did not take it fails here rather than quietly passing.
   if (await E(() => !!document.pointerLockElement)) {
     const v0 = await view();
     // in one step, so that no slow machine can put time between the lock and the jump
@@ -345,7 +347,7 @@ async function straysAndRaulk(browser) {
     await gsleep(0.2);
     const v2 = await view();
     check(v1[0] === v0[0] && v1[1] === v0[1] && v2[0] !== v0[0], 'a mouse jump as the pointer locks is ignored, and looking around works after it', JSON.stringify([v0, v1, v2].map((v) => v.map((n) => +n.toFixed(2)))));
-  } else console.log('  (no pointer lock here: the lock check is skipped)');
+  } else check(false, 'a mouse jump as the pointer locks is ignored, and looking around works after it', 'no pointer lock was held after the click on Start, so the check could not run');
 
   // A toast is on screen for five seconds of real time, which a slow machine can use up before the check below gets to it. Keep a record of every toast instead.
   await E(() => { window.__toasts = []; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) window.__toasts.push(n.textContent); }).observe(document.querySelector('#toasts'), { childList: true }); });
