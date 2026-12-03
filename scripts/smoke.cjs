@@ -1,5 +1,6 @@
 // End-to-end check of the built single-file game in headless Chromium.
 //   npm run build && npm run smoke [outDir]
+//   npm run build && npm run smoke:fast [outDir]   the first few sections only; CI's required check
 // Drives the real page (keyboard, touch and a debug handle), asserts on game
 // state, saves screenshots, and exits non-zero on any failure or page error.
 // Software WebGL is slow, and the game slows down below 20 fps rather than
@@ -8,7 +9,10 @@ const path = require('path');
 const fs = require('fs');
 const { chromium, devices } = require('playwright');
 
-const out = path.resolve(process.argv[2] || 'shots');
+const argv = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+// --fast: boot, movement, props, shoving and dialogue, then stop. A couple of minutes instead of a quarter of an hour.
+const FAST = process.argv.includes('--fast');
+const out = path.resolve(argv[0] || 'shots');
 const file = 'file://' + path.resolve(__dirname, '..', 'dist', 'index.html');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fails = [];
@@ -17,7 +21,17 @@ const check = (ok, msg, extra = '') => {
   console.log((ok ? '  ok   ' : '  FAIL ') + msg + (extra !== '' ? '  [' + extra + ']' : ''));
   if (!ok) fails.push(msg);
 };
+const T0 = Date.now();
+const section = (name) => console.log(`${name}  (+${Math.round((Date.now() - T0) / 1000)} s)`);
 const ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'];
+
+async function finish(browser) {
+  await browser.close();
+  console.log('');
+  console.log(errors.length ? 'PAGE ERRORS:\n' + [...new Set(errors)].join('\n') : 'no page errors');
+  console.log((fails.length ? `${fails.length} FAILED:\n - ` + fails.join('\n - ') : 'all checks passed') + `  (${Math.round((Date.now() - T0) / 1000)} s)`);
+  process.exit(fails.length || errors.length ? 1 : 0);
+}
 
 async function open(browser, opts = {}, settings = { llmMode: 'off' }) {
   const ctx = await browser.newContext(opts.device || { viewport: { width: 800, height: 500 }, deviceScaleFactor: Number(process.env.DSF || 1) });
@@ -47,14 +61,15 @@ async function straysAndRaulk(browser) {
   // keep Dustin level-headed and unbothered: this run is about the board and the dogs
   await E(() => { const g = window.__dustin; g.showTasks = false; setInterval(() => { g.rage = Math.min(g.rage, 30); for (const n of g.npcs) n.cool = 999; }, 200); });
 
-  console.log('raulk');
+  section('raulk');
   await E(() => { const g = window.__dustin; g.showTasks = false; const t = g.npcs.find((n) => n.id === 'trent'); if (t) { t.pos.set(21, 0.1, 44); t.state = 'scripted'; } });
   await tp(13.5, 0.2, 36.9, Math.PI, -0.55);
   await shot('30-raulk-table');
   await page.keyboard.press('KeyE');
   check(await until(() => window.__dustin.mode === 'minigame' && !!window.__dustin.mini.game && window.__dustin.mini.game.phase === 'menu', null, 5000), 'board opens on its menu');
   await sleep(400); await shot('31-raulk-menu');
-  await page.keyboard.press('Digit1');
+  // choose a board and tap a piece before another frame is drawn: the tap must reach the board, not the menu button that was there
+  check(await E(() => { const g = window.__dustin.mini.game; g.onKey({ code: 'Digit1' }); g.tap(58, 54); return !!(g.phase === 'play' && g.sel && g.sel[0] === 9 && g.sel[1] === 1); }), 'a tap straight after choosing a board lands on the board');
   check(await until(() => window.__dustin.mini.game.phase === 'play', null, 5000), 'standard game starts');
   const cell = async (r, c) => {
     const p = await E(([r, c]) => { const cv = document.getElementById('mini-canvas'), b = cv.getBoundingClientRect(); const lx = 8 + (11 - r) * 20 + 10, ly = 24 + c * 20 + 10; return { x: b.left + (lx / cv.width) * b.width, y: b.top + (ly / cv.height) * b.height }; }, [r, c]);
@@ -95,7 +110,7 @@ async function straysAndRaulk(browser) {
   await page.keyboard.press('Escape');
   await until(() => window.__dustin.mode === 'play', null, 5000);
 
-  console.log('dogs');
+  section('dogs');
   const face = async (id, d = 1.7) => { const p = await E((id) => { const dg = window.__dustin.dogs.byId(id); return { x: dg.pos.x, y: dg.pos.y, z: dg.pos.z }; }, id); await tp(p.x, p.y + 0.15, p.z + d, 0, -0.62);
     // dogs already at heel wait behind Dustin, so the one on the crosshair is the one asked for
     await E((id) => { const g = window.__dustin, pl = g.player.pos; g.dogs.list.filter((x) => x.state === 'follow' && x.id !== id).forEach((x, i) => x.pos.set(pl.x + (i % 3 - 1) * 0.5, x.pos.y, pl.z + 1.2 + ((i / 3) | 0) * 0.4)); }, id); };
@@ -161,7 +176,7 @@ async function straysAndRaulk(browser) {
   check(await E(() => !!window.__dustin.save.achievements.dogs && window.__dustin.dogs.packCount() === 7), 'six dogs earns the hidden Pack Leader');
   check(await E(() => window.__dustin.dogs.beatReady()), 'a critical mass of dogs is ready to organise');
 
-  console.log('lord of the fleas');
+  section('lord of the fleas');
   for (let b = 0; b < 6; b++) {
     await E(() => { const g = window.__dustin; g.dogs.lastBeatAt = -999; g.rage = 0; });
     const who = await E(() => { const g = window.__dustin; const d = g.dogs.pack().find((x) => !(g.dogs.mood() === 'circle' && g.dogs.circles(x))) || g.dogs.pack()[0]; return d.id; });
@@ -193,7 +208,7 @@ async function straysAndRaulk(browser) {
   await gsleep(1.5); await shot('49-sit');
   check(await until(() => window.__dustin.mode === 'play', null, 90000), 'and the conversation winds up');
   check(await E(() => !window.__dustin.dogs.hunting && window.__dustin.dockLoud === false && window.__dustin.dogs.mood() === 'calm'), 'the dock is calm again');
-  console.log('the pack is saved');
+  section('the pack is saved');
   // The save is checked by handing its stored text to a brand-new browser
   // profile, not by reloading this one: headless Chromium's in-memory
   // file:// storage occasionally comes back empty after a reload, with no
@@ -241,7 +256,7 @@ async function straysAndRaulk(browser) {
   const stats = () => E(() => ({ ...window.__dustin.save.stats }));
   const task = (id) => E((id) => !!window.__dustin.save.tasks[id], id);
 
-  console.log('boot + title');
+  section('boot + title');
   await sleep(600);
   await shot('01-title');
   await page.click('#btn-start');
@@ -253,7 +268,7 @@ async function straysAndRaulk(browser) {
   await shot('02-start');
   await calm();
 
-  console.log('movement');
+  section('movement');
   check(await walkUntil(['KeyW'], () => { const p = window.__dustin.player.pos; return p.y > 0.95 && p.z > -19.5; }), 'walks from the shop up the ramp onto the stage, past Kyle', await pos());
   await shot('03-on-stage');
 
@@ -291,7 +306,7 @@ async function straysAndRaulk(browser) {
   check(mk.focus && mk.games >= 3, 'the focus job and the games have arrows floating over them', JSON.stringify(mk));
   check(mk.down === 2 && mk.up === 0, 'from the catwalk the ladders are marked with down arrows', JSON.stringify(mk));
   // and back down: walk onto the ladder from the catwalk and keep holding forward
-  await tp(-8, 6.2, 0.8, Math.PI / 2);
+  await tp(-9, 6.2, 0.8, Math.PI / 2);
   check(/Ladder down/.test(await E(() => document.querySelector('#prompt').textContent)), 'near the top of the ladder the prompt says it goes down');
   check(await walkUntil(['KeyW'], () => window.__dustin.player.pos.y < 0.3), 'walking onto the ladder from the top and holding forward climbs down', await pos());
   await gsleep(0.3);
@@ -309,7 +324,7 @@ async function straysAndRaulk(browser) {
   await shot('06-third-person');
   await page.keyboard.press('KeyV');
 
-  console.log('props');
+  section('props');
   await tp(0, 1.1, -10.5, Math.PI);
   await E(() => { window.__dustin.props.spawn('sandbag', 0, 2.0, -9.2); });
   await gsleep(1);
@@ -321,7 +336,7 @@ async function straysAndRaulk(browser) {
   await page.keyboard.press('KeyF');
   check(await until(() => !window.__dustin.player.held, null, 5000), 'throws it');
 
-  console.log('shove + ragdoll');
+  section('shove + ragdoll');
   await E(() => { const g = window.__dustin; const n = g.npcs.find((x) => x.id === 'chadwick'); n.pos.set(0, 1, -12.4); n.state = 'scripted'; });
   await tp(0, 1.1, -14.2, Math.PI);
   await gsleep(0.3);
@@ -331,7 +346,7 @@ async function straysAndRaulk(browser) {
   await shot('07-shove');
   check(await until(() => !window.__dustin.npcs.find((x) => x.id === 'chadwick').rag, null, 90000), 'who eventually gets back up');
 
-  console.log('dialogue');
+  section('dialogue');
   await calm();
   await E(() => { const g = window.__dustin; const n = g.npcs.find((x) => x.id === 'director'); n.pos.set(-4, 0.05, -4.6); n.state = 'scripted'; });
   await tp(-4, 0.2, -2.7, 0);
@@ -349,7 +364,9 @@ async function straysAndRaulk(browser) {
   }
   check(await until(() => window.__dustin.mode === 'play', null, 5000), 'walking away closes the reply box');
 
-  console.log('diva');
+  if (FAST) return finish(browser);
+
+  section('diva');
   await calm();
   await E(() => { const g = window.__dustin; g.diva.pos.set(0, 0.05, 15.5); g.diva.state = 'scripted'; });
   // wandering volunteers love to stand exactly between Dustin and a legend
@@ -379,7 +396,7 @@ async function straysAndRaulk(browser) {
   await gsleep(0.6);
   await shot('11-diva-on-stage');
 
-  console.log('minigames');
+  section('minigames');
   await tp(-14.4, 0.2, 8, -Math.PI / 2);
   await page.keyboard.press('KeyE');
   check(await until(() => window.__dustin.mode === 'minigame', null, 5000), 'the arcade cabinet opens');
@@ -413,7 +430,8 @@ async function straysAndRaulk(browser) {
   await until(() => window.__dustin.mode === 'play', null, 120000);
   await E(() => clearInterval(window.__dustin.__bot));
   check(await task('focus'), 'focusing the light completes the task');
-  check(await E(() => window.__dustin.beacons.list.some((x) => x.task === 'focus' && !x.g.visible)), 'and its arrow goes away');
+  // the arrows are updated once a frame, and a frame can take a while here
+  check(await until(() => window.__dustin.beacons.list.some((x) => x.task === 'focus' && !x.g.visible), null, 10000), 'and its arrow goes away');
 
   await tp(-9.6, 1.1, -15.8, 0, -0.3);
   await page.keyboard.press('KeyE');
@@ -429,7 +447,7 @@ async function straysAndRaulk(browser) {
   await until(() => window.__dustin.mode === 'play', null, 30000);
   check(await task('cable'), 'coiling the cable completes the task');
 
-  console.log('fixtures, cat, rats');
+  section('fixtures, cat, rats');
   await calm();
   await tp(-18.1, 0.2, -16.6, 0, -0.4);
   await page.keyboard.press('KeyE');
@@ -442,7 +460,7 @@ async function straysAndRaulk(browser) {
   await tp(-19, 0.2, -29, 0);
   check(await until((n) => Object.keys(window.__dustin.save.rats).length === n + 1, r0, 5000), 'walking into a blonchmaid rat collects it');
 
-  console.log('pause');
+  section('pause');
   await page.keyboard.press('KeyP');
   check(await until(() => window.__dustin.mode === 'paused', null, 5000), 'P pauses');
   await sleep(300);
@@ -450,7 +468,7 @@ async function straysAndRaulk(browser) {
   await page.click('#btn-resume');
   check(await until(() => window.__dustin.mode === 'play', null, 5000), 'resume returns to play');
 
-  console.log('some people shove back');
+  section('some people shove back');
   await calm();
   await E(() => { const g = window.__dustin, c = g.npcs.find((n) => n.id === 'cop'); c.pos.set(-37, 0.1, 8); c.state = 'scripted'; g.shoveBacks = 0; });
   const sb = [];
@@ -474,7 +492,7 @@ async function straysAndRaulk(browser) {
   check(gb.down === 0 && !gb.divaDown && gb.rage > 8 && gb.rage < 24, 'the entourage shoves back too: once per shove', JSON.stringify(gb));
   await calm();
 
-  console.log('map');
+  section('map');
   await tp(1.4, 0.2, -28.6, Math.PI);
   await page.keyboard.press('KeyM');
   check(await until(() => !document.getElementById('map').hidden && document.querySelectorAll('#tasks li').length === 15, null, 5000), 'M opens the map with the to-do list beside it');
@@ -495,7 +513,7 @@ async function straysAndRaulk(browser) {
   await page.keyboard.press('Tab');
   check(await until(() => document.getElementById('map').hidden, null, 5000), 'Tab folds it away again');
 
-  console.log('production meeting');
+  section('production meeting');
   await calm();
   await tp(-15.7, 0.2, 4.3, 0, -0.4);
   await page.keyboard.press('KeyE');
@@ -507,7 +525,7 @@ async function straysAndRaulk(browser) {
   await E(() => clearInterval(window.__dustin.__cool));
   check(await task('meeting'), 'sitting through the whole meeting completes the task');
 
-  console.log('rage + meltdown');
+  section('rage + meltdown');
   await calm();
   await tp(6, 0.2, 29.5, 0.5);
   await E(() => { const g = window.__dustin; g.__hold = setInterval(() => { g.rage = 82; }, 100); });
@@ -526,8 +544,10 @@ async function straysAndRaulk(browser) {
   await shot('19-wake');
   check(await until(() => window.__dustin.npcs.filter((n) => n.rag).length <= 2, null, 120000), 'everyone recovers after a meltdown');
 
-  console.log('ending');
+  section('ending');
   await E(() => { const g = window.__dustin; for (const id of ['coffee', 'wrench', 'gaff', 'ghost', 'pigeons', 'actors', 'break', 'arcade']) g.save.tasks[id] = 1; g.rage = 0; });
+  // Nobody at the console: USE goes to whoever is nearest, and after a meltdown Marge is often right there.
+  await E(() => { const g = window.__dustin; for (const n of g.npcs) { n.cool = 999; if (Math.hypot(n.pos.x - 10.6, n.pos.z + 17.2) < 8) { n.pos.set(1.4, 0.05, -26.5); n.state = 'scripted'; } } });
   await tp(10.6, 1.1, -17.2, 0, -0.2);
   await page.keyboard.press('KeyE');
   check(await until(() => window.__dustin.mode === 'ending', null, 5000), 'calling places starts the ending');
@@ -538,7 +558,7 @@ async function straysAndRaulk(browser) {
   check((await until(() => window.__dustin.mode === 'play', null, 5000)) && (await E(() => window.__dustin.save.endings)) === 1, 'the ending returns to the sandbox as new game plus');
   await page.context().close();
 
-  console.log('AI NPCs (relay mocked)');
+  section('AI NPCs (relay mocked)');
   let calls = 0, lastBody = null;
   const page2 = await open(browser, {
     route: (pg) => pg.route('**/chat', async (route) => {
@@ -568,7 +588,7 @@ async function straysAndRaulk(browser) {
   await page2.screenshot({ path: path.join(out, '21-typed-reply.png') });
   await page2.context().close();
 
-  console.log('phone layout');
+  section('phone layout');
   const page3 = await open(browser, { device: { ...devices['iPhone 13 landscape'] } });
   await page3.tap('#btn-start');
   await page3.waitForFunction(() => window.__dustin.mode === 'play', null, { timeout: 20000 });
@@ -612,7 +632,7 @@ async function straysAndRaulk(browser) {
   await sleep(800);
   await page3.screenshot({ path: path.join(out, '23-phone.png') });
 
-  console.log('Raulk by thumb');
+  section('Raulk by thumb');
   const wait3 = (fn, timeout = 15000) => page3.waitForFunction(fn, null, { timeout }).then(() => true).catch(() => false);
   await page3.evaluate(() => { const g = window.__dustin; g.rage = 0; const t = g.npcs.find((n) => n.id === 'trent'); if (t) { t.pos.set(21, 0.1, 44); t.state = 'scripted'; } g.player.teleport(13.5, 0.2, 36.9, Math.PI); g.player.pitch = -0.55; window.__t0 = g.time + 0.6; });
   await wait3(() => window.__dustin.time >= window.__t0, 60000);
@@ -643,9 +663,5 @@ async function straysAndRaulk(browser) {
 
   await straysAndRaulk(browser);
 
-  await browser.close();
-  console.log('');
-  console.log(errors.length ? 'PAGE ERRORS:\n' + [...new Set(errors)].join('\n') : 'no page errors');
-  console.log(fails.length ? `${fails.length} FAILED:\n - ` + fails.join('\n - ') : 'all checks passed');
-  process.exit(fails.length || errors.length ? 1 : 0);
+  await finish(browser);
 })().catch((e) => { console.error(e); process.exit(2); });
