@@ -25,8 +25,12 @@ export function markSvg(accent) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="200" height="200">${mark(accent)}</svg>`;
 }
 
+// The name goes into markup, so it goes in as text whatever it contains.
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 export function logoSvg(name, accent, ink = 'currentColor') {
   const size = Math.min(17, Math.round(230 / name.length));
+  name = esc(name);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 0 140 124" width="280" height="248" role="img" aria-label="${name}">${mark(accent)}
   <text x="50" y="116" text-anchor="middle" font-family="'Trebuchet MS','Arial Rounded MT Bold',Verdana,sans-serif" font-weight="700" font-size="${size}" letter-spacing="-0.4" fill="${ink}">${name}</text>
 </svg>`;
