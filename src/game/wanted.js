@@ -171,18 +171,20 @@ export const wanted = {
       G.after(2.5, () => { if (!this.scene) hide(r); });
       return;
     }
+    if (this.level >= WANTED.hrAt - 1e-6) return this.tryBegin(); // five marks: wherever she has got to
     if (r.rag) return; // somebody shoved her. That is not helping.
     // straight at him, and when she gets stuck she is simply there: HR finds you
     const dx = p.x - r.pos.x, dz = p.z - r.pos.z, d = Math.hypot(dx, dz) || 1;
     r.target = { x: p.x - (dx / d) * 1.4, z: p.z - (dz / d) * 1.4, y: p.y };
     if (r.state !== 'goto') { r.state = 'goto'; r.gotoT = r.gotoT || 0; }
-    if (d < 2.2 || this.level >= WANTED.hrAt - 1e-6) this.tryBegin();
+    if (d < 2.2) this.tryBegin();
   },
 
   // ------------------------------------------------------- presentation ---
 
   tryBegin() {
     if (G.mode === 'dialogue') closeDialog();
+    if (G.showTasks && G.hooks.foldMap) G.hooks.foldMap(); // HR does not wait for him to finish reading
     if (G.mode !== 'play' || G.meltdown > 0 || G.meeting || G.showTasks) return;
     this.begin();
   },

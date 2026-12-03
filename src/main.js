@@ -81,6 +81,7 @@ async function boot() {
   G.ui = ui;
   mapView = new MapView(ui.el['map-canvas']);
   ui.onMapTap = () => toggleMap(false);
+  G.hooks.foldMap = () => toggleMap(false);
   ui.onMapTab = (tab) => { if (ui.mapTab !== tab) { ui.mapTab = tab; refreshTasks(); sound.sfx('blip'); } };
   player = G.player = new Player(gfx, phys, input, sound);
   player.doors = world.doors;
