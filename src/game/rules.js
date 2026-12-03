@@ -4,21 +4,22 @@ import { DUSTIN } from '../data/cast.js';
 
 // Score, rage, the to-do list and achievements.
 
+// `at`: where it happens, as [x, z] points for the map (a function when it moves).
 export const TASKS = [
-  { id: 'coffee', text: 'Get a coffee (Grounds For Dismissal)' },
+  { id: 'coffee', text: 'Get a coffee (Grounds For Dismissal)', at: [[-1, 39]] },
   { id: 'wrench', text: 'Find your C-wrench. It is "somewhere".' },
-  { id: 'gaff', text: 'Buy gaff tape. NOT duct tape. (hardware store)' },
-  { id: 'email', text: 'Check your email (your office)' },
-  { id: 'meeting', text: 'Survive the production meeting (green room)' },
-  { id: 'ghost', text: 'Put the ghost light centre stage (it is in the dimmer room)' },
-  { id: 'focus', text: 'Focus the front light (catwalk: ladder in the house)' },
-  { id: 'cable', text: 'Coil the cable properly (stage left)' },
-  { id: 'pigeons', text: () => `Evict the catwalk pigeons (${G.pigeonsOut || 0}/3)` },
-  { id: 'actors', text: 'Clear every actor off the stage at once' },
-  { id: 'diva', text: 'Deal with Ms. Minestrone (lobby)' },
-  { id: 'break', text: 'Take a 15-second break. Uninterrupted. (loading dock)' },
-  { id: 'cat', text: 'Pet the cat' },
-  { id: 'arcade', text: 'Score 1500 on LOAD-IN! (green room or the bar)' },
+  { id: 'gaff', text: 'Buy gaff tape. NOT duct tape. (hardware store)', at: [[-18, 39]] },
+  { id: 'email', text: 'Check your email (your office)', at: [[-17.4, -18]] },
+  { id: 'meeting', text: 'Survive the production meeting (green room)', at: [[-15.7, 2.6]] },
+  { id: 'ghost', text: 'Put the ghost light centre stage (it is in the dimmer room)', at: [[16, -14]] },
+  { id: 'focus', text: 'Focus the front light (catwalk: ladder in the house)', at: [[-9.4, 0.8]] },
+  { id: 'cable', text: 'Coil the cable properly (stage left)', at: [[-9.2, -16.6]] },
+  { id: 'pigeons', text: () => `Evict the catwalk pigeons (${G.pigeonsOut || 0}/3)`, at: [[3.5, 0.8]] },
+  { id: 'actors', text: 'Clear every actor off the stage at once', at: [[0, -13]] },
+  { id: 'diva', text: 'Deal with Ms. Minestrone (lobby)', at: () => (G.diva ? [[G.diva.pos.x, G.diva.pos.z]] : [[0, 15.5]]) },
+  { id: 'break', text: 'Take a 15-second break. Uninterrupted. (loading dock)', at: [[-14, -34.5]] },
+  { id: 'cat', text: 'Pet the cat', at: () => { const c = G.catPos && G.catPos(); return c ? [[c.x, c.z]] : []; } },
+  { id: 'arcade', text: 'Score 1500 on LOAD-IN! (green room or the bar)', at: [[-14.2, 8], [21.8, 38]] },
   { id: 'rats', text: () => `Find the blonchmaid rats (${Object.keys(save.rats).length}/7)` },
 ];
 export const TASKS_FOR_ENDING = 10;
@@ -29,6 +30,7 @@ export const ACH = [
   { id: 'duck10', name: 'Learned Behaviour', sub: 'Duck under 10 doors.' },
   { id: 'shove1', name: 'Conflict Resolution', sub: 'Shove someone.' },
   { id: 'shove25', name: 'HR Would Like A Word', sub: 'Shove 25 people.' },
+  { id: 'shoved', name: 'Equal And Opposite', sub: 'Shove someone who shoves back.' },
   { id: 'air', name: 'Fly Loft', sub: 'Launch someone more than 7 metres up.' },
   { id: 'melt', name: 'Stupidity Overflow', sub: 'Have a meltdown.' },
   { id: 'sarcasm', name: 'Withering', sub: 'Deflate 10 people with words alone.' },
@@ -92,7 +94,11 @@ export function completeTask(id) {
 export const tasksDone = () => TASKS.filter((t) => save.tasks[t.id]).length;
 
 export function taskList() {
-  return TASKS.map((t) => ({ text: typeof t.text === 'function' ? t.text() : t.text, done: !!save.tasks[t.id] }));
+  return TASKS.map((t, i) => ({
+    n: i + 1, id: t.id, done: !!save.tasks[t.id],
+    text: typeof t.text === 'function' ? t.text() : t.text,
+    at: typeof t.at === 'function' ? t.at() : t.at || [],
+  }));
 }
 
 export function refreshTasks() {

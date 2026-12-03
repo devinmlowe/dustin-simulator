@@ -10,7 +10,7 @@ import { closeDialog } from './dialogue.js';
 // When the stupidity meter fills, reality stops pretending. Physics, textures
 // and gravity all take a personal day; then Dustin wakes up somewhere.
 
-const SKY = new THREE.Color(0x9fc4e8);
+const SKY = new THREE.Color(0xb4c2c6);
 const GARBAGE = ['STUPID_LINE_NOT_FOUND', 'npc.say(undefined)', 'ERR: PATIENCE == NULL', 'missing string #D057', 'AAAAAAAAAAAAAAAA', 'please restart Dustin', 'texture "calm.png" failed to load'];
 
 export function startMeltdown() {
@@ -51,6 +51,7 @@ export function updateMeltdown(dt) {
     a.map = b.userData.origMap;
     G.gfx.scene.background.setHSL(Math.random(), 0.9, 0.55);
     G.gfx.scene.fog.color.copy(G.gfx.scene.background);
+    if (G.gfx.sky) G.gfx.sky.material.color.copy(G.gfx.scene.background);
     G.sound.sfx('glitch');
     G.voice.subtitle(pick(G.npcs).name, pick(GARBAGE), '#f33', 1.2);
     const n = pick(G.npcs);
@@ -71,6 +72,7 @@ function endMeltdown() {
   for (const m of worldMats) m.map = m.userData.origMap;
   G.gfx.scene.background.copy(SKY);
   G.gfx.scene.fog.color.copy(SKY);
+  if (G.gfx.sky) G.gfx.sky.material.color.set(0xffffff);
   G.gfx.fx.glitch = 0;
   G.gfx.fx.flash = 1;
   G.flashOut = 1.4;

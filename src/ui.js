@@ -10,7 +10,7 @@ export const ui = {
   backTo: 'title',
 
   init() {
-    for (const id of ['hud', 'meter', 'meter-label', 'score', 'area', 'prompt', 'subs', 'toasts', 'tasks', 'held', 'touch', 'dialog', 'mini', 'mini-canvas', 'mini-hint', 'wake', 'boot-msg', 'title-tip', 'llm-status', 'pause-quip', 'pause-ach', 'ending-text']) {
+    for (const id of ['hud', 'meter', 'meter-label', 'score', 'area', 'prompt', 'subs', 'toasts', 'tasks', 'held', 'touch', 'dialog', 'map', 'map-canvas', 'map-title', 'map-foot', 'mini', 'mini-canvas', 'mini-hint', 'wake', 'boot-msg', 'title-tip', 'llm-status', 'pause-quip', 'pause-ach', 'ending-text']) {
       this.el[id] = document.getElementById(id);
     }
     this.el.meterFill = $('#meter-bar i');
@@ -18,6 +18,9 @@ export const ui = {
     $('#splash-logo').innerHTML = LOGO_SVG;
     this.el['title-tip'].textContent = LOADING_TIPS[(Math.random() * LOADING_TIPS.length) | 0];
     document.querySelectorAll('.back').forEach((b) => b.addEventListener('click', () => this.show(this.backTo)));
+    this.el.useBtn = $('#touch [data-act="interact"]');
+    // on a phone the open map covers the controls, so a tap anywhere folds it away
+    this.el.map.addEventListener('pointerdown', (e) => { e.preventDefault(); if (this.onMapTap) this.onMapTap(); });
   },
 
   boot(msg) {
@@ -50,8 +53,13 @@ export const ui = {
     this.el.scoreNum.textContent = melting(n);
   },
 
+  /** The place name shows for a moment when it changes, then gets out of the way. */
   setArea(name) {
-    if (this.el.area.textContent !== name) this.el.area.textContent = name;
+    if (this.el.area.textContent === name) return;
+    this.el.area.textContent = name;
+    this.el.area.classList.add('show');
+    clearTimeout(this._area);
+    this._area = setTimeout(() => this.el.area.classList.remove('show'), 3800);
   },
 
   setHeld(name) {
@@ -65,6 +73,7 @@ export const ui = {
     if (this._prompt !== html) {
       this._prompt = html;
       this.el.prompt.innerHTML = html;
+      this.el.useBtn.classList.toggle('ready', !!key); // the USE button lights up when it would do something
     }
   },
 
@@ -78,8 +87,9 @@ export const ui = {
       d.append(s);
     }
     this.el.toasts.append(d);
-    while (this.el.toasts.children.length > 4) this.el.toasts.firstChild.remove();
-    setTimeout(() => d.remove(), 5200);
+    const phone = document.body.classList.contains('touch');
+    while (this.el.toasts.children.length > (phone ? 2 : 3)) this.el.toasts.firstChild.remove();
+    setTimeout(() => d.remove(), phone ? 3800 : 5000);
   },
 
   wake(text) {
@@ -89,15 +99,15 @@ export const ui = {
     this._wake = setTimeout(() => (this.el.wake.hidden = true), 4500);
   },
 
+  /** The to-do list lives beside the map. Its numbers are the pins. */
   renderTasks(tasks, visible) {
-    const el = this.el.tasks;
-    el.hidden = !visible;
+    this.el.map.hidden = !visible;
+    this.mapOpen = !!visible;
     if (!visible) return;
     const done = tasks.filter((t) => t.done).length;
-    el.innerHTML =
-      `<h3>TO DO (${done}/${tasks.length})</h3><ul>` +
-      tasks.map((t) => `<li class="${t.done ? 'done' : ''}">${t.text}</li>`).join('') +
-      '</ul><div class="foot">None of this is required. Nothing is.</div>';
+    this.el['map-title'].textContent = `TO DO ${done}/${tasks.length}`;
+    this.el.tasks.innerHTML = tasks.map((t) => `<li class="${t.done ? 'done' : ''}${t.at.length ? '' : ' nopin'}"><i>${t.n}</i>${t.text}</li>`).join('');
+    this.el['map-foot'].textContent = document.body.classList.contains('touch') ? 'Tap anywhere to fold the map.' : 'M or Tab folds the map. None of this is required.';
   },
 
   // ---------------------------------------------------------- dialogue ---

@@ -177,10 +177,10 @@ async function straysAndRaulk(browser) {
     if (b === 4) { await tp(-1.8, 0.2, -34.5, 0, -0.15); await gsleep(3); await shot('46-pack-circle'); check(await E(() => window.__dustin.dockLoud === true), 'the dock is no longer a quiet place'); }
   }
   check(await E(() => window.__dustin.dogs.hunting), 'the pack hunts Dustin');
-  await tp(-10, 0.2, 26, Math.PI / 2);
+  await tp(-37, 0.2, 9, Math.PI / 2); // across town, and clear of the car
   await gsleep(3);
   const near = await E(() => { const g = window.__dustin; return g.dogs.pack().filter((d) => d.distTo(g.player.pos) < 6).length; });
-  check(near >= 5, 'wherever he goes', near + ' dogs within 6 m on Main Street');
+  check(near >= 5, 'wherever he goes', near + ' dogs within 6 m in the park');
   await page.keyboard.press('KeyV'); await gsleep(1.5); await shot('47-hunted'); await page.keyboard.press('KeyV');
   await gsleep(0.3);
   await page.keyboard.press('KeyQ');
@@ -432,6 +432,51 @@ async function straysAndRaulk(browser) {
   await page.click('#btn-resume');
   check(await until(() => window.__dustin.mode === 'play', null, 5000), 'resume returns to play');
 
+  console.log('some people shove back');
+  await calm();
+  await E(() => { const g = window.__dustin, c = g.npcs.find((n) => n.id === 'cop'); c.pos.set(-37, 0.1, 8); c.state = 'scripted'; g.shoveBacks = 0; });
+  const sb = [];
+  for (let i = 0; i < 2; i++) {
+    await tp(-37, 0.2, 9.6, 0); // the park: the road has a car on it
+    await E(() => { const g = window.__dustin; g.rage = 0; window.__z0 = g.player.pos.z; });
+    await page.keyboard.press('KeyF');
+    await gsleep(0.5);
+    sb.push(await E(() => { const g = window.__dustin, c = g.npcs.find((n) => n.id === 'cop'); return { rage: +g.rage.toFixed(1), down: !!c.rag, moved: +(g.player.pos.z - window.__z0).toFixed(1) }; }));
+    if (i === 0) await shot('25-shoved-back');
+  }
+  check(!sb[0].down && sb[0].moved > 1.5 && sb[0].rage > 5, 'shoving the cop gets Dustin shoved back, and it costs patience', JSON.stringify(sb[0]));
+  check(sb[1].rage > sb[0].rage + 1.5, 'each shove back costs more than the last', sb.map((x) => x.rage).join(' -> '));
+  check(await E(() => !!window.__dustin.save.achievements.shoved), 'and there is an achievement for finding that out');
+  await E(() => { const g = window.__dustin; g.npcs.find((n) => n.id === 'cop').release(30); const gd = g.guards[0]; gd.state = 'scripted'; g.rage = 0; g.player.teleport(gd.pos.x, gd.pos.y + 0.15, gd.pos.z + 1.4, 0); window.__z0 = g.player.pos.z; });
+  await gsleep(0.4);
+  await E(() => { window.__dustin.rage = 0; });
+  await page.keyboard.press('KeyF');
+  await gsleep(0.5);
+  const gb = await E(() => { const g = window.__dustin; const r = { rage: +g.rage.toFixed(1), down: g.guards.filter((x) => x.rag).length, divaDown: !!g.diva.rag }; g.guards[0].state = g.guards[0].baseState; return r; });
+  check(gb.down === 0 && !gb.divaDown && gb.rage > 8 && gb.rage < 24, 'the entourage shoves back too: once per shove', JSON.stringify(gb));
+  await calm();
+
+  console.log('map');
+  await tp(1.4, 0.2, -28.6, Math.PI);
+  await page.keyboard.press('KeyM');
+  check(await until(() => !document.getElementById('map').hidden && document.querySelectorAll('#tasks li').length === 15, null, 5000), 'M opens the map with the to-do list beside it');
+  await gsleep(0.4);
+  const mp = await E(() => {
+    const c = document.getElementById('map-canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    const seen = new Set();
+    for (let i = 0; i < d.length; i += 4 * 97) seen.add((d[i] >> 4) + ',' + (d[i + 1] >> 4) + ',' + (d[i + 2] >> 4));
+    const r = c.getBoundingClientRect(), side = document.getElementById('map-side').getBoundingClientRect();
+    const clipped = [...document.querySelectorAll('#tasks li')].filter((li) => li.getBoundingClientRect().bottom > side.bottom + 1).length;
+    return { colours: seen.size, w: Math.round(r.width), h: Math.round(r.height), clipped, mode: window.__dustin.mode };
+  });
+  check(mp.colours >= 8 && mp.w > 200 && mp.h > 200, 'the map is drawn', JSON.stringify(mp));
+  check(mp.clipped === 0, 'every job on the list is visible');
+  await shot('26-map');
+  const mz = await E(() => window.__dustin.player.pos.z);
+  check(mp.mode === 'play' && (await walkUntil(['KeyW'], () => window.__dustin.player.pos.z > -27.6, 15000)), 'the game keeps running and Dustin can walk with the map open', mz.toFixed(1));
+  await page.keyboard.press('Tab');
+  check(await until(() => document.getElementById('map').hidden, null, 5000), 'Tab folds it away again');
+
   console.log('production meeting');
   await calm();
   await tp(-15.7, 0.2, 4.3, 0, -0.4);
@@ -533,8 +578,19 @@ async function straysAndRaulk(browser) {
     return bad;
   });
   check(overlap.length === 0, 'no touch controls overlap each other', overlap.join(' '));
-  await page3.screenshot({ path: path.join(out, '22-phone-list.png') });
-  await page3.evaluate(() => { window.__dustin.showTasks = false; });
+  await page3.tap('#touch [data-act="tasks"]');
+  const pm = await page3.waitForFunction(() => !document.getElementById('map').hidden && document.querySelectorAll('#tasks li').length === 15, null, { timeout: 8000 }).then(() => true).catch(() => false);
+  check(pm, 'MAP opens the map on a phone');
+  await sleep(700);
+  const pmFit = await page3.evaluate(() => {
+    const side = document.getElementById('map-side').getBoundingClientRect(), panel = document.getElementById('map-panel').getBoundingClientRect();
+    const clipped = [...document.querySelectorAll('#tasks li')].filter((li) => li.getBoundingClientRect().bottom > side.bottom + 1).length;
+    return { clipped, inside: panel.left >= 0 && panel.top >= 0 && panel.right <= innerWidth + 0.5 && panel.bottom <= innerHeight + 0.5 };
+  });
+  check(pmFit.inside && pmFit.clipped === 0, 'the map and all fifteen jobs fit the phone screen', JSON.stringify(pmFit));
+  await page3.screenshot({ path: path.join(out, '22-phone-map.png') });
+  await page3.touchscreen.tap(300, 200);
+  check(await page3.waitForFunction(() => document.getElementById('map').hidden, null, { timeout: 8000 }).then(() => true).catch(() => false), 'a tap folds it away');
   await sleep(800);
   await page3.screenshot({ path: path.join(out, '23-phone.png') });
 

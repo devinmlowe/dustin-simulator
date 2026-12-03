@@ -328,6 +328,22 @@ export const CAST = [
 // Shared pools ---------------------------------------------------------------
 
 export const POOLS = {
+  // Some people shove back. The cop, and anyone paid to stand near a legend.
+  shoveBackCop: [
+    "That's assaulting an officer. This is assaulting a technical director. Now we're even.",
+    'Sir. I took a weekend seminar for exactly this.',
+    'Do NOT make me fill out a form.',
+    "I've got a whistle and I'm not afraid to use it. Shove.",
+    'That was a warning shove. The next one comes with paperwork.',
+  ],
+  shoveBackGuard: [
+    'Ms. Minestrone does not do shoving. I do.',
+    'The rider says no touching. It says nothing about me touching.',
+    'Sir. The casino has a strict policy.',
+    'Step away from the talent. Further. Thank you.',
+    'I am paid by the shove.',
+  ],
+  shovedBackDustin: ['Oh, come ON.', 'Okay. Fair.', 'I am a HEAD of DEPARTMENT.', 'Noted.', 'That one I earned.'],
   towns: [
     L('Have you been in anything I have seen?', 11),
     L('So what do you actually do? Like, during the day?', 11),

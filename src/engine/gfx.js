@@ -131,6 +131,23 @@ export class Gfx {
     window.addEventListener('resize', () => this.resize());
   }
 
+  /** A sky that is haze at the horizon and blue overhead, painted with vertex colours. */
+  addSky(horizon, mid, zenith) {
+    const g = new THREE.SphereGeometry(190, 14, 10);
+    const pos = g.attributes.position, col = new Float32Array(pos.count * 3);
+    const a = new THREE.Color(horizon), b = new THREE.Color(mid), c = new THREE.Color(zenith), o = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) {
+      const t = Math.max(0, pos.getY(i) / 190);
+      if (t < 0.28) o.copy(a).lerp(b, t / 0.28); else o.copy(b).lerp(c, (t - 0.28) / 0.72);
+      col[i * 3] = o.r; col[i * 3 + 1] = o.g; col[i * 3 + 2] = o.b;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    this.sky = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
+    this.sky.renderOrder = -10;
+    this.sky.frustumCulled = false;
+    this.scene.add(this.sky);
+  }
+
   setHires(on) {
     this.lines = on ? 480 : 240;
     this.resize();
@@ -156,6 +173,7 @@ export class Gfx {
     u.uBonk.value = this.fx.bonk;
     u.uDark.value = this.fx.dark;
     u.uTime.value = time % 1000;
+    if (this.sky) this.camera.getWorldPosition(this.sky.position);
     this.renderer.setRenderTarget(this.rt);
     this.renderer.render(this.scene, this.camera);
     this.renderer.setRenderTarget(null);

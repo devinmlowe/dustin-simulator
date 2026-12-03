@@ -403,10 +403,12 @@ export function buildWorld(scene, phys, assets) {
   const trees = [[-48, -14], [-44, 6], [-30, -12], [-28, 8], [-50, 12], [-33, 14], [-46, -6], [-27, -19], [36, 20], [-28, 30], [28, 32.5], [-34, -24]];
   for (const [x, z] of trees) {
     const h = 2.4 + rt() * 1.2;
-    B.box(M.bark, x - 0.25, 0, z - 0.25, x + 0.25, h, z + 0.25);
-    const cone = new THREE.ConeGeometry(1.8 + rt() * 0.8, 3.4 + rt(), 6);
-    cone.translate(x, h + 1.4, z);
-    B.geo(M.leaves, cone, 0.8 + rt() * 0.3);
+    B.box(M.bark, x - 0.25, 0, z - 0.25, x + 0.25, h, z + 0.25, { invisible: true });
+    B.geo(M.bark, new THREE.CylinderGeometry(0.17, 0.3, h + 0.6, 6).translate(x, (h + 0.6) / 2, z), 0.95, 0);
+    // two tiers of needles, darker underneath, each tree a slightly different green
+    const rad = 1.8 + rt() * 0.8, tall = 3.4 + rt(), green = 0.85 + rt() * 0.3, turn = rt() * 3;
+    B.geo(M.leaves, new THREE.ConeGeometry(rad, tall * 0.72, 7).rotateY(turn).translate(x, h + tall * 0.2, z), green, h - 0.6);
+    B.geo(M.leaves, new THREE.ConeGeometry(rad * 0.68, tall * 0.62, 7).rotateY(turn + 0.4).translate(x, h + tall * 0.66, z), green * 1.08, h + 0.4);
   }
   for (const [x, z, alongX] of [[-41, 0.2, true], [-35, -4.6, true], [-40.6, 8, false], [10, 21.2, true]]) {
     if (alongX) { B.box(M.wood, x - 1, 0, z - 0.25, x + 1, 0.45, z + 0.25); B.box(M.wood, x - 1, 0.45, z + 0.17, x + 1, 0.9, z + 0.25, { ghost: true }); }

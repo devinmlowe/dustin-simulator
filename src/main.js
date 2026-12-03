@@ -20,16 +20,17 @@ import { llm } from './game/llm.js';
 import { CAST, DIVA, DUSTIN, POOLS, GHOST_LIGHT } from './data/cast.js';
 import { ui } from './ui.js';
 import {
-  ACH, TASKS_FOR_ENDING, initRules, updateRules, addScore, addRage, achieve, completeTask, tasksDone, refreshTasks, dustinSays, sighAt,
+  ACH, TASKS_FOR_ENDING, initRules, updateRules, addScore, addRage, achieve, completeTask, tasksDone, taskList, refreshTasks, dustinSays, sighAt,
 } from './game/rules.js';
 import { openReply, closeDialog, dialogOpen, startMeeting, updateMeeting, sendDivaToStage, divaGuardLine, divaTwirlLine } from './game/dialogue.js';
 import { startMeltdown, updateMeltdown } from './game/meltdown.js';
+import { MapView } from './mapview.js';
 import { dogs, openDog } from './game/dogs.js';
 
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
-const SKY = 0x9fc4e8;
+const HAZE = 0xb4c2c6; // the horizon, and the fog that hides how small the town is
 let gfx, phys, input, sound, voice, player, props, mini, cat, pigeons, rats, traffic, mirror, world;
-let last = 0, modeAt = 0, target = null, shoveCd = 0, sighCd = 0, llmT = 0, ghostT = 20, smooth = 0;
+let last = 0, modeAt = 0, target = null, shoveCd = 0, sighCd = 0, llmT = 0, ghostT = 20, smooth = 0, mapT = 0, mapView = null;
 
 // tiny scheduler so "after he finishes talking" survives pausing
 const timers = [];
@@ -48,11 +49,12 @@ async function boot() {
 
   gfx = G.gfx = new Gfx(canvas);
   gfx.setHires(settings.hires);
-  gfx.scene.background = new THREE.Color(SKY);
-  gfx.scene.fog = new THREE.Fog(SKY, 30, 150);
-  gfx.scene.add(new THREE.HemisphereLight(0xffffff, 0x9a8f80, 2.3));
-  const sun = new THREE.DirectionalLight(0xfff0d8, 1.9);
-  sun.position.set(30, 60, 24);
+  gfx.scene.background = new THREE.Color(HAZE);
+  gfx.scene.fog = new THREE.Fog(HAZE, 14, 118);
+  gfx.addSky(HAZE, 0x7fa3cc, 0x3f6ea8);
+  gfx.scene.add(new THREE.HemisphereLight(0xe8eeff, 0x8a7a68, 2.05));
+  const sun = new THREE.DirectionalLight(0xffe4bc, 2.1);
+  sun.position.set(42, 48, 30);
   gfx.scene.add(sun);
 
   ui.boot('compiling physics (WebAssembly)…');
@@ -68,6 +70,8 @@ async function boot() {
   sound = G.sound = new Sound();
   voice = G.voice = new Voice(sound, ui.el.subs);
   G.ui = ui;
+  mapView = new MapView(ui.el['map-canvas']);
+  ui.onMapTap = () => toggleMap(false);
   player = G.player = new Player(gfx, phys, input, sound);
   player.doors = world.doors;
 
@@ -167,6 +171,7 @@ function wireUi() {
   on('btn-pause-settings', () => { ui.backTo = 'pause'; ui.show('settings'); });
   on('btn-pause-how', () => { ui.backTo = 'pause'; ui.show('how'); });
   on('btn-resume', resume);
+  on('btn-pause-cam', () => { player.setThird(!player.third); sound.sfx('blip'); resume(); });
   on('btn-ending', endEnding);
   ui.bindSettings({
     onChange: (key) => {
@@ -191,11 +196,31 @@ function startGame() {
   sound.playSong('theatre');
   if (!G.started) {
     G.started = true;
-    G.showTasks = true;
-    refreshTasks();
-    ui.toast('9:00 AM. Load-in day.', 'The list is optional. Everything is optional.');
-    G.after(9, () => { if (G.showTasks) { G.showTasks = false; refreshTasks(); ui.toast('To-do list hidden.', input.touch ? 'LIST brings it back.' : 'Tab brings it back.'); } });
+    ui.toast('9:00 AM. Load-in day.', input.touch ? 'MAP shows the to-do list and where things are.' : 'M opens the map and the to-do list. All of it is optional.');
   }
+}
+
+function toggleMap(on = !G.showTasks) {
+  if (on === !!G.showTasks) return;
+  G.showTasks = on;
+  mapT = 0;
+  refreshTasks();
+  sound.sfx('blip');
+}
+
+/** Redraw the open map a few times a second: Dustin, the pins, the things that wander. */
+function updateMap(dt) {
+  if (!G.showTasks) return;
+  if (G.mode !== 'play') return toggleMap(false);
+  mapT -= dt;
+  if (mapT > 0) return;
+  mapT = 0.1;
+  const f = player.forward(v2), p = player.pos;
+  const pins = [];
+  for (const t of taskList()) for (const at of t.at) pins.push({ n: t.n, x: at[0], z: at[1], done: t.done });
+  const spots = world.fixtures.filter((x) => x.kind === 'raulk').map((x) => ({ x: x.x, z: x.z, label: 'R' }));
+  if (tasksDone() >= TASKS_FOR_ENDING) spots.push({ x: 10.6, z: -18.2, label: '★' });
+  mapView.draw({ x: p.x, z: p.z, fx: f.x, fz: f.z, area: G.areaName, pins, spots, time: G.time });
 }
 
 function pause() {
@@ -241,7 +266,8 @@ function frame(now) {
   } else if (mode === 'play' || mode === 'dialogue') {
     G.time += dt;
     if (mode === 'play') handleInput(dt);
-    else {
+    updateMap(dt);
+    if (mode !== 'play') {
       for (let i = 0; i < 4; i++) if (input.pressed('opt' + (i + 1))) ui.dialogPick(i);
       ui.setPrompt(null);
     }
@@ -363,7 +389,7 @@ function handleInput(dt) {
   sighCd -= dt;
   const key = input.touch ? 'USE' : 'E';
 
-  if (input.pressed('tasks')) { G.showTasks = !G.showTasks; refreshTasks(); sound.sfx('blip'); }
+  if (input.pressed('tasks')) toggleMap();
   if (input.pressed('cam')) { player.setThird(!player.third); sound.sfx('blip'); }
 
   target = G.meltdown > 0 ? null : findTarget();
@@ -506,7 +532,7 @@ function shove() {
   const fx = f.x / fl, fz = f.z / fl;
   const p = player.pos;
   const strong = G.meltdown > 0;
-  let hit = false;
+  let hit = false, returned = false;
   for (const n of G.npcs) {
     if (n.rag || n.gone) continue;
     const dx = n.pos.x - p.x, dz = n.pos.z - p.z;
@@ -514,9 +540,17 @@ function shove() {
     if (d > 2.5 || Math.abs(n.pos.y - p.y) > 1.7) continue;
     if (d > 0.4 && (dx * fx + dz * fz) / d < 0.5) continue;
     if (n === G.diva) {
-      const guard = G.guards.find((g) => !g.rag);
-      if (guard) guard.say({ t: divaGuardLine(), s: 5 });
+      // nobody shoves the talent: whoever is still standing shoves for her
+      const guard = G.guards.filter((g) => !g.rag && !g.gone).sort((a, b) => a.distTo(p) - b.distTo(p))[0];
+      if (guard) { if (!returned) shovedBack(guard); returned = hit = true; }
       else { n.say({ t: divaTwirlLine(), s: 6 }); n.yaw += 3; }
+      continue;
+    }
+    // the law and the entourage give as good as they get (a meltdown outranks them)
+    if ((n.def.id === 'cop' || n.def.entourage) && !strong) {
+      if (!returned) shovedBack(n); // one shove, one answer, however many of them are in reach
+      n.remember('Dustin shoved you. You shoved him right back.');
+      returned = hit = true;
       continue;
     }
     const pw = strong ? 17 : 8.5;
@@ -546,6 +580,25 @@ function shove() {
     if (Math.hypot(dx, dz) < 2.3 && Math.abs(pg.pos.y - p.y - 1) < 1.8) scarePigeon(pg, p);
   }
   if (hit) sound.sfx('thud');
+}
+
+/** Someone Dustin shoved (or their client) returns it. Every one of these costs more patience than the last. */
+function shovedBack(by) {
+  const p = player.pos;
+  const dx = p.x - by.pos.x, dz = p.z - by.pos.z, d = Math.hypot(dx, dz) || 1;
+  by.yaw = Math.atan2(dx, dz);
+  by.pushT = 0.45;
+  player.ext.set((dx / d) * 9.5, 4, (dz / d) * 9.5);
+  gfx.fx.bonk = 1;
+  sound.sfx('shove');
+  G.after(0.08, () => sound.sfx('thud'));
+  const n = (G.shoveBacks = (G.shoveBacks || 0) + 1);
+  addRage(Math.min(9 + (n - 1) * 3, 27));
+  by.say({ t: by.def.entourage ? pick(n === 1 ? DIVA.guard : POOLS.shoveBackGuard) : pick(POOLS.shoveBackCop), s: 0 });
+  if (Math.random() < 0.6) G.after(1.3, () => { if (G.mode === 'play' && G.meltdown <= 0) dustinSays(pick(POOLS.shovedBackDustin)); });
+  stat('shovedBack');
+  achieve('shoved');
+  if (n === 1) ui.toast('Some people shove back.', 'The cop. The entourage. It adds up.', 'bad');
 }
 
 function propHit(prop, npc, v) {
