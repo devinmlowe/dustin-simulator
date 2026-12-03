@@ -108,6 +108,7 @@ export const wanted = {
 
   /** New game, or New Game+: a clean file. */
   reset() {
+    if (this.scene) this.end(); // the day can end mid-scene (the blackout is a walk from Marge's desk): tidy it all away
     for (const r of this.reps || []) hide(r);
     if (this.board) this.board.visible = false;
     this.scene = null;
