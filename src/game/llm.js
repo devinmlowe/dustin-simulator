@@ -33,8 +33,7 @@ export const llm = {
     return c.kind === 'relay' ? 'On, via the game relay' : `On, with your key (${c.model})`;
   },
 
-  // 0.8: above about 1, the small cheap models this runs on start producing word salad and stray foreign script.
-  async chat(messages, { maxTokens = 70, temperature = 0.8, timeout = 7000 } = {}) {
+  async chat(messages, { maxTokens = 70, temperature = 1.05, timeout = 7000 } = {}) {
     const c = this.config();
     if (!c || !this.enabled) return null;
     const ctl = new AbortController();
@@ -58,7 +57,7 @@ export const llm = {
       const text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
       if (typeof text !== 'string' || !text.trim()) throw new Error('empty reply');
       this.fails = 0;
-      return clean(text); // null for a garbled line: the caller uses a written one, and it is not counted as an outage
+      return clean(text);
     } catch (e) {
       this.fails++;
       return null;
@@ -128,14 +127,5 @@ function clean(text) {
     const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('? '), cut.lastIndexOf('! '));
     t = end > 60 ? cut.slice(0, end + 1) : cut;
   }
-  // A model that has lost the thread gives itself away: letters from another
-  // alphabet, or a ramble that ran into the token limit mid-sentence. Better a
-  // written line than either.
-  if (/[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(t)) return null;
-  if (t.split(' ').length > 40 && !/[.?!…]$/.test(t)) {
-    const end = Math.max(t.lastIndexOf('. '), t.lastIndexOf('? '), t.lastIndexOf('! '));
-    if (end < 20) return null;
-    t = t.slice(0, end + 1);
-  }
-  return t || null;
+  return t;
 }
