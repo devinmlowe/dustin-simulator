@@ -68,7 +68,8 @@ async function straysAndRaulk(browser) {
   await page.keyboard.press('KeyE');
   check(await until(() => window.__dustin.mode === 'minigame' && !!window.__dustin.mini.game && window.__dustin.mini.game.phase === 'menu', null, 5000), 'board opens on its menu');
   await sleep(400); await shot('31-raulk-menu');
-  await page.keyboard.press('Digit1');
+  // choose a board and tap a piece before another frame is drawn: the tap must reach the board, not the menu button that was there
+  check(await E(() => { const g = window.__dustin.mini.game; g.onKey({ code: 'Digit1' }); g.tap(58, 54); return !!(g.phase === 'play' && g.sel && g.sel[0] === 9 && g.sel[1] === 1); }), 'a tap straight after choosing a board lands on the board');
   check(await until(() => window.__dustin.mini.game.phase === 'play', null, 5000), 'standard game starts');
   const cell = async (r, c) => {
     const p = await E(([r, c]) => { const cv = document.getElementById('mini-canvas'), b = cv.getBoundingClientRect(); const lx = 8 + (11 - r) * 20 + 10, ly = 24 + c * 20 + 10; return { x: b.left + (lx / cv.width) * b.width, y: b.top + (ly / cv.height) * b.height }; }, [r, c]);
@@ -429,7 +430,8 @@ async function straysAndRaulk(browser) {
   await until(() => window.__dustin.mode === 'play', null, 120000);
   await E(() => clearInterval(window.__dustin.__bot));
   check(await task('focus'), 'focusing the light completes the task');
-  check(await E(() => window.__dustin.beacons.list.some((x) => x.task === 'focus' && !x.g.visible)), 'and its arrow goes away');
+  // the arrows are updated once a frame, and a frame can take a while here
+  check(await until(() => window.__dustin.beacons.list.some((x) => x.task === 'focus' && !x.g.visible), null, 10000), 'and its arrow goes away');
 
   await tp(-9.6, 1.1, -15.8, 0, -0.3);
   await page.keyboard.press('KeyE');

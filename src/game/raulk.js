@@ -207,6 +207,7 @@ export class RaulkGame {
     this.think = 0;
     this.msg = '';
     this.phase = 'play';
+    this.buttons = []; // the menu's buttons are gone now, not when the next frame is drawn: a quick tap on the board must not land on one
     this.games++;
     if (this.cursor) this.cursor = [1, Math.floor(this.w / 2)];
     this.resize(mode.w);
@@ -219,6 +220,7 @@ export class RaulkGame {
 
   finish(winner, msg = '') {
     this.phase = 'over';
+    this.buttons = [];
     this.winner = winner;
     this.msg = msg;
     this.sel = null;
@@ -265,7 +267,7 @@ export class RaulkGame {
   act(a) {
     if (a === 'leave') return this.leave();
     if (a === 'again') return this.start(this.mode);
-    if (a === 'menu') { this.phase = 'menu'; this.resize(3); return; }
+    if (a === 'menu') { this.phase = 'menu'; this.buttons = []; this.resize(3); return; }
     if (a === 'surrender') {
       if (!this.sure) { this.sure = true; return; }
       return this.finish(LIGHT, 'YOU SURRENDERED.');
