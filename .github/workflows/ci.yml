@@ -63,3 +63,52 @@ jobs:
           name: smoke-full-screenshots
           path: shots
           retention-days: 7
+
+  # The last stage on main: once both test jobs pass on a push to main, work
+  # out the next version from the Conventional Commits since the last tag and
+  # publish a GitHub Release with notes from cliff.toml. Nothing is committed
+  # back; the changelog lives on the Releases page. A push with nothing
+  # releasable (only chore, ci, docs, test, dependency bumps or older
+  # unconventional commits) ends here without a release.
+  release:
+    name: release
+    needs: [test, smoke-full]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # One release at a time, and never cancelled halfway, so two merges
+    # cannot claim the same version.
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: cliff
+        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
+        with:
+          version: v2.14.2
+          config: cliff.toml
+          args: --bump --unreleased --strip all --output release-notes.md
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.cliff.outputs.version }}
+          NOTES: ${{ steps.cliff.outputs.changelog }}
+        run: |
+          latest=$(git tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
+          echo "Latest tag: ${latest:-none}. Computed version: ${VERSION}."
+          if [ -z "$VERSION" ] || [ "$VERSION" = "null" ] || [ "$VERSION" = "$latest" ] \
+             || ! grep -q '[^[:space:]]' "$NOTES"; then
+            echo "No releasable commits since ${latest:-the start}; nothing to release."
+            exit 0
+          fi
+          gh release create "$VERSION" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "$VERSION" \
+            --notes-file "$NOTES"
