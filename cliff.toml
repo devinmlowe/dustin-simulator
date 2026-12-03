@@ -1,0 +1,70 @@
+# git-cliff configuration: https://git-cliff.org/docs/configuration
+#
+# The release job in .github/workflows/ci.yml reads this file to pick the next
+# version and write the notes for a GitHub Release. The changelog lives on the
+# Releases page only; nothing writes a CHANGELOG.md back to the repository.
+#
+# Pull requests merge as squash commits titled with a Conventional Commit:
+#   fix: ...        -> patch
+#   feat: ...       -> minor
+#   feat!: ...      -> major
+# Squash commits carry the title only, so "!" in the PR title is how a
+# breaking change reaches main. A "BREAKING CHANGE:" footer is still honoured
+# if one ever lands in a commit body.
+# chore, ci, docs, test, build, style, refactor, perf and dependency bumps
+# neither appear in the notes nor cut a release on their own.
+
+[changelog]
+# Notes for one release, as the body of a GitHub Release. The release title
+# already carries the version, so the body starts at the sections.
+body = """
+{%- for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags | trim }}
+{% for commit in commits %}
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}\
+{{ commit.message | upper_first }}\
+{% if commit.message is not containing("/pull/") %} \
+([{{ commit.id | truncate(length=7, end="") }}](https://github.com/devinmlowe/dustin-simulator/commit/{{ commit.id }}))\
+{% endif %}\
+{% if commit.breaking and commit.breaking_description and commit.breaking_description != commit.message %} \
+— {{ commit.breaking_description }}\
+{% endif %}
+{%- endfor %}
+{% endfor %}
+"""
+trim = true
+
+[git]
+conventional_commits = true
+# Commits that are not Conventional Commits (all history before this file) are
+# left out of the notes and do not move the version.
+filter_unconventional = true
+split_commits = false
+# A squash merge titled "feat: thing (#12)" links to pull request #12. A
+# commit without a pull request number links to the commit instead (see body).
+commit_preprocessors = [
+  { pattern = '\(#(\d+)\)', replace = "([#${1}](https://github.com/devinmlowe/dustin-simulator/pull/${1}))" },
+]
+# The HTML comments order the sections; the template strips them.
+commit_parsers = [
+  { field = "breaking", pattern = "true", group = "<!-- 0 -->Breaking Changes" },
+  # Dependency bumps: "chore(deps): ...", "fix(deps): ...", "build(deps-dev): ...".
+  { message = '^[a-z]+\(deps(-dev)?\)', skip = true },
+  { message = "^feat", group = "<!-- 1 -->Features" },
+  { message = "^fix", group = "<!-- 2 -->Fixes" },
+  { message = ".*", skip = true },
+]
+# A breaking change is never dropped by the skip rule above, whatever its type.
+protect_breaking_commits = true
+# Anything the parsers do not place in a group stays out of the notes.
+filter_commits = true
+# Releases are tagged vMAJOR.MINOR.PATCH.
+tag_pattern = "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+topo_order = false
+sort_commits = "oldest"
+
+[bump]
+features_always_bump_minor = true
+breaking_always_bump_major = true
+# With no tags yet, the first release is v0.1.0.
+initial_tag = "v0.1.0"

@@ -23,6 +23,10 @@ const check = (ok, msg, extra = '') => {
 };
 const T0 = Date.now();
 const section = (name) => console.log(`${name}  (+${Math.round((Date.now() - T0) / 1000)} s)`);
+// Below 20 fps the game runs slower than the clock rather than skipping time, so
+// a wait that is long enough on a fast machine is not on a slow one. Every wait
+// is stretched by how slow this machine turned out to be, measured at boot.
+let SLOW = 1;
 const ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'];
 
 async function finish(browser) {
@@ -52,7 +56,7 @@ async function open(browser, opts = {}, settings = { llmMode: 'off' }) {
 async function straysAndRaulk(browser) {
   const page = await open(browser);
   const E = (fn, a) => page.evaluate(fn, a);
-  const until = (fn, arg = null, timeout = 30000) => page.waitForFunction(fn, arg, { timeout }).then(() => true).catch(() => false);
+  const until = (fn, arg = null, timeout = 30000) => page.waitForFunction(fn, arg, { timeout: timeout * SLOW }).then(() => true).catch(() => false);
   const gsleep = async (sec) => { await E((s) => { window.__t0 = window.__dustin.time + s; }, sec); await until(() => window.__dustin.time >= window.__t0, null, 180000); };
   const shot = (n) => page.screenshot({ path: path.join(out, n + '.png') });
   const tp = async (x, y, z, yaw, pitch = 0) => { await E(([x, y, z, yaw, pitch]) => { const g = window.__dustin; g.player.teleport(x, y, z, yaw); g.player.pitch = pitch; }, [x, y, z, yaw, pitch]); await gsleep(0.3); };
@@ -278,7 +282,7 @@ async function straysAndRaulk(browser) {
   const page = await open(browser);
   const shot = (name) => page.screenshot({ path: path.join(out, name + '.png') });
   const E = (fn, arg) => page.evaluate(fn, arg);
-  const until = (fn, arg = null, timeout = 30000) => page.waitForFunction(fn, arg, { timeout }).then(() => true).catch(() => false);
+  const until = (fn, arg = null, timeout = 30000) => page.waitForFunction(fn, arg, { timeout: timeout * SLOW }).then(() => true).catch(() => false);
   /** wait for game time (not wall time) to pass */
   const gsleep = async (sec) => {
     await E((s) => { window.__t0 = window.__dustin.time + s; }, sec);
@@ -312,16 +316,39 @@ async function straysAndRaulk(browser) {
   // The tracker is filled on the game's own tick, a few frames after play begins.
   check(await until(() => /Today: 0\/10 jobs/i.test(document.querySelector('#tracker').innerText), null, 30000), 'the goal is on screen from the start', await E(() => document.querySelector('#tracker').innerText.replace(/\n/g, ' / ')));
   const fps = await E(() => new Promise((res) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else res(Math.round(n / 2)); }; requestAnimationFrame(f); }));
-  console.log(`  (headless software rendering: ${fps} fps)`);
+  SLOW = Math.min(12, Math.max(1, (20 / Math.max(fps, 1)) * 1.5));
+  console.log(`  (headless software rendering: ${fps} fps; waits stretched ${SLOW.toFixed(1)}x)`);
   await gsleep(0.8);
   await shot('02-start');
   await calm();
 
   section('movement');
+  // Start from the spawn point, facing the stage, whatever happened to the view since. The click on Start takes
+  // the pointer lock, and on a slow machine the browser can report the pointer's jump to the middle of the page
+  // as mouse movement: Dustin then begins the day looking at the ceiling and walks off sideways.
+  await tp(1.4, 0.2, -28.6, Math.PI, 0);
   // the first thing asked of a cold machine: three seconds of walking, given a minute to happen in
   check(await walkUntil(['KeyW'], () => { const p = window.__dustin.player.pos; return p.y > 0.95 && p.z > -19.5; }, 60000), 'walks from the shop up the ramp onto the stage, past Kyle', await pos());
   await shot('03-on-stage');
 
+  // Taking the pointer lock must not turn Dustin's head: movement reported in the moment the lock is taken is dropped, and looking around works again straight after.
+  const view = () => E(() => { const p = window.__dustin.player; return [p.yaw, p.pitch]; });
+  const nudge = () => E(() => window.dispatchEvent(new MouseEvent('mousemove', { movementX: 400, movementY: -270 })));
+  if (await E(() => !!document.pointerLockElement)) {
+    const v0 = await view();
+    // in one step, so that no slow machine can put time between the lock and the jump
+    await E(() => { document.dispatchEvent(new Event('pointerlockchange')); window.dispatchEvent(new MouseEvent('mousemove', { movementX: 400, movementY: -270 })); });
+    await gsleep(0.2);
+    const v1 = await view();
+    await sleep(400);
+    await nudge();
+    await gsleep(0.2);
+    const v2 = await view();
+    check(v1[0] === v0[0] && v1[1] === v0[1] && v2[0] !== v0[0], 'a mouse jump as the pointer locks is ignored, and looking around works after it', JSON.stringify([v0, v1, v2].map((v) => v.map((n) => +n.toFixed(2)))));
+  } else console.log('  (no pointer lock here: the lock check is skipped)');
+
+  // A toast is on screen for five seconds of real time, which a slow machine can use up before the check below gets to it. Keep a record of every toast instead.
+  await E(() => { window.__toasts = []; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) window.__toasts.push(n.textContent); }).observe(document.querySelector('#toasts'), { childList: true }); });
   await tp(-16.4, 0.2, -12.4, 0);
   let s0 = await stats();
   let ok = await walkUntil(['KeyW'], () => window.__dustin.player.pos.z < -15);
@@ -329,7 +356,7 @@ async function straysAndRaulk(browser) {
   check(ok, 'walks through the office door', await pos());
   check((s1.bonks || 0) === (s0.bonks || 0) + 1, 'and bonks his head on the frame', `${s0.bonks || 0} -> ${s1.bonks || 0}`);
   check(await until(() => /duck/i.test(document.querySelector('#subs').textContent), null, 4000), 'and the first time, says he should have ducked', await E(() => document.querySelector('#subs').textContent));
-  check(await E(() => [...document.querySelectorAll('.toast')].some((t) => /duck/i.test(t.textContent))), 'with a one-time hint for the duck control');
+  check(await until(() => window.__toasts.some((t) => /duck/i.test(t)), null, 4000), 'with a one-time hint for the duck control');
   await tp(-16.4, 0.2, -20.4, 0);
   ok = await walkUntil(['KeyC', 'KeyW'], () => window.__dustin.player.pos.z < -22.8);
   const s2 = await stats();
