@@ -26,7 +26,8 @@ html, body {
 }
 #meter { left: max(12px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); width: min(34vw, 210px); }
 #meter-label { font-size: 11px; letter-spacing: 1px; color: var(--gold); font-style: italic; white-space: nowrap; margin-bottom: 2px; }
-#meter-bar { height: 9px; border: 2px solid #000; background: #1c1c22cc; border-radius: 2px; overflow: hidden; }
+#meter-bar { position: relative; height: 11px; border: 2px solid #000; background: #1c1c22; overflow: hidden; box-shadow: 0 0 0 1px #c9a23a; }
+#meter-bar::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 9px, #0009 9px 10px), linear-gradient(#fff5 0 30%, transparent 30% 70%, #0005 70%); }
 #meter-bar i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #e8c82a, #e87616 55%, #d81a22); transition: width .2s linear; }
 #meter.hot #meter-bar { animation: throb .35s infinite alternate; }
 @keyframes throb { to { transform: scale(1.05); box-shadow: 0 0 12px 2px #f00c; } }
@@ -37,16 +38,17 @@ html, body {
 #cross { left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #fffb; box-shadow: 0 0 0 1px #0009; }
 #held { left: max(12px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 32px); font: 700 12px var(--body-font); color: #dfe; }
 #prompt { left: 50%; top: 58%; transform: translateX(-50%); font-size: clamp(13px, 2.1vw, 17px); color: #fff; text-align: center; white-space: nowrap; letter-spacing: .5px; }
-#prompt kbd { font-family: inherit; background: var(--gold); color: #000; text-shadow: none; border-radius: 3px; padding: 0 6px; margin: 0 5px 0 0; border: 2px solid #000; }
+#prompt kbd { font-family: inherit; background: var(--gold); color: #000; text-shadow: none; padding: 0 6px; margin: 0 5px 0 0; border: 2px solid #000; box-shadow: inset 2px 2px 0 #fff8, inset -2px -2px 0 #0004; }
 #prompt small { display: block; font-size: .72em; color: #ffe; opacity: .85; font-family: var(--body-font); font-weight: 700; letter-spacing: 0; }
 #subs { left: 50%; bottom: max(9%, 56px); transform: translateX(-50%); width: min(92vw, 720px); display: flex; flex-direction: column; gap: 4px; align-items: center; font-family: var(--body-font); }
-.sub { background: #000a; padding: 5px 11px; border-radius: 4px; font-size: clamp(13px, 2.2vw, 19px); font-weight: 700; text-align: center; line-height: 1.25; }
+/* lettering straight onto the picture, outlined in black, the way a cartridge did subtitles */
+.sub { padding: 0 8px; font-size: clamp(14px, 2.3vw, 20px); font-weight: 800; text-align: center; line-height: 1.22; letter-spacing: .2px; text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 2px 0 0 #000, 0 2px 0 #000, -2px 0 0 #000, 0 -2px 0 #000, 0 3px 5px #000; }
 .sub b { font-weight: 800; }
 #subs .sub:nth-last-child(n+4) { display: none; } /* three at once is plenty */
 #toasts { right: max(12px, env(safe-area-inset-right)); top: 40px; display: flex; flex-direction: column; gap: 5px; align-items: flex-end; width: min(70vw, 320px); font-family: var(--body-font); }
-.toast { background: #101016e0; border-left: 5px solid var(--gold); padding: 5px 10px; border-radius: 3px; font-size: 13px; font-weight: 700; animation: slide .25s ease-out; }
-.toast.ach { border-color: #5fe0a0; }
-.toast.bad { border-color: var(--red); }
+.toast { background: #1a1626ee; border: 2px solid; border-color: #6c6688 #0a0810 #0a0810 #6c6688; border-left: 6px solid var(--gold); padding: 4px 10px 5px; font-size: 13px; font-weight: 700; animation: slide .25s ease-out; box-shadow: 3px 3px 0 #0008; }
+.toast.ach { border-left-color: #5fe0a0; }
+.toast.bad { border-left-color: var(--red); }
 .toast small { display: block; font-weight: 400; opacity: .85; font-size: 12px; }
 @keyframes slide { from { transform: translateX(40px); opacity: 0; } }
 /* while the reply box is open: one subtitle, up top, out of its way */

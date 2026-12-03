@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { G, rand, pick, save, saveGame } from '../state.js';
-import { makeCat, makePigeon } from './models.js';
+import { makeCat, makePigeon, makeCar } from './models.js';
 import { RAT_SPOTS, POINTS } from '../world/map.js';
 import { flat } from '../world/tex.js';
 
@@ -144,19 +144,7 @@ export class Rats {
 /** One car, forever driving up and down Main Street, yielding to no one. */
 export class Traffic {
   constructor(scene) {
-    const g = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.7, 1.9), flat('#d8b020'));
-    body.position.y = 0.65;
-    const cab = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.55, 1.7), flat('#9cc8e0'));
-    cab.position.set(-0.2, 1.25, 0);
-    const sign = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.22, 0.3), flat('#f4f0e0'));
-    sign.position.set(-0.2, 1.63, 0);
-    g.add(body, cab, sign);
-    for (const x of [-1.4, 1.4]) for (const z of [-0.95, 0.95]) {
-      const w = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.2), flat('#111'));
-      w.position.set(x, 0.3, z);
-      g.add(w);
-    }
+    const g = makeCar('#d8b020', { taxi: true });
     scene.add(g);
     this.mesh = g;
     this.dir = 1;

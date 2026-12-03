@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { lightAt } from './light.js';
 
 // World geometry is described as boxes/walls/ramps, each of which becomes both
 // a static physics collider and a chunk of render geometry. Render geometry is
@@ -23,26 +24,47 @@ function scaleBoxUV(geo, w, h, d, tile, vBase = 0) {
   }
 }
 
-// Vertex colours do the lighting a 1998 console could not: every wall is
-// darker where it meets the floor and comes up to full brightness about a
-// storey up. GRIME is how dark the foot of a wall gets, BAND how tall the fade.
-const GRIME = 0.58, BAND = 3.2;
+// Vertex colours do all the lighting (see light.js), plus one extra touch:
+// every wall is darker where it meets the floor and comes up to full
+// brightness about a storey up. GRIME is how dark the foot of a wall gets,
+// BAND how tall the fade.
+const GRIME = 0.62, BAND = 3.0;
+const QUAD = 2.6; // metres between vertices on big surfaces: the resolution of the baked light
+const segs = (len, cap = 48) => Math.min(cap, Math.max(1, Math.ceil(len / QUAD)));
 
-/** tint: number or [r, g, b]. fade: null, or the world height the fade starts from (call after translating). */
-function tintGeo(geo, tint, fade = null) {
-  const pos = geo.attributes.position;
+/** Texture coordinates straight from world position, so a wall built from several boxes reads as one wall. */
+function worldUV(geo, tile) {
+  const pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv;
+  for (let i = 0; i < pos.count; i++) {
+    const ax = Math.abs(nor.getX(i)), ay = Math.abs(nor.getY(i));
+    if (ay > 0.5) uv.setXY(i, pos.getX(i) / tile, pos.getZ(i) / tile);
+    else if (ax > 0.5) uv.setXY(i, pos.getZ(i) / tile, pos.getY(i) / tile);
+    else uv.setXY(i, pos.getX(i) / tile, pos.getY(i) / tile);
+  }
+}
+
+/**
+ * Bake light into vertex colours. tint: number or [r, g, b]. fade: null, or
+ * the world height a wall's grime starts from. lit: false leaves the tint alone
+ * (things that glow). Call after the geometry is in its final place.
+ */
+function tintGeo(geo, tint, fade = null, lit = true) {
+  const pos = geo.attributes.position, nor = geo.attributes.normal;
   const n = pos.count;
   const arr = new Float32Array(n * 3);
   const c = Array.isArray(tint) ? tint : [tint, tint, tint];
   for (let i = 0; i < n; i++) {
     let k = 1;
     if (fade !== null) k = GRIME + (1 - GRIME) * Math.min(1, Math.max(0, (pos.getY(i) - fade) / BAND));
-    arr[i * 3] = c[0] * k;
-    arr[i * 3 + 1] = c[1] * k;
-    arr[i * 3 + 2] = c[2] * k;
+    let L = ONE;
+    if (lit && nor) L = lightAt(pos.getX(i), pos.getY(i), pos.getZ(i), nor.getX(i), nor.getY(i), nor.getZ(i));
+    arr[i * 3] = c[0] * k * L[0];
+    arr[i * 3 + 1] = c[1] * k * L[1];
+    arr[i * 3 + 2] = c[2] * k * L[2];
   }
   geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
 }
+const ONE = [1, 1, 1];
 
 export class Builder {
   constructor(scene, phys) {
@@ -54,6 +76,8 @@ export class Builder {
   }
 
   _add(mat, geo) {
+    if (!geo.index) geo.setIndex(Array.from({ length: geo.attributes.position.count }, (_, i) => i)); // merging needs all-indexed
+    for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv' && k !== 'color') geo.deleteAttribute(k);
     if (!this.buckets.has(mat)) this.buckets.set(mat, []);
     this.buckets.get(mat).push(geo);
   }
@@ -64,26 +88,78 @@ export class Builder {
     if (w <= 0 || h <= 0 || d <= 0) return;
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2;
     if (!o.invisible) {
-      // anything wall-sized fades up from its foot (or from the foot of the wall it is a piece of);
-      // a box that crosses the top of the fade is drawn as two, since a box only has corners to colour
+      // anything wall-sized fades up from its foot (or from the foot of the wall it is a piece of)
       const fade = o.fade === false ? null : o.fadeFrom !== undefined ? o.fadeFrom : h >= 1.2 && !o.flat ? y0 : null;
-      const cut = fade === null ? null : fade + BAND;
-      const spans = cut !== null && y0 < cut - 0.05 && y1 > cut + 0.05 ? [[y0, cut], [cut, y1]] : [[y0, y1]];
-      for (const [ya, yb] of spans) {
-        const g = new THREE.BoxGeometry(w, yb - ya, d);
-        scaleBoxUV(g, w, yb - ya, d, mat.userData.tile || 2, ya - y0);
-        g.translate(cx, (ya + yb) / 2, cz);
-        tintGeo(g, o.tint ?? 1, fade);
-        this._add(mat, g);
-      }
+      const g = new THREE.BoxGeometry(w, h, d, segs(w), fade !== null ? Math.max(segs(h), Math.min(4, Math.ceil(h / 1.5))) : segs(h), segs(d));
+      g.translate(cx, cy, cz);
+      worldUV(g, mat.userData.tile || 2);
+      tintGeo(g, o.tint ?? 1, fade, mat.userData.lit !== false);
+      this._add(mat, g);
     }
     if (!o.ghost) this.phys.staticBox(cx, cy, cz, w / 2, h / 2, d / 2);
   }
 
   /** Any pre-positioned geometry (cylinders, cones). No collider. */
   geo(mat, geometry, tint = 1, fadeFrom = null) {
-    tintGeo(geometry, tint, fadeFrom);
+    tintGeo(geometry, tint, fadeFrom, mat.userData.lit !== false);
     this._add(mat, geometry);
+  }
+
+  /** Something that gives off light: drawn in its own colour, untouched by the bake. */
+  glow(geometry, color) {
+    tintGeo(geometry, color, null, false);
+    this._add(this.plain, geometry);
+  }
+
+  /**
+   * A flat four-cornered panel (roof slope, awning, car window). Corners go
+   * anticlockwise as seen from the lit side. o: { tint, both: draw the back too, tile }
+   */
+  quad(mat, p0, p1, p2, p3, o = {}) {
+    const a = new THREE.Vector3(...p0), b = new THREE.Vector3(...p1), c = new THREE.Vector3(...p2), d = new THREE.Vector3(...p3);
+    const n = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(d, a)).normalize();
+    const tile = o.tile || mat.userData.tile || 2;
+    const u1 = a.distanceTo(b) / tile, v1 = a.distanceTo(d) / tile;
+    const make = (flip) => {
+      const g = new THREE.BufferGeometry();
+      const P = flip ? [a, d, c, b] : [a, b, c, d];
+      const m = flip ? -1 : 1;
+      g.setAttribute('position', new THREE.Float32BufferAttribute(P.flatMap((q) => [q.x, q.y, q.z]), 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 2, 3].flatMap(() => [n.x * m, n.y * m, n.z * m]), 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(flip ? [0, 0, 0, v1, u1, v1, u1, 0] : [0, 0, u1, 0, u1, v1, 0, v1], 2));
+      g.setIndex([0, 1, 2, 0, 2, 3]);
+      tintGeo(g, o.tint ?? 1, null, mat.userData.lit !== false);
+      this._add(mat, g);
+    };
+    make(false);
+    if (o.both) make(true);
+  }
+
+  /** A triangle, same rules as quad. */
+  tri(mat, p0, p1, p2, o = {}) {
+    const a = new THREE.Vector3(...p0), b = new THREE.Vector3(...p1), c = new THREE.Vector3(...p2);
+    const n = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a)).normalize();
+    const tile = o.tile || mat.userData.tile || 2;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([a, b, c].flatMap((q) => [q.x, q.y, q.z]), 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 2].flatMap(() => [n.x, n.y, n.z]), 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute([a, b, c].flatMap((q) => [(Math.abs(n.x) > 0.5 ? q.z : q.x) / tile, q.y / tile]), 2));
+    g.setIndex([0, 1, 2]);
+    tintGeo(g, o.tint ?? 1, null, mat.userData.lit !== false);
+    this._add(mat, g);
+  }
+
+  /**
+   * A pitched roof over a rectangle, ridge running along x. Shingled slopes
+   * that overhang the walls, and the two triangles of wall under the ridge.
+   */
+  gable(roofMat, wallMat, x0, z0, x1, z1, y, rise, o = {}) {
+    const ov = o.over ?? 0.55, zc = (z0 + z1) / 2, drop = (ov * rise) / ((z1 - z0) / 2);
+    const xa = x0 - ov * 0.6, xb = x1 + ov * 0.6;
+    this.quad(roofMat, [xa, y - drop, z1 + ov], [xb, y - drop, z1 + ov], [xb, y + rise, zc], [xa, y + rise, zc], { tint: o.tint, both: true });
+    this.quad(roofMat, [xb, y - drop, z0 - ov], [xa, y - drop, z0 - ov], [xa, y + rise, zc], [xb, y + rise, zc], { tint: o.tint, both: true });
+    this.tri(wallMat, [x0, y, z0], [x0, y, z1], [x0, y + rise, zc], { tint: o.wallTint });
+    this.tri(wallMat, [x1, y, z1], [x1, y, z0], [x1, y + rise, zc], { tint: o.wallTint });
   }
 
   /** Sloped slab. dir is the direction of ascent: '+x' | '-x' | '+z' | '-z'. */
@@ -105,9 +181,9 @@ export class Builder {
     const cz = (z0 + z1) / 2 - (_n.z * th) / 2;
     const g = new THREE.BoxGeometry(len, th, width);
     scaleBoxUV(g, len, th, width, mat.userData.tile || 2);
-    tintGeo(g, o.tint ?? 1);
     g.applyQuaternion(_q);
     g.translate(cx, cy, cz);
+    tintGeo(g, o.tint ?? 1);
     this._add(mat, g);
     this.phys.staticBox(cx, cy, cz, len / 2, th / 2, width / 2, { x: _q.x, y: _q.y, z: _q.z, w: _q.w });
   }
@@ -130,6 +206,14 @@ export class Builder {
       seg(cur, op.a, y0, y1);
       seg(op.a, op.b, op.h, y1);
       seg(op.a, op.b, y0, oy0);
+      if (o.frame !== false && this.trim && op.b - op.a <= 4.2 && op.h - oy0 <= 3.2) {
+        // every doorway gets a wooden frame
+        const ft = t + 0.045, fo = { ghost: true, tint: o.frameTint || [0.5, 0.36, 0.24], fadeFrom: y0 };
+        const fb = (s0, s1, ya, yb) => (axis === 'x' ? this.box(this.trim, s0, ya, c - ft, s1, yb, c + ft, fo) : this.box(this.trim, c - ft, ya, s0, c + ft, yb, s1, fo));
+        fb(op.a - 0.11, op.a + 0.03, oy0, op.h);
+        fb(op.b - 0.03, op.b + 0.11, oy0, op.h);
+        fb(op.a - 0.11, op.b + 0.11, op.h - 0.03, op.h + 0.15);
+      }
       if (op.door !== false && op.h - oy0 < 2.2) {
         this.doors.push(
           axis === 'x'
@@ -143,7 +227,11 @@ export class Builder {
   }
 
   /** Free-standing flat sign (not merged). rotY: 0 faces +z. */
-  sign(material, x, y, z, w, h, rotY = 0) {
+  sign(material, x, y, z, w, h, rotY = 0, glow = 0) {
+    // a sign takes the light of the spot it hangs in (glow: how much of its own it gives off)
+    const L = lightAt(x, y, z, Math.sin(rotY), 0, Math.cos(rotY));
+    material = material.clone();
+    material.color.setRGB(Math.min(1.25, L[0] * 1.05 + glow), Math.min(1.25, L[1] * 1.05 + glow), Math.min(1.25, L[2] * 1.05 + glow));
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
     m.position.set(x, y, z);
     m.rotation.y = rotY;
