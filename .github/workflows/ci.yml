@@ -8,9 +8,12 @@ on:
   push:
     branches: [main]
 
+# A newer push to a pull request cancels the run for the older one. A newer push
+# to main does not: that run is the one that cuts a release, and it queues
+# instead, so every commit on main gets its full smoke run and its release.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
