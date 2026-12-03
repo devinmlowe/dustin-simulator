@@ -701,8 +701,13 @@ async function straysAndRaulk(browser) {
   // Nobody at the console: USE goes to whoever is nearest, and after a meltdown Marge is often right there.
   await E(() => { const g = window.__dustin; for (const n of g.npcs) { n.cool = 999; if (Math.hypot(n.pos.x - 10.6, n.pos.z + 17.2) < 8) { n.pos.set(1.4, 0.05, -26.5); n.state = 'scripted'; } } });
   await tp(10.6, 1.1, -17.2, 0, -0.2);
+  // whatever the meltdown threw over here, the desk is what USE means once the day can be ended
+  const atDesk = await E(() => { const g = window.__dustin, p = g.player.pos; return `prompt "${document.querySelector('#prompt').textContent}", mode ${g.mode}, holding ${g.player.held ? g.player.held.type : 'nothing'}, props near: ${g.props.list.filter((q) => { const t = q.body.translation(); return Math.hypot(t.x - p.x, t.z - p.z) < 3; }).map((q) => q.type).join(' ') || 'none'}`; });
+  check(/Call places/.test(atDesk), 'at the stage manager\'s desk the prompt is to call places', atDesk);
   await page.keyboard.press('KeyE');
-  check(await until(() => window.__dustin.mode === 'ending', null, 5000), 'calling places starts the ending');
+  const ended = await until(() => window.__dustin.mode === 'ending', null, 8000);
+  check(ended, 'calling places starts the ending', atDesk);
+  if (!ended) return finish(browser);
   await sleep(3500);
   await shot('20-ending');
   await page.waitForSelector('#btn-ending:not([hidden])', { timeout: 90000 });

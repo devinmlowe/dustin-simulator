@@ -435,7 +435,13 @@ function findTarget() {
   }
   consider('cat', cat, cat.pos.x, cat.pos.y + 0.2, cat.pos.z, 2.6, 0.4, -0.4);
   for (const d of dogs.list) consider('dog', d, d.pos.x, d.pos.y + d.height * 0.8, d.pos.z, 3.3, 0.45, d.talkT > 0 ? -1.2 : -0.3);
-  for (const fxr of world.fixtures) consider('fixture', fxr, fxr.x, fxr.y, fxr.z, fxr.r + 0.7, 0.3, -0.2);
+  // what he came here to do wins over whatever else is lying or standing about:
+  // the desk once the day can be ended, and anywhere an errand ends
+  const ready = tasksDone() >= TASKS_FOR_ENDING;
+  for (const fxr of world.fixtures) {
+    const wanted = (fxr.id === 'smdesk' && ready) || !!errands.fixtureLabel(fxr);
+    consider('fixture', fxr, fxr.x, fxr.y, fxr.z, fxr.r + 0.7, 0.3, wanted ? -2.2 : -0.2);
+  }
   if (!player.held) {
     const p = props.findCarry(eye, f);
     if (p) {
