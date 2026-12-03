@@ -274,6 +274,10 @@ async function straysAndRaulk(browser) {
   await calm();
 
   section('movement');
+  // Start from the spawn point, facing the stage, whatever happened to the view since. The click on Start takes
+  // the pointer lock, and on a slow machine the browser can report the pointer's jump to the middle of the page
+  // as mouse movement: Dustin then begins the day looking at the ceiling and walks off sideways.
+  await tp(1.4, 0.2, -28.6, Math.PI, 0);
   check(await walkUntil(['KeyW'], () => { const p = window.__dustin.player.pos; return p.y > 0.95 && p.z > -19.5; }), 'walks from the shop up the ramp onto the stage, past Kyle', await pos());
   await shot('03-on-stage');
 
