@@ -221,7 +221,7 @@ export const wanted = {
     this.board.position.set(-12.17, 1.85, -17.6);
     this.board.rotation.y = -Math.PI / 2;
     this.board.visible = true;
-    this.scene = { phase: 'talk', t: 0, slide: -1, blocks: 0, spawned: 1, spawnCd: 0, scenario: this.pickScenario(), door: null };
+    this.scene = { phase: 'talk', t: 0, slide: -1, blocks: 0, blockCd: false, spawned: 1, spawnCd: 0, scenario: this.pickScenario(), door: null };
     G.hrBusy = true;
     G.ui.toast('Human Resources would like a word.', 'Thirty seconds on professionalism. Sit through it, or do not.', 'bad');
     G.sound.sfx('error');
@@ -282,7 +282,7 @@ export const wanted = {
         // the door is part of the presentation
         s.blocks++;
         s.blockCd = true;
-        G.after(0.8, () => { if (this.scene) this.scene.blockCd = false; });
+        G.after(0.8, () => { s.blockCd = false; }); // this presentation's, not whichever is on by then
         const d = door || DOORS[nearestDoor(p)];
         r0.pos.set(d.x, 0.05, d.inZ);
         r0.yaw = d.dir < 0 ? Math.PI : 0;
