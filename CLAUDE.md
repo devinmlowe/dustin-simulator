@@ -71,3 +71,18 @@ It prints the comment and posts nothing. It needs `GH_TOKEN` and
 `OPENROUTER_API_KEY`. In a Claude Code cloud session on the `dustin-sim`
 environment, the network supplies both: set `OPENROUTER_API_KEY=proxy-injected`
 and `NODE_USE_ENV_PROXY=1` for that command.
+
+## Issues
+
+A new issue gets a first read from a model (`.github/workflows/issue-triage.yml`,
+`.github/scripts/issue-triage.mjs`): a kind label, up to three `area:` labels,
+`needs-info` with the questions it would ask, and `possible-duplicate` with a
+pointer when an open issue looks the same. It only labels and comments. It
+does not close, assign or start work on anything, and `needs-triage` on an
+issue means the first read failed and nobody has looked yet.
+
+To try it without changing anything:
+
+```sh
+REPO=devinmlowe/dustin-simulator ISSUE_NUMBER=<n> node .github/scripts/issue-triage.mjs --dry-run
+```

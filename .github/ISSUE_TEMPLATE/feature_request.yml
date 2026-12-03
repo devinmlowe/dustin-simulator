@@ -1,0 +1,17 @@
+name: Idea or request
+description: Something the game should have, or do differently.
+labels: [enhancement, needs-triage]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why?
+      description: What it would add, or what is annoying without it.
+    validations:
+      required: false
