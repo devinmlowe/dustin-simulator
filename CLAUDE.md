@@ -19,6 +19,11 @@ itself once two required checks pass.
 `smoke (full)` also runs, takes about a quarter of an hour, and is not
 required. Look at it anyway.
 
+The rules on `main` live in the repository's settings, not in a workflow.
+`.github/rulesets/main.json` is a copy of them that Settings, Rules, Rulesets
+can import. The repository's admins can bypass them, which is how the owner
+merges what the agent reviewer will not pass.
+
 ## Before you push
 
 ```sh
