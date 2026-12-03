@@ -72,7 +72,8 @@ jobs:
   # publish a GitHub Release with notes from cliff.toml. Nothing is committed
   # back; the changelog lives on the Releases page. A push with nothing
   # releasable (only chore, ci, docs, test, dependency bumps or older
-  # unconventional commits) ends here without a release.
+  # unconventional commits) ends here without a release. A release carries the
+  # built dist/index.html as an asset, beside GitHub's own source archives.
   release:
     name: release
     needs: [test, smoke-full]
@@ -97,9 +98,9 @@ jobs:
           version: v2.14.2
           config: cliff.toml
           args: --bump --unreleased --strip all --output release-notes.md
-      - name: Publish the release
+      - name: Decide whether to release
+        id: decide
         env:
-          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.cliff.outputs.version }}
           NOTES: ${{ steps.cliff.outputs.changelog }}
         run: |
@@ -108,10 +109,37 @@ jobs:
           if [ -z "$VERSION" ] || [ "$VERSION" = "null" ] || [ "$VERSION" = "$latest" ] \
              || ! grep -q '[^[:space:]]' "$NOTES"; then
             echo "No releasable commits since ${latest:-the start}; nothing to release."
-            exit 0
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
           fi
+      # The release carries the same single-file game that pages.yml deploys,
+      # built from the same commit with the same repository variables.
+      - if: steps.decide.outputs.release == 'true'
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.decide.outputs.release == 'true'
+        run: npm ci
+      - if: steps.decide.outputs.release == 'true'
+        run: npm run build
+        env:
+          # Optional repository variables; the game works without them.
+          VITE_LLM_PROXY_URL: ${{ vars.LLM_PROXY_URL }}
+          VITE_LLM_MODEL: ${{ vars.LLM_MODEL }}
+      - name: Publish the release
+        if: steps.decide.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.cliff.outputs.version }}
+          NOTES: ${{ steps.cliff.outputs.changelog }}
+        run: |
+          asset="dustin-simulator-${VERSION}.html"
+          cp dist/index.html "$asset"
           gh release create "$VERSION" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "$VERSION" \
-            --notes-file "$NOTES"
+            --notes-file "$NOTES" \
+            "$asset"

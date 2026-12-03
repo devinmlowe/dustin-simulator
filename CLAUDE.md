@@ -31,7 +31,8 @@ Conventional Commits since the last `v*` tag with git-cliff (`cliff.toml`):
 title only, with a blank message, so a `BREAKING CHANGE:` footer in the pull
 request's description never reaches `main`: the `!` in the title is the only
 way to mark a breaking change. It tags the commit and publishes a GitHub Release with the
-notes. `chore`, `ci`, `docs`, `test` and dependency bumps release nothing on
+notes and the built game, `dist/index.html` as `dustin-simulator-vX.Y.Z.html`,
+the same file Pages deploys. `chore`, `ci`, `docs`, `test` and dependency bumps release nothing on
 their own. No CHANGELOG file is committed; the notes live on the Releases page.
 So pick the title's type for what a player would notice.
 
