@@ -727,6 +727,10 @@ async function straysAndRaulk(browser) {
   }, { llmMode: 'auto', llmProxy: 'https://relay.test' });
   const pinned = await page2.evaluate(() => ({ name: window.__dustin.brand.name, first: window.__dustin.brand.first, shown: document.querySelector('.brand').textContent }));
   check(pinned.name === 'Bonk Monk' && pinned.shown === 'Bonk Monk' && pinned.name !== brand.name, 'the publisher is spelled differently on another load (and ?brand= pins it)', `${brand.name} / ${JSON.stringify(pinned)}`);
+  // What the rats say is the first word of the name, up to its m.
+  const { pinBrand } = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'src', 'assets', 'brand.js')).href);
+  const rats = ['Bonk Monk', 'Blenchmant', 'Monk Monk', 'Mad-Dog', '-Bonk', 'm'].map((n) => pinBrand(n).first);
+  check(pinned.first === 'bonk' && rats.join() === 'bonk,blench,monk,mad,bonk,m' && pinBrand('123') === null, 'and a pinned name gives the rats one short word to say', `${pinned.first} / ${rats.join()}`);
   await page2.click('#btn-start');
   await page2.waitForFunction(() => window.__dustin.npcs.some((n) => n.fresh), null, { timeout: 60000 }).catch(() => {});
   const fresh = await page2.evaluate(() => window.__dustin.npcs.filter((n) => n.fresh).map((n) => n.fresh.t || n.fresh));

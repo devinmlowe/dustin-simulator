@@ -46,13 +46,19 @@ export function makeBrand(rnd = Math.random) {
   };
 }
 
+/** The spelling somebody asked for (?brand=...), or null if they asked for nothing. */
+export function pinBrand(q) {
+  const name = String(q || '').replace(/[^A-Za-z '-]/g, '').slice(0, 24).trim();
+  if (!name) return null;
+  // What a rat says is the first word, up to its m: "Bonchmaid" -> "bonch."
+  // A word that starts with its m ("Monk Monk") is said whole: "monk."
+  const word = (name.split(/[\s-]+/).find(Boolean) || name).toLowerCase();
+  return { ...makeBrand(hashRnd(name)), name, first: word.replace(/m[a-z]*$/, '') || word };
+}
+
 function fromAddress() {
   try {
-    const q = new URLSearchParams(location.search).get('brand');
-    if (!q) return null;
-    const name = q.replace(/[^A-Za-z '-]/g, '').slice(0, 24).trim();
-    if (!name) return null;
-    return { ...makeBrand(hashRnd(name)), name, first: name.split(/[\s-]/)[0].toLowerCase().replace(/m[a-z]*$/, '') || name.toLowerCase() };
+    return pinBrand(new URLSearchParams(location.search).get('brand'));
   } catch {
     return null;
   }
