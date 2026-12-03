@@ -3,8 +3,15 @@ import { DUSTIN, POOLS, DIVA, MEETING } from '../data/cast.js';
 import { POINTS, ZONES, inRect } from '../world/map.js';
 import { llm } from './llm.js';
 import { addScore, addRage, achieve, completeTask, dustinSays } from './rules.js';
+import { errands } from './errands.js';
 
 // Talking back. Mostly futile.
+//
+// How a conversation goes: they say a line; Dustin picks one of the answers
+// written for that line (or a flat no, which always fits); they come back
+// with the answer written for that reply. Then he can ask if there was
+// anything else, which gets their next line, or walk away. Every turn is a
+// reply to the turn before it.
 
 let cur = null; // { npc, rounds, busy }
 
@@ -32,10 +39,6 @@ export function closeDialog(release = true) {
   if (G.mode === 'dialogue') G.mode = 'play';
   if (npc && npc.state === 'scripted' && release) npc.release(rand(25, 45));
   G.input.requestLock();
-}
-
-function shuffleReplies(n = 3) {
-  return [...DUSTIN.replies].sort(() => Math.random() - 0.5).slice(0, n);
 }
 
 export function show(text, options, onPick, typed) {
@@ -77,10 +80,12 @@ export function npcThen(npc, line, fn, opts) {
 export function openReply(npc) {
   if (npc.def.id === 'diva' && !save.tasks.diva) return openDiva(npc);
   begin(npc);
-  if (!npc.lastLine || npc.talkT <= 0) {
-    // you started it. They will finish it.
-    npc.say(npc.nextLine());
-  }
+  const ask = errands.opener(npc.id);
+  // answer what they just said, if they only just said it. Otherwise he started it, and they will finish it.
+  const l = npc.lastLine;
+  const fresh = l && l.r && l.r.length && (npc.talkT > 0 || G.time - (npc.lineAt ?? -99) < 14);
+  if (ask) npc.say({ t: ask, s: 6, ask: true });
+  else if (!fresh) npc.say(npc.nextLine());
   renderReply();
 }
 
@@ -93,48 +98,84 @@ function specials(npc) {
   return null;
 }
 
-function renderReply() {
-  const npc = cur.npc;
-  const replies = shuffleReplies(3);
-  const sp = specials(npc);
-  const opts = [];
-  if (sp) opts.push({ label: sp[0], fn: sp[1] });
-  for (const r of replies) opts.push({ label: r, fn: () => sayReply(r) });
-  opts.push({ label: 'Walk away.', leave: true, fn: () => closeDialog() });
-  show(npc.lastLine ? npc.lastLine.t : '...', opts.map((o) => ({ label: o.label, leave: o.leave })), (i) => opts[i].fn(), typedReply);
+/** What they come back with when no answer was written for what he said. */
+function backLine(npc) {
+  return pick(npc.def.back && npc.def.back.length ? npc.def.back : npc.def.calming ? ['Mm.', 'Yep.', 'I hear you.'] : POOLS.doubledown);
 }
 
-function sayReply(text) {
+/** Their line, and what Dustin can say to it. */
+function renderReply() {
+  const npc = cur.npc, line = npc.lastLine || { t: '...' };
+  const opts = [];
+  // something he came here to do
+  for (const o of errands.optionsFor(npc.id)) opts.push({ label: o.label, fn: () => runErrand(npc, o) });
+  const sp = specials(npc);
+  if (sp) opts.push({ label: sp[0], fn: sp[1] });
+  // the answers written for this line
+  const pairs = line.r && line.r.length ? line.r : [];
+  for (const [say, answer] of pairs.slice(0, 3)) opts.push({ label: say, fn: () => sayReply(say, answer, true) });
+  // a line nobody wrote answers for (an improvised one): something general, and they improvise back
+  if (!pairs.length && line.fresh) for (const r of [...DUSTIN.replies].sort(() => Math.random() - 0.5).slice(0, 2)) opts.push({ label: r, fn: () => sayReply(r, null) });
+  // a flat no always fits, and everybody has an answer to it
+  if (opts.length < 4) {
+    const no = pick(line.ask ? DUSTIN.later : DUSTIN.flat);
+    opts.push({ label: no, fn: () => sayReply(no, backLine(npc)) });
+  }
+  opts.push({ label: 'Walk away.', leave: true, fn: () => closeDialog() });
+  show(line.t, opts.map((o) => ({ label: o.label, leave: o.leave })), (i) => opts[i].fn(), typedReply);
+}
+
+/** An errand moves: he says the thing, they answer, and that is that. */
+function runErrand(npc, o) {
+  npc.remember(`Dustin said: "${o.say}"`);
+  dustinThen(o.say, () => {
+    npcThen(npc, { t: o.answer, s: 0 }, () => {
+      o.then();
+      closeDialog();
+    }, { stupid: false });
+  });
+}
+
+function sayReply(text, answer, written = false) {
   const npc = cur.npc;
   npc.remember(`Dustin replied: "${text}"`);
   dustinThen(text, () => {
     cur.rounds++;
+    // now and then it lands: they have nothing left, and wander off to think about it
     const success = !npc.def.calming && Math.random() > (npc.def.oblivious ?? 0.8) * 0.85;
-    if (success) {
+    const wither = () => {
       npc.deflate();
       addScore(60, 'Withering.');
       addRage(-12);
       if (stat('sarcasm') >= 10) achieve('sarcasm');
       closeDialog(false);
-      return;
-    }
-    const finish = (line) => {
-      npcThen(npc, { t: line, s: npc.def.calming ? 0 : 5 }, () => {
-        if (cur.rounds >= 3) {
-          addScore(15, 'You tried.');
-          closeDialog();
-        } else renderReply();
-      });
     };
-    if (llm.enabled) {
+    // an answer somebody wrote is always given, so that a question gets its answer; then it sinks in
+    if (success && !written) return wither();
+    const finish = (line) => npcThen(npc, { t: line, s: npc.def.calming || success ? 0 : 5 }, success ? wither : afterAnswer, success ? { stupid: false } : undefined);
+    if (!answer && llm.enabled) {
       cur.busy = true;
       llm.reply(npc, text).then((t) => {
         if (!cur) return;
         cur.busy = false;
-        finish(t || pick(POOLS.doubledown));
+        finish(t || backLine(npc));
       });
-    } else finish(npc.def.calming ? pick(['Mm.', 'Yep.', "I hear you."]) : pick(POOLS.doubledown));
+    } else finish(answer || backLine(npc));
   });
+}
+
+/** They have had the last word. He can ask for more, or go. */
+function afterAnswer() {
+  const npc = cur.npc;
+  if (cur.rounds >= 3) {
+    addScore(15, 'You tried.');
+    return closeDialog();
+  }
+  const more = pick(DUSTIN.more);
+  show(npc.lastLine ? npc.lastLine.t : '...', [{ label: more }, { label: 'Walk away.', leave: true }], (i) => {
+    if (i) return closeDialog();
+    dustinThen(more, () => npcThen(npc, npc.nextLine(), renderReply));
+  }, typedReply);
 }
 
 function typedReply(text) {
@@ -147,7 +188,7 @@ function typedReply(text) {
       if (!cur) return;
       cur.busy = false;
       cur.rounds++;
-      npcThen(npc, { t: t || pick(POOLS.doubledown), s: npc.def.calming ? 0 : 4 }, renderReply);
+      npcThen(npc, { t: t || backLine(npc), s: npc.def.calming ? 0 : 4 }, afterAnswer);
     });
   });
 }

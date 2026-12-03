@@ -51,14 +51,20 @@ export const save = read(SAVE_KEY, {
   arcadeHi: 0,
   endings: 0,
   dogs: {}, // dogs collected
-  pack: { beat: 0, done: false }, // how far the dock has fallen
+  pack: { beat: 0, done: false }, // how far the dogs have fallen
+  errands: {}, // id -> { st, step, have }
+  notes: [], // things worth writing down
+  inbox: null, // unread email (null: not looked yet)
+  mailI: 0,
+  track: null, // the errand on screen
+  dogsMet: 0,
 });
 export function saveGame() {
   write(SAVE_KEY, save);
 }
 export function resetSave() {
   for (const k of Object.keys(save)) delete save[k];
-  Object.assign(save, { score: 0, tasks: {}, achievements: {}, rats: {}, stats: {}, arcadeHi: 0, endings: 0, dogs: {}, pack: { beat: 0, done: false } });
+  Object.assign(save, { score: 0, tasks: {}, achievements: {}, rats: {}, stats: {}, arcadeHi: 0, endings: 0, dogs: {}, pack: { beat: 0, done: false }, errands: {}, notes: [], inbox: null, mailI: 0, track: null, dogsMet: 0 });
   saveGame();
 }
 

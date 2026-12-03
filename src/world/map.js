@@ -62,9 +62,11 @@ export const AREAS = [
 ];
 
 // r: where Dustin has to stand to be on it. out: how far the arrows hang off the middle of that, away from the wall.
+// top / foot: where the ladder puts him down when he gets to that end, a step clear of it, so that
+// he can look around before the ladder takes hold of him again.
 export const LADDERS = [
-  { r: [-12, 0.1, -10.9, 1.5], y0: 0, y1: 6.4, out: 0.2 }, // house -> catwalk
-  { r: [20.15, 0, 21, 1.2], y0: 0, y1: 5.1, out: 0.1 }, // outside east wall -> roof
+  { r: [-12, 0.1, -10.9, 1.5], y0: 0, y1: 6.4, out: 0.2, top: [-9.7, 6.02, 0.8], foot: [-10.2, 0.06, 0.8] }, // house -> catwalk
+  { r: [20.15, 0, 21, 1.2], y0: 0, y1: 5.1, out: 0.1, top: [18.9, 4.72, 0.6], foot: [21.6, 0.1, 0.6] }, // outside east wall -> roof
 ];
 
 export const WAKE = [
@@ -292,6 +294,26 @@ export function buildWorld(scene, phys, assets) {
   }
   fixtures.push({ id: 'focus', x: 5, y: 6.6, z: 0.1, label: 'Focus the light', r: 1.8 });
 
+  // the roof. Nobody is allowed up here, so somebody has made it comfortable.
+  // East roof (off the outside ladder): the air handler, and where somebody eats lunch.
+  B.box(M.metal, 14.8, 4.7, -6.2, 17.2, 5.75, -4.2, { tint: [0.62, 0.66, 0.7] });
+  B.box(M.metal, 14.7, 5.75, -6.3, 17.3, 5.83, -4.1, { ghost: true, tint: 0.45 });
+  B.geo(M.metal, new THREE.CylinderGeometry(0.62, 0.62, 0.16, 10).translate(16, 5.9, -5.2), 0.3);
+  for (let i = 0; i < 5; i++) B.box(M.black, 14.95 + i * 0.44, 4.95, -4.2, 15.2 + i * 0.44, 5.5, -4.16, { ghost: true }); // louvres
+  B.box(M.metal, 17.2, 4.7, -5.5, 19.95, 4.86, -5.3, { ghost: true, tint: 0.5 }); // the duct it feeds, heading for the edge
+  fixtures.push({ id: 'hvac', x: 16, y: 5.3, z: -4.0, label: 'Kick the air handler', r: 1.9, quiet: true });
+  B.box(M.white, 17.6, 4.7, 3.2, 18.3, 5.02, 3.9, { tint: [0.85, 0.2, 0.16] }); // a cooler
+  B.box(M.white, 17.56, 5.02, 3.16, 18.34, 5.1, 3.94, { ghost: true, tint: 0.95 });
+  for (let i = 0; i < 4; i++) B.box(M.white, 16.2 + i * 0.16, 4.98, 3.1, 16.34 + i * 0.16, 5.02, 3.9, { ghost: true, tint: i % 2 ? [0.95, 0.95, 0.9] : [0.2, 0.55, 0.75] }); // lawn chair
+  for (let i = 0; i < 4; i++) B.box(M.white, 16.06, 5.02 + i * 0.16, 3.1, 16.12, 5.16 + i * 0.16, 3.9, { ghost: true, tint: i % 2 ? [0.95, 0.95, 0.9] : [0.2, 0.55, 0.75] });
+  for (const z of [3.12, 3.84]) { B.box(M.metal, 16.1, 4.7, z, 16.14, 5.66, z + 0.04, { ghost: true, tint: 0.8 }); B.box(M.metal, 16.8, 4.7, z, 16.84, 5.0, z + 0.04, { ghost: true, tint: 0.8 }); }
+  B.box(M.wood, 16.1, 4.7, 3.1, 16.84, 4.98, 3.9, { invisible: true });
+  // a ramp of scrap ply up to the shop roof, which looks down on the loading dock
+  B.ramp(M.wood, 15, -20, 16.6, -17, 4.7, 6.2, '-z', { tint: 0.7 });
+  for (const x of [-9.3, -5.7]) B.box(M.wood, x, 6.2, -29.72, x + 0.1, 7.3, -29.62, { ghost: true, tint: 0.5 });
+  B.box(M.wood, -9.4, 6.62, -29.74, -5.5, 7.34, -29.66, { ghost: true, tint: 0.5 });
+  B.sign(signMaterial(['DO NOT THROW THINGS', 'OFF THE ROOF. (KYLE.)'], { w: 256, h: 64, bg: '#f4f0e0', fg: '#b01020', border: '#333', font: 'bold 24px Impact, "Arial Black", sans-serif' }), -7.45, 6.98, -29.64, 3.7, 0.66, 0, 0.25);
+
   // electrics over the stage
   for (const z of [-10, -13.5, -17]) {
     B.box(M.metal, -9.5, 7.6, z - 0.04, 9.5, 7.68, z + 0.04, { ghost: true, tint: 0.5 });
@@ -306,11 +328,19 @@ export function buildWorld(scene, phys, assets) {
   B.box(M.wood, -2, 1, -17.6, 2, 1.32, -15.6, { tint: 0.7 });
   B.box(M.black, -11.6, 1, -9.5, -10.6, 3, -9.3); // wing masking
   B.box(M.black, 10.6, 1, -9.5, 11.6, 3, -9.3);
-  // stage manager's desk (stage right) and the cable pile (stage left)
+  // stage manager's desk (stage left: the east side, an actor's left) and the cable pile (stage right)
   B.box(M.wood, 9.8, 1, -19.4, 11.4, 1.9, -18.8, { tint: 0.5 });
   B.box(M.glow, 10.2, 1.9, -19.3, 10.5, 2.0, -19.1, { ghost: true });
-  fixtures.push({ id: 'smdesk', x: 10.6, y: 1.9, z: -18.6, label: 'Call places (finish the day)', r: 1.9 });
-  fixtures.push({ id: 'cable', x: -9.6, y: 1.2, z: -17.4, label: 'Coil the cable', r: 1.9 });
+  B.sign(signMaterial(['STAGE MANAGER', 'places are called here'], { w: 256, h: 64, bg: '#111', fg: '#ffd84a', border: '#ffd84a', font: 'bold 24px Arial, sans-serif' }), 10.6, 2.75, -19.83, 1.9, 0.5, 0, 0.3);
+  fixtures.push({ id: 'smdesk', x: 10.6, y: 1.9, z: -18.6, label: 'Call places (finish the day)', tag: 'CALL PLACES', r: 1.9 });
+  // somebody (Kyle) left every cable in the building in one heap
+  const coil = (x, z, r, tilt, turn, tint, y = 1.07) => B.geo(M.black, new THREE.TorusGeometry(r, 0.045, 5, 11).rotateX(Math.PI / 2 + tilt).rotateY(turn).translate(x, y, z), tint);
+  coil(-9.9, -17.5, 0.42, 0.1, 0, 0.5); coil(-9.5, -17.2, 0.34, -0.22, 1, 0.42); coil(-9.2, -17.8, 0.38, 0.3, 2, 0.55);
+  coil(-9.7, -17.9, 0.3, 0.5, 3, [1.5, 0.55, 0.12], 1.16); coil(-9.45, -17.5, 0.36, -0.4, 4, 0.48, 1.2); coil(-10.1, -17.1, 0.26, 0.2, 5, [1.4, 1.2, 0.2], 1.1);
+  coil(-9.75, -17.4, 0.3, 0.9, 1.4, 0.5, 1.32); coil(-9.1, -17.3, 0.22, 1.2, 0.3, [1.5, 0.55, 0.12], 1.26);
+  B.box(M.case, -11.3, 1, -18.3, -10.5, 1.6, -17.2, { tint: 0.9 });
+  B.sign(signMaterial(['CABLE: OVER, UNDER.', 'NOT ROUND YOUR ELBOW, KYLE.'], { w: 256, h: 64, bg: '#e8d020', fg: '#111', border: '#111', font: 'bold 22px Impact, "Arial Black", sans-serif' }), -11.83, 2.7, -17.5, 2.4, 0.6, Math.PI / 2, 0.3);
+  fixtures.push({ id: 'cable', x: -9.6, y: 1.2, z: -17.5, label: 'Coil the cable', r: 1.9 });
 
   // lobby
   B.box(M.wood, -14, F, 11.2, -9, 1.1, 12.2, { tint: 0.7 }); // concessions
@@ -324,7 +354,7 @@ export function buildWorld(scene, phys, assets) {
   B.box(M.seat, -19.8, F, 4.8, -19.5, 1.0, 8.2, { tint: [0.4, 0.6, 0.4] });
   B.box(M.wood, -17.2, 0.72, 1.0, -14.2, 0.82, 3.6, { tint: 0.75 }); // meeting table
   for (const [x, z] of [[-17.1, 1.1], [-14.4, 1.1], [-17.1, 3.4], [-14.4, 3.4]]) B.box(M.wood, x, F, z, x + 0.1, 0.72, z + 0.1, { ghost: true, tint: 0.5 });
-  fixtures.push({ id: 'meeting', x: -15.7, y: 0.9, z: 2.3, label: 'Attend production meeting', r: 2.1 });
+  fixtures.push({ id: 'meeting', x: -15.7, y: 0.9, z: 2.3, label: 'Attend production meeting', tag: 'PRODUCTION MEETING', r: 2.1 });
   B.box(M.wood, -19.7, F, -1.6, -16.8, 0.95, -0.9, { tint: 0.65 });
   B.box(M.black, -19.4, 0.95, -1.5, -19.0, 1.35, -1.1); // coffee maker (empty)
   arcade(B, fixtures, 'arcade1', -12.7, F, 8, -1);
@@ -341,9 +371,14 @@ export function buildWorld(scene, phys, assets) {
   // Dustin's office
   B.box(M.wood, -19.3, F, -19.2, -17, 0.8, -18, { tint: 0.6 });
   B.box(M.black, -18.5, 0.8, -18.9, -17.8, 1.35, -18.75);
-  B.box(M.case, -13.4, F, -21.6, -12.3, 1.3, -20.6);
+  B.box(M.metal, -13.3, F, -21.7, -12.3, 1.5, -20.9, { tint: [0.5, 0.56, 0.5] }); // filing cabinet
+  for (const y of [0.2, 0.65, 1.1]) {
+    B.box(M.metal, -13.2, y, -20.9, -12.4, y + 0.36, -20.87, { ghost: true, tint: [0.62, 0.68, 0.6] });
+    B.box(M.metal, -12.95, y + 0.2, -20.87, -12.65, y + 0.25, -20.84, { ghost: true, tint: 1.3 });
+  }
   B.box(M.seat, -19.4, F, -15.8, -17.9, 0.22, -14.6, { ghost: true, tint: [0.5, 0.5, 0.9] }); // cat bed
-  fixtures.push({ id: 'email', x: -18.1, y: 1.1, z: -18.4, label: 'Check email', r: 1.9 });
+  fixtures.push({ id: 'email', x: -18.1, y: 1.1, z: -18.4, label: 'Check email', tag: 'EMAIL', r: 1.9 });
+  fixtures.push({ id: 'files', x: -12.8, y: 1.0, z: -20.7, label: 'Filing cabinet', r: 1.6, quiet: true });
 
   // prop storage
   B.box(M.shelf, -19.85, F, -29.7, -19.2, 2.6, -22.4);
@@ -412,13 +447,12 @@ export function buildWorld(scene, phys, assets) {
   B.sign(signMaterial(['DAYS SINCE LAST', 'STUPID QUESTION:  0'], { w: 256, h: 96, bg: '#f4f0e0', fg: '#b01020', border: '#333', font: 'bold 26px Impact, "Arial Black", sans-serif' }), -19.83, 2.4, -16.5, 2.2, 0.9, Math.PI / 2);
   B.sign(signMaterial('CONCESSIONS: 1 (ONE) KIND OF COOKIE', { w: 256, h: 48, bg: '#2a1018', fg: '#ffd84a', font: 'bold 20px Arial, sans-serif' }), -11.5, 2.6, 10.17, 4.4, 0.8);
   B.sign(signMaterial('QUIET PLEASE (THIS MEANS YOU, KYLE)', { w: 256, h: 48, bg: '#111', fg: '#f33', border: '#f33', font: 'bold 18px Arial, sans-serif' }), 6.17, 7.1, 11.1, 1.3, 0.3, Math.PI / 2);
-  B.sign(signMaterial('247 UNREAD', { w: 128, h: 64, bg: '#1040c0', fg: '#fff', border: null, font: 'bold 22px Arial, sans-serif' }), -18.15, 1.08, -18.74, 0.62, 0.42);
   if (assets.markImg) {
     const poster = new THREE.MeshBasicMaterial({ map: imageTexture(assets.markImg, 128, 128, '#f4efe6') });
     B.sign(poster, 15, 2.4, 19.83, 1.6, 1.6, Math.PI);
     B.sign(poster, -6, 2.6, -29.83, 1.4, 1.4, 0);
     B.sign(poster, -11.2, 2.3, 33.83, 1.2, 1.2, Math.PI);
-    B.sign(signMaterial(['a blonchmaid', 'production'], { w: 256, h: 64, bg: '#f4efe6', fg: '#1d1d26', border: '#1d1d26', font: 'bold 26px "Trebuchet MS", Verdana, sans-serif' }), 15, 1.3, 19.83, 1.6, 0.4, Math.PI);
+    B.sign(signMaterial(['a ' + assets.brand, 'production'], { w: 256, h: 64, bg: '#f4efe6', fg: '#1d1d26', border: '#1d1d26', font: 'bold 26px "Trebuchet MS", Verdana, sans-serif' }), 15, 1.3, 19.83, 1.6, 0.4, Math.PI);
   }
 
   // ================================================================== TOWN
@@ -538,18 +572,32 @@ function arcade(B, fixtures, id, x, y, z, face) {
   // cabinet whose screen faces -x (face = -1) or +x
   B.box(M.black, x - 0.4, y, z - 0.42, x + 0.4, y + 1.85, z + 0.42, { tint: [0.6, 0.3, 0.9] });
   B.box(M.black, x + face * 0.4 - 0.25, y + 0.85, z - 0.42, x + face * 0.4 + 0.25, y + 1.0, z + 0.42, { ghost: true, tint: 1.6 });
-  B.sign(signMaterial(['LOAD-IN!', 'INSERT PATIENCE'], { w: 128, h: 128, bg: '#080818', fg: '#40f0a0', border: '#f04090', font: 'bold 24px Impact, "Arial Black", sans-serif' }), x + face * 0.41, y + 1.4, z, 0.7, 0.62, face < 0 ? -Math.PI / 2 : Math.PI / 2);
-  fixtures.push({ id, kind: 'arcade', x: x + face * 0.9, y: y + 1.1, z, label: 'Play LOAD-IN!', r: 1.7 });
+  // the marquee over the screen, a joystick and two buttons; the screen itself is alive (src/game/attract.js)
+  const rot = face < 0 ? -Math.PI / 2 : Math.PI / 2;
+  B.box(M.black, x - 0.44, y + 1.85, z - 0.46, x + 0.44, y + 2.2, z + 0.46, { ghost: true, tint: [0.6, 0.3, 0.9] });
+  B.sign(signMaterial('LOAD-IN!', { w: 128, h: 48, bg: '#f04090', fg: '#fff8c0', border: '#fff8c0', font: 'bold 30px Impact, "Arial Black", sans-serif' }), x + face * 0.45, y + 2.02, z, 0.8, 0.3, rot, 0.9);
+  B.box(M.white, x + face * 0.52 - 0.03, y + 1.0, z - 0.2, x + face * 0.52 + 0.03, y + 1.16, z - 0.14, { ghost: true, tint: [0.9, 0.15, 0.15] });
+  for (const dz of [0.08, 0.22]) B.box(M.white, x + face * 0.52 - 0.04, y + 1.0, z + dz, x + face * 0.52 + 0.04, y + 1.04, z + dz + 0.08, { ghost: true, tint: [1.4, 1.2, 0.2] });
+  fixtures.push({ id, kind: 'arcade', x: x + face * 0.9, y: y + 1.1, z, label: 'Play LOAD-IN!', tag: 'PLAY LOAD-IN!', r: 1.9, screen: { x: x + face * 0.41, y: y + 1.4, z, rot } });
 }
 
 function raulkBoard(B, fixtures, id, x, y, z, foe) {
-  // a Raulk board, mid-game, with nobody sitting at it
-  B.box(M.wood, x - 0.2, y, z - 0.44, x + 0.2, y + 0.035, z + 0.44, { ghost: true, tint: 0.45 });
-  B.box(M.wood, x - 0.15, y + 0.035, z - 0.39, x + 0.15, y + 0.045, z + 0.39, { ghost: true, tint: 1.25 });
-  for (const [dx, dz, light] of [[-0.09, -0.33, 1], [0, -0.33, 1], [0.09, -0.26, 1], [0, -0.12, 1], [-0.09, 0.33, 0], [0.09, 0.33, 0], [0, 0.2, 0], [0.09, 0.05, 0]]) {
-    B.box(M.white, x + dx - 0.03, y + 0.045, z + dz - 0.03, x + dx + 0.03, y + 0.1, z + dz + 0.03, { ghost: true, tint: light ? [0.95, 0.88, 0.7] : [0.2, 0.13, 0.09] });
+  // a Raulk board, mid-game, with nobody sitting at it: big enough to see from the door
+  const q = 0.14, n = 5, half = (q * n) / 2;
+  B.box(M.wood, x - half - 0.05, y, z - half - 0.05, x + half + 0.05, y + 0.04, z + half + 0.05, { ghost: true, tint: 0.4 });
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    B.box(M.white, x - half + i * q, y + 0.04, z - half + j * q, x - half + (i + 1) * q, y + 0.05, z - half + (j + 1) * q, { ghost: true, tint: (i + j) % 2 ? [0.3, 0.2, 0.14] : [1.05, 0.95, 0.72] });
   }
-  fixtures.push({ id, kind: 'raulk', foe, x, y: y + 0.15, z, label: 'Play Raulk against ' + foe, r: 1.7 });
+  for (const [i, j, light] of [[0, 0, 1], [2, 0, 1], [4, 0, 1], [1, 1, 1], [3, 2, 1], [0, 4, 0], [2, 4, 0], [4, 4, 0], [3, 3, 0], [1, 2, 0]]) {
+    const cx = x - half + (i + 0.5) * q, cz = z - half + (j + 0.5) * q, tint = light ? [1.3, 1.2, 0.95] : [0.75, 0.16, 0.14];
+    B.geo(M.white, new THREE.CylinderGeometry(0.03, 0.05, 0.1, 5).translate(cx, y + 0.1, cz), tint);
+  }
+  // and a card on the table that says so
+  const card = signMaterial(['RAULK', 'play ' + foe], { w: 128, h: 64, bg: '#f4f0e0', fg: '#1f8a4c', border: '#1f8a4c', font: 'bold 26px Impact, "Arial Black", sans-serif' });
+  B.box(M.white, x - 0.3, y, z + half + 0.09, x + 0.3, y + 0.34, z + half + 0.11, { ghost: true, tint: 0.9 });
+  B.sign(card, x, y + 0.17, z + half + 0.115, 0.6, 0.32, 0, 0.3);
+  B.sign(card, x, y + 0.17, z + half + 0.085, 0.6, 0.32, Math.PI, 0.3);
+  fixtures.push({ id, kind: 'raulk', foe, x, y: y + 0.15, z, label: 'Play Raulk against ' + foe, tag: 'PLAY RAULK', r: 1.9 });
 }
 
 /** A soft dark patch on the ground under something: the shadow, nudged away from the sun. */

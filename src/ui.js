@@ -1,5 +1,6 @@
 import { settings, saveSettings, save } from './state.js';
-import { LOGO_SVG } from './assets/logo.js';
+import { logoSvg } from './assets/logo.js';
+import { BRAND } from './assets/brand.js';
 import { LOADING_TIPS } from './data/cast.js';
 
 const $ = (s) => document.querySelector(s);
@@ -10,17 +11,29 @@ export const ui = {
   backTo: 'title',
 
   init() {
-    for (const id of ['hud', 'meter', 'meter-label', 'score', 'area', 'prompt', 'subs', 'toasts', 'tasks', 'held', 'touch', 'dialog', 'map', 'map-canvas', 'map-title', 'map-foot', 'mini', 'mini-canvas', 'mini-hint', 'wake', 'boot-msg', 'title-tip', 'llm-status', 'pause-quip', 'pause-ach', 'ending-text']) {
+    for (const id of ['hud', 'meter', 'meter-label', 'score', 'area', 'prompt', 'subs', 'toasts', 'tasks', 'held', 'touch', 'dialog', 'map', 'map-canvas', 'map-title', 'map-side', 'map-sub', 'map-foot', 'notes', 'notes-title', 'tracker', 'banner', 'splash-sub', 'mini', 'mini-canvas', 'mini-hint', 'wake', 'boot-msg', 'title-tip', 'llm-status', 'pause-quip', 'pause-ach', 'ending-text']) {
       this.el[id] = document.getElementById(id);
     }
     this.el.meterFill = $('#meter-bar i');
     this.el.scoreNum = $('#score b');
-    $('#splash-logo').innerHTML = LOGO_SVG;
+    // the company is spelled differently every time it is asked
+    $('#splash-logo').innerHTML = logoSvg(BRAND.name, BRAND.accent);
+    this.el['splash-sub'].textContent = BRAND.presents;
+    document.querySelectorAll('.brand').forEach((n) => (n.textContent = BRAND.name));
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.content = meta.content.replace(/A \S+ game\..*$/, `A ${BRAND.name} game.`);
     this.el['title-tip'].textContent = LOADING_TIPS[(Math.random() * LOADING_TIPS.length) | 0];
     document.querySelectorAll('.back').forEach((b) => b.addEventListener('click', () => this.show(this.backTo)));
     this.el.useBtn = $('#touch [data-act="interact"]');
     // on a phone the open map covers the controls, so a tap anywhere folds it away
-    this.el.map.addEventListener('pointerdown', (e) => { e.preventDefault(); if (this.onMapTap) this.onMapTap(); });
+    this.mapTab = 'todo';
+    this.el.map.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      // the two headings are tabs; anywhere else folds the map
+      const tab = e.target.closest ? e.target.closest('#map-title, #notes-title') : null;
+      if (tab && this.onMapTab) return this.onMapTab(tab.id === 'notes-title' ? 'book' : 'todo');
+      if (this.onMapTap) this.onMapTap();
+    });
   },
 
   boot(msg) {
@@ -93,6 +106,39 @@ export const ui = {
     setTimeout(() => d.remove(), phone ? 3800 : 5000);
   },
 
+  /** The errand on screen: its name, what to do, and which way (ang: radians clockwise from straight ahead; null for nowhere in particular). */
+  setTracker(title, text, ang, dist, dy, also = '') {
+    const t = this.el.tracker, key = title + '|' + text + '|' + also;
+    if (this._trk !== key) {
+      this._trk = key;
+      t.firstElementChild.textContent = title;
+      t.querySelector('.obj').textContent = text;
+      t.querySelector('.also').textContent = also;
+      t.classList.remove('new');
+      void t.offsetWidth;
+      t.classList.add('new');
+    }
+    const way = t.querySelector('.way');
+    if (ang === null) { if (!way.hidden) way.hidden = true; return; }
+    way.hidden = false;
+    const deg = Math.round((ang * 180) / Math.PI / 5) * 5;
+    const d = Math.round(dist), txt = (d < 3 ? 'here' : d + ' m') + (dy > 2.5 ? ' \u2191' : dy < -2.5 ? ' \u2193' : '');
+    if (this._deg !== deg) { this._deg = deg; way.firstElementChild.style.transform = `rotate(${deg}deg)`; }
+    if (this._dist !== txt) { this._dist = txt; way.lastElementChild.textContent = txt; }
+  },
+
+  /** Big letters across the top when an errand is finished. */
+  banner(big, title, sub = '', reward = '') {
+    const b = this.el.banner, [h, t, s, r] = b.children;
+    h.textContent = big; t.textContent = title; s.textContent = sub; r.textContent = reward;
+    b.hidden = false;
+    b.classList.remove('go');
+    void b.offsetWidth;
+    b.classList.add('go');
+    clearTimeout(this._banner);
+    this._banner = setTimeout(() => (b.hidden = true), 4200);
+  },
+
   wake(text) {
     this.el.wake.textContent = text;
     this.el.wake.hidden = false;
@@ -101,14 +147,29 @@ export const ui = {
   },
 
   /** The to-do list lives beside the map. Its numbers are the pins. */
-  renderTasks(tasks, visible) {
+  // The side of the map has two pages: the to-do list, and the notebook
+  // (errands and things overheard). mapTab says which one is showing.
+  renderTasks(tasks, visible, book, need = 10) {
     this.el.map.hidden = !visible;
     this.mapOpen = !!visible;
     if (!visible) return;
-    const done = tasks.filter((t) => t.done).length;
+    const done = tasks.filter((t) => t.done).length, onBook = this.mapTab === 'book', touch = document.body.classList.contains('touch');
+    this.el['map-side'].classList.toggle('book', onBook);
     this.el['map-title'].textContent = `TO DO ${done}/${tasks.length}`;
+    if (book) {
+      const esc = (x) => String(x).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+      const open = book.entries.filter((e) => !e.note && !e.done).length;
+      this.el['notes-title'].textContent = 'NOTEBOOK' + (open ? ` (${open})` : '');
+      this.el.notes.innerHTML = book.entries.length
+        ? book.entries.map((e) => (e.note ? `<li class="note">${esc(e.note)}</li>` : `<li class="${e.on ? 'on' : ''}${e.done ? ' done' : ''}"><b>${esc(e.title)}</b> ${esc(e.text)}</li>`)).join('')
+        : '<li class="note">Nothing yet. People will ask. So will your inbox.</li>';
+      this.el['map-sub'].textContent = `Errands handled: ${book.done} of ${book.total}. The one in white is at the top of the screen.`;
+    }
+    const goal = done >= need ? 'Enough done: call places at Marge\'s desk \u2605' : `${need} done, then Marge's desk \u2605`;
     this.el.tasks.innerHTML = tasks.map((t) => `<li class="${t.done ? 'done' : ''}${t.at.length ? '' : ' nopin'}"><i>${t.n}</i>${t.text}</li>`).join('');
-    this.el['map-foot'].textContent = document.body.classList.contains('touch') ? 'Tap anywhere to fold the map.' : 'M or Tab folds the map. None of this is required.';
+    this.el['map-foot'].textContent = touch
+      ? (onBook ? 'Tap TO DO for the list, elsewhere to fold.' : goal + '. Tap NOTEBOOK for errands.')
+      : (onBook ? 'M or Tab folds the map. None of this is required.' : goal + '. M again: notebook.');
   },
 
   // ---------------------------------------------------------- dialogue ---

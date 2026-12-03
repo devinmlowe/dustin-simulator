@@ -18,7 +18,7 @@ You are setting up hosting and services for a small browser game called **Dustin
 1. Create the repository `devinmlowe/dustin-simulator`.
    - Visibility: **public** (GitHub Pages on a free plan only serves public repositories).
    - Initialize it with a README so that a `main` branch exists. No license file, no .gitignore template.
-   - Description: `Dustin Simulator — a first-person browser game about a tall, curmudgeonly redhead in technical theatre. Published by blonchmaid.`
+   - Description: `Dustin Simulator — a first-person browser game about a tall, curmudgeonly redhead in technical theatre. Published by Blenchmant. (It is spelled differently every time.)`
 2. Enable GitHub Pages with the source set to **GitHub Actions** (not "deploy from a branch"). Via the API this is `POST /repos/devinmlowe/dustin-simulator/pages` with body `{"build_type":"workflow"}`.
 3. Under Settings → Actions → General, make sure Actions are allowed to run for this repository.
 4. Do **not** add branch protection or required reviews to `main`.

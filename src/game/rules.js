@@ -1,6 +1,7 @@
 import { G, save, saveGame, stat, clamp, pick } from '../state.js';
 import { QUIET, AREAS, ZONES, POINTS, inRect } from '../world/map.js';
 import { DUSTIN } from '../data/cast.js';
+import { BRAND } from '../assets/brand.js';
 
 // Score, rage, the to-do list and achievements.
 
@@ -9,18 +10,18 @@ export const TASKS = [
   { id: 'coffee', text: 'Get a coffee (Grounds For Dismissal)', at: [[-1, 39]] },
   { id: 'wrench', text: 'Find your C-wrench. It is "somewhere".' },
   { id: 'gaff', text: 'Buy gaff tape. NOT duct tape. (hardware store)', at: [[-18, 39]] },
-  { id: 'email', text: 'Check your email (your office)', at: [[-17.4, -18]] },
+  { id: 'email', text: () => `Check your email (your office: ${save.inbox ?? 247} unread)`, at: [[-17.4, -18]] },
   { id: 'meeting', text: 'Survive the production meeting (green room)', at: [[-15.7, 2.6]] },
   { id: 'ghost', text: 'Put the ghost light centre stage (it is in the dimmer room)', at: [[16, -14]] },
   { id: 'focus', text: 'Focus the front light (catwalk: ladder in the house)', at: [[-9.4, 0.8]] },
-  { id: 'cable', text: 'Coil the cable properly (stage left)', at: [[-9.2, -16.6]] },
+  { id: 'cable', text: 'Coil the cable properly (stage right, by the yellow sign)', at: [[-9.2, -16.6]] },
   { id: 'pigeons', text: () => `Evict the catwalk pigeons (${G.pigeonsOut || 0}/3)`, at: [[3.5, 0.8]] },
   { id: 'actors', text: 'Clear every actor off the stage at once', at: [[0, -13]] },
   { id: 'diva', text: 'Deal with Ms. Minestrone (lobby)', at: () => (G.diva ? [[G.diva.pos.x, G.diva.pos.z]] : [[0, 15.5]]) },
   { id: 'break', text: 'Take a 15-second break. Uninterrupted. (loading dock)', at: [[-14, -34.5]] },
   { id: 'cat', text: 'Pet the cat', at: () => { const c = G.catPos && G.catPos(); return c ? [[c.x, c.z]] : []; } },
   { id: 'arcade', text: 'Score 1500 on LOAD-IN! (green room or the bar)', at: [[-14.2, 8], [21.8, 38]] },
-  { id: 'rats', text: () => `Find the blonchmaid rats (${Object.keys(save.rats).length}/7)` },
+  { id: 'rats', text: () => `Find the ${BRAND.name} rats (${Object.keys(save.rats).length}/7)` },
 ];
 export const TASKS_FOR_ENDING = 10;
 
@@ -43,15 +44,19 @@ export const ACH = [
   { id: 'car', name: 'Right Of Way', sub: 'Get hit by the only car in town.' },
   { id: 'roof', name: 'Because It Was There', sub: 'Stand on the roof.' },
   { id: 'lou', name: 'The Usual', sub: 'Have a quiet one at The Dead Mic.' },
-  { id: 'rats', name: 'blonch.', sub: 'Find every blonchmaid rat.' },
+  { id: 'rats', name: BRAND.first + '.', sub: `Find every ${BRAND.name} rat.` },
   { id: 'inbox', name: 'Inbox Two Hundred Forty-Seven', sub: 'Check your email.' },
   { id: 'ending', name: 'Fine.', sub: 'Get through the day.' },
   { id: 'raulk', name: 'Corner Office', sub: 'Win a game of Raulk.' },
+  { id: 'triage', name: 'Reply All', sub: 'Read ten emails without leaving the room.' },
+  { id: 'errand1', name: 'Handled', sub: 'See an errand through.' },
+  { id: 'errands', name: 'Other Duties As Assigned', sub: 'See every errand through.' },
+  { id: 'hoops', name: 'Nothing But Dumpster', sub: 'From the roof. Into the dumpster.' },
   // hidden: these do not appear in the list, or in its count, until earned
   { id: 'dogs', name: 'Pack Leader', sub: 'Collect six dogs.', hidden: true },
   { id: 'steal', name: 'Technically A Felony', sub: "Take somebody else's dog.", hidden: true },
   { id: 'alldogs', name: 'No Dog Left Behind', sub: 'Collect every dog in town.', hidden: true },
-  { id: 'fleas', name: 'Lord Of The Fleas', sub: 'Be the adult at the loading dock.', hidden: true },
+  { id: 'fleas', name: 'Lord Of The Fleas', sub: 'Be the adult in your own office.', hidden: true },
 ];
 
 export function addScore(n, why) {
@@ -86,7 +91,7 @@ export function completeTask(id) {
   G.sound.sfx('task');
   addScore(250);
   const done = tasksDone();
-  if (done === TASKS_FOR_ENDING) G.ui.toast('Enough done to call it a day.', "Marge's desk, stage right: call places.");
+  if (done === TASKS_FOR_ENDING) G.ui.toast('Enough done to call it a day.', "Marge's desk, stage left: call places.");
   refreshTasks();
   return true;
 }
@@ -102,7 +107,7 @@ export function taskList() {
 }
 
 export function refreshTasks() {
-  G.ui.renderTasks(taskList(), !!G.showTasks);
+  G.ui.renderTasks(taskList(), !!G.showTasks, G.showTasks && G.hooks.journal ? G.hooks.journal() : null, TASKS_FOR_ENDING);
 }
 
 export function dustinSays(text, quiet = false) {
@@ -111,7 +116,6 @@ export function dustinSays(text, quiet = false) {
 
 export function inQuiet(p) {
   for (const q of QUIET) {
-    if (q.name === 'the break spot' && G.dockLoud) continue; // the dogs are chanting
     if (inRect(q.r, p.x, p.z) && p.y >= q.yMin) return q;
   }
   return null;
@@ -165,6 +169,7 @@ export function updateRules(dt) {
   // upstairs is not the roof: the booth and its stairwell sit under their own lid at 7.7
   const upstairs = p.y < 7.6 && inRect([-6.3, 9.8, 15.3, 14.2], p.x, p.z);
   const onRoof = (p.y > 4.4 && !upstairs && !(area && area.yMin !== undefined) && inRect([-20.5, -30.5, 20.5, 20.5], p.x, p.z) && !inRect([-12, -8, 12, 10], p.x, p.z)) || p.y > 9;
+  G.onRoof = onRoof;
   G.areaName = onRoof ? 'The Roof (not allowed)' : area ? area.name : 'Town';
   G.ui.setArea(G.areaName);
   if (onRoof) achieve('roof');
@@ -197,14 +202,13 @@ export function updateRules(dt) {
     const inSpot = Math.hypot(p.x - POINTS.breakSpot.x, p.z - POINTS.breakSpot.z) < 3.2;
     let bothered = false;
     for (const n of G.npcs) if ((n.state === 'talk' || n.state === 'accost' || n.state === 'wait') && n.distTo(p) < 9) bothered = true;
-    if (G.dockLoud) bothered = true;
     if (inSpot && !bothered) {
       if (!G.breakT) G.ui.toast('Break started.', 'Fifteen seconds. Do not be perceived.');
       G.breakT = (G.breakT || 0) + dt;
       if (G.breakT >= 15) completeTask('break');
     } else if (G.breakT > 1) {
       G.breakT = 0;
-      G.ui.toast('Break over.', G.dockLoud ? 'The dogs are chanting.' : bothered ? 'Somebody had a question.' : 'You wandered off.', 'bad');
+      G.ui.toast('Break over.', bothered ? 'Somebody had a question.' : 'You wandered off.', 'bad');
     } else G.breakT = 0;
   }
 }

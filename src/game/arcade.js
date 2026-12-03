@@ -1,9 +1,10 @@
 /**
- * LOAD-IN! -- a blonchmaid game.
+ * LOAD-IN! -- a Bonk Monk game. (The cabinet says whatever the publisher is called today.)
  * An original single-screen trusses-and-ladders arcade game, inverted: you are the
  * big guy at the top. No assets: sprites are character grids drawn with fillRect,
  * text is a built-in 3x5 bitmap font, sound is a handful of WebAudio bleeps.
  */
+import { BRAND } from '../assets/brand.js';
 
 const W = 256, H = 224;
 const FLOOR = 5;                                   // tier 0 is Dustin's catwalk, tier 5 the stage deck
@@ -968,7 +969,7 @@ export class ArcadeGame {
     this._truss(40, 216, () => 61);
     this._ctext('L0AD-IN!', 34, '#8a1c08', 5, 2);     // the zero glyph makes a chunkier O
     this._ctext('L0AD-IN!', 32, '#ffd448', 5);
-    this._ctext('A BLONCHMAID GAME', 72, '#50d8ff');
+    this._ctext(`A ${BRAND.name.toUpperCase()} GAME`, 72, '#50d8ff');
     cast.forEach((c, i) => {                       // the cast, and what they're worth
       const T = TYPES[c.type];
       Object.assign(c, { x: i % 2 ? 148 : 52, y: 104 + (i >> 1) * 24, face: 1, dead: false, anim: t });

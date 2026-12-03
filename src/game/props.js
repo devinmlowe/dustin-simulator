@@ -51,6 +51,14 @@ export class Props {
     p.mesh.traverse((o) => o.layers.set(2));
   }
 
+  /** Gone for good: eaten, handed over, filed. */
+  remove(p) {
+    const i = this.list.indexOf(p);
+    if (i >= 0) this.list.splice(i, 1);
+    if (p.mesh.parent) p.mesh.parent.remove(p.mesh);
+    this.phys.world.removeRigidBody(p.body);
+  }
+
   /** Let go of a held prop with the given velocity. */
   release(p, pos, vel, spin = true) {
     this.scene.add(p.mesh);
@@ -143,4 +151,8 @@ export function populateProps(props) {
   S('trashcan', -9, 0.5, 21.5); S('trashcan', 13, 0.5, 32.5); S('hydrant', 18, 0.5, 21.2); S('cone', 31, 0.4, 14); S('cone', 31, 0.4, 10);
   S('cone', 23, 0.4, -20); S('trashcan', -25.5, 0.5, 0);
   S('car', 47, 0.8, -9); S('car', 37, 0.8, 1, { rotY: 0.1 });
+  // the roof: somebody's lunch, and a heap of things that are easier to carry up than down
+  S('sandwich', 17.95, 5.3, 3.55, { id: 'sandwich' }); S('cup', 17.2, 5.0, 2.7);
+  S('paint', -8.2, 6.5, -28.2); S('paint', -7.6, 6.5, -28.4); S('sandbag', -6.6, 6.4, -28.3); S('cone', -5.9, 6.6, -27.8);
+  S('applebox', -9, 6.4, -27.6); S('duct', -7.1, 6.4, -27.7); S('cup', -8.6, 6.4, -27.2);
 }
