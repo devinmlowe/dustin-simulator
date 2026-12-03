@@ -26,8 +26,11 @@ required. Look at it anyway.
 The pull request's title becomes the squash commit on `main`, and once `test`
 and `smoke (full)` pass on that push, the `release` job in `ci.yml` reads the
 Conventional Commits since the last `v*` tag with git-cliff (`cliff.toml`):
-`fix` makes a patch release, `feat` a minor one, `!` or a `BREAKING CHANGE:`
-footer a major one. It tags the commit and publishes a GitHub Release with the
+`fix` makes a patch release, `feat` a minor one, and a `!` after the type
+(`feat!: ...`, `fix(save)!: ...`) a major one. The squash commit carries the
+title only, with a blank message, so a `BREAKING CHANGE:` footer in the pull
+request's description never reaches `main`: the `!` in the title is the only
+way to mark a breaking change. It tags the commit and publishes a GitHub Release with the
 notes. `chore`, `ci`, `docs`, `test` and dependency bumps release nothing on
 their own. No CHANGELOG file is committed; the notes live on the Releases page.
 So pick the title's type for what a player would notice.

@@ -7,7 +7,10 @@
 # Pull requests merge as squash commits titled with a Conventional Commit:
 #   fix: ...        -> patch
 #   feat: ...       -> minor
-#   feat!: ... / a "BREAKING CHANGE:" footer -> major
+#   feat!: ...      -> major
+# Squash commits carry the title only, so "!" in the PR title is how a
+# breaking change reaches main. A "BREAKING CHANGE:" footer is still honoured
+# if one ever lands in a commit body.
 # chore, ci, docs, test, build, style, refactor, perf and dependency bumps
 # neither appear in the notes nor cut a release on their own.
 

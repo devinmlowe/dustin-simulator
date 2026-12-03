@@ -6,9 +6,12 @@ name: PR title
 #
 #   type(optional scope)!: description
 #
-# fix -> patch release, feat -> minor, "!" -> major. chore, ci, docs, test,
-# build, style, refactor, perf and revert are allowed and release nothing on
-# their own. Editing the title re-runs this check.
+# fix -> patch release, feat -> minor, "!" -> major. The squash commit's
+# message is blank, so a "BREAKING CHANGE:" footer in the description never
+# reaches main: the "!" in the title is the only way to mark a breaking
+# change. chore, ci, docs, test, build, style, refactor, perf and revert are
+# allowed and release nothing on their own. Editing the title re-runs this
+# check.
 #
 # It reads only the title from the event, checks out nothing and holds no
 # secret, so plain pull_request is enough.
