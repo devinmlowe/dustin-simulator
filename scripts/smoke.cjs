@@ -544,6 +544,8 @@ async function straysAndRaulk(browser) {
 
   section('ending');
   await E(() => { const g = window.__dustin; for (const id of ['coffee', 'wrench', 'gaff', 'ghost', 'pigeons', 'actors', 'break', 'arcade']) g.save.tasks[id] = 1; g.rage = 0; });
+  // Nobody at the console: USE goes to whoever is nearest, and after a meltdown Marge is often right there.
+  await E(() => { const g = window.__dustin; for (const n of g.npcs) { n.cool = 999; if (Math.hypot(n.pos.x - 10.6, n.pos.z + 17.2) < 8) { n.pos.set(1.4, 0.05, -26.5); n.state = 'scripted'; } } });
   await tp(10.6, 1.1, -17.2, 0, -0.2);
   await page.keyboard.press('KeyE');
   check(await until(() => window.__dustin.mode === 'ending', null, 5000), 'calling places starts the ending');
