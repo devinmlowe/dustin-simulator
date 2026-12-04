@@ -295,7 +295,7 @@ function updateMap(dt) {
   for (const t of taskList()) for (const at of t.at) pins.push({ n: t.n, x: at[0], z: at[1], done: t.done });
   const spots = world.fixtures.filter((x) => x.kind === 'raulk').map((x) => ({ x: x.x, z: x.z, label: 'R' }));
   spots.push({ x: 10.6, z: -18.2, label: '★' }); // where the day ends
-  for (const t of errands.leads || []) if (t.key === 'track' || t.key.startsWith('ask-')) spots.push({ x: t.x, z: t.z, label: t.key === 'track' ? '!' : '?' });
+  for (const t of errands.leads || []) if (t.key === 'track' || t.key.startsWith('ask-') || t.key.startsWith('thread-')) spots.push({ x: t.x, z: t.z, label: t.key.startsWith('ask-') ? '?' : '!' });
   mapView.draw({ x: p.x, z: p.z, fx: f.x, fz: f.z, area: G.areaName, pins, spots, time: G.time });
 }
 

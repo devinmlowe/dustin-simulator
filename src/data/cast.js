@@ -1335,6 +1335,35 @@ export const THREADS = {
       left: "It's probably fine! It only does it when it's warm. Is it warm on stage?",
     },
   },
+
+  // Marge's report is about Dustin, and nobody has ever read it to the end.
+  // The errand is `report` in missions.js; these are the words.
+  marge: {
+    // if he walked out of the production meeting: once, until he has sat through one
+    gap: L('You left the meeting. The report has a gap where you were. I cannot close a report with a gap in it.', 8,
+      ['Write "left early". That closes it.', 'It does not. "Early" needs a time, and the meeting has not ended.'],
+      ['I will go back in.', 'Thank you. I have kept your chair tentative.']),
+    // the binder, a press a page. The last one depends on the HR file.
+    pages: [
+      ['REHEARSAL REPORT #213. Page 1 of 94.', 'Item 1: the sandwich has been recovered. See appendix C: bite.'],
+      ['Page 47.', 'Item 212: form 12-B was filed. Under S. This has been logged as initiative.'],
+    ],
+    last: {
+      good: ['Page 94. Technical: no notes.', 'Thank you, Dustin. (This line is not an action item.)'],
+      neutral: ['Page 94. Technical: no notes. Conduct: some notes. See pages 60 to 93.', 'Thank you, Dustin. Per the above.'],
+      bad: ['Page 94. Technical: no notes. Conduct: see the other report. The other report is longer.', 'Thank you is deferred, pending review.'],
+    },
+    closed: ['REHEARSAL REPORT #213', 'Ninety-four pages. It is about you. It is not final yet. It is never final yet.'],
+    revised: ['Page 94 has been revised.', 'In pen. Marge does not use pen.'],
+    beat: {
+      say: 'You read it. To the end. Nobody reads it to the end. The end has been there since two thousand and nine.',
+      opts: [
+        ['You wrote thank you.', 'It is in the report. I do not say things that are in the report. That is what the report is for.'],
+        ['Page ninety-four has a typo.', 'It does not. ... It does. Thank you. That one is not going in.'],
+        ['No notes.', 'No notes. ... Thank you, five.'],
+      ],
+    },
+  },
 };
 
 // ----------------------------------------------------------------- ACTS ---
@@ -1389,6 +1418,7 @@ export const ENDING = {
     { t: 'Three pigeons watched from the catwalk.\nOne of them left a review.', secs: 4.2, pri: 3, when: (d) => !d.job('pigeons') },
     { t: 'A follow-up meeting has been scheduled about the meeting Dustin left.\nHe is marked as tentative.', secs: 4.6, pri: 3, when: (d) => d.flag('walkout') },
     { t: 'In the second act the fog machine went off by itself.\nThe house smelled of warm apple. Three people cried. Bartholomew called it his idea.', secs: 5.2, pri: 4, when: (d) => d.flag('fog') === 'left' || (d.flag('kyleHint') && !d.flag('fog')) },
+    { t: "Dustin read Marge's report to the end.\nThe end was about him. It was fair.", secs: 4.6, pri: 4, when: (d) => d.flag('report') === 'bad' },
     { t: 'The cast found the stage on the first try,\nhaving been thrown off it that afternoon.', secs: 4.4, pri: 2, when: (d) => d.job('actors') },
     { t: 'Dustin had fifteen seconds to himself today.\nHe is still thinking about them.', secs: 4.2, pri: 2, when: (d) => d.job('break') },
     { t: 'Every errand was handled.\nThree more arrived during the bows.', secs: 4.2, pri: 2, when: (d) => d.errands },
@@ -1416,6 +1446,7 @@ export const TIERS = {
 
 // Who said thank you, and how. Filled in as each of them gets a story.
 export const THANKS = {
+  marge: { t: 'Marge thanked Dustin in writing,\non page 94 of a report nobody else will finish.\nIt is the only page with no action items.', secs: 5.4 },
   kyle: { t: (d) => (d.flag('fog') === 'fixed'
     ? 'Kyle said thank you.\nOut loud, on headset, during a quiet scene.\nIt was the best cue of the night.'
     : 'The fog machine sat the show out under a sign.\nKyle said thank you. The sign got a mention in the review.'), secs: 5.4 },
