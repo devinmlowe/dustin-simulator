@@ -8,11 +8,30 @@
 const v = (x, y, z) => [x, y, z];
 const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
-// Morning of load-in: a low warm sun from the south-east, cool sky filling the shade.
-export const SUN_DIR = norm([0.42, 0.56, 0.72]);
-export const SUN = v(0.86, 0.66, 0.42);
-export const SKY_AMB = v(0.5, 0.55, 0.72);
-export const HAZE = 0xd6c6ae; // horizon and outdoor fog
+// The day comes in three acts (src/game/story.js), and the light says which.
+// dir: where the sun is (x east, y up, z south); sun and amb: its colour and the
+// sky's; haze, mid, top: the horizon (and the outdoor fog), and the sky above
+// it; clouds: how much they show; mood: the two real lights, outdoors; near and
+// far: the fog; street: how bright the street lamps and lit windows are;
+// shadow: whether things on the ground cast a patch.
+export const TIMES = [
+  // morning of load-in: a low warm sun from the south-east, cool sky filling the shade
+  { dir: norm([0.42, 0.56, 0.72]), sun: v(0.86, 0.66, 0.42), amb: v(0.5, 0.55, 0.72), haze: 0xd6c6ae, mid: 0x8fb0d6, top: 0x3c66a6, clouds: 1,
+    mood: { sky: [0.6, 0.64, 0.8], ground: [0.5, 0.42, 0.32], key: [0.92, 0.72, 0.48] }, near: 16, far: 120, street: 0, shadow: 1 },
+  // tech: high and whiter, from the south-west; short shadows, less haze
+  { dir: norm([-0.3, 0.9, 0.32]), sun: v(0.92, 0.88, 0.78), amb: v(0.56, 0.6, 0.7), haze: 0xdcdacf, mid: 0x9cc2e6, top: 0x4a80c4, clouds: 1,
+    mood: { sky: [0.68, 0.72, 0.82], ground: [0.52, 0.48, 0.4], key: [0.96, 0.92, 0.82] }, near: 18, far: 140, street: 0, shadow: 1 },
+  // half hour: the sun has gone; a band of orange low in the west, then blue; the lamps are on
+  { dir: norm([-0.94, 0.16, 0.3]), sun: v(0.44, 0.2, 0.1), amb: v(0.21, 0.24, 0.4), haze: 0x6a5468, mid: 0x2f3c6c, top: 0x101a3e, clouds: 0.3,
+    mood: { sky: [0.3, 0.34, 0.56], ground: [0.22, 0.2, 0.24], key: [0.5, 0.32, 0.26] }, near: 12, far: 88, street: 1, shadow: 0 },
+];
+
+// These are read by everything that is lit; setTimeOfDay() writes them in place.
+export const SUN_DIR = [...TIMES[0].dir];
+export const SUN = [...TIMES[0].sun];
+export const SKY_AMB = [...TIMES[0].amb];
+/** What time it is now, for whoever paints the sky: { act, haze, mid, top, clouds, street, shadow }. */
+export const NOW = { act: 0 };
 
 // lamp: [x, y, z, [r, g, b], reach, strength, false if nothing hangs there (light from a screen, a doorway, the rig)]
 const warm = [1, 0.74, 0.42], amber = [1, 0.58, 0.26], tube = [0.82, 0.94, 1], bulb = [1, 0.84, 0.56];
@@ -61,7 +80,7 @@ export const ZONES = [
     lamps: [[15, 2.6, 42.6, amber, 7.5, 1.1], [22.6, 2, 38, [1, 0.3, 0.72], 5.5, 1.0, false], [13.5, 2.5, 38.5, [0.4, 1, 0.55], 4.5, 0.8], [10.5, 2.4, 36.8, amber, 4, 0.7], [19, 2.4, 36.5, amber, 4, 0.7]] },
 ];
 
-// Outdoor lamps: street lights still on from the night before.
+// Outdoor lamps: the lampposts register themselves. They only count once it is dark (NOW.street).
 export const STREET = [];
 /** Things that block the sun: [x0, y0, z0, x1, y1, z1]. Buildings register themselves. */
 export const OCCLUDERS = [
@@ -96,7 +115,7 @@ function sunBlocked(x, y, z) {
   return false;
 }
 
-const out = [0, 0, 0];
+const out = [0, 0, 0], NONE = [];
 /** Light arriving at a surface point with the given normal. Returns a shared [r, g, b]. */
 export function lightAt(px, py, pz, nx, ny, nz) {
   const x = px + nx * 0.3, y = py + ny * 0.3, z = pz + nz * 0.3;
@@ -111,7 +130,7 @@ export function lightAt(px, py, pz, nx, ny, nz) {
     r = SKY_AMB[0] * k; g = SKY_AMB[1] * k; b = SKY_AMB[2] * k;
     const d = nx * SUN_DIR[0] + ny * SUN_DIR[1] + nz * SUN_DIR[2];
     if (d > 0 && !sunBlocked(x, y, z)) { r += SUN[0] * d; g += SUN[1] * d; b += SUN[2] * d; }
-    lamps = STREET;
+    lamps = NOW.street ? STREET : NONE;
   }
   for (const L of lamps) {
     const lx = L[0] - x, ly = L[1] - y, lz = L[2] - z;
@@ -130,10 +149,21 @@ export function lightAt(px, py, pz, nx, ny, nz) {
  * The mood for things that move, at the camera: { sky, ground, key, keyDir, fog, near, far }.
  * Colours are [r, g, b]; the caller eases its two real lights and the fog toward these.
  */
-const OUTDOOR = {
-  sky: [0.6, 0.64, 0.8], ground: [0.5, 0.42, 0.32], key: [0.92, 0.72, 0.48], keyDir: SUN_DIR,
-  fog: [0xd6 / 255, 0xc6 / 255, 0xae / 255], near: 16, far: 120, indoor: false,
-};
+const OUTDOOR = { sky: [0, 0, 0], ground: [0, 0, 0], key: [0, 0, 0], keyDir: SUN_DIR, fog: [0, 0, 0], near: 16, far: 120, indoor: false };
+
+/** Set the clock: 0 morning, 1 afternoon, 2 evening. Whatever was baked has to be baked again (Builder.rebake). */
+export function setTimeOfDay(act) {
+  const n = Math.max(0, Math.min(TIMES.length - 1, act | 0)), t = TIMES[n];
+  for (let i = 0; i < 3; i++) {
+    SUN_DIR[i] = t.dir[i]; SUN[i] = t.sun[i]; SKY_AMB[i] = t.amb[i];
+    OUTDOOR.sky[i] = t.mood.sky[i]; OUTDOOR.ground[i] = t.mood.ground[i]; OUTDOOR.key[i] = t.mood.key[i];
+  }
+  OUTDOOR.fog[0] = ((t.haze >> 16) & 255) / 255; OUTDOOR.fog[1] = ((t.haze >> 8) & 255) / 255; OUTDOOR.fog[2] = (t.haze & 255) / 255;
+  OUTDOOR.near = t.near; OUTDOOR.far = t.far;
+  Object.assign(NOW, { act: n, haze: t.haze, mid: t.mid, top: t.top, clouds: t.clouds, street: t.street, shadow: t.shadow });
+  return NOW;
+}
+setTimeOfDay(0);
 const moods = new Map();
 export function moodAt(x, y, z) {
   const zn = zoneAt(x, y, z);

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { G, rand, pick, stat } from '../state.js';
 import { GRAVITY } from '../engine/phys.js';
 import { worldMats } from '../world/tex.js';
-import { HAZE } from '../world/light.js';
+import { NOW } from '../world/light.js';
 import { WAKE } from '../world/map.js';
 import { DUSTIN } from '../data/cast.js';
 import { achieve, addScore } from './rules.js';
@@ -11,7 +11,6 @@ import { closeDialog } from './dialogue.js';
 // When the stupidity meter fills, reality stops pretending. Physics, textures
 // and gravity all take a personal day; then Dustin wakes up somewhere.
 
-const SKY = new THREE.Color(HAZE);
 const GARBAGE = ['STUPID_LINE_NOT_FOUND', 'npc.say(undefined)', 'ERR: PATIENCE == NULL', 'missing string #D057', 'AAAAAAAAAAAAAAAA', 'please restart Dustin', 'texture "calm.png" failed to load'];
 
 export function startMeltdown() {
@@ -72,8 +71,9 @@ function endMeltdown() {
   G.meltWhite = false;
   G.phys.setGravity(0, GRAVITY, 0);
   for (const m of worldMats) m.map = m.userData.origMap;
-  G.gfx.scene.background.copy(SKY);
-  G.gfx.scene.fog.color.copy(SKY);
+  // back to whatever time of day it is, not to the morning
+  G.gfx.scene.background.set(NOW.haze);
+  G.gfx.scene.fog.color.set(NOW.haze);
   if (G.gfx.sky) G.gfx.sky.material.color.set(0xffffff);
   G.gfx.fx.glitch = 0;
   G.gfx.fx.flash = 1;

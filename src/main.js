@@ -34,7 +34,7 @@ import {
 import { openReply, closeDialog, dialogOpen, startMeeting, updateMeeting, meetingSip, sendDivaToStage, divaGuardLine, divaTwirlLine } from './game/dialogue.js';
 import { startMeltdown, updateMeltdown } from './game/meltdown.js';
 import { MapView } from './mapview.js';
-import { moodAt, HAZE } from './world/light.js';
+import { moodAt, lightAt, NOW, setTimeOfDay } from './world/light.js';
 import { dogs, openDog } from './game/dogs.js';
 import { casino } from './game/casino.js';
 import { wanted, TROUBLE } from './game/wanted.js';
@@ -62,9 +62,12 @@ async function boot() {
 
   gfx = G.gfx = new Gfx(canvas);
   gfx.setHires(settings.hires);
-  gfx.scene.background = new THREE.Color(HAZE);
-  gfx.scene.fog = new THREE.Fog(HAZE, 16, 120);
-  gfx.addSky(HAZE, 0x8fb0d6, 0x3c66a6);
+  // a save that is already past the morning is built lit for the time it has got to
+  setTimeOfDay(story.act);
+  G.timeOfDay = NOW.act;
+  gfx.scene.background = new THREE.Color(NOW.haze);
+  gfx.scene.fog = new THREE.Fog(NOW.haze, 16, 120);
+  gfx.addSky(NOW.haze, NOW.mid, NOW.top, NOW.clouds);
   // two real lights, for the things that move; the town itself is painted (world/light.js)
   hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, Math.PI);
   sun = new THREE.DirectionalLight(0xffffff, Math.PI);
@@ -174,6 +177,9 @@ async function boot() {
   casino.init(gfx.scene, world);
   G.hooks.openMini = (kind, done) => openMini(kind, done);
   G.hooks.ghostVoice = ghostVoice;
+  G.hooks.act.push(timeOfDay);
+  G.hooks.lightAt = (...a) => [...lightAt(...a)]; // and what the light is doing, for the smoke run
+  G.hooks.now = () => ({ ...NOW });
   G.hooks.stupidity = stupidity;
   G.hooks.ending = startEnding; // the curtain call, whatever is or is not done: for the smoke run
   G.hooks.refreshTasks = refreshTasks;
@@ -440,6 +446,21 @@ function updateGhostLight(dt) {
   if (ghostT > 0 || !inRect([-9, -19, 9, -8], p.x, p.z) || G.talkers > 0) return;
   ghostT = rand(22, 40);
   ghostVoice(threads.ghostSay());
+}
+
+/**
+ * An act has opened: the light says what time it is. The town is lit once, into
+ * its vertices (world/light.js), so it is all lit again; this happens under the
+ * act's card.
+ */
+function timeOfDay(n) {
+  if (NOW.act === Math.max(0, Math.min(2, n))) return;
+  setTimeOfDay(n);
+  G.timeOfDay = NOW.act;
+  G.rebakeMs = world.builder.rebake();
+  G.rebakeMax = Math.max(G.rebakeMax || 0, G.rebakeMs);
+  gfx.addSky(NOW.haze, NOW.mid, NOW.top, NOW.clouds);
+  setMood(0, true);
 }
 
 function ghostVoice(text) {

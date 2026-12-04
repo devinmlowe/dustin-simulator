@@ -61,6 +61,9 @@ Glitches and slop are features, not bugs.
   town have gone along with it. Tell her the truth all three times and it stays a theatre, at a price.
 - **Other Dustin** gets the credit. Nothing stops it.
 
+The light says what time it is: a low sun in the morning, a high one at two, and by half hour the sun has
+gone, the street lamps and the marquee are on, and the sky is blue going on dark.
+
 Finishing the day starts it again: the same day, with everybody a quarter more stupid (for three days,
 then no worse). The notebook carries over, and so does who has ever said thank you. The ghost light is
 the only one who knows. When all five have said it, over however many days, the ending is a different one.

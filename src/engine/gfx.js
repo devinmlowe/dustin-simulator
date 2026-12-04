@@ -151,10 +151,11 @@ export class Gfx {
    * and in front of it a ring of far hills and rooftops. Both follow the
    * camera, so neither ever gets any closer.
    */
-  addSky(horizon, mid, zenith) {
+  /** Paint the sky dome and the far ring. Call it again when the time of day changes: it repaints them. */
+  addSky(horizon, mid, zenith, clouds = 1) {
     const hex = (c) => '#' + new THREE.Color(c).getHexString();
     const W = 256, H = 128;
-    const cv = document.createElement('canvas');
+    const cv = this._skyCv || (this._skyCv = document.createElement('canvas'));
     cv.width = W; cv.height = H;
     const g = cv.getContext('2d');
     const gr = g.createLinearGradient(0, 0, 0, H / 2);
@@ -164,6 +165,7 @@ export class Gfx {
     // clouds: flat-bottomed heaps, lit warm from one side, wrapped so the seam does not show
     let seed = 20;
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    g.globalAlpha = clouds;
     for (let i = 0; i < 16; i++) {
       const cx = rnd() * W, cy = 36 + rnd() * 20, len = 10 + rnd() * 22, puffs = 5 + ((rnd() * 5) | 0);
       for (let k = 0; k < puffs; k++) {
@@ -174,19 +176,24 @@ export class Gfx {
         }
       }
     }
-    const tex = new THREE.CanvasTexture(cv);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter;
-    this.sky = new THREE.Mesh(new THREE.SphereGeometry(190, 16, 12), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false }));
-    this.sky.renderOrder = -10;
-    this.sky.frustumCulled = false;
-    this.scene.add(this.sky);
+    g.globalAlpha = 1;
+    if (this.sky) this.sky.material.map.needsUpdate = true;
+    else {
+      const tex = new THREE.CanvasTexture(cv);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter;
+      this.sky = new THREE.Mesh(new THREE.SphereGeometry(190, 16, 12), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false }));
+      this.sky.renderOrder = -10;
+      this.sky.frustumCulled = false;
+      this.scene.add(this.sky);
+    }
 
     // the far ring: two ranges of hills and a town that is not this one
     const BW = 1024, BH = 64;
-    const bc = document.createElement('canvas');
+    const bc = this._ringCv || (this._ringCv = document.createElement('canvas'));
     bc.width = BW; bc.height = BH;
     const b = bc.getContext('2d');
+    b.clearRect(0, 0, BW, BH);
     const hz = new THREE.Color(horizon);
     const mix = (c, k) => '#' + new THREE.Color(c).lerp(hz, k).getHexString();
     const ridge = (base, amp, color, f1, f2, ph) => {
@@ -214,10 +221,11 @@ export class Gfx {
     const fade = b.createLinearGradient(0, 50, 0, BH);
     fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(0.5, hex(horizon)); fade.addColorStop(1, hex(horizon));
     b.fillStyle = fade; b.fillRect(0, 50, BW, BH - 50);
+    if (this._ring) { this._ring.material.map.needsUpdate = true; return; }
     const bt = new THREE.CanvasTexture(bc);
     bt.wrapS = THREE.RepeatWrapping;
     bt.magFilter = THREE.LinearFilter; bt.minFilter = THREE.LinearFilter;
-    const ring = new THREE.Mesh(
+    const ring = this._ring = new THREE.Mesh(
       new THREE.CylinderGeometry(180, 180, 44, 24, 1, true),
       new THREE.MeshBasicMaterial({ map: bt, side: THREE.BackSide, fog: false, depthWrite: false, transparent: true }),
     );

@@ -448,7 +448,9 @@ export function windowMaterial(kind = 'sash', { lit = false, frame = '#d8ceb6', 
     g.fillStyle = tone(frame, 0.6); g.fillRect(62, 0, 2, 64); g.fillRect(3, 3, 58, 1); g.fillRect(3, 3, 1, kind === 'shop' ? 47 : 55);
     grain(g, 64, 64, r, 5);
   }, false);
-  return new THREE.MeshBasicMaterial({ map });
+  const mat = new THREE.MeshBasicMaterial({ map });
+  if (lit) mat.userData.night = 0.9; // somebody is in: after dark it is the brightest thing on the wall
+  return mat;
 }
 
 // ------------------------------------------------------------- people ---
