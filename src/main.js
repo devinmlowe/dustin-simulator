@@ -23,7 +23,7 @@ import { errands } from './game/errands.js';
 import { office } from './game/office.js';
 import { MiniHost } from './game/minigames.js';
 import { llm } from './game/llm.js';
-import { CAST, DIVA, DUSTIN, POOLS, CASINO, SEEN, NEW_GAME, STUPID_DAYS, ENDING, TIERS, THANKS, THREADS, ACT_NOT_YET } from './data/cast.js';
+import { CAST, DIVA, DUSTIN, POOLS, CASINO, SHOW, SEEN, NEW_GAME, STUPID_DAYS, ENDING, TIERS, THANKS, THREADS, ACT_NOT_YET } from './data/cast.js';
 import { story } from './game/story.js';
 import { threads } from './game/threads.js';
 import { ui } from './ui.js';
@@ -31,12 +31,13 @@ import {
   ACH, TASKS_FOR_ENDING, canCallPlaces, actCard, initRules, updateRules, addScore, addRage, achieve, completeTask, tasksDone, taskList, refreshTasks, dustinSays, sighAt,
   stupidity,
 } from './game/rules.js';
-import { openReply, closeDialog, dialogOpen, startMeeting, updateMeeting, meetingSip, sendDivaToStage, divaGuardLine, divaTwirlLine } from './game/dialogue.js';
+import { begin as beginDialog, openReply, closeDialog, dialogOpen, startMeeting, updateMeeting, meetingSip, sendDivaToStage, divaGuardLine, divaTwirlLine } from './game/dialogue.js';
 import { startMeltdown, updateMeltdown } from './game/meltdown.js';
 import { MapView } from './mapview.js';
 import { moodAt, lightAt, NOW, setTimeOfDay } from './world/light.js';
 import { dogs, openDog } from './game/dogs.js';
 import { casino } from './game/casino.js';
+import { show } from './game/show.js';
 import { wanted, TROUBLE } from './game/wanted.js';
 
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
@@ -177,6 +178,8 @@ async function boot() {
   casino.init(gfx.scene, world);
   G.hooks.openMini = (kind, done) => openMini(kind, done);
   G.hooks.ghostVoice = ghostVoice;
+  G.hooks.callPlaces = callPlaces;
+  G.show = show;
   G.hooks.act.push(timeOfDay);
   G.hooks.lightAt = (...a) => [...lightAt(...a)]; // and what the light is doing, for the smoke run
   G.hooks.now = () => ({ ...NOW });
@@ -279,8 +282,10 @@ function setMood(dt, snap = false) {
   if (G.meltdown > 0) return;
   const fog = gfx.scene.fog;
   fog.color.setRGB(c.fog[0], c.fog[1], c.fog[2]);
-  fog.near = c.near;
-  fog.far = c.far;
+  // the fog machine, if it goes off in the show
+  G.fogNow = (G.fogNow || 0) + ((G.showFog || 0) - (G.fogNow || 0)) * Math.min(1, dt * 1.5 + (snap ? 1 : 0));
+  fog.near = c.near + (1.5 - c.near) * G.fogNow;
+  fog.far = c.far + (13 - c.far) * G.fogNow;
   gfx.scene.background.copy(fog.color);
 }
 
@@ -363,6 +368,10 @@ function frame(now) {
       ui.setPrompt(null);
     }
     updateWorld(dt, true);
+  } else if (mode === 'show') {
+    G.time += dt;
+    updateWorld(dt, false);
+    show.update(dt);
   } else if (mode === 'minigame') {
     mini.update(dt);
   }
@@ -461,6 +470,24 @@ function timeOfDay(n) {
   G.rebakeMax = Math.max(G.rebakeMax || 0, G.rebakeMs);
   gfx.addSky(NOW.haze, NOW.mid, NOW.top, NOW.clouds);
   setMood(0, true);
+}
+
+/**
+ * Places. The show first (src/game/show.js), then the curtain call. From the
+ * second day he has seen it, and can go straight to the bows.
+ */
+function callPlaces() {
+  if (!save.endings) return show.start(startEnding);
+  const A = SHOW.ask;
+  beginDialog(null);
+  ui.dialog({
+    who: A.who, role: A.role, text: A.text, options: A.opts.map((label) => ({ label })), onType: null,
+    onPick: (i) => {
+      closeDialog();
+      if (i === 0) show.start(startEnding);
+      else if (i === 1) { story.set('show', 'skipped'); startEnding(); }
+    },
+  });
 }
 
 function ghostVoice(text) {
@@ -631,7 +658,7 @@ function useFixture(f) {
     }
   } else if (f.id === 'smdesk') {
     const done = tasksDone();
-    if (canCallPlaces()) startEnding();
+    if (canCallPlaces()) callPlaces();
     else if (story.act < 2) {
       sound.sfx('error');
       ui.toast(ACT_NOT_YET[0], ACT_NOT_YET[1], 'bad');
@@ -831,6 +858,7 @@ function endingLines(tier) {
 }
 
 function startEnding() {
+  show.tidy();
   setMode('ending');
   input.enabled = false;
   input.releaseLock();

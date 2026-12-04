@@ -62,6 +62,10 @@ Glitches and slop are features, not bugs.
   town have gone along with it. Tell her the truth all three times and it stays a theatre, at a price.
 - **Other Dustin** gets the credit. Nothing stops it.
 
+Calling places starts the show: Dustin is on headset at the stage manager's desk, Marge calls ten cues,
+and he presses GO on each. It cannot be failed, and whatever the day left behind turns up in it. From the
+second day it can be skipped.
+
 The light says what time it is: a low sun in the morning, a high one at two, and by half hour the sun has
 gone, the street lamps and the marquee are on, and the sky is blue going on dark.
 

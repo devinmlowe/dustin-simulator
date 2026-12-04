@@ -53,6 +53,7 @@ export const ACH = [
   { id: 'cupcake', name: 'Booth Snacks', sub: 'Hit someone with a cupcake.' },
   { id: 'diva', name: 'The House Always Wins', sub: 'Lose an argument about a casino.' },
   { id: 'front', name: 'Front Of House', sub: 'Tell her the truth three times.' },
+  { id: 'go', name: 'Go.', sub: 'Call a clean show.' },
   { id: 'seen', name: 'Seen', sub: 'Be thanked by everyone who noticed.', hidden: true },
   { id: 'car', name: 'Right Of Way', sub: 'Get hit by the only car in town.' },
   { id: 'roof', name: 'Because It Was There', sub: 'Stand on the roof.' },
@@ -130,12 +131,12 @@ function toldPlaces() {
   G.ui.toast('Enough done to call it a day.', "Marge's desk, stage left: call places.");
 }
 
-/** The time of day, on a card. */
 /** How much more stupid everybody is than on the first day. It stops getting worse. */
 export function stupidity() {
   return 1 + Math.min(save.endings || 0, STUPID_DAYS) * 0.25;
 }
 
+/** The time of day, on a card. */
 export function actCard(n = story.act) {
   const a = n === 0 && save.endings > 0 ? { ...ACTS[0], ...ACT_AGAIN } : ACTS[n];
   G.ui.card(`${a.time}. ${a.name}.`, a.sub);
