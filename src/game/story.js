@@ -14,6 +14,8 @@ function S() {
   if (!s.thanks) s.thanks = {};
   if (!s.early) s.early = {};
   if (!s.mail) s.mail = {};
+  if (!s.seen) s.seen = {}; // everybody who has ever said thank you, on any day
+  if (!s.last) s.last = {}; // what the day before was like: for the one who remembers
   return s;
 }
 
@@ -53,8 +55,24 @@ export const story = {
     return out;
   },
 
+  /** The five who can notice. */
+  everyone: ['kyle', 'marge', 'lou', 'ghost', 'dogs'],
+  /** Has this one ever said thank you, today or on a day before it? */
+  seen(who) { return !!(S().seen[who] || S().thanks[who]); },
+  /** All five have, over however many days it took, and the ending for that has not been had yet. */
+  seenAll() { return !S().seenDone && this.everyone.every((w) => this.seen(w)); },
+  /** That ending has been had. The day goes on repeating; the ordinary endings come back. */
+  seenDone() { S().seenDone = 1; saveGame(); },
+  get last() { return S().last; },
+
+  /**
+   * The same day, again. The day's own flags and thank-yous go; who has ever
+   * said thank you stays, and so does a little of what yesterday was like.
+   */
   newDay() {
     const s = S();
+    for (const w of Object.keys(s.thanks)) s.seen[w] = 1;
+    s.last = { fog: s.flags.fog || null, casino: s.flags.casino || null, night: !!s.thanks.ghost, stop: !!s.seenDone };
     s.act = 0;
     s.flags = {};
     s.thanks = {};

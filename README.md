@@ -61,6 +61,10 @@ Glitches and slop are features, not bugs.
   town have gone along with it. Tell her the truth all three times and it stays a theatre, at a price.
 - **Other Dustin** gets the credit. Nothing stops it.
 
+Finishing the day starts it again: the same day, with everybody a quarter more stupid (for three days,
+then no worse). The notebook carries over, and so does who has ever said thank you. The ghost light is
+the only one who knows. When all five have said it, over however many days, the ending is a different one.
+
 With AI lines on, an improvised line is told where the day stands (`BRIEF` in `src/data/cast.js`): the
 time of day, and what that person must not give away yet. The story's own scenes are never improvised.
 - **Floating arrows** over anything worth walking up to: gold for a job on the list (it goes

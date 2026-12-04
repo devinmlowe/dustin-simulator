@@ -1284,6 +1284,57 @@ async function straysAndRaulk(browser) {
   const again = await E(() => { const g = window.__dustin; const redone = ['coffee', 'gaff', 'pigeons', 'break', 'arcade', 'diva'].filter((id) => g.save.tasks[id]); return { jobs: redone.length, which: redone.join(), held: g.heldName, act: g.story.act, n: g.hooks.taskList().length, card: document.getElementById('wake').textContent, pigeons: g.pigeonsOut }; });
   // (a job whose thing is still where he left it, like the ghost light on its mark or a stage with no actors on it, is quietly done again at once)
   check(again.jobs === 0 && again.act === 0 && again.n === 5 && /9:00 AM\. LOAD-IN\./.test(again.card) && again.pigeons === 0, 'and it is the morning again, with a clear list', JSON.stringify(again));
+
+  // the same day, and the set remembers
+  const day2 = await E(() => {
+    const g = window.__dustin, s = g.save.story, mult = (n) => { const was = g.save.endings; g.save.endings = n; const m = g.hooks.stupidity(); g.save.endings = was; return m; };
+    return {
+      card: document.getElementById('wake').textContent, seen: Object.keys(s.seen).sort().join(), today: Object.keys(s.thanks).length, flags: Object.keys(s.flags).filter((k) => k !== 'kyleHint').length,
+      notes: g.save.notes.length, lou: g.save.notes.some((n) => /never seen a show/.test(n)), errands: Object.values(g.save.errands).filter((e) => e.st).length,
+      mult: [mult(0), mult(1), mult(3), mult(6)].join(), last: s.last,
+    };
+  });
+  check(/LOAD-IN\. AGAIN\./.test(day2.card) && /same truck/.test(day2.card), 'the first card of the second day says so', day2.card);
+  check(/ghost/.test(day2.seen) && /lou/.test(day2.seen) && day2.today === 0 && day2.flags === 0, 'who said thank you is remembered; the day itself is not', JSON.stringify(day2));
+  check(day2.notes > 0 && day2.lou && day2.errands === 0, 'the notebook carries over, and the errands start again', JSON.stringify([day2.notes, day2.lou, day2.errands]));
+  check(day2.mult === '1,1.25,1.75,1.75', 'everybody gets more stupid for three days and then stops', day2.mult);
+  const again2 = await E(() => {
+    const g = window.__dustin, lou = g.npcs.find((n) => n.id === 'lou');
+    const l = lou.nextLine(), l2 = lou.nextLine();
+    const first = g.threads.ghostSay();
+    g.save.story.flags.ghostFirst = 0; delete g.save.story.flags.ghostFirst; g.save.endings = 3; const many = g.threads.ghostSay(); g.save.endings = 1;
+    return { lou: l.t, s: l.s, lou2: l2.t, first, many };
+  });
+  check(/had this day before/.test(again2.lou) && again2.s === 0 && !/had this day before/.test(again2.lou2), 'Lou has it on the tip of the tongue, once', JSON.stringify([again2.lou, again2.lou2]));
+  check(/You said good night\. Then it was morning/.test(again2.first), 'the ghost light knows what happened yesterday', again2.first);
+  check(/done this day four times/.test(again2.many), 'and from the fourth day it is counting', again2.many);
+
+  // the last ending: all five, over however many days it took
+  const seenEnd = await E(() => {
+    const g = window.__dustin, s = g.save.story;
+    const before = g.hooks.endingLines('bad').join(' | ');
+    for (const w of ['kyle', 'marge', 'lou', 'ghost']) s.seen[w] = 1;
+    const four = g.hooks.endingLines('bad').join(' | ');
+    g.story.thank('dogs');
+    return { before, four, five: g.hooks.endingLines('bad').join(' | ') };
+  });
+  check(!/ending: Seen/.test(seenEnd.before) && !/ending: Seen/.test(seenEnd.four) && /ending: Seen/.test(seenEnd.five) && /The lamp stayed on/.test(seenEnd.five) && !/its own file/.test(seenEnd.five), 'the fifth thank-you makes the ending Seen, whatever HR thinks', seenEnd.five);
+  await E(() => window.__dustin.hooks.ending());
+  await until(() => window.__dustin.mode === 'ending', null, 5000);
+  for (let i = 0; i < 12 && !(await E(() => !document.getElementById('btn-ending').hidden)); i++) {
+    const c = await E(() => window.__dustin.endingCard);
+    await sleep(450);
+    await page.keyboard.press('Space');
+    await page.waitForFunction((c) => window.__dustin.endingCard > c || !document.getElementById('btn-ending').hidden, c, { timeout: 8000 }).catch(() => {});
+  }
+  check(/ending: Seen/.test(await E(() => document.getElementById('ending-text').textContent)), 'and that is the crawl he gets', await E(() => document.getElementById('ending-text').textContent));
+  await shot('20b-seen');
+  await page.click('#btn-ending');
+  await until(() => window.__dustin.mode === 'play', null, 5000);
+  const afterSeen = await E(() => { const g = window.__dustin; return { ach: !!g.save.achievements.seen, days: g.save.endings, end: g.hooks.endingLines('good').join(' | '), ghost: g.threads.ghostSay() }; });
+  check(afterSeen.ach && afterSeen.days === 2, 'it earns Seen, and the day comes round again', JSON.stringify([afterSeen.ach, afterSeen.days]));
+  check(!/ending: Seen/.test(afterSeen.end) && /ending: Professional/.test(afterSeen.end), 'with the ordinary endings back', afterSeen.end.slice(-80));
+  check(/You can stop, you know/.test(afterSeen.ghost), 'and the ghost light will leave a light on', afterSeen.ghost);
   await page.context().close();
 
   section('AI NPCs (relay mocked)');

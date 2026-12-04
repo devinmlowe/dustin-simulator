@@ -1499,6 +1499,16 @@ export const THREADS = {
       },
     ],
     done: 'The ghost light said good night back.',
+    // It is the only one who knows the day is repeating. Its first line on a
+    // later day, by what the day before was like: the first of these that fits.
+    again: {
+      stop: 'You can stop, you know. I will leave a light on.',
+      many: 'You have done this day {n} times. I have done it since nineteen eighty-four.',
+      night: 'You said good night. Then it was morning. The same one. I am sorry about that.',
+      casino: 'Last time it was a casino. I liked the carpet less.',
+      fog: 'Last time you left the fog machine. I could smell it from here.',
+      any: 'You again. Same day. I did not like to say anything.',
+    },
     // the switch, when it has not asked, and when it has been seen to
     lights: { on: ['The work lights.', 'On. Nobody remembers turning them on.'], off: ['The work lights.', 'Off. Leave them.'] },
     // added to what it says as the day goes: the act they come in with
@@ -1509,6 +1519,18 @@ export const THREADS = {
     ],
   },
 
+  // On a later day everybody else has it on the tip of their tongue. Once each, ahead of anything else.
+  again: {
+    lou: L('You look like you have had this day before.', 0,
+      ['I have.', "Then you know what I'm going to pour."],
+      ['Have you?', "I don't ask. I pour."]),
+    marge: L('We are at places in five. I feel I have said that. It is in the report. It was already in the report.', 8,
+      ['You said it yesterday. Which was today.', 'Noted. I have filed that under "Dustin, tired".'],
+      ['How long is the report now.', 'Ninety-four pages. It is always ninety-four pages. I have stopped checking why.']),
+    kyle: L('Dustin! Quick question. Have I asked you this already? It feels asked.', 8,
+      ['Yes. The answer was no.', 'That is what I thought you would say! Because you said it! I think!'],
+      ['What was the question.', "I don't know yet! But I remember the no."]),
+  },
   // Other Dustin gets the credit. He means well throughout: he never takes
   // anything on purpose and is delighted by all of it. Nothing stops it. These
   // go ahead of his own lines, once each; his email is STORY_MAIL in missions.js.
@@ -1556,6 +1578,27 @@ export const BRIEF = [
 // ACT_GATE of the jobs in the act before it are done. Nothing in the town is
 // ever locked. `say` is what Dustin has to say about the time.
 export const ACT_GATE = 3;
+// the first card of a later day
+export const ACT_AGAIN = { name: 'LOAD-IN. AGAIN', sub: 'The truck is here. It was here yesterday. It is the same truck.' };
+// after an ending: [title, text, the middle sentence once nobody can get any more stupid]
+export const NEW_GAME = { title: 'NEW GAME+', text: 'The same day. {stupid} The set remembers.', more: 'Everyone is a little more stupid.', most: 'Everyone is as stupid as they can get.' };
+// how many days make everybody as stupid as they get (a quarter more each)
+export const STUPID_DAYS = 3;
+
+// The last ending: all five who can notice have said thank you, over however
+// many days it took. It is the same whatever HR thinks.
+export const SEEN = {
+  name: 'Seen',
+  lines: [
+    { t: 'OPENING NIGHT. AGAIN.', secs: 2.8 },
+    { t: 'Kyle said it. Marge wrote it down.\nLou sat through it. The dogs sat.\nThe lamp stayed on.', secs: 6 },
+    { t: 'The director thanked the other Dustin.', secs: 3.6 },
+    { t: 'Dustin was asked how it went.\n\nDustin said: "Good."', secs: 5 },
+    { t: 'Nobody had heard him say that before.\nMarge put it in the report.', secs: 5 },
+    { t: `DUSTIN SIMULATOR\n\na ${BRAND.name} production\n\nStrike is at 9 AM. This time it is.`, secs: 5 },
+  ],
+};
+
 export const ACTS = [
   { time: '9:00 AM', name: 'LOAD-IN', sub: 'The truck is here. The crew is you.' },
   { time: '2:00 PM', name: 'TECH', sub: 'Everything that was built this morning is now wrong.', say: "Two o'clock. Nothing is on fire. Check again." },
