@@ -167,6 +167,8 @@ export const DOG_THREAD = {
   wait: 'Leave the dogs to it for a minute',
   hunt: 'Turn around and be the adult',
   done: 'The office has dogs now. They sit.',
+  show: 'The dogs have a question (your office)',
+  showMail: 'is the show a walk. please advise',
   nudge: ['Something is going on in your office.', 'It sounds like a meeting. With barking.'],
   // if he reads his email while they are waiting for him: one for each chapter
   mail: [

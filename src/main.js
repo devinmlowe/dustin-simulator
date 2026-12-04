@@ -772,6 +772,7 @@ function dayFacts() {
     flag: (id) => story.get(id),
     errands: errands.doneCount() >= errands.list.length,
     pack: !!(save.pack && save.pack.done),
+    thanked: (id) => story.thanked(id),
     inbox: save.inbox ?? 247,
   };
 }

@@ -256,6 +256,31 @@ async function straysAndRaulk(browser) {
   await gsleep(1.5); await shot('49-sit');
   check(await until(() => window.__dustin.mode === 'play', null, 90000), 'and the conversation winds up');
   check(await E(() => !window.__dustin.dogs.hunting && window.__dustin.packLoud === false && window.__dustin.dogs.mood() === 'calm'), 'the office is calm again');
+  // the evening after: they have heard there is a show
+  check(await E(() => !window.__dustin.dogs.showReady()), 'the pack has no more questions in the morning');
+  await E(() => window.__dustin.story.setAct(2));
+  check(await E(() => window.__dustin.dogs.showReady()), 'in the evening they have one');
+  await tp(0, 0.2, 26, 0);
+  check(await until(() => /dogs have a question/i.test(document.querySelector('#tracker').innerText), null, 20000), 'and the tracker says so', await tracker());
+  await tp(-16.4, 0.2, -14.6, 0, -0.3);
+  await until(() => window.__dustin.dogs.pack().filter((d) => d.pos.x > -20 && d.pos.x < -12 && d.pos.z > -22 && d.pos.z < -14).length >= 1, null, 120000);
+  for (const pickN of [2, 1]) {
+    await E(() => { window.__dustin.rage = 0; });
+    const who = await E(() => { const g = window.__dustin, p = g.player.pos; return g.dogs.pack().slice().sort((a, b) => a.distTo(p) - b.distTo(p))[0].id; });
+    await face(who);
+    await E(() => { window.__seen = window.__dustin.ui._dlg; });
+    await page.keyboard.press('KeyE');
+    const got = await until(() => { const d = window.__dustin.ui._dlg; return d && d !== window.__seen && d.options.length >= 3 && /come\. Back row/.test(d.options[0].label); }, null, 60000);
+    check(got, pickN === 2 ? 'is tonight the show?' : 'told no, they ask again', await E(() => window.__dustin.mode + ' ' + ((window.__dustin.ui._dlg || {}).text || '')));
+    if (!got) break;
+    await page.keyboard.press('Digit' + pickN);
+    await until(() => window.__dustin.mode === 'play', null, 90000);
+  }
+  check(await E(() => window.__dustin.story.thanked('dogs') && !window.__dustin.dogs.showReady()), 'invited, the pack is coming to the show');
+  const dogEnd = await E(() => window.__dustin.hooks.endingLines('good').join(' | '));
+  check(/back row for two hours/.test(dogEnd) && !/Four dogs live/.test(dogEnd), 'and the ending says where they sat', dogEnd);
+  await E(() => window.__dustin.story.setAct(0));
+
   section('the pack is saved');
   // The save is checked by handing its stored text to a brand-new browser
   // profile, not by reloading this one: headless Chromium's in-memory
