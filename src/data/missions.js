@@ -208,10 +208,14 @@ export const INBOX = { start: 247, more: [20, 150] };
 export const STORY_MAIL = [
   { id: 'five0', act: 0, from: 'Marge', subj: 'Places in five (sent 9:02 AM)' },
   { id: 'unsend', act: 0, from: 'Kyle', subj: 'how do i unsend the fog machine', s: 8, note: 'Kyle wants to "unsend" the fog machine.', flag: 'kyleHint' },
+  { id: 'loadin', act: 0, from: 'Other Dustin', subj: 'Re: load-in (I told them YES)', s: 7 },
   { id: 'thought2', act: 0, from: 'Bartholomew', subj: 'a thought I had (2 of 31): what if the set were further away', s: 7 },
   { id: 'five1', act: 1, from: 'Marge', subj: 'Places in five (sent 2:02 PM) (supersedes all previous fives)' },
+  { id: 'technotes', act: 1, from: 'Other Dustin', subj: 'Re: tech notes (I gave notes! they were compliments)', s: 7 },
   { id: 'tech', act: 1, from: 'Mrs. Pennington-Voss', subj: 'I am told there is a "tech". How much is it and can we return it', s: 7 },
+  { id: 'halfhour', act: 1, from: 'Other Dustin', subj: 'Fwd: they want "the TD" at half hour. is that us', s: 8 },
   { id: 'five2', act: 2, from: 'Marge', subj: 'Places in five (this one is real) (see previous)' },
+  { id: 'headset', act: 2, from: 'Other Dustin', subj: 'they gave me a HEADSET (no text. attached: a photo of his own ear)', s: 9 },
   { id: 'thought31', act: 2, from: 'Bartholomew', subj: 'a thought I had (31 of 31): never mind', s: 3 },
 ];
 

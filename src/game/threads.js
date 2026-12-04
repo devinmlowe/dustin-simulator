@@ -35,7 +35,7 @@ import { begin, closeDialog, dustinThen, npcThen, openBeat } from './dialogue.js
 //          ghost        how many he has done
 //          louWear      and the one about what to wear
 
-const K = THREADS.kyle, M = THREADS.marge, LOU = THREADS.lou, GH = THREADS.ghost;
+const K = THREADS.kyle, M = THREADS.marge, LOU = THREADS.lou, GH = THREADS.ghost, OD = THREADS.other;
 const STAND = 15; // seconds, standing with the ghost light
 const who = (id) => G.npcs.find((n) => n.id === id);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -179,6 +179,12 @@ export const threads = {
       story.set('kyleHint');
       G.after(3, () => G.errands.note(K.hintNote));
       return K.hint;
+    }
+    if (npc.id === OD.who) {
+      // the latest first: what happened this evening will not wait for what happened this afternoon
+      if (story.act >= 2 && !story.has('od2')) { story.set('od2'); return OD.evening[0]; }
+      if (story.act >= 2 && !story.has('od3')) { story.set('od3'); return OD.evening[1]; }
+      if (story.act >= 1 && !story.has('od1')) { story.set('od1'); return OD.afternoon; }
     }
     if (npc.id === 'lou') {
       const comp = G.errands.state('comp').st;
