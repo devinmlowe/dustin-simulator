@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Builder } from './builder.js';
 import { M, flat, signMaterial, windowMaterial, imageTexture } from './tex.js';
-import { ZONES as LIT, SUN_DIR } from './light.js';
+import { ZONES as LIT, STREET } from './light.js';
 import { carParts } from '../game/models.js';
 import { G_WORLD } from '../engine/phys.js';
 import { BILL } from '../data/marquee.js';
@@ -460,6 +460,7 @@ export function buildWorld(scene, phys, assets) {
   const billOpts = { w: 512, h: 96, bg: '#f4f0e0', fg: '#b01020', border: '#e8b020', font: 'bold 30px Impact, "Arial Black", sans-serif' };
   const marquee = B.sign(signMaterial(BILL.lines, billOpts), 0, 3.7, 22.32, 9.6, 1.2);
   marquee.userData.opts = billOpts;
+  B.signs[B.signs.length - 1].night = 1; // lit, after dark
   B.sign(signMaterial('PLIMPTON CIVIC PLAYHOUSE', { w: 512, h: 64, bg: '#2a1018', fg: '#ffd84a', font: 'bold 40px Georgia, serif' }), 0, 6.35, 14.2, 11.4, 1.5, 0, 0.25);
   B.sign(signMaterial(['LOADING DOCK', 'NO PARKING. KYLE.'], { w: 256, h: 64, bg: '#e8d020', fg: '#111', border: '#111', font: 'bold 24px Impact, "Arial Black", sans-serif' }), -3, 3.4, -30.17, 4, 1, Math.PI);
   B.sign(signMaterial(['TECHNICAL DIRECTOR', 'please knock (do not knock)'], { w: 256, h: 64, bg: '#33302a', fg: '#eee', border: '#888', font: 'bold 22px Arial, sans-serif' }), -14.6, 2.6, -13.83, 1.8, 0.45);
@@ -537,6 +538,7 @@ export function buildWorld(scene, phys, assets) {
     B.glow(new THREE.CylinderGeometry(0.24, 0.15, 0.46, 4).rotateY(Math.PI / 4).translate(x, 4.25, z), [1.25, 1.12, 0.74]);
     B.geo(M.metal, new THREE.ConeGeometry(0.32, 0.22, 4).rotateY(Math.PI / 4).translate(x, 4.59, z), iron);
     blob(B, x, z, 0.5, 0.5);
+    STREET.push([x, 4.25, z, [1, 0.82, 0.5], 11, 1.0]); // once it is dark
   }
 
   // alley: dumpster, break spot, the truck
@@ -621,7 +623,7 @@ function raulkBoard(B, fixtures, id, x, y, z, foe) {
 
 /** A soft dark patch on the ground under something: the shadow, nudged away from the sun. */
 function blob(B, x, z, rx, rz) {
-  B.geo(M.shadow, new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2).scale(rx, 1, rz).translate(x - SUN_DIR[0] * rx * 0.5, 0.045, z - SUN_DIR[2] * rz * 0.5));
+  B.blob(M.shadow, x, z, rx, rz);
 }
 
 /** kind: 'pine' (stacked cones) | 'round' (a lumpy ball on a trunk). solid: gets a collider. */
