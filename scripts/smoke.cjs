@@ -1323,6 +1323,22 @@ async function straysAndRaulk(browser) {
   const fresh = await page2.evaluate(() => window.__dustin.npcs.filter((n) => n.fresh).map((n) => n.fresh.t || n.fresh));
   check(calls > 0 && fresh.length > 0 && !String(fresh[0]).includes('"'), 'nearby NPCs pre-fetch an improvised line', `${calls} calls, e.g. ${fresh[0]}`);
   check(lastBody && Array.isArray(lastBody.messages) && lastBody.messages[0].role === 'system' && !('model' in lastBody) && !JSON.stringify(lastBody).includes('sk-or'), 'relay requests carry messages only: no model, no key');
+  // an improvised line is told where the day stands, and what not to give away
+  check(/Today: It is nine in the morning on load-in day/.test(lastBody.messages[0].content) && /\nRules: /.test(lastBody.messages[0].content), 'the improviser is told the time of day, ahead of the rules', lastBody.messages[0].content.slice(-420));
+  const briefs = await page2.evaluate(() => {
+    const g = window.__dustin, who = (id) => g.npcs.find((n) => n.id === id), out = {};
+    out.kyle0 = g.story.brief(who('kyle')); out.lou0 = g.story.brief(who('lou')); out.diva = g.story.brief(who('diva'));
+    g.story.set('kyleTold'); g.story.set('casino', 'house'); g.story.set('foldAct', 0); g.story.thank('lou'); g.story.setAct(2);
+    out.kyle1 = g.story.brief(who('kyle')); out.lou1 = g.story.brief(who('lou')); out.diva1 = g.story.brief(who('diva')); out.other = g.story.brief(who('otherdustin'));
+    out.statue = g.npcs.filter((n) => n.def.statue || n.def.entourage).map((n) => g.story.brief(n)).join('');
+    for (const k of ['kyleTold', 'casino', 'foldAct']) g.story.clear(k);
+    delete g.save.story.thanks.lou; (g.actT = 1e6, g.story.setAct(0));
+    return out;
+  });
+  check(/have not told Dustin/.test(briefs.kyle0) && !/have told Dustin/.test(briefs.kyle0) && /have told Dustin about the fog machine/.test(briefs.kyle1) && !/have not told/.test(briefs.kyle1), 'Kyle keeps his secret until he has told it', JSON.stringify([briefs.kyle0, briefs.kyle1]));
+  check(/would not ask for a ticket/.test(briefs.lou0) && /closing the bar tonight/.test(briefs.lou1) && /half an hour before the show/.test(briefs.lou1), 'Lou knows whether Lou is coming, and what time it is', JSON.stringify([briefs.lou0, briefs.lou1]));
+  check(/Never concede it/.test(briefs.diva) && !/is a casino tonight/.test(briefs.diva1) && /is a casino tonight/.test(briefs.kyle1) && /given you a headset/.test(briefs.other), 'a casino night is news to everybody but her, and Other Dustin knows about the headset', JSON.stringify([briefs.diva1, briefs.other]));
+  check(briefs.statue === '', 'and the ones who never improvise are told nothing');
   await page2.evaluate(() => { const g = window.__dustin; g.rage = 0; for (const n of g.npcs) n.cool = 999; const n = g.npcs.find((x) => x.id === 'marge'); n.pos.set(1.4, 0.05, -26.5); n.state = 'scripted'; g.player.teleport(1.4, 0.2, -28.6, Math.PI); g.player.pitch = 0; });
   await sleep(1500);
   await page2.keyboard.press('KeyE');

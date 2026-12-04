@@ -350,14 +350,8 @@ function divaRound() {
 function divaTyped(text) {
   const npc = cur.npc;
   npc.remember(`Dustin said: "${text.slice(0, 120)}"`);
-  dustinThen(text, () => {
-    cur.busy = true;
-    llm.reply(npc, text).then((t) => {
-      if (!cur) return;
-      cur.busy = false;
-      npcThen(npc, { t: t || "That's exactly what a casino would say, darling.", s: 10 }, divaRound);
-    });
-  });
+  // the argument is the story's, so it is answered from the script whatever he types
+  dustinThen(text, () => npcThen(npc, { t: pick(DIVA.back), s: 10 }, divaRound));
 }
 
 function divaFinal(speak) {
