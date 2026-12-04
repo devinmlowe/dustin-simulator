@@ -542,6 +542,8 @@ async function straysAndRaulk(browser) {
   }
   check(await until(() => window.__dustin.mode === 'play', null, 5000), 'walking away closes the reply box');
   await E(() => { const g = window.__dustin; g.npcs.find((x) => x.id === 'kyle').pos.set(30, 0.1, -38); g.story.setAct(2); });
+  // a thread that has something new to say takes the tracker when it says it: let it, before anything else wants the tracker
+  await until(() => { const t = window.__dustin.threads; return t.steps().every((s) => t.last[s.id] === s.text); }, null, 20000);
 
   section('errands');
   // somebody asks: the director wants a coffee
