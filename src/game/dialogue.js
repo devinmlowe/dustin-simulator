@@ -4,6 +4,7 @@ import { POINTS, ZONES, inRect } from '../world/map.js';
 import { llm } from './llm.js';
 import { addScore, addRage, achieve, completeTask, dustinSays } from './rules.js';
 import { errands } from './errands.js';
+import { story } from './story.js';
 
 // Talking back. Mostly futile.
 //
@@ -357,11 +358,12 @@ function stepMeeting(m, dt) {
       n.pos.set(n.prevHome.x, n.prevHome.y, n.prevHome.z);
       n.release(rand(20, 40));
     }
-    if (ok) completeTask('meeting');
+    if (ok) { completeTask('meeting'); story.clear('walkout'); }
   };
   if (G.meltdown > 0) return end(false);
   if (!here) {
     achieve('walkout');
+    story.set('walkout');
     G.ui.toast('You walked out.', 'They did not notice.', 'bad');
     return end(false);
   }

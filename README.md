@@ -75,7 +75,9 @@ Glitches and slop are features, not bugs.
   How full the file is when he calls places decides which of three endings he gets.
 - An optional to-do list of 15 jobs, two "real work" minigames (focus a light on the
   catwalk; coil a cable in the wings, stage right), an ending once 10 jobs are done and you
-  call places at the stage manager's desk (stage left), and New Game+.
+  call places at the stage manager's desk (stage left), and New Game+. The ending is about
+  the day you had: what got done, what did not, and what that looked like from the house.
+  A press moves it on a card.
 - **Tonight's headliner**, a legend, who is performing here soon and is certain this is the
   grand opening of a casino. You cannot win that argument. The marquee out front changes
   every time the game loads (a show that has given up on itself, a star named after a soup

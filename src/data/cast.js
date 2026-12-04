@@ -26,6 +26,7 @@
 // ============================================================================
 
 import { BILL } from './marquee.js'; // tonight's headliner: her name comes from the marquee
+import { BRAND } from '../assets/brand.js'; // and the publisher's, for the credit
 
 const L = (t, s = 8, ...r) => ({ t, s, r });
 
@@ -1260,6 +1261,68 @@ export const PACK = {
     close: 'Fine. You can stay. No tribes. And get off my desk.',
   },
 };
+
+// --------------------------------------------------------------- ENDING ---
+// What the cards say once places has been called. The day decides.
+//
+//   t      the card. A new line in the text is a new line on screen.
+//   secs   how long it stays up (a press moves on sooner).
+//   when   (d) => true if the day earned it. No `when`: always.
+//          d.job(id)   that job on the to-do list is done
+//          d.flag(id)  something the story noted (src/game/story.js)
+//          d.errands   every errand seen through
+//          d.pack      the dogs in the office have been through all of it
+//          d.inbox     unread email
+//   keep   always shown when it applies. The rest compete: at most
+//          ENDING.most of them make it, highest `pri` first (things that went
+//          wrong are worth more than things that went right), and they are
+//          shown in the order written here.
+//
+// `after` come once HR has had its say (TIERS, by how full the file is), and
+// before the thank-yous: THANKS[who] for everybody in the day's story.thanks.
+export const ENDING = {
+  most: 4,
+  title: 'OPENING NIGHT',
+  lines: [
+    { t: 'The show opened.\nNobody noticed the lighting, which is how you know it was good.', secs: 4.6, keep: true, when: (d) => d.job('focus') },
+    { t: 'The show opened.\nEverybody noticed the lighting. It was pointing at the exit sign.', secs: 4.6, keep: true, when: (d) => !d.job('focus') },
+    { t: 'The director thanked the cast, the board, the donors,\nhis mother, and "the spirit of theatre".', secs: 4.8, keep: true },
+    { t: 'He did not thank the crew.', secs: 3, keep: true },
+    { t: `Ms. ${BILL.last} played to a full house\nand tipped the "dealers" forty dollars each.`, secs: 4.6, pri: 1, when: (d) => d.job('diva') },
+    { t: `Ms. ${BILL.last} spent the first act looking for the cashier's cage.\nShe found the box office. She tipped it.`, secs: 4.8, pri: 3, when: (d) => !d.job('diva') },
+    { t: 'Kyle coiled one cable correctly.\nHe does not know which one.', secs: 4.2, pri: 1, when: (d) => d.job('cable') },
+    { t: 'Kyle coiled every cable around his elbow.\nThey are springs now. There are thirty-one.', secs: 4.4, pri: 3, when: (d) => !d.job('cable') },
+    { t: 'The ghost light stayed on all night.\nIt had notes.', secs: 4, pri: 1, when: (d) => d.job('ghost') },
+    { t: 'Nobody put the ghost light out.\nSomething in the dark had the stage to itself.', secs: 4.4, pri: 3, when: (d) => !d.job('ghost') },
+    { t: 'Three pigeons watched from the catwalk.\nOne of them left a review.', secs: 4.2, pri: 3, when: (d) => !d.job('pigeons') },
+    { t: 'A follow-up meeting has been scheduled about the meeting Dustin left.\nHe is marked as tentative.', secs: 4.6, pri: 3, when: (d) => d.flag('walkout') },
+    { t: 'The cast found the stage on the first try,\nhaving been thrown off it that afternoon.', secs: 4.4, pri: 2, when: (d) => d.job('actors') },
+    { t: 'Dustin had fifteen seconds to himself today.\nHe is still thinking about them.', secs: 4.2, pri: 2, when: (d) => d.job('break') },
+    { t: 'Every errand was handled.\nThree more arrived during the bows.', secs: 4.2, pri: 2, when: (d) => d.errands },
+    { t: "Four dogs live in the technical director's office now.\nNobody has asked. Nobody is going to.", secs: 4.6, pri: 2, when: (d) => d.pack },
+    { t: (d) => `There are ${d.inbox} unread emails.`, secs: 3.2, pri: 0 },
+  ],
+  after: [],
+  credit: { t: `DUSTIN SIMULATOR\n\na ${BRAND.name} production\n\nStrike is at 9 AM.`, secs: 5 },
+};
+
+// The HR file at the end of the day (src/game/wanted.js) picks how it ends.
+export const TIERS = {
+  good: { name: 'Professional', lines: [
+    { t: 'Human Resources sent a card.\nIt says "Thank you for your professionalism."\nSomebody has underlined "your".', secs: 5 },
+    { t: 'Dustin was asked how it went.\n\nDustin said: "Fine." He meant it.', secs: 5 },
+  ] },
+  neutral: { name: 'Fine.', lines: [
+    { t: 'Dustin was asked how it went.\n\nDustin said: "Fine."', secs: 5 },
+  ] },
+  bad: { name: 'A File Of Its Own', lines: [
+    { t: 'Human Resources has opened a file.\nIt is the thickest file in the building.\nIt has its own file.', secs: 5 },
+    { t: 'Dustin was asked how it went.\n\nNobody asked twice.', secs: 5 },
+  ] },
+};
+
+// Who said thank you, and how. Filled in as each of them gets a story.
+export const THANKS = {};
 
 // ------------------------------------------------------------------- HR ---
 // What everybody else thinks of Dustin (src/game/wanted.js). Trouble fills a

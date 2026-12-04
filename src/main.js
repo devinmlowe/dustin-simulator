@@ -23,7 +23,8 @@ import { errands } from './game/errands.js';
 import { office } from './game/office.js';
 import { MiniHost } from './game/minigames.js';
 import { llm } from './game/llm.js';
-import { CAST, DIVA, DUSTIN, POOLS, GHOST_LIGHT } from './data/cast.js';
+import { CAST, DIVA, DUSTIN, POOLS, GHOST_LIGHT, ENDING, TIERS, THANKS } from './data/cast.js';
+import { story } from './game/story.js';
 import { ui } from './ui.js';
 import {
   ACH, TASKS_FOR_ENDING, initRules, updateRules, addScore, addRage, achieve, completeTask, tasksDone, taskList, refreshTasks, dustinSays, sighAt,
@@ -171,6 +172,7 @@ async function boot() {
   input.onLockLost = () => { if (G.mode === 'play') pause(); };
   ui.setScore(save.score || 0);
   window.__dustin = G; // debug handle. A real 1998 game would have shipped with this too.
+  G.hooks.endingLines = (tier) => endingLines(tier).map((l) => l[0]); // the cards the day would get, for the smoke run
   G.save = save;
   G.catPos = () => ({ x: cat.pos.x, y: cat.pos.y, z: cat.pos.z });
   window.__dustin_stats = () => save.stats;
@@ -199,6 +201,9 @@ function wireUi() {
   on('btn-resume', resume);
   on('btn-pause-cam', () => { player.setThird(!player.third); sound.sfx('blip'); resume(); });
   on('btn-ending', endEnding);
+  // any press on the ending moves it along a card
+  ui.el['ending-text'].parentElement.addEventListener('pointerdown', (e) => { if (e.target.id !== 'btn-ending' && G.endingSkip) G.endingSkip(); });
+  addEventListener('keydown', (e) => { if (G.mode === 'ending' && G.endingSkip && !e.repeat && (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE')) G.endingSkip(); });
   ui.bindSettings({
     onChange: (key) => {
       if (key === 'hires') gfx.setHires(settings.hires);
@@ -731,40 +736,37 @@ function propHit(prop, npc, v) {
 
 // ----------------------------------------------------------------- ending ---
 
-const ENDING = [
-  ['OPENING NIGHT', 2.6],
-  ['The show opened.\nNobody noticed the lighting, which is how you know it was good.', 4.6],
-  ['The director thanked the cast, the board, the donors,\nhis mother, and "the spirit of theatre".', 4.8],
-  ['He did not thank the crew.', 3],
-  [`Ms. ${BILL.last} played to a full house\nand tipped the "dealers" forty dollars each.`, 4.6],
-  ['Kyle coiled one cable correctly.\nHe does not know which one.', 4.2],
-  null, // what HR thinks: see TIERS
-  [`DUSTIN SIMULATOR\n\na ${BRAND.name} production\n\nStrike is at 9 AM.`, 5],
-];
+// The cards themselves are script: ENDING, TIERS and THANKS in src/data/cast.js.
 
-// The HR file at the end of the day (src/game/wanted.js) picks how it ends.
-const TIERS = {
-  good: { name: 'Professional', lines: [
-    ['Human Resources sent a card.\nIt says "Thank you for your professionalism."\nSomebody has underlined "your".', 5],
-    ['Dustin was asked how it went.\n\nDustin said: "Fine." He meant it.', 5],
-  ] },
-  neutral: { name: 'Fine.', lines: [
-    ['Dustin was asked how it went.\n\nDustin said: "Fine."', 5],
-  ] },
-  bad: { name: 'A File Of Its Own', lines: [
-    ['Human Resources has opened a file.\nIt is the thickest file in the building.\nIt has its own file.', 5],
-    ['Dustin was asked how it went.\n\nNobody asked twice.', 5],
-  ] },
-};
+/** What the day looks like from the last page of it. */
+function dayFacts() {
+  return {
+    job: (id) => !!save.tasks[id],
+    flag: (id) => story.get(id),
+    errands: errands.doneCount() >= errands.list.length,
+    pack: !!(save.pack && save.pack.done),
+    inbox: save.inbox ?? 247,
+  };
+}
 
+/** The cards for today, as [text, seconds]: what happened, what HR thinks, who said thank you. */
 function endingLines(tier) {
+  const d = dayFacts();
   const t = TIERS[tier] || TIERS.neutral;
-  const out = [];
-  for (const l of ENDING) {
-    if (l) out.push(l);
-    else out.push(...t.lines);
-  }
-  out[out.length - 1] = [out[out.length - 1][0] + `\n\nending: ${t.name}`, out[out.length - 1][1]];
+  const on = (l) => !l.when || l.when(d);
+  const fits = ENDING.lines.filter(on);
+  // the ones that compete: the best few, still in the order they were written
+  const best = fits.filter((l) => !l.keep).sort((a, b) => (b.pri || 0) - (a.pri || 0)).slice(0, ENDING.most);
+  const cards = [
+    { t: ENDING.title, secs: 2.6 },
+    ...fits.filter((l) => l.keep || best.includes(l)),
+    ...t.lines,
+    ...ENDING.after.filter(on),
+    ...story.thanks().map((who) => THANKS[who]).filter(Boolean),
+    ENDING.credit,
+  ];
+  const out = cards.map((l) => [typeof l.t === 'function' ? l.t(d) : l.t, l.secs]);
+  out[out.length - 1][0] += `\n\nending: ${t.name}`;
   return out;
 }
 
@@ -782,10 +784,11 @@ function startEnding() {
   btn.hidden = true;
   G.endingTier = wanted.tier();
   const lines = endingLines(G.endingTier);
-  let i = 0;
+  let i = 0, timer = 0, shownAt = 0;
   const next = () => {
+    clearTimeout(timer);
     if (G.mode !== 'ending') return;
-    if (i >= lines.length) { btn.hidden = false; return; }
+    if (i >= lines.length) { btn.hidden = false; G.endingSkip = null; return; }
     const [text, secs] = lines[i++];
     el.innerHTML = '';
     if (i === 1) {
@@ -794,8 +797,12 @@ function startEnding() {
       b.textContent = text;
       el.append(b);
     } else el.textContent = text;
-    setTimeout(next, secs * 1000);
+    G.endingCard = i;
+    shownAt = performance.now();
+    timer = setTimeout(next, secs * 1000);
   };
+  // a press moves on to the next card (not the one that called places, and not a held key)
+  G.endingSkip = () => { if (performance.now() - shownAt > 350) next(); };
   next();
 }
 
