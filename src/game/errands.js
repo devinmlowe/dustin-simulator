@@ -1,7 +1,7 @@
 import { G, save, saveGame, stat } from '../state.js';
 import { ERRANDS, DOG_THREAD, HEARD } from '../data/missions.js';
 import { PACK } from '../data/cast.js';
-import { TASKS_FOR_ENDING, addScore, addRage, achieve, dustinSays, tasksDone } from './rules.js';
+import { TASKS_FOR_ENDING, addScore, addRage, achieve, dustinSays, tasksDone, canCallPlaces } from './rules.js';
 import { inRect } from '../world/map.js';
 
 // Errands: small jobs with a beginning and an end, kept in a notebook. The
@@ -269,7 +269,7 @@ export const errands = {
     if (e) return { title: e.title, text: this.text(e), target: this.target(e), also: d && d.urgent ? 'Also: ' + d.text : '', alsoTarget: d && d.urgent ? d.target : null };
     if (d && (save.track === 'dogs' || d.target || d.urgent)) return d;
     const done = tasksDone();
-    if (done >= TASKS_FOR_ENDING) {
+    if (canCallPlaces()) {
       const f = this.fixtures.find((x) => x.id === 'smdesk');
       return { title: 'Call places', text: "Enough is done. Marge's desk, stage left.", target: { x: f.x, y: f.y + 0.9, z: f.z, label: 'CALL PLACES' } };
     }

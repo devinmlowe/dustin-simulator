@@ -146,6 +146,19 @@ export const ui = {
     this._wake = setTimeout(() => (this.el.wake.hidden = true), 4500);
   },
 
+  /** The time of day: a big line and a small one, in the middle of the screen. */
+  card(title, sub) {
+    const w = this.el.wake;
+    w.textContent = '';
+    const b = document.createElement('b'), s = document.createElement('span');
+    b.textContent = title;
+    s.textContent = sub;
+    w.append(b, s);
+    w.hidden = false;
+    clearTimeout(this._wake);
+    this._wake = setTimeout(() => (w.hidden = true), 5500);
+  },
+
   /** The to-do list lives beside the map. Its numbers are the pins. */
   // The side of the map has two pages: the to-do list, and the notebook
   // (errands and things overheard). mapTab says which one is showing.
@@ -155,7 +168,7 @@ export const ui = {
     if (!visible) return;
     const done = tasks.filter((t) => t.done).length, onBook = this.mapTab === 'book', touch = document.body.classList.contains('touch');
     this.el['map-side'].classList.toggle('book', onBook);
-    this.el['map-title'].textContent = `TO DO ${done}/${tasks.length}`;
+    this.el['map-title'].textContent = `TO DO ${done}/${tasks.length + (tasks.later || 0)}`;
     if (book) {
       const esc = (x) => String(x).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
       const open = book.entries.filter((e) => !e.note && !e.done).length;
@@ -166,7 +179,7 @@ export const ui = {
       this.el['map-sub'].textContent = `Errands handled: ${book.done} of ${book.total}. The one in white is at the top of the screen.`;
     }
     const goal = done >= need ? 'Enough done: call places at Marge\'s desk \u2605' : `${need} done, then Marge's desk \u2605`;
-    this.el.tasks.innerHTML = tasks.map((t) => `<li class="${t.done ? 'done' : ''}${t.at.length ? '' : ' nopin'}"><i>${t.n}</i>${t.text}</li>`).join('');
+    this.el.tasks.innerHTML = tasks.map((t) => `<li class="${t.done ? 'done' : ''}${t.at.length ? '' : ' nopin'}"><i>${t.n}</i>${t.text}</li>`).join('') + (tasks.later ? `<li class="later nopin">Later: ${tasks.later} more</li>` : '');
     this.el['map-foot'].textContent = touch
       ? (onBook ? 'Tap TO DO for the list, elsewhere to fold.' : goal + '. Tap NOTEBOOK for errands.')
       : (onBook ? 'M or Tab folds the map. None of this is required.' : goal + '. M again: notebook.');

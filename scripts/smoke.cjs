@@ -384,6 +384,32 @@ async function straysAndRaulk(browser) {
   check(await E(() => { const p = window.__dustin.player.pos; return p.y > 4.5 && p.x < 18; }), 'at the top it puts him down clear of the ladder: forward keeps walking, not back down', await pos());
   await page.keyboard.up('KeyW');
 
+  section('acts');
+  // The day comes in three acts, and only the list knows. Jobs are done here through the
+  // game's own completeTask; afterwards the list is put back and left in the evening, so
+  // every section below sees all fifteen.
+  const day = () => E(() => { const g = window.__dustin, l = g.hooks.taskList(); return { act: g.story.act, n: l.length, later: l.later, ids: l.map((t) => t.id).join(' '), score: g.save.score, early: Object.keys(g.story.early).join(' '), places: g.hooks.canCallPlaces(), card: document.getElementById('wake').hidden ? '' : document.getElementById('wake').textContent, focusArrow: g.beacons.list.some((x) => x.task === 'focus' && x.g.visible) }; });
+  await E(() => { const g = window.__dustin; window.__tasks0 = { ...g.save.tasks }; });
+  let d0 = await day();
+  check(d0.act === 0 && d0.n === 5 && d0.later === 10 && d0.ids === 'coffee wrench gaff email pigeons', 'the morning list has the five morning jobs and a count of the rest', JSON.stringify(d0));
+  check(!d0.focusArrow, 'a job the list has not shown yet has no arrow');
+  await E(() => window.__dustin.hooks.job('cat'));
+  let d1 = await day();
+  check(d1.early === 'cat' && d1.score < d0.score + 250 && d1.n === 5, 'an evening job done in the morning is noted and nothing is said', JSON.stringify(d1));
+  await E(() => { const g = window.__dustin; for (const id of ['coffee', 'wrench', 'gaff']) g.hooks.job(id); });
+  check(await until(() => window.__dustin.story.act === 1, null, 20000), 'three morning jobs open the afternoon');
+  d1 = await day();
+  check(/2:00 PM\. TECH\./.test(d1.card) && d1.n === 10 && d1.later === 5, 'with a card, and the afternoon jobs on the list', JSON.stringify(d1));
+  check(await until(() => window.__dustin.beacons.list.some((x) => x.task === 'focus' && x.g.visible), null, 10000), 'and the arrow over the light to focus');
+  await E(() => { const g = window.__dustin; for (const id of ['email', 'pigeons', 'meeting', 'ghost', 'focus', 'cable', 'break']) g.save.tasks[id] = 1; });
+  check(await until(() => window.__dustin.story.act === 2, null, 60000), 'three afternoon jobs open the evening');
+  const d2 = await day();
+  check(/7:30 PM\. HALF HOUR\./.test(d2.card) && d2.n === 15 && d2.later === 0 && d2.early === '' && d2.score >= d1.score + 250, 'and the job done early ticks itself off, with its points', JSON.stringify(d2));
+  check(d2.places, 'ten done in the evening: places can be called', JSON.stringify(d2));
+  const early2 = await E(() => { const g = window.__dustin; g.story.setAct(1); const r = g.hooks.canCallPlaces(); g.story.setAct(2); return r; });
+  check(!early2, 'the same ten in the afternoon: not yet');
+  await E(() => { const g = window.__dustin, t = g.save.tasks; for (const k of Object.keys(t)) delete t[k]; Object.assign(t, window.__tasks0); g.toldPlaces = false; g.hooks.taskList(); });
+
   section('the roof');
   await tp(16, 4.8, -2.2, 0, -0.25);
   check(/air handler/i.test(await E(() => document.querySelector('#prompt').textContent)), 'there is an air handler up there to kick');
@@ -962,6 +988,8 @@ async function straysAndRaulk(browser) {
   check(/ending: Professional/.test(await E(() => document.getElementById('ending-text').textContent)), 'a clean HR file earns the good ending', await E(() => window.__dustin.endingTier));
   await page.click('#btn-ending');
   check((await until(() => window.__dustin.mode === 'play', null, 5000)) && (await E(() => window.__dustin.save.endings)) === 1, 'the ending returns to the sandbox as new game plus');
+  const again = await E(() => { const g = window.__dustin; return { jobs: Object.keys(g.save.tasks).length, act: g.story.act, n: g.hooks.taskList().length, card: document.getElementById('wake').textContent, pigeons: g.pigeonsOut }; });
+  check(again.jobs === 0 && again.act === 0 && again.n === 5 && /9:00 AM\. LOAD-IN\./.test(again.card) && again.pigeons === 0, 'and it is the morning again, with a clear list', JSON.stringify(again));
   await page.context().close();
 
   section('AI NPCs (relay mocked)');
@@ -1058,7 +1086,7 @@ async function straysAndRaulk(browser) {
   });
   check(overlap.length === 0, 'no touch controls overlap each other', overlap.join(' '));
   await page3.tap('#touch [data-act="tasks"]');
-  const pm = await page3.waitForFunction(() => !document.getElementById('map').hidden && document.querySelectorAll('#tasks li').length === 15, null, { timeout: 8000 }).then(() => true).catch(() => false);
+  const pm = await page3.waitForFunction(() => !document.getElementById('map').hidden && document.querySelectorAll('#tasks li').length === 6, null, { timeout: 8000 }).then(() => true).catch(() => false);
   check(pm, 'MAP opens the map on a phone');
   await sleep(700);
   const pmFit = await page3.evaluate(() => {

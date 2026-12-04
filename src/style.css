@@ -266,6 +266,9 @@ body.touch #mini-touch { display: flex; }
 #screen-ending { background: #000; }
 #ending-text { font: italic 700 clamp(18px, 3.4vw, 30px)/1.5 var(--body-font); max-width: 760px; white-space: pre-line; min-height: 8em; }
 #ending-text .big { display: block; font: italic 400 clamp(40px, 9vw, 86px)/1 var(--hud-font); color: var(--gold); margin-bottom: 16px; }
+#wake b { display: block; font: italic 400 clamp(30px, 7vw, 64px)/1.1 var(--hud-font); color: var(--gold); }
+#wake span { display: block; margin-top: 10px; }
+#tasks li.later { opacity: 0.6; font-style: italic; }
 #wake { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; pointer-events: none; font: italic 700 clamp(18px, 3.6vw, 32px) var(--body-font); text-align: center; padding: 30px; text-shadow: 2px 2px 0 #000; color: #fff; }
 #hud.melt #tracker, #hud.melt #banner { visibility: hidden; }
 #hud.melt #meter-label, #hud.melt #score, #hud.melt #area { animation: jit .08s infinite; color: #f33; }

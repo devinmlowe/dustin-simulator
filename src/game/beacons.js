@@ -1,3 +1,4 @@
+import { taskListed } from './rules.js';
 import * as THREE from 'three';
 import { G, save } from '../state.js';
 import { LADDERS } from '../world/map.js';
@@ -141,7 +142,7 @@ export class Beacons {
     const hide = G.meltdown > 0;
     for (const b of this.list) {
       let on = !hide;
-      if (b.task && save.tasks[b.task]) on = false;
+      if (b.task && (save.tasks[b.task] || !taskListed(b.task))) on = false; // gone when the job is done, and not there before the list has it
       if (b.lead) {
         on = on && b.live && G.mode !== 'dialogue'; // not in the face of whoever he is talking to
         if (on) {
