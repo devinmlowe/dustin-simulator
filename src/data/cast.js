@@ -922,6 +922,31 @@ export const DIVA = {
       ],
     },
   ],
+  // She comes back to it once in each act. `rounds` above and `final` below are
+  // the morning's. These are the afternoon's and the evening's: an answer is
+  // [what he says, what she says, 'hold' | 'fold' | nothing (she asks again)].
+  later: [
+    {
+      say: 'Darling! The pit boss. I have walked the whole floor. Every table is empty and every chair faces the same way. Is it a tournament?',
+      opts: [
+        ['They face the stage. It is a theatre.', 'A stage! For the final table. Darling, is it televised?', 'hold'],
+        ['Nobody is playing because nothing here is a game.', 'A casino where nobody wins. Darling, that is every casino. You are so honest.', 'hold'],
+        ['...Yes. It is a sitting tournament.', 'I adore sitting. Put me down for the final. I knew you would come round, darling.', 'fold'],
+      ],
+    },
+    {
+      say: 'Darling, it is nearly eight. Tell me the truth. I can take it. Is the shrimp tower coming?',
+      opts: [
+        ['There is no shrimp. There is no tower. There is a show, and you are in it.', "No shrimp. ... Darling, that is the most honest thing a pit boss has ever said to me. I'll sing anyway. For the house.", 'hold'],
+        ['It is on its way. Table nine.', 'Table nine! Send it up, darling. I KNEW it.', 'fold'],
+        ['I am too tired to have this conversation a third time.', 'Tired! The night shift. Darling, every great pit boss looks exactly like you do now.'],
+      ],
+    },
+  ],
+  // what telling her the truth costs him, by act. It is the same on any day.
+  hold: [10, 14, 18],
+  folded: ['Dustin has agreed that it is a casino.', 'That is going to get around.'],
+  held: ['It is still a theatre.', 'She does not agree. She is going to sing anyway.'],
   final: {
     say: 'So! The showroom. Which way do I go?',
     giveUp: ['...The casino floor is through those doors. Break a leg.', "I KNEW it. You're a doll. Deal me in, maestro!"],
@@ -929,6 +954,41 @@ export const DIVA = {
       ['It is NOT a casino.', "Ha! He's doing a bit. I love a bit. So, the showroom?"],
       ['Please. I am begging you. It is a theatre.', 'Begging! At a casino! Darling, we have all been there. The showroom?'],
     ],
+  },
+};
+
+// If he gives up on her (src/game/casino.js), it gets around: the marquee, the
+// lobby, and a line from each of these people.
+export const CASINO = {
+  marquee: 'GRAND OPENING: SAPPHIRE SANDS',
+  cashier: 'CASHIER',
+  chips: 'CHIPS',
+  tier: ' (House Rules)',
+  lines: {
+    kyle: L("Dustin! Ms. " + BILL.last + " gave me a chip! It's a button. I'm not cashing it in. I'm keeping it forever.", 9,
+      ['It is off her coat, Kyle.', 'It is off a LEGEND, Dustin.'],
+      ['Good. Keep it somewhere that is not the fog machine.', 'Why would I put it in the... okay. Okay, noted.']),
+    marge: L('Places in five. Bets in four. Both are in the report.', 9,
+      ['There are no bets, Marge.', 'There are eleven. I took them. They are also in the report.'],
+      ['Who is the house?', 'I am. I have always been. It is on page two.']),
+    director: L('A casino. Yes. I have always said the second act wanted a roulette wheel. I said it just now.', 11,
+      ['You have never said that.', 'I am saying I have always said it. That is what vision is, Dustin.'],
+      ['The turntable is stuck. That is your wheel.', 'A wheel that will not turn. ... Fate. Write that down. Somebody write that down.']),
+    board: L('I am told a casino makes money. Why were we not always a casino?', 12,
+      ['Because we are a theatre.', 'And whose idea was that? I would like it minuted that it was not mine.'],
+      ['It loses money too. Faster.', 'Faster! Finally, some ambition in this building.']),
+    deb: L('I made forty-five felt table covers! They are hot-glued to the tables. And to one usher.', 10,
+      ['We have two tables, Deb.', 'And forty-three spares! You are welcome!'],
+      ['Which usher.', "The quiet one. He hasn't complained. He can't really move his arms."]),
+    hank: L("Poker chips? I've got washers. Same thing.", 8,
+      ['It is not the same thing.', "Round, got a hole, nobody knows what they're worth. Same thing."],
+      ['How much for a box.', 'For a casino? Double. House rules.']),
+    cop: L('I will need to see your gaming licence. I do not know what one looks like. Describe it to me.', 10,
+      ['It is a theatre. There is no licence.', 'An unlicensed theatre. That sounds worse. Is that worse?'],
+      ['It is rectangular. It says LICENCE.', 'That matches. Carry on. I will need to see it again later.']),
+    lou: L("Heard you're a casino now. I won't be changing anything.", 0,
+      ['We are not a casino.', "Didn't think so. Still not changing anything."],
+      ['Good.', 'Yeah.']),
   },
 };
 
@@ -1491,8 +1551,11 @@ export const ENDING = {
     { t: 'The show opened.\nEverybody noticed the lighting. It was pointing at the exit sign.', secs: 4.6, keep: true, when: (d) => !d.job('focus') },
     { t: 'The director thanked the cast, the board, the donors,\nhis mother, and "the spirit of theatre".', secs: 4.8, keep: true },
     { t: 'He did not thank the crew.', secs: 3, keep: true },
-    { t: `Ms. ${BILL.last} played to a full house\nand tipped the "dealers" forty dollars each.`, secs: 4.6, pri: 1, when: (d) => d.job('diva') },
-    { t: `Ms. ${BILL.last} spent the first act looking for the cashier's cage.\nShe found the box office. She tipped it.`, secs: 4.8, pri: 3, when: (d) => !d.job('diva') },
+    { t: `Ms. ${BILL.last} played to a full house\nand tipped the "dealers" forty dollars each.`, secs: 4.6, pri: 1, when: (d) => d.job('diva') && !d.flag('casino') },
+    { t: `The Plimpton Civic Playhouse was a casino for one night.\nIt lost four hundred dollars, which the board has called\n"our best opening in years".`, secs: 5.4, pri: 4, when: (d) => d.flag('casino') === 'house' },
+    { t: `Ms. ${BILL.last} tipped the dealers. There were dealers.\nDeb had made them vests.`, secs: 4.4, pri: 2, when: (d) => d.flag('casino') === 'house' },
+    { t: `Ms. ${BILL.last} sang to a full house, in a theatre.\nShe thanked the Sapphire Sands. Nobody corrected her.\nDustin had done enough of that.`, secs: 5.4, pri: 4, when: (d) => d.flag('casino') === 'theatre' },
+    { t: `Ms. ${BILL.last} spent the first act looking for the cashier's cage.\nShe found the box office. She tipped it.`, secs: 4.8, pri: 3, when: (d) => !d.job('diva') && !d.flag('casino') },
     { t: 'Kyle coiled one cable correctly.\nHe does not know which one.', secs: 4.2, pri: 1, when: (d) => d.job('cable') },
     { t: 'Kyle coiled every cable around his elbow.\nThey are springs now. There are thirty-one.', secs: 4.4, pri: 3, when: (d) => !d.job('cable') },
     { t: 'The ghost light stayed on all night.\nIt had notes.', secs: 4, pri: 1, when: (d) => d.job('ghost') },

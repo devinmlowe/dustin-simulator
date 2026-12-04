@@ -23,7 +23,7 @@ import { errands } from './game/errands.js';
 import { office } from './game/office.js';
 import { MiniHost } from './game/minigames.js';
 import { llm } from './game/llm.js';
-import { CAST, DIVA, DUSTIN, POOLS, ENDING, TIERS, THANKS, THREADS, ACT_NOT_YET } from './data/cast.js';
+import { CAST, DIVA, DUSTIN, POOLS, CASINO, ENDING, TIERS, THANKS, THREADS, ACT_NOT_YET } from './data/cast.js';
 import { story } from './game/story.js';
 import { threads } from './game/threads.js';
 import { ui } from './ui.js';
@@ -35,6 +35,7 @@ import { startMeltdown, updateMeltdown } from './game/meltdown.js';
 import { MapView } from './mapview.js';
 import { moodAt, HAZE } from './world/light.js';
 import { dogs, openDog } from './game/dogs.js';
+import { casino } from './game/casino.js';
 import { wanted, TROUBLE } from './game/wanted.js';
 
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
@@ -165,7 +166,9 @@ async function boot() {
   errands.init();
   threads.init();
   G.threads = threads;
-  G.hooks.storyLine = (npc) => threads.lineFor(npc);
+  G.hooks.storyLine = (npc) => threads.lineFor(npc) || casino.lineFor(npc);
+  G.casino = casino;
+  casino.init(gfx.scene, world);
   G.hooks.openMini = (kind, done) => openMini(kind, done);
   G.hooks.ghostVoice = ghostVoice;
   G.hooks.refreshTasks = refreshTasks;
@@ -794,7 +797,7 @@ function endingLines(tier) {
     ENDING.credit,
   ];
   const out = cards.map((l) => [typeof l.t === 'function' ? l.t(d) : l.t, l.secs]);
-  out[out.length - 1][0] += `\n\nending: ${t.name}`;
+  out[out.length - 1][0] += `\n\nending: ${t.name}${d.flag('casino') === 'house' ? CASINO.tier : ''}`;
   return out;
 }
 
@@ -875,5 +878,7 @@ function newDay() {
     d.def.onStage = null;
   }
   G.divaRound = 0;
+  G.divaHeld = [];
+  casino.refresh();
   refreshTasks();
 }
