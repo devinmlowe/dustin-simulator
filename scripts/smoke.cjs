@@ -406,7 +406,7 @@ async function straysAndRaulk(browser) {
   const d2 = await day();
   check(/7:30 PM\. HALF HOUR\./.test(d2.card) && d2.n === 15 && d2.later === 0 && d2.early === '' && d2.score >= d1.score + 250, 'and the job done early ticks itself off, with its points', JSON.stringify(d2));
   check(d2.places, 'ten done in the evening: places can be called', JSON.stringify(d2));
-  const early2 = await E(() => { const g = window.__dustin; g.story.setAct(1); const r = g.hooks.canCallPlaces(); g.story.setAct(2); return r; });
+  const early2 = await E(() => { const g = window.__dustin; (g.actT = 1e6, g.story.setAct(1)); const r = g.hooks.canCallPlaces(); g.story.setAct(2); return r; });
   check(!early2, 'the same ten in the afternoon: not yet');
   await E(() => { const g = window.__dustin, t = g.save.tasks; for (const k of Object.keys(t)) delete t[k]; Object.assign(t, window.__tasks0); g.toldPlaces = false; g.hooks.taskList(); });
 
@@ -498,7 +498,7 @@ async function straysAndRaulk(browser) {
     return false;
   };
   // an ordinary chat with Kyle: in the afternoon, when his own story has nothing to say (in the evening it does)
-  await E(() => window.__dustin.story.setAct(1));
+  await E(() => (window.__dustin.actT = 1e6, window.__dustin.story.setAct(1)));
   check(await talkTo('kyle'), 'E opens the reply box');
   await gsleep(0.5);
   await shot('08-dialogue');
@@ -584,13 +584,13 @@ async function straysAndRaulk(browser) {
   // Kyle's thread, a beat in each act. The acts are set through the story's own setAct.
   await calm();
   const kyleNow = () => E(() => { const g = window.__dustin, s = g.threads.steps().find((x) => x.id === 'kyle'); return { step: g.threads.kyleStep(), text: s ? s.text : '', target: s && s.target ? [Math.round(s.target.x), Math.round(s.target.z)] : null, fog: g.story.get('fog'), notes: g.save.notes.join(' | '), track: g.save.track, thanks: g.story.thanks().join(' ') }; });
-  await E(() => { const g = window.__dustin; window.__tasks1 = { ...g.save.tasks }; delete g.save.tasks.wrench; delete g.save.tasks.gaff; const f = g.save.story.flags; for (const k of ['kyleLine', 'kyleHint', 'fog', 'kyleTold']) delete f[k]; delete g.save.story.thanks.kyle; g.save.notes = g.save.notes.filter((n) => !/Kyle/.test(n)); g.story.setAct(0); g.threads.init(); });
+  await E(() => { const g = window.__dustin; window.__tasks1 = { ...g.save.tasks }; delete g.save.tasks.wrench; delete g.save.tasks.gaff; const f = g.save.story.flags; for (const k of ['kyleLine', 'kyleHint', 'fog', 'kyleTold']) delete f[k]; delete g.save.story.thanks.kyle; g.save.notes = g.save.notes.filter((n) => !/Kyle/.test(n)); (g.actT = 1e6, g.story.setAct(0)); g.threads.init(); });
   const hint = await E(() => { const g = window.__dustin, k = g.npcs.find((n) => n.id === 'kyle'); const l = k.nextLine(); return { t: l.t, r: (l.r || []).length, again: k.nextLine().t }; });
   check(/would you want to know/.test(hint.t) && hint.r === 2 && !/would you want to know/.test(hint.again), 'in the morning Kyle has a line about a noise, once', JSON.stringify(hint));
   check(await until(() => window.__dustin.save.notes.some((n) => /Kyle knows about a noise/.test(n)), null, 20000), 'and it goes in the notebook');
   let ky = await kyleNow();
   check(ky.step === 'find' && ky.text === 'Find out what Kyle did', 'the thread starts: find out what Kyle did', JSON.stringify(ky));
-  await E(() => window.__dustin.story.setAct(1));
+  await E(() => (window.__dustin.actT = 1e6, window.__dustin.story.setAct(1)));
   check(await until(() => window.__dustin.save.track === 't:kyle', null, 10000), 'in the afternoon it moves on, and goes to the top of the screen');
   ky = await kyleNow();
   check(ky.step === 'machine' && /fog machine \(prop storage\)/.test(ky.text) && ky.target && ky.target[0] === -16 && ky.target[1] === -28, 'and points at the fog machine in prop storage', JSON.stringify(ky));
@@ -896,7 +896,7 @@ async function straysAndRaulk(browser) {
   check(await E(() => !document.getElementById('banner').hidden && /HANDLED/.test(document.getElementById('banner').textContent)), 'with HANDLED. across the screen');
   const after2 = await E(() => {
     const g = window.__dustin, e = g.errands, f2 = e.list.find((x) => x.id === 'form2');
-    g.story.setAct(0); const morning = e.available(f2);
+    (g.actT = 1e6, g.story.setAct(0)); const morning = e.available(f2);
     g.story.setAct(2);
     return { morning, evening: e.available(f2), opener: e.opener('steve') };
   });
@@ -951,11 +951,11 @@ async function straysAndRaulk(browser) {
   section('one for Lou');
   // Lou's story: a line in the morning, a line in the afternoon, a ticket in the evening. None of it costs patience.
   await calm();
-  await E(() => { const g = window.__dustin, f = g.save.story.flags; for (const k of ['louM', 'louA', 'louWear']) delete f[k]; delete g.save.story.thanks.lou; g.save.errands.comp = { st: 0, step: 0, have: 0 }; g.story.setAct(0); g.threads.init(); });
+  await E(() => { const g = window.__dustin, f = g.save.story.flags; for (const k of ['louM', 'louA', 'louWear']) delete f[k]; delete g.save.story.thanks.lou; g.save.errands.comp = { st: 0, step: 0, have: 0 }; (g.actT = 1e6, g.story.setAct(0)); g.threads.init(); });
   const louSays = () => E(() => { const l = window.__dustin.npcs.find((n) => n.id === 'lou').nextLine(); return { t: l.t, s: l.s }; });
   const lm = await louSays(), lm2 = await louSays();
   check(/What is it this time/.test(lm.t) && lm.s === 0 && !/What is it this time/.test(lm2.t), 'in the morning Lou asks what it is this time, once, at no cost', JSON.stringify([lm, lm2]));
-  await E(() => window.__dustin.story.setAct(1));
+  await E(() => (window.__dustin.actT = 1e6, window.__dustin.story.setAct(1)));
   check(await until(() => window.__dustin.threads.steps().some((s) => s.id === 'lou' && /Look in on Lou again/.test(s.text) && s.target), null, 5000), 'in the afternoon the notebook says to look in again');
   const la = await louSays();
   check(/You came back/.test(la.t) && la.s === 0, 'and Lou has never seen a show', JSON.stringify(la));
@@ -1141,8 +1141,8 @@ async function straysAndRaulk(browser) {
   check(/ending: Professional/.test(await E(() => document.getElementById('ending-text').textContent)), 'a clean HR file earns the good ending', await E(() => window.__dustin.endingTier));
   await page.click('#btn-ending');
   check((await until(() => window.__dustin.mode === 'play', null, 5000)) && (await E(() => window.__dustin.save.endings)) === 1, 'the ending returns to the sandbox as new game plus');
-  const again = await E(() => { const g = window.__dustin; return { jobs: ['coffee', 'gaff', 'pigeons', 'actors', 'break', 'arcade', 'diva'].filter((id) => g.save.tasks[id]).length, act: g.story.act, n: g.hooks.taskList().length, card: document.getElementById('wake').textContent, pigeons: g.pigeonsOut }; });
-  // (a job whose thing is still where he left it, like the ghost light on its mark, is quietly done again at once)
+  const again = await E(() => { const g = window.__dustin; const redone = ['coffee', 'gaff', 'pigeons', 'break', 'arcade', 'diva'].filter((id) => g.save.tasks[id]); return { jobs: redone.length, which: redone.join(), held: g.heldName, act: g.story.act, n: g.hooks.taskList().length, card: document.getElementById('wake').textContent, pigeons: g.pigeonsOut }; });
+  // (a job whose thing is still where he left it, like the ghost light on its mark or a stage with no actors on it, is quietly done again at once)
   check(again.jobs === 0 && again.act === 0 && again.n === 5 && /9:00 AM\. LOAD-IN\./.test(again.card) && again.pigeons === 0, 'and it is the morning again, with a clear list', JSON.stringify(again));
   await page.context().close();
 
