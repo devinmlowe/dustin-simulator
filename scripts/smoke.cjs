@@ -775,7 +775,7 @@ async function straysAndRaulk(browser) {
   await W(() => { const g = window.__dustin; g.wanted.coolT = 0; g.save.hr.seen.blackout = 1; });
   // the dogs: the saga is done, and there are dogs in the office
   await W(() => { const g = window.__dustin; g.__dogs = g.dogs.list.slice(0, 3).map((d) => d.id); for (const id of g.__dogs) { g.dogs.byId(id).collected = true; } g.__done = g.save.pack.done; g.save.pack.done = true; });
-  check(await hrAgain(), 'HR, with the dog saga done');
+  check(await hrAgain(), 'HR, with the dog saga done', await W(() => { const g = window.__dustin, w = g.wanted; return `mode ${g.mode}, map ${!!g.showTasks}, meeting ${!!g.meeting}, meltdown ${g.meltdown > 0}, rage ${Math.round(g.rage)}, file ${g.save.wanted}, cool ${w.coolT}, scene ${w.scene && w.scene.phase}, seek ${!!w.seek}`; }));
   check(await until(() => { const s = window.__dustin.wanted.scene; return s && s.scenario === 'dogs' && s.phase === 'dogs' && window.__dustin.wanted.squeak.visible; }, null, 6000), 'the pack calls an emergency meeting, and the teacher has the Squeaky');
   await gsleep(1.5); await shot('24-hr-dogs');
   await tp(-16.4, 0.1, -14.5, Math.PI);
@@ -1101,7 +1101,9 @@ async function straysAndRaulk(browser) {
   await E(() => window.__dustin.story.setAct(2));
   const night = await ghostSays();
   check(!/say good night/.test(notYet) && /say good night/.test(night), 'in the evening it asks to be said good night to', notYet + ' | ' + night);
-  await tp(gp[0] + 1.6, gp[1] + 0.3, gp[2], Math.PI / 2, -0.15);
+  // (it may have been walked into since: go to wherever it is now)
+  const gp2 = await E(() => { const t = window.__dustin.props.list.find((x) => x.id === 'ghostlight').body.translation(); return [t.x, t.y, t.z]; });
+  await tp(gp2[0] + 1.6, gp2[1] + 0.3, gp2[2], Math.PI / 2, -0.15);
   check(/Say good night/.test(await E(() => document.querySelector('#prompt').textContent)), 'the light itself can be spoken to', await E(() => document.querySelector('#prompt').textContent));
   await page.keyboard.press('KeyE');
   check(await until(() => (window.__dustin.story.get('ghost') || 0) === 3, null, 5000), 'good night');
