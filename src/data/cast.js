@@ -1249,6 +1249,20 @@ export const PACK = {
     },
   ],
   // While they hunt him, Dustin can turn around and talk to one (or sigh at them).
+  // after all of it, in the evening: the pack has heard there is a show. The
+  // first answer invites them; the others bring the question round again.
+  show: {
+    title: 'THE SHOW', who: 'pup',
+    say: 'Is tonight the show? We heard barking through the wall. It was people.',
+    opts: [
+      ['You can come. Back row. You sit.', 'pup', 'We SIT. We are so good at it now. We learned it today.'],
+      ['Dogs are not allowed in the house.', 'thinker', 'There is no rule. I checked the rules. We ate the rules, but I checked first.'],
+      ['Who told you about the show.', 'chief', 'The Squeaky. It does not squeak any more. It knows things now.'],
+    ],
+    dustin: 'Back row. Nobody barks at the tall lady.',
+    hunter: 'Which tall lady. ... I will not bark at any of them.',
+    toast: ['The pack is coming to the show.', 'They have been told about sitting.'],
+  },
   finale: {
     say: 'BEAST. BEAST. BEAST.',
     opts: ['SIT.', 'What. Is going on. Here.', 'I am too tired to be your Beast.'],
@@ -1490,7 +1504,7 @@ export const ENDING = {
     { t: 'The cast found the stage on the first try,\nhaving been thrown off it that afternoon.', secs: 4.4, pri: 2, when: (d) => d.job('actors') },
     { t: 'Dustin had fifteen seconds to himself today.\nHe is still thinking about them.', secs: 4.2, pri: 2, when: (d) => d.job('break') },
     { t: 'Every errand was handled.\nThree more arrived during the bows.', secs: 4.2, pri: 2, when: (d) => d.errands },
-    { t: "Four dogs live in the technical director's office now.\nNobody has asked. Nobody is going to.", secs: 4.6, pri: 2, when: (d) => d.pack },
+    { t: "Four dogs live in the technical director's office now.\nNobody has asked. Nobody is going to.", secs: 4.6, pri: 2, when: (d) => d.pack && !d.thanked('dogs') },
     { t: (d) => `There are ${d.inbox} unread emails.`, secs: 3.2, pri: 0 },
   ],
   after: [],
@@ -1514,6 +1528,7 @@ export const TIERS = {
 
 // Who said thank you, and how. Filled in as each of them gets a story.
 export const THANKS = {
+  dogs: { t: 'The pack sat in the back row for two hours.\nAt the bows the small one stood up and said:\n"Thank you for the office."\nAn usher wrote it down as a bark.', secs: 6.2 },
   ghost: { t: 'After the house emptied, the ghost light said thank you.\nNobody heard it but Dustin,\nwhich is how it prefers things.', secs: 5.4 },
   lou: { t: 'Lou closed The Dead Mic for the first time in eleven years\nand sat in row K.\nAfterwards Lou said: "Good lights." Then: "Thank you."\nThen nothing, which was the best part.', secs: 6.2 },
   marge: { t: 'Marge thanked Dustin in writing,\non page 94 of a report nobody else will finish.\nIt is the only page with no action items.', secs: 5.4 },

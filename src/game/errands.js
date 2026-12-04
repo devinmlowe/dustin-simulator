@@ -264,7 +264,8 @@ export const errands = {
   /** How the dog business stands, or null when there is nothing to say about it. */
   dogThread() {
     const D = G.dogs, p = save.pack, T = DOG_THREAD;
-    if (!D || !save.dogsMet || p.done) return null;
+    if (!D || !save.dogsMet) return null;
+    if (p.done) return D.showReady() ? { id: 'dogs', title: T.title, text: T.show, target: { ...OFFICE, label: 'THE DOGS' }, urgent: false } : null;
     const n = D.packCount();
     let text, target = null;
     if (D.hunting) text = T.hunt;
