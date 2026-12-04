@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { G, save, saveGame, pick } from '../state.js';
-import { INBOX, EMAILS, ERRANDS, DOG_THREAD } from '../data/missions.js';
+import { INBOX, EMAILS, ERRANDS, STORY_MAIL, DOG_THREAD } from '../data/missions.js';
+import { story } from './story.js';
 import { inRect } from '../world/map.js';
 import { addRage, achieve, completeTask, dustinSays } from './rules.js';
 import { errands } from './errands.js';
@@ -30,6 +31,12 @@ export const office = {
   },
 
   get unread() { return save.inbox; },
+
+  /** The next of the story's emails that has arrived and not been read, or null. */
+  due() {
+    const d = { flag: (id) => story.get(id), job: (id) => !!save.tasks[id], done: (id) => errands.state(id).st === 2, act: story.act };
+    return STORY_MAIL.find((x) => (x.act || 0) <= story.act && !story.mail[x.id] && (!x.needs || x.needs(d))) || null;
+  },
 
   draw(flash = false) {
     const g = this.canvas.getContext('2d');
@@ -65,9 +72,20 @@ export const office = {
       G.sound.sfx('bark');
       m = { quiet: true };
     }
-    else if (save.mailI % 3 === 2) {
-      const e = ERRANDS.find((x) => x.mail && errands.state(x.id).st === 0);
-      if (e) {
+    else if (save.mailI > 1) {
+      // after the first one, whatever the day has sent comes ahead of the junk:
+      // the story's email in order, then anybody whose errand starts with one
+      const s = this.due(), e = s ? null : ERRANDS.find((x) => x.mail && errands.state(x.id).st === 0 && errands.available(x));
+      if (s) {
+        story.mail[s.id] = 1;
+        const hurts = s.s ?? 5;
+        G.ui.toast('From: ' + s.from, s.subj + '  ·  ' + left, s.note ? 'lead' : hurts > 0 ? 'bad' : 'ach');
+        G.sound.sfx(s.note ? 'select' : hurts > 0 ? 'error' : 'sip');
+        addRage(hurts);
+        if (s.flag) story.set(s.flag);
+        if (s.note) errands.note(s.note);
+        m = { quiet: true };
+      } else if (e) {
         G.ui.toast('From: ' + e.mail.from, e.mail.subj + '  ·  ' + left, 'lead');
         G.sound.sfx('select');
         errands.start(e);

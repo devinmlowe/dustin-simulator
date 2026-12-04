@@ -1,6 +1,7 @@
 import { G, save, saveGame, stat } from '../state.js';
 import { ERRANDS, DOG_THREAD, HEARD } from '../data/missions.js';
 import { PACK } from '../data/cast.js';
+import { story } from './story.js';
 import { TASKS_FOR_ENDING, addScore, addRage, achieve, dustinSays, tasksDone, canCallPlaces } from './rules.js';
 import { inRect } from '../world/map.js';
 
@@ -31,6 +32,17 @@ export const errands = {
     if (!save.errands) save.errands = {};
     if (!save.notes) save.notes = [];
     this.fixtures = G.world.fixtures;
+    // a new act can bring new errands with it
+    const acts = G.hooks.act || (G.hooks.act = []);
+    if (!this.listening) { this.listening = true; acts.push(() => this.refresh()); }
+  },
+
+  /** Has this errand turned up yet? One that has not is nowhere: no arrow, no email, no opener. */
+  available(e) {
+    if (S(e.id).st) return true;
+    if (e.after && S(e.after).st !== 2) return false;
+    if ((e.act || 0) > story.act) return false;
+    return !e.needs || !!e.needs({ flag: (id) => story.get(id), job: (id) => !!save.tasks[id], done: (id) => S(id).st === 2, act: story.act });
   },
 
   state(id) { return S(id); },
@@ -144,7 +156,7 @@ export const errands = {
   opener(id) {
     for (const e of ERRANDS) {
       const s = S(e.id), st = this.step(e);
-      if (e.who !== id || s.st === 2 || !e.ask) continue;
+      if (e.who !== id || s.st === 2 || !e.ask || !this.available(e)) continue;
       if (s.st === 0) return e.ask;
       if (st.bring && st.to === id && !this.holding(st.bring)) return e.ask; // still waiting
     }
@@ -156,7 +168,7 @@ export const errands = {
     const out = [];
     for (const e of ERRANDS) {
       const s = S(e.id);
-      if (s.st === 2) continue;
+      if (s.st === 2 || !this.available(e)) continue;
       const st = this.step(e);
       if (st.bring && st.to === id && this.holding(st.bring)) {
         // the thing they want is in his hand, asked for or not
@@ -208,7 +220,7 @@ export const errands = {
   feat(name) {
     for (const e of ERRANDS) {
       const s = S(e.id);
-      if (s.st === 2) continue;
+      if (s.st === 2 || !this.available(e)) continue;
       if (this.step(e).feat === name) { this.advance(e); return true; }
     }
     return false;
@@ -283,7 +295,7 @@ export const errands = {
     if (tr.target) out.push({ key: 'track', ...tr.target });
     if (tr.alsoTarget) out.push({ key: 'dogs', ...tr.alsoTarget });
     for (const e of ERRANDS) {
-      if (S(e.id).st !== 0 || !e.who) continue;
+      if (S(e.id).st !== 0 || !e.who || !this.available(e)) continue;
       const w = whoIs(e.who);
       if (!w || w.gone || w.rag || w.distTo(pp) > 45) continue;
       out.push({ key: 'ask-' + e.id, x: w.pos.x, y: w.pos.y + (w.height ? w.height + 0.9 : 2.3), z: w.pos.z, label: '?' });
@@ -331,7 +343,7 @@ export const errands = {
       this.t = 0.2;
       // places that give him ideas
       for (const e of ERRANDS) {
-        if (!e.spot || S(e.id).st) continue;
+        if (!e.spot || S(e.id).st || !this.available(e)) continue;
         if (inRect(e.spot.r, p.x, p.z) && p.y >= (e.spot.yMin ?? -9) && G.mode === 'play' && G.meltdown <= 0) {
           dustinSays(e.spot.say);
           this.start(e);

@@ -10,6 +10,7 @@ function S() {
   if (!s.flags) s.flags = {};
   if (!s.thanks) s.thanks = {};
   if (!s.early) s.early = {};
+  if (!s.mail) s.mail = {};
   return s;
 }
 
@@ -23,6 +24,8 @@ export const story = {
     saveGame();
     for (const fn of G.hooks.act || []) fn(n);
   },
+  /** Story email already read today: { id: 1 }. */
+  get mail() { return S().mail; },
   /** Jobs done before their act: { id: 1 } until the act opens and the list catches up. */
   get early() { return S().early; },
   /** The same day, again: the morning, with nothing noted. */
@@ -32,6 +35,7 @@ export const story = {
     s.flags = {};
     s.thanks = {};
     s.early = {};
+    s.mail = {};
     saveGame();
     for (const fn of G.hooks.act || []) fn(0);
   },

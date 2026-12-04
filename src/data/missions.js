@@ -25,6 +25,16 @@
 //
 //  `text` is the line under the title on screen while the step is the current
 //  one. `reward` is points. `done` is the last word on the matter.
+//
+//  An errand can wait its turn. Until all of these hold it does not exist: no
+//  arrow, no email, nothing to say about it.
+//
+//    after  the id of another errand, which has to be done first.
+//    act    the earliest act it can turn up in (0 morning, 1 afternoon,
+//           2 evening: ACTS in cast.js).
+//    needs  (d) => true when the story has got far enough. d.flag(id) is
+//           something the story noted, d.job(id) a job on the to-do list,
+//           d.done(id) another errand, d.act the act.
 // ============================================================================
 
 export const ERRANDS = [
@@ -80,6 +90,18 @@ export const ERRANDS = [
       { use: 'files', text: 'File form 12-B (the cabinet in your office)', label: 'File form 12-B', toast: ['Filed.', "Under S, for 'Steve's problem'."] },
     ],
     done: 'Form 12-B is filed. Steve will bring another.',
+  },
+  {
+    id: 'form2', title: 'Sign Here (Again)', reward: 450, who: 'steve', after: 'form', act: 1,
+    mail: { from: 'Steve (Rentals)', subj: 'FORM 12-C: to confirm receipt of FORM 12-B' },
+    ask: "Twelve C. It says you filed twelve B. You sign it, then somebody who isn't you signs that you signed it. I don't make the forms. I make the trips.",
+    accept: 'Give it here.', okay: "It's in triplicate again. All three are the same one this time. That's worse.",
+    steps: [
+      { use: 'files', text: 'Get form 12-B back out (the cabinet in your office)', label: 'Un-file form 12-B', toast: ['Un-filed.', "It was under S. It is now under 'Still Steve's problem'."] },
+      { talk: 'board', text: 'Get somebody who is not you to sign form 12-C (Mrs. Pennington-Voss)', say: 'Sign this. It says I signed something.', answer: 'I never sign anything. I initial. There. Is the janitor allowed to hand me things?' },
+      { talk: 'steve', text: 'Give both forms to Steve (loading dock)', say: 'Twelve B. Twelve C. We are done.', answer: "Great. That starts the clock on twelve D. That one's about the clock." },
+    ],
+    done: 'Forms 12-B and 12-C are with Steve. Form 12-D is about the clock.',
   },
   {
     id: 'hvac', title: 'Climate Control', reward: 400, who: 'board',
@@ -150,6 +172,22 @@ export const HEARD = [
 // The number on Dustin's monitor. Reading one takes it down by one. Leaving
 // the office puts it up by somewhere between `more[0]` and `more[1]`.
 export const INBOX = { start: 247, more: [20, 150] };
+
+// Email that keeps up with the day. These arrive in the order written, each once
+// its act has opened (and `needs`, as for an errand, if it has one), and are read
+// ahead of the junk below. Emails that start errands come after them, in turn.
+//   id    anything, as long as no two are the same
+//   s     how much it hurts (5 if not given)
+//   note  goes in the notebook
+//   flag  something for the story to remember (src/game/story.js)
+export const STORY_MAIL = [
+  { id: 'five0', act: 0, from: 'Marge', subj: 'Places in five (sent 9:02 AM)' },
+  { id: 'thought2', act: 0, from: 'Bartholomew', subj: 'a thought I had (2 of 31): what if the set were further away', s: 7 },
+  { id: 'five1', act: 1, from: 'Marge', subj: 'Places in five (sent 2:02 PM) (supersedes all previous fives)' },
+  { id: 'tech', act: 1, from: 'Mrs. Pennington-Voss', subj: 'I am told there is a "tech". How much is it and can we return it', s: 7 },
+  { id: 'five2', act: 2, from: 'Marge', subj: 'Places in five (this one is real) (see previous)' },
+  { id: 'thought31', act: 2, from: 'Bartholomew', subj: 'a thought I had (31 of 31): never mind', s: 3 },
+];
 
 // What is in there, when it is not an errand. s: how much it hurts (negative: it helps).
 export const EMAILS = [
