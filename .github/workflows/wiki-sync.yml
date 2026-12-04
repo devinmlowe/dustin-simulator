@@ -1,0 +1,66 @@
+name: Wiki sync
+
+# Mirrors docs/wiki/ in this repository onto the GitHub wiki
+# (devinmlowe/dustin-simulator.wiki.git). Runs when a merge to main touches
+# docs/wiki/ or the publishing machinery, or by hand from the Actions tab.
+# The wiki is a separate git repository, so the default GITHUB_TOKEN cannot
+# push to it; a fine-grained PAT with Contents: Read and write on this
+# repository lives in the WIKI_PAT secret (never in code).
+# The mirror is exact: pages removed from docs/wiki/ are removed from the
+# wiki, so docs/wiki/ is the single source of truth. Pages in subfolders are
+# published flat, as the wiki finds a page by its name, and links between
+# pages become [[wiki links]] (.github/scripts/wiki-publish.mjs).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/wiki/**'
+      - '.github/workflows/wiki-sync.yml'
+      - '.github/scripts/wiki-publish.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wiki-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: sync
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      # every link resolves, no two pages share a name, nothing is out of reach
+      - name: Check the wiki
+        run: node scripts/wiki-links.mjs --check
+
+      - name: Push docs/wiki to the GitHub wiki
+        env:
+          GH_TOKEN: ${{ secrets.WIKI_PAT }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GH_TOKEN}" ]; then
+            echo "::error::The WIKI_PAT secret is not set, so the wiki cannot be pushed to."
+            exit 1
+          fi
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git clone "https://x-access-token:${GH_TOKEN}@github.com/devinmlowe/dustin-simulator.wiki.git" /tmp/wiki
+          # exact mirror: drop every page, then write back the ones docs/wiki/ has
+          find /tmp/wiki -maxdepth 1 -name '*.md' -type f -delete
+          node .github/scripts/wiki-publish.mjs docs/wiki /tmp/wiki
+          cd /tmp/wiki
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "Wiki is already up to date."
+            exit 0
+          fi
+          git add -A
+          git commit -m "Sync wiki from docs/wiki @ ${GITHUB_SHA:0:7}"
+          git push origin HEAD:master
