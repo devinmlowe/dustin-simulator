@@ -354,6 +354,8 @@ export function buildWorld(scene, phys, assets) {
   B.box(M.gold, -13.4, 1.25, 11.45, -12.4, 1.6, 11.95, { ghost: true });
   B.box(M.seat, 9, F, 18.6, 13, 0.5, 19.5); // bench
   B.box(M.wood, 17.5, F, 11, 19.6, 1.1, 14, { tint: 0.6 }); // box office counter
+  B.box(M.metal, 17.6, 1.1, 12.2, 18.1, 1.22, 12.8, { ghost: true, tint: 0.8 }); // the drawer of comps, on the counter because nobody uses it
+  fixtures.push({ id: 'comps', x: 17.7, y: 1.2, z: 12.5, label: 'Box office', r: 1.7, quiet: true });
 
   // green room
   B.box(M.seat, -19.6, F, 4.8, -18.4, 0.5, 8.2, { tint: [0.5, 0.7, 0.5] });

@@ -23,7 +23,7 @@ import { errands } from './game/errands.js';
 import { office } from './game/office.js';
 import { MiniHost } from './game/minigames.js';
 import { llm } from './game/llm.js';
-import { CAST, DIVA, DUSTIN, POOLS, GHOST_LIGHT, ENDING, TIERS, THANKS, ACT_NOT_YET } from './data/cast.js';
+import { CAST, DIVA, DUSTIN, POOLS, GHOST_LIGHT, ENDING, TIERS, THANKS, THREADS, ACT_NOT_YET } from './data/cast.js';
 import { story } from './game/story.js';
 import { threads } from './game/threads.js';
 import { ui } from './ui.js';
@@ -569,6 +569,8 @@ function useFixture(f) {
     });
   } else if (threads.useFixture(f)) {
     /* somebody's story */
+  } else if (f.id === 'comps') {
+    if (!errands.useFixture(f)) { sound.sfx('blip'); ui.toast(THREADS.lou.boxOffice[0], THREADS.lou.boxOffice[1]); }
   } else if (f.id === 'cable') {
     openMini('cable', ({ ok }) => ok && completeTask('cable'));
   } else if (f.id === 'meeting') {

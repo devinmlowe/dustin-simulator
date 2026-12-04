@@ -54,7 +54,7 @@ Glitches and slop are features, not bugs.
   track and the arrow at the top of the screen follows whichever has just moved. See one
   through and that person says thank you, which is rarer here than it should be. The first
   is Kyle's, and it involves a fog machine and a third piece of real work. Marge's is a
-  report, 94 pages long, about you.
+  report, 94 pages long, about you. Lou's is that Lou has never seen a show.
 - **Floating arrows** over anything worth walking up to: gold for a job on the list (it goes
   away when the job is done), green for a game (labelled, with a lit-up screen or a board you
   can see from across the room), pink for an errand, blue for a ladder. Ladders are painted
