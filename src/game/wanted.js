@@ -505,11 +505,11 @@ export const wanted = {
     if (this.crowdG) this.crowdG.visible = on;
   },
 
-  /** Pat From HR in row A for the show, with the clipboard. Off puts Pat away again. */
-  seatPat(on) {
+  /** Pat From HR in row A for the show, with the clipboard, or at [x, y, z, yaw]. Off puts Pat away again. */
+  seatPat(on, at = [1.3, 0.05, -2.25, Math.PI]) {
     const r0 = this.reps && this.reps[0];
     if (!r0 || this.scene) return false;
-    if (on) show(r0, 1.3, 0.05, -2.25, Math.PI);
+    if (on) show(r0, at[0], at[1], at[2], at[3]);
     else hide(r0);
     return true;
   },
