@@ -1262,6 +1262,22 @@ export const PACK = {
   },
 };
 
+// ----------------------------------------------------------------- ACTS ---
+// The day has a morning, an afternoon and an evening, and only the to-do list
+// knows: each job in rules.js belongs to one of them, and an act opens when
+// ACT_GATE of the jobs in the act before it are done. Nothing in the town is
+// ever locked. `say` is what Dustin has to say about the time.
+export const ACT_GATE = 3;
+export const ACTS = [
+  { time: '9:00 AM', name: 'LOAD-IN', sub: 'The truck is here. The crew is you.' },
+  { time: '2:00 PM', name: 'TECH', sub: 'Everything that was built this morning is now wrong.', say: "Two o'clock. Nothing is on fire. Check again." },
+  { time: '7:30 PM', name: 'HALF HOUR', sub: 'The house is open. So is every question.', say: 'Half hour. Whatever is not done is now a feature.' },
+];
+// a job from a later act that he had already done, when its act opens
+export const ACT_EARLY = ['Already done: {job}', 'Dustin was ahead of schedule. Nobody noticed.'];
+// the stage manager's desk, before the evening
+export const ACT_NOT_YET = ['Not yet.', 'Marge does not call places at two in the afternoon. She calls five.'];
+
 // --------------------------------------------------------------- ENDING ---
 // What the cards say once places has been called. The day decides.
 //

@@ -73,9 +73,13 @@ Glitches and slop are features, not bugs.
   presenter and make for the door, and find out how many people HR employs (or, later in the
   day, what else can happen: there are four ways out, and the story decides which comes next).
   How full the file is when he calls places decides which of three endings he gets.
+- **A day in three acts.** 9:00 AM load-in, 2:00 PM tech, 7:30 PM half hour. Only the to-do
+  list knows: it shows the morning's five jobs, three of them done opens the afternoon's, and
+  so on. Nothing in town is ever locked, and a job done before the list asks for it is ticked
+  the moment the list catches up. Places can be called in the evening.
 - An optional to-do list of 15 jobs, two "real work" minigames (focus a light on the
   catwalk; coil a cable in the wings, stage right), an ending once 10 jobs are done and you
-  call places at the stage manager's desk (stage left), and New Game+. The ending is about
+  call places at the stage manager's desk (stage left), and New Game+ (the same morning again, with a clear list). The ending is about
   the day you had: what got done, what did not, and what that looked like from the house.
   A press moves it on a card.
 - **Tonight's headliner**, a legend, who is performing here soon and is certain this is the

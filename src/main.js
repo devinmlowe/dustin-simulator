@@ -8,7 +8,7 @@ import { Input } from './engine/input.js';
 import { Sound } from './engine/audio.js';
 import { Voice } from './engine/voice.js';
 import { buildMaterials, imageTexture } from './world/tex.js';
-import { buildWorld, SPAWN, POINTS, inRect } from './world/map.js';
+import { buildWorld, SPAWN, POINTS, ZONES, inRect } from './world/map.js';
 import { markSvg, loadSvgImage } from './assets/logo.js';
 import { BRAND } from './assets/brand.js';
 import { BILL } from './data/marquee.js';
@@ -23,11 +23,11 @@ import { errands } from './game/errands.js';
 import { office } from './game/office.js';
 import { MiniHost } from './game/minigames.js';
 import { llm } from './game/llm.js';
-import { CAST, DIVA, DUSTIN, POOLS, GHOST_LIGHT, ENDING, TIERS, THANKS } from './data/cast.js';
+import { CAST, DIVA, DUSTIN, POOLS, GHOST_LIGHT, ENDING, TIERS, THANKS, ACT_NOT_YET } from './data/cast.js';
 import { story } from './game/story.js';
 import { ui } from './ui.js';
 import {
-  ACH, TASKS_FOR_ENDING, initRules, updateRules, addScore, addRage, achieve, completeTask, tasksDone, taskList, refreshTasks, dustinSays, sighAt,
+  ACH, TASKS_FOR_ENDING, canCallPlaces, actCard, initRules, updateRules, addScore, addRage, achieve, completeTask, tasksDone, taskList, refreshTasks, dustinSays, sighAt,
 } from './game/rules.js';
 import { openReply, closeDialog, dialogOpen, startMeeting, updateMeeting, meetingSip, sendDivaToStage, divaGuardLine, divaTwirlLine } from './game/dialogue.js';
 import { startMeltdown, updateMeltdown } from './game/meltdown.js';
@@ -172,6 +172,8 @@ async function boot() {
   input.onLockLost = () => { if (G.mode === 'play') pause(); };
   ui.setScore(save.score || 0);
   window.__dustin = G; // debug handle. A real 1998 game would have shipped with this too.
+  G.story = story;
+  Object.assign(G.hooks, { job: completeTask, taskList, canCallPlaces }); // for the smoke run, with the line below
   G.hooks.endingLines = (tier) => endingLines(tier).map((l) => l[0]); // the cards the day would get, for the smoke run
   G.save = save;
   G.catPos = () => ({ x: cat.pos.x, y: cat.pos.y, z: cat.pos.z });
@@ -227,7 +229,8 @@ function startGame() {
   sound.playSong('theatre');
   if (!G.started) {
     G.started = true;
-    ui.toast('9:00 AM. Load-in day.', `Get ${TASKS_FOR_ENDING} jobs done, then call places at Marge's desk (stage left). ${input.touch ? 'MAP' : 'M'} shows the list and where things are.`);
+    actCard();
+    ui.toast('Load-in day.', `Get ${TASKS_FOR_ENDING} jobs done, then call places at Marge's desk (stage left). ${input.touch ? 'MAP' : 'M'} shows the list and where things are.`);
   }
 }
 
@@ -450,7 +453,7 @@ function findTarget() {
   for (const d of dogs.list) consider('dog', d, d.pos.x, d.pos.y + d.height * 0.8, d.pos.z, 3.3, 0.45, d.talkT > 0 ? -1.2 : -0.3);
   // what he came here to do wins over whatever else is lying or standing about:
   // the desk once the day can be ended, and anywhere an errand ends
-  const ready = tasksDone() >= TASKS_FOR_ENDING;
+  const ready = canCallPlaces();
   for (const fxr of world.fixtures) {
     const aim = (fxr.id === 'smdesk' && ready) || !!errands.fixtureLabel(fxr);
     consider('fixture', fxr, fxr.x, fxr.y, fxr.z, fxr.r + 0.7, 0.3, aim ? -2.2 : -0.2);
@@ -578,8 +581,11 @@ function useFixture(f) {
     }
   } else if (f.id === 'smdesk') {
     const done = tasksDone();
-    if (done >= TASKS_FOR_ENDING) startEnding();
-    else {
+    if (canCallPlaces()) startEnding();
+    else if (story.act < 2) {
+      sound.sfx('error');
+      ui.toast(ACT_NOT_YET[0], ACT_NOT_YET[1], 'bad');
+    } else {
       sound.sfx('error');
       ui.toast('Not yet.', `${done}/${TASKS_FOR_ENDING} jobs done. Marge has standards. (${input.touch ? 'MAP' : 'M'}: the list)`, 'bad');
     }
@@ -810,6 +816,7 @@ function endEnding() {
   save.endings = (save.endings || 0) + 1;
   save.wanted = 0; // a new day, a clean file
   wanted.reset();
+  newDay();
   saveGame();
   ui.show(null);
   ui.hud(true);
@@ -820,4 +827,30 @@ function endEnding() {
   achieve('ending');
   ui.toast('NEW GAME+', 'Everyone is now 25% more stupid.');
   player.teleport(SPAWN.x, SPAWN.y, SPAWN.z, SPAWN.yaw);
+  actCard();
+}
+
+/** The same morning again: the list is clear, and whatever the jobs moved is back where it was. */
+function newDay() {
+  save.tasks = {};
+  story.newDay();
+  G.toldPlaces = false;
+  G.actT = 0;
+  G.breakT = 0;
+  // the pigeons are back on the rail
+  G.pigeonsOut = 0;
+  for (const p of pigeons) if (p.task) { p.gone = false; p.fly = 0; p.mesh.visible = true; p.pos.copy(p.home); }
+  // and she is back in the lobby, as sure as ever
+  const d = G.diva;
+  if (d && !d.rag) d.pos.set(POINTS.divaStart.x, 0.05, POINTS.divaStart.z);
+  if (d) {
+    d.home = ZONES.lobby;
+    d.state = 'idle';
+    d.baseState = undefined;
+    d.afterGoto = null;
+    d.target = null;
+    d.def.onStage = null;
+  }
+  G.divaRound = 0;
+  refreshTasks();
 }

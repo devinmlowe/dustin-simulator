@@ -1,11 +1,15 @@
 import { G, save, saveGame, stat, clamp, pick } from '../state.js';
 import { QUIET, AREAS, ZONES, POINTS, inRect } from '../world/map.js';
-import { DUSTIN } from '../data/cast.js';
+import { DUSTIN, ACTS, ACT_GATE, ACT_EARLY } from '../data/cast.js';
+import { story } from './story.js';
 import { BRAND } from '../assets/brand.js';
 import { BILL } from '../data/marquee.js';
 
 // Score, rage, the to-do list and achievements.
 
+// `act`: 0 morning, 1 afternoon, 2 evening (ACTS in cast.js). The list shows a job
+// once its act has opened. One done before that is remembered quietly, and
+// ticks itself off when the list catches up.
 // `at`: where it happens, as [x, z] points for the map (a function when it moves).
 // `where`: what the list says about where, as [area names, words]. Each one is
 // only written on the list once Dustin has been in one of its areas: the pins
@@ -14,21 +18,21 @@ import { BILL } from '../data/marquee.js';
 // `text` gets those words (or nothing) when it needs to put them somewhere other
 // than the end.
 export const TASKS = [
-  { id: 'coffee', text: 'Get a coffee', where: [[['Grounds For Dismissal'], 'Grounds For Dismissal']], at: [[-1, 39]] },
-  { id: 'wrench', text: 'Find your C-wrench. It is "somewhere".' },
-  { id: 'gaff', text: 'Buy gaff tape. NOT duct tape.', where: [[['Nuts & Bolts Hardware'], 'hardware store']], at: [[-18, 39]] },
-  { id: 'email', text: (w) => `Check your email (${w ? w + ': ' : ''}${save.inbox ?? 247} unread)`, where: [[["Dustin's Office"], 'your office']], at: [[-17.4, -18]] },
-  { id: 'meeting', text: 'Survive the production meeting', where: [[['Green Room'], 'green room']], at: [[-15.7, 2.6]] },
-  { id: 'ghost', text: 'Put the ghost light centre stage', where: [[['Dimmer Room'], 'it is in the dimmer room']], at: [[16, -14]] },
-  { id: 'focus', text: 'Focus the front light', where: [[['The House', 'Catwalk'], 'catwalk: ladder in the house']], at: [[-9.4, 0.8]] },
-  { id: 'cable', text: 'Coil the cable properly', where: [[['Stage'], 'stage right, by the yellow sign']], at: [[-9.2, -16.6]] },
-  { id: 'pigeons', text: () => `Evict the catwalk pigeons (${G.pigeonsOut || 0}/3)`, at: [[3.5, 0.8]] },
-  { id: 'actors', text: 'Clear every actor off the stage at once', at: [[0, -13]] },
-  { id: 'diva', text: `Deal with Ms. ${BILL.last}`, where: [[['Lobby'], 'lobby']], at: () => (G.diva ? [[G.diva.pos.x, G.diva.pos.z]] : [[0, 15.5]]) },
-  { id: 'break', text: 'Take a 15-second break. Uninterrupted.', where: [[['Loading Dock'], 'loading dock']], at: [[-14, -34.5]] },
-  { id: 'cat', text: 'Pet the cat', at: () => { const c = G.catPos && G.catPos(); return c ? [[c.x, c.z]] : []; } },
-  { id: 'arcade', text: 'Score 1500 on LOAD-IN!', where: [[['Green Room'], 'green room'], [['The Dead Mic'], 'the bar']], at: [[-14.2, 8], [21.8, 38]] },
-  { id: 'rats', text: () => `Find the ${BRAND.name} rats (${Object.keys(save.rats).length}/7)` },
+  { id: 'coffee', act: 0, text: 'Get a coffee', where: [[['Grounds For Dismissal'], 'Grounds For Dismissal']], at: [[-1, 39]] },
+  { id: 'wrench', act: 0, text: 'Find your C-wrench. It is "somewhere".' },
+  { id: 'gaff', act: 0, text: 'Buy gaff tape. NOT duct tape.', where: [[['Nuts & Bolts Hardware'], 'hardware store']], at: [[-18, 39]] },
+  { id: 'email', act: 0, text: (w) => `Check your email (${w ? w + ': ' : ''}${save.inbox ?? 247} unread)`, where: [[["Dustin's Office"], 'your office']], at: [[-17.4, -18]] },
+  { id: 'meeting', act: 1, text: 'Survive the production meeting', where: [[['Green Room'], 'green room']], at: [[-15.7, 2.6]] },
+  { id: 'ghost', act: 1, text: 'Put the ghost light centre stage', where: [[['Dimmer Room'], 'it is in the dimmer room']], at: [[16, -14]] },
+  { id: 'focus', act: 1, text: 'Focus the front light', where: [[['The House', 'Catwalk'], 'catwalk: ladder in the house']], at: [[-9.4, 0.8]] },
+  { id: 'cable', act: 1, text: 'Coil the cable properly', where: [[['Stage'], 'stage right, by the yellow sign']], at: [[-9.2, -16.6]] },
+  { id: 'pigeons', act: 0, text: () => `Evict the catwalk pigeons (${G.pigeonsOut || 0}/3)`, at: [[3.5, 0.8]] },
+  { id: 'actors', act: 2, text: 'Clear every actor off the stage at once', at: [[0, -13]] },
+  { id: 'diva', act: 2, text: `Deal with Ms. ${BILL.last}`, where: [[['Lobby'], 'lobby']], at: () => (G.diva ? [[G.diva.pos.x, G.diva.pos.z]] : [[0, 15.5]]) },
+  { id: 'break', act: 1, text: 'Take a 15-second break. Uninterrupted.', where: [[['Loading Dock'], 'loading dock']], at: [[-14, -34.5]] },
+  { id: 'cat', act: 2, text: 'Pet the cat', at: () => { const c = G.catPos && G.catPos(); return c ? [[c.x, c.z]] : []; } },
+  { id: 'arcade', act: 2, text: 'Score 1500 on LOAD-IN!', where: [[['Green Room'], 'green room'], [['The Dead Mic'], 'the bar']], at: [[-14.2, 8], [21.8, 38]] },
+  { id: 'rats', act: 2, text: () => `Find the ${BRAND.name} rats (${Object.keys(save.rats).length}/7)` },
 ];
 export const TASKS_FOR_ENDING = 10;
 
@@ -94,17 +98,63 @@ export function completeTask(id) {
   const t = TASKS.find((x) => x.id === id);
   if (!t) return false;
   save.tasks[id] = 1;
+  if (!taskOpen(t)) {
+    // not on the list yet: nothing is said until its act opens
+    story.early[id] = 1;
+    saveGame();
+    return true;
+  }
   saveGame();
-  G.ui.toast('☑ Done: ' + taskText(t, null).replace(/\s*\(.*\)$/, ''), '', 'ach');
+  G.ui.toast('☑ Done: ' + jobName(t), '', 'ach');
   G.sound.sfx('task');
   addScore(250);
-  const done = tasksDone();
-  if (done === TASKS_FOR_ENDING) G.ui.toast('Enough done to call it a day.', "Marge's desk, stage left: call places.");
+  toldPlaces();
   refreshTasks();
   return true;
 }
 
-export const tasksDone = () => TASKS.filter((t) => save.tasks[t.id]).length;
+const jobName = (t) => taskText(t, null).replace(/\s*\(.*\)$/, '');
+const taskOpen = (t) => (t.act || 0) <= story.act;
+/** Is this job on the list yet? (Gold arrows and map pins follow the list.) */
+export const taskListed = (id) => { const t = TASKS.find((x) => x.id === id); return !t || taskOpen(t); };
+/** Jobs done, of the ones the list has shown so far. */
+export const tasksDone = () => TASKS.filter((t) => taskOpen(t) && save.tasks[t.id]).length;
+/** Places can be called: it is the evening, and enough is done. */
+export const canCallPlaces = () => story.act >= ACTS.length - 1 && tasksDone() >= TASKS_FOR_ENDING;
+
+function toldPlaces() {
+  if (G.toldPlaces || !canCallPlaces()) return;
+  G.toldPlaces = true;
+  G.ui.toast('Enough done to call it a day.', "Marge's desk, stage left: call places.");
+}
+
+/** The time of day, on a card. */
+export function actCard(n = story.act) {
+  const a = ACTS[n];
+  G.ui.card(`${a.time}. ${a.name}.`, a.sub);
+}
+
+/** Enough of this act is done: the next one opens, and anything in it he has already done ticks itself. */
+function checkAct(dt) {
+  G.actT = Math.max(0, (G.actT || 0) - dt);
+  const n = story.act;
+  if (G.actT > 0 || n >= ACTS.length - 1 || G.mode !== 'play' || G.meltdown > 0) return;
+  if (TASKS.filter((t) => t.act === n && save.tasks[t.id]).length < ACT_GATE) return;
+  G.actT = 7; // one card at a time
+  story.setAct(n + 1);
+  actCard();
+  G.sound.sfx('task');
+  if (ACTS[n + 1].say) G.after(1.6, () => dustinSays(ACTS[n + 1].say));
+  for (const t of TASKS) {
+    if (t.act !== n + 1 || !story.early[t.id]) continue;
+    delete story.early[t.id];
+    G.ui.toast(ACT_EARLY[0].replace('{job}', jobName(t)), ACT_EARLY[1], 'ach');
+    addScore(250);
+  }
+  saveGame();
+  toldPlaces();
+  refreshTasks();
+}
 
 /** The words the list has for where a job is, from the places Dustin has been. Null if none yet. */
 export function taskWhere(t) {
@@ -119,7 +169,8 @@ function taskText(t, w) {
 }
 
 export function taskList() {
-  return TASKS.map((t, i) => {
+  const list = TASKS.map((t, i) => {
+    if (!taskOpen(t)) return null;
     const w = taskWhere(t);
     let text = taskText(t, w);
     // a function that has no use for the words still gets them on the end
@@ -128,7 +179,9 @@ export function taskList() {
       n: i + 1, id: t.id, done: !!save.tasks[t.id], text, where: w,
       at: typeof t.at === 'function' ? t.at() : t.at || [],
     };
-  });
+  }).filter(Boolean);
+  list.later = TASKS.length - list.length; // still to come: a number, and nothing else
+  return list;
 }
 
 /** Dustin has walked into somewhere. The list learns what it is called. */
@@ -230,6 +283,7 @@ export function updateRules(dt) {
   if (G.pollT <= 0) {
     G.pollT = 0.4;
     pollTasks();
+    checkAct(0.4);
   }
 
   // the break: fifteen seconds of not being perceived
