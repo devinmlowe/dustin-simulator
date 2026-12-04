@@ -795,11 +795,23 @@ async function straysAndRaulk(browser) {
   await page.keyboard.press('KeyE');
   check(await until(() => !!window.__dustin.save.tasks.email, null, 5000), 'checking email completes the task');
   check((await E(() => window.__dustin.save.inbox)) === in0 - 1, 'and takes the number on the monitor down by one', `${in0} -> ${await E(() => window.__dustin.save.inbox)}`);
-  // the next one is somebody wanting something: form 12-B, to be signed by Marge and filed in here
+  // after the first, the day's own email comes in the order it was written, ahead of everything else
+  const before2 = await E(() => { const g = window.__dustin, e = g.errands, f2 = e.list.find((x) => x.id === 'form2'); return { form2: e.available(f2), opener: e.opener('steve') }; });
+  check(!before2.form2 && !/Twelve C/.test(before2.opener || ''), 'an errand that follows another is nowhere until the first is done', JSON.stringify(before2));
   await gsleep(0.3);
   await page.keyboard.press('KeyE');
-  check(await until(() => window.__dustin.save.errands.form.st === 1, null, 5000), 'every so often an email is an errand', JSON.stringify(await E(() => ({ i: window.__dustin.save.mailI, f: window.__dustin.save.errands.form }))));
-  check((await E(() => window.__dustin.save.inbox)) === in0 - 2, 'and that counts as read too');
+  check(await until(() => Object.keys(window.__dustin.story.mail).join(' ') === 'five0', null, 5000), 'the second email is the first of the day\'s own', await E(() => Object.keys(window.__dustin.story.mail).join(' ')));
+  // keep reading: the story's email runs out, and then it is somebody wanting something: form 12-B
+  for (let i = 0; i < 12 && !(await E(() => window.__dustin.save.errands.form && window.__dustin.save.errands.form.st === 1)); i++) {
+    const n = await E(() => window.__dustin.save.mailI);
+    await gsleep(0.25);
+    await page.keyboard.press('KeyE');
+    await until((n) => window.__dustin.save.mailI > n, n, 5000);
+  }
+  const mail = await E(() => { const g = window.__dustin; return { order: Object.keys(g.story.mail).join(' '), form: (g.save.errands.form || {}).st, read: g.save.mailI, inbox: g.save.inbox }; });
+  check(mail.order === 'five0 thought2 five1 tech five2 thought31', 'the story\'s email arrives in order', mail.order);
+  check(mail.form === 1, 'and after it, an email is an errand', JSON.stringify(mail));
+  check(mail.inbox === in0 - mail.read, 'and every one of them counts as read', JSON.stringify(mail));
   await gsleep(0.5); await shot('53-email');
   await E(() => { const g = window.__dustin, n = g.npcs.find((x) => x.id === 'marge'); window.__marge = [n.pos.x, n.pos.y, n.pos.z, n.state]; n.pos.set(-15.2, 0.05, -18.6); n.state = 'scripted'; });
   await tp(-15.2, 0.2, -16.7, 0);
@@ -815,6 +827,13 @@ async function straysAndRaulk(browser) {
   await page.keyboard.press('KeyE');
   check(await until(() => window.__dustin.save.errands.form.st === 2, null, 5000), 'filing it finishes the errand');
   check(await E(() => !document.getElementById('banner').hidden && /HANDLED/.test(document.getElementById('banner').textContent)), 'with HANDLED. across the screen');
+  const after2 = await E(() => {
+    const g = window.__dustin, e = g.errands, f2 = e.list.find((x) => x.id === 'form2');
+    g.story.setAct(0); const morning = e.available(f2);
+    g.story.setAct(2);
+    return { morning, evening: e.available(f2), opener: e.opener('steve') };
+  });
+  check(!after2.morning && after2.evening && /Twelve C/.test(after2.opener || ''), 'now the errand that follows it turns up, once its act has opened', JSON.stringify(after2));
   await gsleep(0.3); await shot('54-handled');
   const in1 = await E(() => window.__dustin.save.inbox);
   await tp(-16.4, 0.2, -10, 0);

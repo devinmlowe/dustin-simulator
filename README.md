@@ -151,7 +151,8 @@ Errands, the notebook and the inbox are next to it in
   person says to a flat "No."
 - `ERRANDS` (in `missions.js`) are the small jobs: who asks (`who`), whether it also turns up
   as an email (`mail`), and the `steps` (bring a thing to someone, say something to someone,
-  use a fixture). `EMAILS` is the junk in the inbox. `HEARD` is what gets written in the
+  use a fixture). An errand can wait for another (`after`), for an act (`act`) or for the
+  story (`needs`). `STORY_MAIL` is the email that arrives in order as the day goes on. `EMAILS` is the junk in the inbox. `HEARD` is what gets written in the
   notebook when somebody says something useful.
 - The entries marked `inJoke: true` (Trent, Aunt Carol, Steve, Other Dustin) are
   **invented placeholders**. Replace them with the real ones.
