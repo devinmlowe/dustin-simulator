@@ -101,10 +101,13 @@ Getting through the day earns *Fine.* (the achievement). See [Achievements](../H
 <!-- backlinks:start -->
 ## Linked from
 
+- [Achievements](../How-to-Play/Achievements.md)
 - [Dustin](Cast/Dustin.md)
+- [Games in the Game](../How-to-Play/Games-in-the-Game.md)
 - [Gets The Credit](Storylines/Gets-The-Credit.md)
 - [HR File System](../Mechanics/HR-File-System.md)
 - [Interactions](Interactions.md)
+- [Patience and Meltdowns](../How-to-Play/Patience-and-Meltdowns.md)
 - [Story](Story.md)
 - [Story Open Questions](Story-Open-Questions.md)
 - [Storylines](Storylines/Storylines.md)

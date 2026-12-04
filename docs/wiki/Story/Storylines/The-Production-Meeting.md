@@ -72,6 +72,7 @@ The meeting can be started again after a walkout, and sitting through it then cl
 - [NPCs and Dialogue](../../Mechanics/NPCs-and-Dialogue.md)
 - [Story](../Story.md)
 - [Storylines](Storylines.md)
+- [Talking to People](../../How-to-Play/Talking-to-People.md)
 - [Timeline](../Timeline.md)
 - [To The End](To-The-End.md)
 <!-- backlinks:end -->

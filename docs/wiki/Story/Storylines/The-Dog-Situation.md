@@ -121,6 +121,7 @@ The dogs keep their own save data rather than story flags: `save.dogs` (who has 
 <!-- backlinks:start -->
 ## Linked from
 
+- [Achievements](../../How-to-Play/Achievements.md)
 - [Cast](../Cast/Cast.md)
 - [Dog System](../../Mechanics/Dog-System.md)
 - [Dogs](../Cast/Dogs.md)

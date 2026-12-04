@@ -142,16 +142,20 @@ Holding costs 10 + 14 + 18 = 42 patience over the day.
 <!-- backlinks:start -->
 ## Linked from
 
+- [Achievements](../../How-to-Play/Achievements.md)
 - [Cast](../Cast/Cast.md)
 - [Endings](../Endings.md)
+- [Games in the Game](../../How-to-Play/Games-in-the-Game.md)
 - [Interactions](../Interactions.md)
 - [Kyle](../Cast/Kyle.md)
 - [Lou](../Cast/Lou.md)
 - [Marge](../Cast/Marge.md)
 - [NPCs and Dialogue](../../Mechanics/NPCs-and-Dialogue.md)
+- [Patience and Meltdowns](../../How-to-Play/Patience-and-Meltdowns.md)
 - [Story](../Story.md)
 - [Story Open Questions](../Story-Open-Questions.md)
 - [Storylines](Storylines.md)
+- [Talking to People](../../How-to-Play/Talking-to-People.md)
 - [The Headliner](../Cast/The-Headliner.md)
 - [The Quiet One](The-Quiet-One.md)
 - [Timeline](../Timeline.md)

@@ -146,6 +146,7 @@ Hank insists duct tape is the same thing. Ask for gaff tape three times and he t
 ## Linked from
 
 - [Controls](Controls.md)
+- [Getting Started](Getting-Started.md)
 - [How to Play](How-to-Play.md)
 - [NPCs and Dialogue](../Mechanics/NPCs-and-Dialogue.md)
 - [Patience and Meltdowns](Patience-and-Meltdowns.md)

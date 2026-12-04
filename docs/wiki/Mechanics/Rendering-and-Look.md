@@ -24,5 +24,6 @@ How the 1998-cartridge look is made.
 
 - [Mechanics](Mechanics.md)
 - [Physics](Physics.md)
+- [Settings and AI Lines](../How-to-Play/Settings-and-AI-Lines.md)
 - [World and Map](World-and-Map.md)
 <!-- backlinks:end -->

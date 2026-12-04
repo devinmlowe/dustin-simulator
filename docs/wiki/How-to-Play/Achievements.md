@@ -114,6 +114,8 @@ Four of them are about the dogs: see [The Dog Situation](../Story/Storylines/The
 ## Linked from
 
 - [Endings](../Story/Endings.md)
+- [Errands and the Notebook](Errands-and-the-Notebook.md)
 - [Games in the Game](Games-in-the-Game.md)
 - [How to Play](How-to-Play.md)
+- [Patience and Meltdowns](Patience-and-Meltdowns.md)
 <!-- backlinks:end -->

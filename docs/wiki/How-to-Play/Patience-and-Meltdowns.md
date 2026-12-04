@@ -138,7 +138,9 @@ What happens if you do not sit through it, and what the file does to the end of 
 <!-- backlinks:start -->
 ## Linked from
 
+- [Achievements](Achievements.md)
 - [Dustin](../Story/Cast/Dustin.md)
+- [Getting Started](Getting-Started.md)
 - [How to Play](How-to-Play.md)
 - [Talking to People](Talking-to-People.md)
 <!-- backlinks:end -->

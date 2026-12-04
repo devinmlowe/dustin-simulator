@@ -124,8 +124,11 @@ The full list, with who asks, what they want and what it leads to, is in the [Er
 <!-- backlinks:start -->
 ## Linked from
 
+- [Achievements](Achievements.md)
 - [Errand Catalogue](../Story/Storylines/Errand-Catalogue.md)
+- [Getting Started](Getting-Started.md)
 - [How to Play](How-to-Play.md)
+- [Talking to People](Talking-to-People.md)
 - [The Inbox](../Story/Storylines/The-Inbox.md)
 - [The To-Do List and Map](The-To-Do-List-and-Map.md)
 <!-- backlinks:end -->

@@ -111,6 +111,10 @@ The Raulk board is played with the mouse or a finger: tap a piece, then where it
 <!-- backlinks:start -->
 ## Linked from
 
+- [Games in the Game](Games-in-the-Game.md)
 - [Getting Started](Getting-Started.md)
 - [How to Play](How-to-Play.md)
+- [Settings and AI Lines](Settings-and-AI-Lines.md)
+- [Talking to People](Talking-to-People.md)
+- [The To-Do List and Map](The-To-Do-List-and-Map.md)
 <!-- backlinks:end -->

@@ -127,7 +127,9 @@ All arrows disappear during a meltdown, and none shows from more than about 60 m
 <!-- backlinks:start -->
 ## Linked from
 
+- [Controls](Controls.md)
 - [Errands and the Notebook](Errands-and-the-Notebook.md)
+- [Games in the Game](Games-in-the-Game.md)
 - [Getting Started](Getting-Started.md)
 - [How to Play](How-to-Play.md)
 - [The Day](../Story/The-Day.md)

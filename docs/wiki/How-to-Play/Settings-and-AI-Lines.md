@@ -121,6 +121,8 @@ Neither option changes your save.
 ## Linked from
 
 - [AI Improviser](../Mechanics/AI-Improviser.md)
+- [Controls](Controls.md)
+- [Getting Started](Getting-Started.md)
 - [How to Play](How-to-Play.md)
 - [Talking to People](Talking-to-People.md)
 <!-- backlinks:end -->

@@ -2,7 +2,7 @@
 
 # How to Play
 
-> **Placeholder section.** These pages are outlines for now. Spoiler-light: anything that would spoil the story belongs in [Story](../Story/Story.md), not here.
+> **Spoiler-light.** These pages say how to play, not what happens. Where a page touches the story it says so in a collapsed block, and the full story is in [Story](../Story/Story.md).
 
 You are Dustin, technical director of the Plimpton Civic Playhouse. It is load-in day and everybody has a question. Get enough of the to-do list done to call places in the evening. There is no fail state.
 

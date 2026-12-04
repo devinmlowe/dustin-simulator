@@ -70,6 +70,7 @@ Designed, not built: email becomes the day's backlog. See [the inbox](../../Mech
 ## Linked from
 
 - [Endings](../Endings.md)
+- [Errands and the Notebook](../../How-to-Play/Errands-and-the-Notebook.md)
 - [Gets The Credit](Gets-The-Credit.md)
 - [Storylines](Storylines.md)
 - [Timeline](../Timeline.md)
