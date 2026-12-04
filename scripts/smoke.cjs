@@ -117,9 +117,17 @@ async function straysAndRaulk(browser) {
   section('dogs');
   const face = async (id, d = 1.7) => { const p = await E((id) => { const dg = window.__dustin.dogs.byId(id); return { x: dg.pos.x, y: dg.pos.y, z: dg.pos.z }; }, id); await tp(p.x, p.y + 0.15, p.z + d, 0, -0.62);
     // dogs already at heel wait behind Dustin, and the crosshair goes dead centre on the dog asked for
-    // (it may have taken a step since), so neither a follower nor an owner standing by takes the conversation
+    // (it may have taken a step since), so neither a follower nor an owner standing by takes the conversation.
+    // Nor a passer-by: n.cool only stops people starting a conversation, and somebody already
+    // in one (talking, waiting, walking up) keeps at it and outbids a dog for E. Anyone the test
+    // has not pinned ('scripted') is let go, and anyone within reach is sent off to the car park.
     await E((id) => {
       const g = window.__dustin, pl = g.player.pos, dg = g.dogs.byId(id);
+      for (const n of g.npcs) {
+        if (n.rag || n.gone || n.state === 'scripted' || n.def.hr || n.def.entourage || n.def.statue || n.id === 'diva') continue;
+        if (n.busy) n.release(999);
+        if (Math.hypot(n.pos.x - pl.x, n.pos.z - pl.z) < 6) n.pos.set(30 + Math.random() * 4, 0.05, -38);
+      }
       g.dogs.list.filter((x) => x.state === 'follow' && x.id !== id).forEach((x, i) => x.pos.set(pl.x + (i % 3 - 1) * 0.5, x.pos.y, pl.z + 1.2 + ((i / 3) | 0) * 0.4));
       const dx = dg.pos.x - pl.x, dz = dg.pos.z - pl.z, dy = dg.pos.y + dg.height * 0.8 - (pl.y + 1.93);
       g.player.yaw = Math.atan2(-dx, -dz); g.player.pitch = Math.atan2(dy, Math.hypot(dx, dz));
