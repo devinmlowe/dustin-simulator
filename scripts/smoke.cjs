@@ -925,6 +925,22 @@ async function straysAndRaulk(browser) {
   await E(() => { const g = window.__dustin; for (const id of ['coffee', 'wrench', 'gaff', 'ghost', 'pigeons', 'actors', 'break', 'arcade']) g.save.tasks[id] = 1; g.rage = 0; g.save.wanted = 0; });
   // Nobody at the console: USE goes to whoever is nearest, and after a meltdown Marge is often right there.
   await E(() => { const g = window.__dustin; for (const n of g.npcs) { n.cool = 999; if (Math.hypot(n.pos.x - 10.6, n.pos.z + 17.2) < 8) { n.pos.set(1.4, 0.05, -26.5); n.state = 'scripted'; } } });
+  // the cards follow the day: the same day with two jobs the other way round reads differently
+  const cards = await E(() => {
+    const g = window.__dustin, t = g.save.tasks, keep = { ...t }, f = g.save.story.flags;
+    const read = () => g.hooks.endingLines('good').join(' | ');
+    t.focus = 1; delete t.pigeons; delete t.diva; delete t.cable; f.walkout = 1;
+    const wrong = read();
+    delete t.focus; t.pigeons = 1; delete f.walkout;
+    const other = read();
+    for (const k of Object.keys(t)) delete t[k];
+    Object.assign(t, keep);
+    return { wrong, other, n: g.hooks.endingLines('good').length, bad: g.hooks.endingLines('bad').join(' | ') };
+  });
+  check(/Nobody noticed the lighting/.test(cards.wrong) && /One of them left a review/.test(cards.wrong) && /marked as tentative/.test(cards.wrong), 'the ending has cards for what went right and what was left undone', cards.wrong);
+  check(/pointing at the exit sign/.test(cards.other) && !/left a review/.test(cards.other) && !/tentative/.test(cards.other), 'a different day gets different cards', cards.other);
+  check(!/unread emails/.test(cards.wrong) && /He did not thank the crew/.test(cards.wrong), 'only the best four of the cards that compete are shown, and the fixed ones always are', cards.wrong);
+  check(/its own file/.test(cards.bad) && /ending: A File Of Its Own/.test(cards.bad), 'what HR thinks still follows the file', cards.bad);
   await tp(10.6, 1.1, -17.2, 0, -0.2);
   // whatever the meltdown threw over here, the desk is what USE means once the day can be ended
   const atDesk = await E(() => { const g = window.__dustin, p = g.player.pos; return `prompt "${document.querySelector('#prompt').textContent}", mode ${g.mode}, holding ${g.player.held ? g.player.held.type : 'nothing'}, props near: ${g.props.list.filter((q) => { const t = q.body.translation(); return Math.hypot(t.x - p.x, t.z - p.z) < 3; }).map((q) => q.type).join(' ') || 'none'}`; });
@@ -935,6 +951,13 @@ async function straysAndRaulk(browser) {
   if (!ended) return finish(browser);
   await sleep(3500);
   await shot('20-ending');
+  // a press moves on a card
+  await until(() => window.__dustin.endingCard >= 2, null, 20000);
+  const card = await E(() => window.__dustin.endingCard);
+  await sleep(500);
+  await page.keyboard.press('Space');
+  // the card would stay up four seconds by itself: this wait is on the press, so it is short and not stretched
+  check(await page.waitForFunction((c) => window.__dustin.endingCard > c, card, { timeout: 1500 }).then(() => true).catch(() => false), 'a press moves the ending on to the next card', `card ${card}`);
   await page.waitForSelector('#btn-ending:not([hidden])', { timeout: 90000 });
   check(/ending: Professional/.test(await E(() => document.getElementById('ending-text').textContent)), 'a clean HR file earns the good ending', await E(() => window.__dustin.endingTier));
   await page.click('#btn-ending');
