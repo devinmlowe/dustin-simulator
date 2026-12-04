@@ -167,6 +167,8 @@ async function boot() {
   threads.init();
   G.threads = threads;
   G.hooks.storyLine = (npc) => threads.lineFor(npc) || casino.lineFor(npc);
+  G.hooks.act.push((n) => { for (const p of G.npcs) p.applyAct(n); });
+  for (const p of G.npcs) p.applyAct(story.act);
   G.casino = casino;
   casino.init(gfx.scene, world);
   G.hooks.openMini = (kind, done) => openMini(kind, done);
@@ -776,6 +778,7 @@ function dayFacts() {
     errands: errands.doneCount() >= errands.list.length,
     pack: !!(save.pack && save.pack.done),
     thanked: (id) => story.thanked(id),
+    done: (id) => errands.state(id).st === 2,
     inbox: save.inbox ?? 247,
   };
 }

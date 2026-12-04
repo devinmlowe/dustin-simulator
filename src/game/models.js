@@ -116,6 +116,17 @@ function hairCap(grow = 1) {
 /** A three-sided spike pointing down and forward: a lock of fringe. */
 const lock = (x, y, z, len = 0.11, wide = 0.05, tilt = 0.5) => new THREE.ConeGeometry(wide, len, 3).rotateX(Math.PI - tilt).translate(x, y, z);
 
+/** A headset, on a head that may not have had one this morning. Returns it, so it can come off again. */
+export function headset(head) {
+  const g = new THREE.Group(), black = flat('#111');
+  const on = (geo, x, y, z) => { const m = new THREE.Mesh(geo, black); m.position.set(x, y, z); g.add(m); };
+  on(new THREE.TorusGeometry(0.212, 0.018, 4, 6, Math.PI), 0, 0.22, 0);
+  on(box(0.04, 0.11, 0.09), 0.215, 0.2, 0);
+  on(box(0.022, 0.022, 0.19), 0.2, 0.1, 0.1);
+  head.add(g);
+  return g;
+}
+
 export function makeHumanoid(look, opts = {}) {
   const scale = (look.height || 1.7) / 1.72;
   const group = new THREE.Group();
@@ -236,9 +247,7 @@ export function makeHumanoid(look, opts = {}) {
       onHead(box(0.3, 0.028, 0.17), flat(look.shirt), 0, 0.305, 0.25).rotation.x = 0.12;
       break;
     case 'headset':
-      onHead(new THREE.TorusGeometry(0.212, 0.018, 4, 6, Math.PI), flat('#111'), 0, 0.22, 0);
-      onHead(box(0.04, 0.11, 0.09), flat('#111'), 0.215, 0.2, 0);
-      onHead(box(0.022, 0.022, 0.19), flat('#111'), 0.2, 0.1, 0.1);
+      headset(P.head);
       break;
     case 'clipboard': {
       const cb = new THREE.Mesh(box(0.2, 0.28, 0.03), flat('#c9a56a'));
