@@ -915,6 +915,39 @@ async function straysAndRaulk(browser) {
   await tp(-19, 0.2, -29, 0);
   check(await until((n) => Object.keys(window.__dustin.save.rats).length === n + 1, r0, 5000), "walking into one of the publisher's rats collects it");
 
+  section('the report');
+  // Marge's story: the sandwich back, form 12-B filed (just now), a meeting sat through. Then the report, to the end.
+  await calm();
+  const rep = () => E(() => { const g = window.__dustin, e = g.errands, r = e.list.find((x) => x.id === 'report'); return { ok: e.available(r), st: e.state('report').st, step: e.state('report').step, page: g.story.get('report'), thanks: g.story.thanked('marge'), opener: e.opener('marge') }; });
+  await E(() => { const g = window.__dustin; g.story.setAct(2); g.save.errands.sandwich = { st: 2, step: 1, have: 1 }; g.story.clear('metSat'); g.story.set('walkout'); g.story.clear('margeGap'); });
+  let rp = await rep();
+  check(!rp.ok, 'the report does not turn up while he has walked out of the meeting', JSON.stringify(rp));
+  const gap = await E(() => { const g = window.__dustin, m = g.npcs.find((n) => n.id === 'marge'); return [m.nextLine().t, m.nextLine().t]; });
+  check(/gap where you were/.test(gap[0]) && !/gap where you were/.test(gap[1]), 'and Marge says so, once', gap.join(' | '));
+  await E(() => { const g = window.__dustin; g.story.clear('walkout'); g.story.set('metSat'); });
+  rp = await rep();
+  check(rp.ok && /two hundred and thirteen/.test(rp.opener || ''), 'with the meeting sat through, Marge has a report for him', JSON.stringify(rp));
+  await E(() => { const g = window.__dustin; g.errands.start(g.errands.list.find((x) => x.id === 'report')); g.save.wanted = 4; });
+  await tp(8.6, 1.1, -17.7, 0, -0.25);
+  check(/Read the report/.test(await E(() => document.querySelector('#prompt').textContent)), 'the lectern by her desk offers to read it', await E(() => document.querySelector('#prompt').textContent));
+  for (let i = 0; i < 3; i++) { await page.keyboard.press('KeyE'); await gsleep(0.4); }
+  rp = await rep();
+  check(rp.step === 1 && rp.page === 'bad', 'three presses reach page 94, which is what HR thinks: on a full file, no thank-you yet', JSON.stringify(rp));
+  check(await talkTo('marge'), 'telling Marge he read it is a scene');
+  check(await until(() => { const d = window.__dustin.ui._dlg; return !!d && /To the end/.test(d.text) && d.options.length === 4; }, null, 60000), 'with three things to say', await E(() => (window.__dustin.ui._dlg || {}).text));
+  await page.keyboard.press('Digit3');
+  check(await until(() => window.__dustin.errands.state('report').st === 2 && window.__dustin.mode === 'play', null, 120000), 'and the errand is handled');
+  await gsleep(6);
+  rp = await rep();
+  check(!rp.thanks && /The end was about him/.test(await E(() => window.__dustin.hooks.endingLines('bad').join(' | '))), 'on a bad file she has not thanked him, and the ending says he read it', JSON.stringify(rp));
+  // head down until the file is lighter, then read page 94 again
+  await E(() => { window.__dustin.save.wanted = 0; });
+  await tp(8.6, 1.1, -17.7, 0, -0.25);
+  await page.keyboard.press('KeyE');
+  check(await until(() => window.__dustin.story.thanked('marge'), null, 60000), 'with the file lighter, page 94 has been revised: thank you, in writing');
+  check(/on page 94 of a report nobody else will finish/.test(await E(() => window.__dustin.hooks.endingLines('good').join(' | '))), 'and that is in the ending');
+  await E(() => { const g = window.__dustin; g.npcs.find((x) => x.id === 'marge').release(30); });
+
   section('pause');
   await page.keyboard.press('KeyP');
   check(await until(() => window.__dustin.mode === 'paused', null, 5000), 'P pauses');

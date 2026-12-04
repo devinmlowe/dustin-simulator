@@ -14,8 +14,15 @@ import { begin, closeDialog, dustinThen, npcThen, openBeat } from './dialogue.js
 //          kyleHint   Dustin has reason to wonder (the line, or the email)
 //          fog        fixed | covered | left: what Dustin did about the machine
 //          kyleTold   Kyle has owned up (1), or been told not now ('later')
+//
+// Marge: the report. It is an errand (`report` in missions.js) that only turns
+// up once the sandwich is back, form 12-B is filed and a production meeting has
+// been sat through. This file reads the binder and plays her scene.
+//   flags  metSat     a production meeting sat through to the end (dialogue.js)
+//          report     good | neutral | bad: what page 94 said when he read it
+//          margeGap   she has mentioned the gap he left in it
 
-const K = THREADS.kyle;
+const K = THREADS.kyle, M = THREADS.marge;
 const who = (id) => G.npcs.find((n) => n.id === id);
 
 export const threads = {
@@ -93,6 +100,45 @@ export const threads = {
     });
   },
 
+  // ---------------------------------------------------------------- marge ---
+
+  /** E on the binder. A press a page; the last page is what HR thinks of him. */
+  readReport() {
+    const e = G.errands.list.find((x) => x.id === 'report'), s = G.errands.state('report');
+    const tier = G.wanted.tier();
+    if (s.st === 1 && s.step === 0) {
+      this.page = this.page || 0;
+      const pg = M.pages[this.page] || M.last[tier];
+      G.sound.sfx('select');
+      G.ui.toast(pg[0], pg[1], this.page >= M.pages.length && tier !== 'bad' ? 'ach' : '');
+      if (this.page++ < M.pages.length) return;
+      this.page = 0;
+      story.set('report', tier);
+      G.errands.advance(e);
+    } else if (story.get('report')) {
+      // again, later: the last page keeps up with the file
+      const was = story.get('report');
+      G.sound.sfx('select');
+      G.ui.toast(M.last[tier][0], M.last[tier][1], tier !== 'bad' ? 'ach' : '');
+      if (was === 'bad' && tier !== 'bad') {
+        story.set('report', tier);
+        G.after(2.5, () => G.ui.toast(M.revised[0], M.revised[1], 'lead'));
+        if (s.st === 2) G.after(5, () => this.thanked('marge', 'Marge'));
+      }
+    } else {
+      G.sound.sfx('blip');
+      G.ui.toast(M.closed[0], M.closed[1]);
+    }
+  },
+
+  /** He has told her he read it. */
+  margeTold(npc) {
+    const e = G.errands.list.find((x) => x.id === 'report');
+    closeDialog();
+    G.errands.advance(e);
+    if (story.get('report') !== 'bad') G.after(4.5, () => this.thanked('marge', npc.name));
+  },
+
   // -------------------------------------------------------------- shared ---
 
   /** Somebody noticed. */
@@ -112,6 +158,10 @@ export const threads = {
       G.after(3, () => G.errands.note(K.hintNote));
       return K.hint;
     }
+    if (npc.id === 'marge' && story.has('walkout') && !story.has('metSat') && !story.has('margeGap')) {
+      story.set('margeGap');
+      return M.gap;
+    }
     return null;
   },
 
@@ -121,13 +171,19 @@ export const threads = {
       openBeat(npc, K.beat, (i) => this.kyleTold(npc, i));
       return true;
     }
+    const r = G.errands.state('report');
+    if (npc.id === 'marge' && r.st === 1 && r.step === 1) {
+      openBeat(npc, M.beat, () => this.margeTold(npc));
+      return true;
+    }
     return false;
   },
 
   /** E on something a thread cares about. True if it was. */
   useFixture(f) {
-    if (f.id !== 'fog') return false;
-    this.lookAtFog();
+    if (f.id === 'fog') this.lookAtFog();
+    else if (f.id === 'report') this.readReport();
+    else return false;
     return true;
   },
 

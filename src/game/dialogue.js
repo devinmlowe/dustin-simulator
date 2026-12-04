@@ -378,7 +378,7 @@ function stepMeeting(m, dt) {
       n.pos.set(n.prevHome.x, n.prevHome.y, n.prevHome.z);
       n.release(rand(20, 40));
     }
-    if (ok) { completeTask('meeting'); story.clear('walkout'); }
+    if (ok) { completeTask('meeting'); story.clear('walkout'); story.set('metSat'); }
   };
   if (G.meltdown > 0) return end(false);
   if (!here) {

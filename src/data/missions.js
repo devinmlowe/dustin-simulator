@@ -104,6 +104,19 @@ export const ERRANDS = [
     done: 'Forms 12-B and 12-C are with Steve. Form 12-D is about the clock.',
   },
   {
+    // Marge's story (THREADS.marge in cast.js): the sandwich back, the form filed, and a meeting sat through
+    id: 'report', title: 'To The End', reward: 500, who: 'marge', act: 2,
+    needs: (d) => d.done('sandwich') && d.done('form') && d.flag('metSat'),
+    mail: { from: 'Marge', subj: 'Rehearsal report #213 (FINAL) (final 2) (it is about you)' },
+    ask: 'Rehearsal report two hundred and thirteen is final. It is on the lectern by my desk. It is about you. Nobody reads it.',
+    accept: 'I will read it. All of it.', okay: 'To the end? ... Noted. Tentatively.',
+    steps: [
+      { use: 'report', text: "Read Marge's report. All of it. (the lectern by her desk, stage left)", label: 'Read the report' },
+      { talk: 'marge', text: 'Tell Marge you read it', say: 'I read the report. To the end.', answer: 'Noted.' },
+    ],
+    done: 'Dustin has read the report. He is the first.',
+  },
+  {
     id: 'hvac', title: 'Climate Control', reward: 400, who: 'board',
     mail: { from: 'Mrs. Pennington-Voss', subj: 'The house is too cold. Also too warm.' },
     ask: 'The house is too cold. It is also too warm. The board would like it to be neither. There is a machine on the roof, I am told.',

@@ -333,6 +333,11 @@ export function buildWorld(scene, phys, assets) {
   B.box(M.wood, 9.8, 1, -19.4, 11.4, 1.9, -18.8, { tint: 0.5 });
   B.box(M.glow, 10.2, 1.9, -19.3, 10.5, 2.0, -19.1, { ghost: true });
   B.sign(signMaterial(['STAGE MANAGER', 'places are called here'], { w: 256, h: 64, bg: '#111', fg: '#ffd84a', border: '#ffd84a', font: 'bold 24px Arial, sans-serif' }), 10.6, 2.75, -19.83, 1.9, 0.5, 0, 0.3);
+  // a lectern beside it, with the report on it. Nobody has ever turned past page one.
+  B.box(M.black, 8.45, 1, -19.35, 8.75, 1.78, -19.05);
+  B.box(M.black, 8.25, 1.78, -19.45, 8.95, 1.84, -18.95, { ghost: true });
+  B.box(M.white, 8.35, 1.84, -19.4, 8.85, 1.93, -19.0, { ghost: true, tint: [0.9, 0.88, 0.8] });
+  fixtures.push({ id: 'report', x: 8.6, y: 1.9, z: -18.95, label: "Marge's report", r: 1.5, quiet: true });
   fixtures.push({ id: 'smdesk', x: 10.6, y: 1.9, z: -18.6, label: 'Call places (finish the day)', tag: 'CALL PLACES', r: 1.9 });
   // somebody (Kyle) left every cable in the building in one heap
   const coil = (x, z, r, tilt, turn, tint, y = 1.07) => B.geo(M.black, new THREE.TorusGeometry(r, 0.045, 5, 11).rotateX(Math.PI / 2 + tilt).rotateY(turn).translate(x, y, z), tint);
