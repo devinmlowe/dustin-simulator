@@ -1390,6 +1390,48 @@ export const THREADS = {
     },
     boxOffice: ['The box office.', 'There is a drawer of comps in there that nobody uses.'],
   },
+
+  // The ghost light has seen every show, and has been watching Dustin's part of
+  // them. Once it is on its mark it asks for three small things, one at a time.
+  // Its other lines are GHOST_LIGHT, further down.
+  ghost: {
+    title: 'The Ghost Light',
+    name: 'The Ghost Light',
+    first: 'There. Centre. Nobody has put me on my mark since the Tuesday.',
+    asks: [
+      {
+        say: 'Somebody left the work lights on in the dimmer room. It was not me this time. Turn them off.',
+        step: 'Turn off the work lights (dimmer room)',
+        label: 'Turn off the work lights',
+        toast: ['Work lights off.', 'They have been on since the spring.'],
+        after: 'Better. Now I am the brightest thing in the building. As agreed.',
+      },
+      {
+        say: 'Stand here. With me. Fifteen seconds. They put me out and they run. Nobody stands.',
+        step: 'Stand with the ghost light',
+        toast: ['Standing with the ghost light.', 'Fifteen seconds. It is not counting. You are.'],
+        broke: ['You moved.', 'Somebody had a question.', 'The ghost light did not.'],
+        after: 'That is the longest anyone has stayed. The record was a moth.',
+      },
+      {
+        // an evening one
+        say: 'When you go tonight, say good night. Not to the house. To me.',
+        step: 'Say good night to the ghost light',
+        label: 'Say good night',
+        dustin: 'Good night.',
+        after: 'Good night. I have seen every show. Yours is the only part I watch. Thank you. Go and call places.',
+      },
+    ],
+    done: 'The ghost light said good night back.',
+    // the switch, when it has not asked, and when it has been seen to
+    lights: { on: ['The work lights.', 'On. Nobody remembers turning them on.'], off: ['The work lights.', 'Off. Leave them.'] },
+    // added to what it says as the day goes: the act they come in with
+    byAct: [
+      [1, 'Tech. I remember tech. Everything works until someone is looking.'],
+      [2, 'They are letting people in. I can hear the seats.'],
+      [2, 'After the bows they will put me back in the dimmer room. Come and get me in the morning.'],
+    ],
+  },
 };
 
 // ----------------------------------------------------------------- ACTS ---
@@ -1472,6 +1514,7 @@ export const TIERS = {
 
 // Who said thank you, and how. Filled in as each of them gets a story.
 export const THANKS = {
+  ghost: { t: 'After the house emptied, the ghost light said thank you.\nNobody heard it but Dustin,\nwhich is how it prefers things.', secs: 5.4 },
   lou: { t: 'Lou closed The Dead Mic for the first time in eleven years\nand sat in row K.\nAfterwards Lou said: "Good lights." Then: "Thank you."\nThen nothing, which was the best part.', secs: 6.2 },
   marge: { t: 'Marge thanked Dustin in writing,\non page 94 of a report nobody else will finish.\nIt is the only page with no action items.', secs: 5.4 },
   kyle: { t: (d) => (d.flag('fog') === 'fixed'

@@ -23,7 +23,7 @@ import { errands } from './game/errands.js';
 import { office } from './game/office.js';
 import { MiniHost } from './game/minigames.js';
 import { llm } from './game/llm.js';
-import { CAST, DIVA, DUSTIN, POOLS, GHOST_LIGHT, ENDING, TIERS, THANKS, THREADS, ACT_NOT_YET } from './data/cast.js';
+import { CAST, DIVA, DUSTIN, POOLS, ENDING, TIERS, THANKS, THREADS, ACT_NOT_YET } from './data/cast.js';
 import { story } from './game/story.js';
 import { threads } from './game/threads.js';
 import { ui } from './ui.js';
@@ -167,6 +167,7 @@ async function boot() {
   G.threads = threads;
   G.hooks.storyLine = (npc) => threads.lineFor(npc);
   G.hooks.openMini = (kind, done) => openMini(kind, done);
+  G.hooks.ghostVoice = ghostVoice;
   G.hooks.refreshTasks = refreshTasks;
   G.hooks.journal = () => errands.journal();
 
@@ -430,8 +431,11 @@ function updateGhostLight(dt) {
   const p = player.pos;
   if (ghostT > 0 || !inRect([-9, -19, 9, -8], p.x, p.z) || G.talkers > 0) return;
   ghostT = rand(22, 40);
-  const noticed = threads.ghostLine(); // it sees more than it lets on
-  voice.say({ who: 'Ghost Light', text: noticed && Math.random() < 0.5 ? noticed : pick(GHOST_LIGHT), pitch: 0.1, rate: 0.65, color: '#fff2b0', seed: 11 });
+  ghostVoice(threads.ghostSay());
+}
+
+function ghostVoice(text) {
+  voice.say({ who: 'Ghost Light', text, pitch: 0.1, rate: 0.65, color: '#fff2b0', seed: 11 });
 }
 
 // ------------------------------------------------------------------ input ---
@@ -461,8 +465,13 @@ function findTarget() {
   // the desk once the day can be ended, and anywhere an errand ends
   const ready = canCallPlaces();
   for (const fxr of world.fixtures) {
-    const aim = (fxr.id === 'smdesk' && ready) || !!errands.fixtureLabel(fxr);
+    const aim = (fxr.id === 'smdesk' && ready) || !!errands.fixtureLabel(fxr) || !!threads.fixtureLabel(fxr);
     consider('fixture', fxr, fxr.x, fxr.y, fxr.z, fxr.r + 0.7, 0.3, aim ? -2.2 : -0.2);
+  }
+  // the ghost light, when it has asked to be said good night to
+  if (threads.ghostStep() === 'night') {
+    const gl = props.list.find((x) => x.id === 'ghostlight');
+    if (gl && !gl.held) { const t = gl.body.translation(); consider('ghost', gl, t.x, t.y + 0.4, t.z, 3.2, 0.3, -2.2); }
   }
   if (!player.held) {
     const p = props.findCarry(eye, f);
@@ -495,7 +504,8 @@ function handleInput(dt) {
   else if (target.kind === 'cat') ui.setPrompt(key, 'Pet the cat');
   else if (target.kind === 'dog') ui.setPrompt(key, wanted.dogLabel(target.obj) || 'Talk to ' + target.obj.name, target.obj.def.role);
   else if (target.kind === 'prop') ui.setPrompt(key, 'Pick up ' + target.obj.def.name);
-  else ui.setPrompt(key, errands.fixtureLabel(target.obj) || target.obj.label);
+  else if (target.kind === 'ghost') ui.setPrompt(key, THREADS.ghost.asks[2].label);
+  else ui.setPrompt(key, errands.fixtureLabel(target.obj) || threads.fixtureLabel(target.obj) || target.obj.label);
 
   if (input.pressed('interact') && target) interact(target);
   if (input.pressed('shove') && shoveCd <= 0) {
@@ -533,7 +543,8 @@ function interact(t) {
     if (wanted.onDog(t.obj)) return;
     sound.sfx('bark', 1.3);
     openDog(t.obj);
-  } else if (t.kind === 'prop') {
+  } else if (t.kind === 'ghost') threads.goodNight();
+  else if (t.kind === 'prop') {
     props.pickUp(t.obj, player.fp.hand);
     player.held = t.obj;
     sound.sfx('pickup');

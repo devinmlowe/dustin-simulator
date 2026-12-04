@@ -419,6 +419,8 @@ export function buildWorld(scene, phys, assets) {
     for (let y = 0.4; y < 2; y += 0.4) B.box(M.glowRed, 18.56, y, z + 0.3, 18.6, y + 0.06, z + 0.4, { ghost: true });
   }
   B.box(M.case, 12.6, F, -19.6, 14.2, 0.9, -18.4);
+  B.box(M.white, 18.5, 1.25, -14.95, 18.6, 1.55, -14.75, { ghost: true }); // the work-light switch, on the end of a rack
+  fixtures.push({ id: 'worklights', x: 18.5, y: 1.4, z: -14.8, label: 'Work lights', r: 1.5, quiet: true });
 
   // scene shop
   B.box(M.metal, 15, F, -26, 17, 0.9, -24.6, { tint: 0.8 }); // table saw

@@ -1,5 +1,5 @@
 import { G, save } from '../state.js';
-import { THREADS } from '../data/cast.js';
+import { THREADS, GHOST_LIGHT } from '../data/cast.js';
 import { story } from './story.js';
 import { addScore, addRage, dustinSays } from './rules.js';
 import { begin, closeDialog, dustinThen, npcThen, openBeat } from './dialogue.js';
@@ -26,10 +26,26 @@ import { begin, closeDialog, dustinThen, npcThen, openBeat } from './dialogue.js
 // and in the evening an errand (`comp` in missions.js): a ticket from the box
 // office. Lou says thank you after the show, so it is only in the ending.
 //   flags  louM, louA   the morning and afternoon lines have been said
+//
+// The ghost light: once it is on its mark it asks for three things, one at a
+// time: the work lights off, fifteen seconds of company, and (in the evening)
+// good night. The third is the thank-you.
+//   flags  ghostFirst   it has said its first line
+//          ghostAsked   how many of the three it has asked for
+//          ghost        how many he has done
 //          louWear      and the one about what to wear
 
-const K = THREADS.kyle, M = THREADS.marge, LOU = THREADS.lou;
+const K = THREADS.kyle, M = THREADS.marge, LOU = THREADS.lou, GH = THREADS.ghost;
+const STAND = 15; // seconds, standing with the ghost light
 const who = (id) => G.npcs.find((n) => n.id === id);
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+/** Where the ghost light is standing, unless he is carrying it. */
+const lightAt = () => {
+  const gl = G.props.list.find((x) => x.id === 'ghostlight');
+  if (!gl || gl.held) return null;
+  const t = gl.body.translation();
+  return { x: t.x, y: t.y, z: t.z };
+};
 
 export const threads = {
   t: 0,
@@ -197,10 +213,60 @@ export const threads = {
 
   /** E on something a thread cares about. True if it was. */
   useFixture(f) {
-    if (f.id === 'fog') this.lookAtFog();
+    if (f.id === 'worklights') {
+      G.sound.sfx('blip');
+      if (this.ghostStep() === 'lights') { G.ui.toast(GH.asks[0].toast[0], GH.asks[0].toast[1]); this.ghostDid(0); }
+      else { const l = (story.get('ghost') || 0) > 0 ? GH.lights.off : GH.lights.on; G.ui.toast(l[0], l[1]); }
+    } else if (f.id === 'fog') this.lookAtFog();
     else if (f.id === 'report') this.readReport();
     else return false;
     return true;
+  },
+
+  /** Which of the ghost light's three he is on: null (not asked) | 'lights' | 'stand' | 'night' | 'done'. */
+  ghostStep() {
+    const n = story.get('ghost') || 0;
+    if (n >= 3) return 'done';
+    return (story.get('ghostAsked') || 0) > n ? ['lights', 'stand', 'night'][n] : null;
+  },
+
+  /** What the ghost light says next: its first line, then whatever it wants, then the rest. */
+  ghostSay() {
+    const n = story.get('ghost') || 0, asked = story.get('ghostAsked') || 0;
+    if (!story.has('ghostFirst')) { story.set('ghostFirst'); return GH.first; }
+    if (n < 3 && asked <= n && (n < 2 || story.act >= 2)) {
+      story.set('ghostAsked', n + 1);
+      G.after(3, () => G.errands.note(`The ghost light: "${GH.asks[n].say}"`));
+      this.refresh();
+      return GH.asks[n].say;
+    }
+    this.ghostN = (this.ghostN || 0) + 1;
+    if (n < 3 && asked > n && this.ghostN % 3 === 0) return GH.asks[n].say; // it comes round again
+    const noticed = this.ghostLine(); // it sees more than it lets on
+    if (noticed && Math.random() < 0.5) return noticed;
+    return pick([...GHOST_LIGHT, ...GH.byAct.filter(([a]) => a <= story.act).map(([, t]) => t)]);
+  },
+
+  /** One of the three is done. */
+  ghostDid(n) {
+    if ((story.get('ghost') || 0) !== n) return;
+    story.set('ghost', n + 1);
+    addScore(150);
+    G.after(n === 2 ? 1.8 : 2.5, () => G.hooks.ghostVoice(GH.asks[n].after));
+    if (n === 2) G.after(7, () => this.thanked('ghost', GH.name));
+    this.refresh();
+  },
+
+  /** The prompt on the light itself. */
+  goodNight() {
+    if (this.ghostStep() !== 'night') return;
+    G.sound.sfx('select');
+    dustinSays(GH.asks[2].dustin);
+    this.ghostDid(2);
+  },
+
+  fixtureLabel(f) {
+    return f.id === 'worklights' && this.ghostStep() === 'lights' ? GH.asks[0].label : null;
   },
 
   /** Something for the ghost light to say, if it has noticed. */
@@ -235,6 +301,14 @@ export const threads = {
       if (story.act >= 1) out.push({ id: 'lou', title: LOU.title, text: LOU.steps.again, target: atLou });
       else out.push({ id: 'lou', title: LOU.title, text: LOU.steps.back, target: null, quiet: true });
     }
+    // the ghost light
+    const g = this.ghostStep();
+    if (g === 'done') out.push({ id: 'ghost', title: GH.title, text: GH.done, done: true });
+    else if (g) {
+      const n = story.get('ghost') || 0, at = lightAt(), f = this.fixtures.find((x) => x.id === 'worklights');
+      const target = g === 'lights' ? { x: f.x, y: f.y + 0.6, z: f.z, label: 'HERE' } : at ? { x: at.x, y: at.y + 1.6, z: at.z, label: 'HERE' } : null;
+      out.push({ id: 'ghost', title: GH.title, text: GH.asks[n].step, target });
+    }
     return out;
   },
 
@@ -256,6 +330,20 @@ export const threads = {
 
   /** A thread that has moved on says so, and goes to the top of the screen. */
   update(dt) {
+    // standing with the ghost light: the break's rule, on stage
+    if (G.mode === 'play' && this.ghostStep() === 'stand') {
+      const at = lightAt(), p = G.player.pos;
+      let bothered = false;
+      for (const n of G.npcs) if ((n.state === 'talk' || n.state === 'accost' || n.state === 'wait') && n.distTo(p) < 9) bothered = true;
+      if (at && !bothered && Math.hypot(p.x - at.x, p.z - at.z) < 3) {
+        if (!this.standT) G.ui.toast(GH.asks[1].toast[0], GH.asks[1].toast[1]);
+        this.standT = (this.standT || 0) + dt;
+        if (this.standT >= (G.ghostSecs || STAND)) { this.standT = 0; this.ghostDid(1); }
+      } else if (this.standT > 1) {
+        this.standT = 0;
+        G.ui.toast(GH.asks[1].broke[0], bothered ? GH.asks[1].broke[1] : GH.asks[1].broke[2], 'bad');
+      } else this.standT = 0;
+    }
     this.t -= dt;
     if (this.t > 0 || G.mode !== 'play') return;
     this.t = 0.5;
