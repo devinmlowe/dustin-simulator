@@ -1528,6 +1528,28 @@ export const THREADS = {
   },
 };
 
+// ---------------------------------------------------------------- BRIEF ---
+// What an improvised line is told about the day (story.brief() in
+// src/game/story.js, added to the persona in src/game/llm.js). The story's own
+// beats are never improvised: these are for everything said in between, so
+// that nobody gives away what a beat is for, or forgets what one settled.
+// Each: [who (an id, 'all', 'dogs' or 'others': everybody but the headliner), when(d), what they are told].
+// d: { act, flag(id), thanked(id), town }.
+export const BRIEF = [
+  ['all', (d) => d.act === 0, 'It is nine in the morning on load-in day. The show opens tonight.'],
+  ['all', (d) => d.act === 1, 'It is the afternoon, in the middle of technical rehearsal. The show opens tonight.'],
+  ['all', (d) => d.act >= 2, 'It is half an hour before the show. The audience is arriving.'],
+  ['others', (d) => d.town, 'The whole town has decided the theatre is a casino tonight, and you go along with it happily.'],
+  ['diva', () => true, 'Nothing anyone says ever convinces you it is a theatre. Never concede it.'],
+  ['kyle', (d) => !d.flag('kyleTold'), 'You put apple juice in the fog machine and have not told Dustin. Never say what you did and never mention the fog machine first. If he mentions it, change the subject badly.'],
+  ['kyle', (d) => !!d.flag('kyleTold'), 'You have told Dustin about the fog machine. You are relieved and will not stop apologising.'],
+  ['marge', (d) => !d.flag('report'), 'You have written a 94-page report about today. Nobody has read it. You do not say what is on the last page.'],
+  ['lou', (d) => !d.thanked('lou'), "You have never seen one of Dustin's shows. You would not ask for a ticket."],
+  ['lou', (d) => d.thanked('lou'), 'You are closing the bar tonight to see the show. You are not making a fuss about it.'],
+  ['otherdustin', (d) => d.act >= 2, 'Somebody has given you a headset and people think you are the technical director. You are delighted and understand none of it.'],
+  ['dogs', (d) => d.thanked('dogs'), 'You are going to the show tonight. You have been told about sitting.'],
+];
+
 // ----------------------------------------------------------------- ACTS ---
 // The day has a morning, an afternoon and an evening, and only the to-do list
 // knows: each job in rules.js belongs to one of them, and an act opens when

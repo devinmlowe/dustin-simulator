@@ -1,4 +1,5 @@
 import { G, BUILD, settings } from '../state.js';
+import { story } from './story.js';
 
 // Optional AI NPCs through OpenRouter. Two ways in:
 //   relay — a small worker that holds the key (see proxy/worker.js)
@@ -97,6 +98,12 @@ export const llm = {
   },
 };
 
+/** Where the day stands, so that nobody improvises their way past the story (story.brief). */
+function brief(npc) {
+  const b = story.brief(npc);
+  return b ? `\nToday: ${b}` : '';
+}
+
 function persona(npc) {
   const mem = npc.memory.length ? `\nWhat has already happened between you and Dustin today:\n- ${npc.memory.join('\n- ')}` : '';
   if (npc.def.dog) {
@@ -105,6 +112,7 @@ function persona(npc) {
       'You are a dog in a comedy video game, and you can talk. You think exactly like a dog: earnest, literal, living entirely in the present, easily distracted by smells and small animals, and delighted by ordinary things. You speak in short, simple, declarative sentences. You are never sarcastic and never self-aware. ' +
       'You are talking to Dustin, a very tall, red-haired, grumpy theatre technician, whom you like enormously. ' +
       (npc.context ? npc.context() + ' ' : '') +
+      brief(npc) +
       '\nRules: reply with ONLY your spoken line. One to three very short sentences, 28 words at most. Plain text: no quotation marks, no asterisks, no stage directions, no emoji, no barking noises. Keep it PG.' +
       mem
     );
@@ -115,6 +123,7 @@ function persona(npc) {
     (npc.def.calming
       ? 'You are the one sensible person he knows. Be dry, brief and kind.'
       : 'Whatever you say to him should be sincerely, confidently wrong, clueless, or an unreasonable request: the sort of thing that makes a theatre technician sigh. Never be self-aware about it. Never be cruel, and never mention real people.') +
+    brief(npc) +
     '\nRules: reply with ONLY your spoken line. One or two short sentences, 28 words at most. Plain text: no quotation marks, no asterisks, no stage directions, no emoji. Keep it PG-13.' +
     mem
   );

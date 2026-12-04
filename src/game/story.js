@@ -1,4 +1,7 @@
 import { G, save, saveGame } from '../state.js';
+import { BRIEF } from '../data/cast.js';
+
+const BRIEF_MAX = 600; // characters: the relay caps a whole request, and the rules matter more than this does
 
 // The story: what the day remembers. Flags are things that happened today,
 // thanks are the people who said it, act is how far the day has got. All of it
@@ -29,6 +32,27 @@ export const story = {
   /** Jobs done before their act: { id: 1 } until the act opens and the list catches up. */
   get early() { return S().early; },
   /** The same day, again: the morning, with nothing noted. */
+  /**
+   * Where the day stands, for somebody about to improvise a line: a sentence
+   * or two, the general ones first. Trimmed from the end to fit.
+   */
+  brief(npc) {
+    const d = npc.def || {};
+    if (d.hr || d.statue || d.entourage) return '';
+    const facts = {
+      act: this.act, flag: (f) => this.get(f), thanked: (w) => this.thanked(w),
+      town: this.get('casino') === 'house' && this.act > (this.get('foldAct') ?? 9),
+    };
+    const mine = (who) => who === 'all' || who === npc.id || (who === 'dogs' && !!d.dog) || (who === 'others' && npc.id !== 'diva');
+    let out = '';
+    for (const [who, when, text] of BRIEF) {
+      if (!mine(who) || !when(facts)) continue;
+      if (out.length + text.length + 1 > BRIEF_MAX) break;
+      out += (out ? ' ' : '') + text;
+    }
+    return out;
+  },
+
   newDay() {
     const s = S();
     s.act = 0;
