@@ -52,4 +52,4 @@
 - [Design Notes](Mechanics/Design-Notes/Design-Notes.md)
   - [Email and HR](Mechanics/Design-Notes/Email-and-HR.md)
 
-[About This Wiki](About-This-Wiki.md)
+[Lore](Lore.md) · [About This Wiki](About-This-Wiki.md)
