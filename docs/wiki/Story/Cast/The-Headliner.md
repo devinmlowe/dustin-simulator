@@ -1,4 +1,4 @@
-[[Home]] › [[Story]] › [[Cast]]
+[Home](../../Home.md) › [Story](../Story.md) › [Cast](Cast.md)
 
 # The Headliner
 
@@ -6,7 +6,7 @@
 
 | | |
 | --- | --- |
-| Storyline | [[The Casino]] |
+| Storyline | [The Casino](../Storylines/The-Casino.md) |
 | Where | The lobby; on stage, performing, once the argument is settled |
 | With | Her entourage (sunglasses indoors), who shove back for her |
 | Sources | `DIVA` and `CASINO` in `src/data/cast.js`; `src/data/marquee.js` |
@@ -28,7 +28,7 @@ Her first name is always **Lyza**. Her surname, and the show on the marquee, are
 <details>
 <summary>Spoiler: how her night can go</summary>
 
-Give up and the town becomes a casino; tell her the truth three times and it stays a theatre, and she sings anyway. See [[The Casino]] and [[Endings]].
+Give up and the town becomes a casino; tell her the truth three times and it stays a theatre, and she sings anyway. See [The Casino](../Storylines/The-Casino.md) and [Endings](../Endings.md).
 
 </details>
 
@@ -39,8 +39,8 @@ Give up and the town becomes a casino; tell her the truth three times and it sta
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Cast]]
-- [[Story]]
-- [[The Casino]]
-- [[Timeline]]
+- [Cast](Cast.md)
+- [Story](../Story.md)
+- [The Casino](../Storylines/The-Casino.md)
+- [Timeline](../Timeline.md)
 <!-- backlinks:end -->

@@ -1,13 +1,13 @@
-[[Home]] › [[Story]] › [[Storylines]]
+[Home](../../Home.md) › [Story](../Story.md) › [Storylines](Storylines.md)
 
 # What Kyle Did
 
-**Summary (spoiler-free):** [[Kyle]], the intern, has done something and has not said what. It involves a noise. It is also a smell.
+**Summary (spoiler-free):** [Kyle](../Cast/Kyle.md), the intern, has done something and has not said what. It involves a noise. It is also a smell.
 
 | | |
 | --- | --- |
-| Whose | [[Kyle]] |
-| Also involves | The fog machine (prop storage), [[Ghost Light]], [[The Inbox]] |
+| Whose | [Kyle](../Cast/Kyle.md) |
+| Also involves | The fog machine (prop storage), [Ghost Light](../Cast/Ghost-Light.md), [The Inbox](The-Inbox.md) |
 | Spans | Morning (hint) → afternoon (the machine) → evening (Kyle owns up) |
 | Notebook title | *What Kyle Did* |
 | Thank-you | Yes, if the machine was fixed or covered before Kyle owned up |
@@ -97,18 +97,18 @@ A thread is never an obstacle: nothing else waits on it.
 <details>
 <summary>Spoiler: what this storyline touches</summary>
 
-- **[[Three Small Things]]**: from the afternoon on, while nothing has been done to the machine and Kyle has not owned up, the ghost light may say: "The fog machine is in prop storage. It is purring. Machines should not purr." One of its stock lines is also "Tell Kyle I know what he did to the fog machine."
-- **[[The Loop]]**: if yesterday's fog was `left`, the ghost light can open the next day with "Last time you left the fog machine. I could smell it from here." If the notebook still has *"Kyle knows about a noise…"* on a later day, `kyleHint` is set at the start of that day, so the thread starts already hinted.
-- **[[The Casino]]**: if the town has gone casino, Kyle's casino line tells Dustin to keep his chip "somewhere that is not the fog machine".
-- **[[Endings]]**: the apple-fog card and Kyle's THANKS card.
-- **[[The Inbox]]**: the `unsend` email is one of the two ways the hint arrives.
+- **[Three Small Things](Three-Small-Things.md)**: from the afternoon on, while nothing has been done to the machine and Kyle has not owned up, the ghost light may say: "The fog machine is in prop storage. It is purring. Machines should not purr." One of its stock lines is also "Tell Kyle I know what he did to the fog machine."
+- **[The Loop](../The-Loop.md)**: if yesterday's fog was `left`, the ghost light can open the next day with "Last time you left the fog machine. I could smell it from here." If the notebook still has *"Kyle knows about a noise…"* on a later day, `kyleHint` is set at the start of that day, so the thread starts already hinted.
+- **[The Casino](The-Casino.md)**: if the town has gone casino, Kyle's casino line tells Dustin to keep his chip "somewhere that is not the fog machine".
+- **[Endings](../Endings.md)**: the apple-fog card and Kyle's THANKS card.
+- **[The Inbox](The-Inbox.md)**: the `unsend` email is one of the two ways the hint arrives.
 - **AI lines**: until Kyle owns up, an improvised Kyle is told never to say what he did and to change the subject badly (`BRIEF`).
 
 </details>
 
 ## Flags
 
-`kyleLine`, `kyleHint`, `fog` (`fixed` \| `covered` \| `left`), `kyleTold` (`1` \| `later`). See [[Story Flags]].
+`kyleLine`, `kyleHint`, `fog` (`fixed` \| `covered` \| `left`), `kyleTold` (`1` \| `later`). See [Story Flags](../Story-Flags.md).
 
 ## Planned / ideas
 
@@ -116,22 +116,22 @@ A thread is never an obstacle: nothing else waits on it.
 
 ## Open questions
 
-- None noted yet. See also [[Story Open Questions]].
+- None noted yet. See also [Story Open Questions](../Story-Open-Questions.md).
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Cast]]
-- [[Endings]]
-- [[Errand Catalogue]]
-- [[Ghost Light]]
-- [[Interactions]]
-- [[Kyle]]
-- [[Story]]
-- [[Story Open Questions]]
-- [[Storylines]]
-- [[The Inbox]]
-- [[The Loop]]
-- [[Three Small Things]]
-- [[Timeline]]
+- [Cast](../Cast/Cast.md)
+- [Endings](../Endings.md)
+- [Errand Catalogue](Errand-Catalogue.md)
+- [Ghost Light](../Cast/Ghost-Light.md)
+- [Interactions](../Interactions.md)
+- [Kyle](../Cast/Kyle.md)
+- [Story](../Story.md)
+- [Story Open Questions](../Story-Open-Questions.md)
+- [Storylines](Storylines.md)
+- [The Inbox](The-Inbox.md)
+- [The Loop](../The-Loop.md)
+- [Three Small Things](Three-Small-Things.md)
+- [Timeline](../Timeline.md)
 <!-- backlinks:end -->

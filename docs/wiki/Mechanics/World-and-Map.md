@@ -1,4 +1,4 @@
-[[Home]] › [[Mechanics]]
+[Home](../Home.md) › [Mechanics](Mechanics.md)
 
 # World and Map
 
@@ -15,13 +15,13 @@ src/world/: the layout, zones, areas, fixtures and the fold-out map.
 
 ## See also
 
-- [[The Day]]
-- [[Rendering and Look]]
+- [The Day](../Story/The-Day.md)
+- [Rendering and Look](Rendering-and-Look.md)
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Mechanics]]
-- [[Rendering and Look]]
-- [[The Day]]
+- [Mechanics](Mechanics.md)
+- [Rendering and Look](Rendering-and-Look.md)
+- [The Day](../Story/The-Day.md)
 <!-- backlinks:end -->

@@ -1,4 +1,4 @@
-[[Home]] › [[How to Play]]
+[Home](../Home.md) › [How to Play](How-to-Play.md)
 
 # Errands and the Notebook
 
@@ -16,14 +16,14 @@ Small jobs with a beginning and an end, and the notebook that keeps track.
 
 ## See also
 
-- [[The To-Do List and Map]]
-- [[Errand Catalogue]] (spoilers)
+- [The To-Do List and Map](The-To-Do-List-and-Map.md)
+- [Errand Catalogue](../Story/Storylines/Errand-Catalogue.md) (spoilers)
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Errand Catalogue]]
-- [[How to Play]]
-- [[The Inbox]]
-- [[The To Do List and Map]]
+- [Errand Catalogue](../Story/Storylines/Errand-Catalogue.md)
+- [How to Play](How-to-Play.md)
+- [The Inbox](../Story/Storylines/The-Inbox.md)
+- [The To-Do List and Map](The-To-Do-List-and-Map.md)
 <!-- backlinks:end -->

@@ -1,4 +1,4 @@
-[[Home]] › [[Story]]
+[Home](../Home.md) › [Story](Story.md)
 
 # The Day
 
@@ -10,7 +10,7 @@ Dustin is the technical director of the Plimpton Civic Playhouse: tall, red-hair
 
 ## Setting
 
-The theatre (stage, house, lighting booth, catwalk, scene shop, green room, dressing room, dimmer room, prop storage, Dustin's office, the lobby and box office) and the town around it: Nuts & Bolts Hardware, Grounds For Dismissal (coffee), The Dead Mic (bar), the park, the loading dock, the parking lot, and a roof nobody is allowed on. Places and coordinates: [[World and Map]].
+The theatre (stage, house, lighting booth, catwalk, scene shop, green room, dressing room, dimmer room, prop storage, Dustin's office, the lobby and box office) and the town around it: Nuts & Bolts Hardware, Grounds For Dismissal (coffee), The Dead Mic (bar), the park, the loading dock, the parking lot, and a roof nobody is allowed on. Places and coordinates: [World and Map](../Mechanics/World-and-Map.md).
 
 ## Three acts
 
@@ -30,23 +30,23 @@ Source: `ACTS` and `ACT_GATE` in `src/data/cast.js`; `TASKS`, `checkAct()` and `
 
 ## What runs through the day
 
-- **The to-do list**: fifteen jobs, five per act. See [[The To-Do List and Map]].
-- **Errands**: small jobs people ask for, or that turn up by email. See [[Errand Catalogue]] (spoilers).
-- **Storylines**: a few people have a story that runs from morning to evening. See [[Storylines]] (spoilers).
-- **The HR file**: what everyone else thinks of Dustin. It decides which ending tier he gets. See [[The HR File]] (spoilers).
+- **The to-do list**: fifteen jobs, five per act. See [The To-Do List and Map](../How-to-Play/The-To-Do-List-and-Map.md).
+- **Errands**: small jobs people ask for, or that turn up by email. See [Errand Catalogue](Storylines/Errand-Catalogue.md) (spoilers).
+- **Storylines**: a few people have a story that runs from morning to evening. See [Storylines](Storylines/Storylines.md) (spoilers).
+- **The HR file**: what everyone else thinks of Dustin. It decides which ending tier he gets. See [The HR File](Storylines/The-HR-File.md) (spoilers).
 
 ## After the day
 
-Calling places plays the ending cards, then the same day starts again, and everyone is a little more stupid. Some things carry over. See [[The Loop]] (spoilers).
+Calling places plays the ending cards, then the same day starts again, and everyone is a little more stupid. Some things carry over. See [The Loop](The-Loop.md) (spoilers).
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Getting Started]]
-- [[Home]]
-- [[How to Play]]
-- [[Story]]
-- [[The To Do List and Map]]
-- [[Timeline]]
-- [[World and Map]]
+- [Dustin Simulator Wiki](../Home.md)
+- [Getting Started](../How-to-Play/Getting-Started.md)
+- [How to Play](../How-to-Play/How-to-Play.md)
+- [Story](Story.md)
+- [The To-Do List and Map](../How-to-Play/The-To-Do-List-and-Map.md)
+- [Timeline](Timeline.md)
+- [World and Map](../Mechanics/World-and-Map.md)
 <!-- backlinks:end -->

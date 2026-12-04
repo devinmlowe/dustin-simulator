@@ -1,4 +1,4 @@
-[[Home]] › [[Mechanics]]
+[Home](../Home.md) › [Mechanics](Mechanics.md)
 
 # NPCs and Dialogue
 
@@ -16,13 +16,13 @@ src/game/npc.js and dialogue.js: NPC states, accosting, conversations and set pi
 
 ## See also
 
-- [[Talking to People]]
-- [[The Production Meeting]]
-- [[The Casino]]
+- [Talking to People](../How-to-Play/Talking-to-People.md)
+- [The Production Meeting](../Story/Storylines/The-Production-Meeting.md)
+- [The Casino](../Story/Storylines/The-Casino.md)
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Mechanics]]
-- [[Physics]]
+- [Mechanics](Mechanics.md)
+- [Physics](Physics.md)
 <!-- backlinks:end -->

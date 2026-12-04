@@ -1,4 +1,4 @@
-[[Home]] › [[Story]] › [[Storylines]]
+[Home](../../Home.md) › [Story](../Story.md) › [Storylines](Storylines.md)
 
 # The Casino
 
@@ -6,7 +6,7 @@
 
 | | |
 | --- | --- |
-| Whose | [[The Headliner]] (Lyza, surname from the marquee) |
+| Whose | [The Headliner](../Cast/The-Headliner.md) (Lyza, surname from the marquee) |
 | Also involves | Her entourage, the marquee, the lobby, most of the town |
 | Spans | One conversation in each act: morning, afternoon, evening |
 | Notebook title | none (it is the evening job **Deal with Ms. {last}**) |
@@ -89,7 +89,7 @@ If Dustin folds, then **from the next act on**:
 
 - improvised (AI) lines from everyone except her are told that the whole town has decided the theatre is a casino tonight.
 
-A fold in the **evening** still makes it a casino night in the ending, but there is no later act, so the marquee and lobby never change. See [[Story Open Questions]].
+A fold in the **evening** still makes it a casino night in the ending, but there is no later act, so the marquee and lobby never change. See [Story Open Questions](../Story-Open-Questions.md).
 
 </details>
 
@@ -114,22 +114,22 @@ Holding costs 10 + 14 + 18 = 42 patience over the day.
 <summary>Spoiler: what this storyline touches</summary>
 
 - **Town-wide**: the marquee, the lobby, and casino lines from Kyle, Marge, Bartholomew, the board, Deb, Hank, the cop and Lou.
-- **[[The Quiet One]]**: one of Dustin's answers to Lou's morning question is about the headliner.
-- **[[The Loop]]**: if yesterday was a casino night, the ghost light opens with "Last time it was a casino. I liked the carpet less."
-- **[[Endings]]**: the casino cards, and the " (House Rules)" suffix on the ending name.
-- **[[The Dog Situation]]**: in the show scene, Dustin tells the dogs "Nobody barks at the tall lady."
+- **[The Quiet One](The-Quiet-One.md)**: one of Dustin's answers to Lou's morning question is about the headliner.
+- **[The Loop](../The-Loop.md)**: if yesterday was a casino night, the ghost light opens with "Last time it was a casino. I liked the carpet less."
+- **[Endings](../Endings.md)**: the casino cards, and the " (House Rules)" suffix on the ending name.
+- **[The Dog Situation](The-Dog-Situation.md)**: in the show scene, Dustin tells the dogs "Nobody barks at the tall lady."
 
 </details>
 
 ## Other things about her
 
-- Her name and the show are drawn fresh every time the game loads: see [[The Headliner]].
+- Her name and the show are drawn fresh every time the game loads: see [The Headliner](../Cast/The-Headliner.md).
 - Her entourage shoves back if Dustin shoves her ("Ms. {last} does not do shoving.").
 - Junk email from *Morty (Talent)*: "Lyza LOVES the casino. Do not correct her."
 
 ## Flags
 
-`casino` (`house` \| `theatre`), `foldAct`, `divaStage` (0–3), `cas-{id}` (each casino line said once). See [[Story Flags]].
+`casino` (`house` \| `theatre`), `foldAct`, `divaStage` (0–3), `cas-{id}` (each casino line said once). See [Story Flags](../Story-Flags.md).
 
 ## Planned / ideas
 
@@ -137,24 +137,24 @@ Holding costs 10 + 14 + 18 = 42 patience over the day.
 
 ## Open questions
 
-- An evening fold changes nothing in town. See [[Story Open Questions]].
+- An evening fold changes nothing in town. See [Story Open Questions](../Story-Open-Questions.md).
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Cast]]
-- [[Endings]]
-- [[Interactions]]
-- [[Kyle]]
-- [[Lou]]
-- [[Marge]]
-- [[NPCs and Dialogue]]
-- [[Story]]
-- [[Story Open Questions]]
-- [[Storylines]]
-- [[The Headliner]]
-- [[The Quiet One]]
-- [[Timeline]]
-- [[To The End]]
-- [[What Kyle Did]]
+- [Cast](../Cast/Cast.md)
+- [Endings](../Endings.md)
+- [Interactions](../Interactions.md)
+- [Kyle](../Cast/Kyle.md)
+- [Lou](../Cast/Lou.md)
+- [Marge](../Cast/Marge.md)
+- [NPCs and Dialogue](../../Mechanics/NPCs-and-Dialogue.md)
+- [Story](../Story.md)
+- [Story Open Questions](../Story-Open-Questions.md)
+- [Storylines](Storylines.md)
+- [The Headliner](../Cast/The-Headliner.md)
+- [The Quiet One](The-Quiet-One.md)
+- [Timeline](../Timeline.md)
+- [To The End](To-The-End.md)
+- [What Kyle Did](What-Kyle-Did.md)
 <!-- backlinks:end -->

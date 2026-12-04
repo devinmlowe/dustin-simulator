@@ -1,53 +1,53 @@
-**[[Home]]**
+**[Home](Home.md)**
 
-**[[How to Play]]**
-- [[Getting Started]]
-- [[Controls]]
-- [[Talking to People]]
-- [[The To-Do List and Map]]
-- [[Patience and Meltdowns]]
-- [[Errands and the Notebook]]
-- [[Games in the Game]]
-- [[Achievements]]
-- [[Settings and AI Lines]]
+**[How to Play](How-to-Play/How-to-Play.md)**
+- [Getting Started](How-to-Play/Getting-Started.md)
+- [Controls](How-to-Play/Controls.md)
+- [Talking to People](How-to-Play/Talking-to-People.md)
+- [The To-Do List and Map](How-to-Play/The-To-Do-List-and-Map.md)
+- [Patience and Meltdowns](How-to-Play/Patience-and-Meltdowns.md)
+- [Errands and the Notebook](How-to-Play/Errands-and-the-Notebook.md)
+- [Games in the Game](How-to-Play/Games-in-the-Game.md)
+- [Achievements](How-to-Play/Achievements.md)
+- [Settings and AI Lines](How-to-Play/Settings-and-AI-Lines.md)
 
-**[[Story]]** *(spoilers)*
-- [[The Day]]
-- [[Timeline]]
-- [[Interactions]]
-- [[Storylines]]
-  - [[What Kyle Did]]
-  - [[To The End]]
-  - [[The Quiet One]]
-  - [[Three Small Things]]
-  - [[The Dog Situation]]
-  - [[The Casino]]
-  - [[Gets The Credit]]
-  - [[The Production Meeting]]
-  - [[The HR File]]
-  - [[Errand Catalogue]]
-  - [[The Inbox]]
-- [[Endings]]
-- [[The Loop]]
-- [[Cast]]
-- [[Story Flags]]
-- [[Story Open Questions]]
+**[Story](Story/Story.md)** *(spoilers)*
+- [The Day](Story/The-Day.md)
+- [Timeline](Story/Timeline.md)
+- [Interactions](Story/Interactions.md)
+- [Storylines](Story/Storylines/Storylines.md)
+  - [What Kyle Did](Story/Storylines/What-Kyle-Did.md)
+  - [To The End](Story/Storylines/To-The-End.md)
+  - [The Quiet One](Story/Storylines/The-Quiet-One.md)
+  - [Three Small Things](Story/Storylines/Three-Small-Things.md)
+  - [The Dog Situation](Story/Storylines/The-Dog-Situation.md)
+  - [The Casino](Story/Storylines/The-Casino.md)
+  - [Gets The Credit](Story/Storylines/Gets-The-Credit.md)
+  - [The Production Meeting](Story/Storylines/The-Production-Meeting.md)
+  - [The HR File](Story/Storylines/The-HR-File.md)
+  - [Errand Catalogue](Story/Storylines/Errand-Catalogue.md)
+  - [The Inbox](Story/Storylines/The-Inbox.md)
+- [Endings](Story/Endings.md)
+- [The Loop](Story/The-Loop.md)
+- [Cast](Story/Cast/Cast.md)
+- [Story Flags](Story/Story-Flags.md)
+- [Story Open Questions](Story/Story-Open-Questions.md)
 
-**[[Mechanics]]**
-- [[Architecture]]
-- [[Data Files]]
-- [[Story Engine]]
-- [[Errand System]]
-- [[HR File System]]
-- [[Dog System]]
-- [[NPCs and Dialogue]]
-- [[World and Map]]
-- [[Rendering and Look]]
-- [[Physics]]
-- [[Audio and Voice]]
-- [[AI Improviser]]
-- [[Save Data]]
-- [[Build CI and Releases]]
-- [[Smoke Tests]]
+**[Mechanics](Mechanics/Mechanics.md)**
+- [Architecture](Mechanics/Architecture.md)
+- [Data Files](Mechanics/Data-Files.md)
+- [Story Engine](Mechanics/Story-Engine.md)
+- [Errand System](Mechanics/Errand-System.md)
+- [HR File System](Mechanics/HR-File-System.md)
+- [Dog System](Mechanics/Dog-System.md)
+- [NPCs and Dialogue](Mechanics/NPCs-and-Dialogue.md)
+- [World and Map](Mechanics/World-and-Map.md)
+- [Rendering and Look](Mechanics/Rendering-and-Look.md)
+- [Physics](Mechanics/Physics.md)
+- [Audio and Voice](Mechanics/Audio-and-Voice.md)
+- [AI Improviser](Mechanics/AI-Improviser.md)
+- [Save Data](Mechanics/Save-Data.md)
+- [Build CI and Releases](Mechanics/Build-CI-and-Releases.md)
+- [Smoke Tests](Mechanics/Smoke-Tests.md)
 
-[[About This Wiki]]
+[About This Wiki](About-This-Wiki.md)

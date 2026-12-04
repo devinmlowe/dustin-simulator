@@ -1,4 +1,4 @@
-[[Home]] › [[Mechanics]]
+[Home](../Home.md) › [Mechanics](Mechanics.md)
 
 # Rendering and Look
 
@@ -16,13 +16,13 @@ How the 1998-cartridge look is made.
 
 ## See also
 
-- [[World and Map]]
-- [[Architecture]]
+- [World and Map](World-and-Map.md)
+- [Architecture](Architecture.md)
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Mechanics]]
-- [[Physics]]
-- [[World and Map]]
+- [Mechanics](Mechanics.md)
+- [Physics](Physics.md)
+- [World and Map](World-and-Map.md)
 <!-- backlinks:end -->

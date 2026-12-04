@@ -1,10 +1,10 @@
-[[Home]] › [[Story]] › [[Cast]]
+[Home](../../Home.md) › [Story](../Story.md) › [Cast](Cast.md)
 
 # Dogs
 
 Ten dogs: seven strays and three who belong to somebody. They can talk, they think like dogs, and they have a lot on their minds (mostly one thing at a time). Talking to dogs is calming. Ask one along and it moves into Dustin's office.
 
-Storyline: [[The Dog Situation]]. Source: `DOGS`, `DOG_POOLS` and `PACK` in `src/data/cast.js`.
+Storyline: [The Dog Situation](../Storylines/The-Dog-Situation.md). Source: `DOGS`, `DOG_POOLS` and `PACK` in `src/data/cast.js`.
 
 ## The dogs
 
@@ -54,9 +54,9 @@ Taking an owned dog is stealing: a full mark on the HR file, the hidden achievem
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Cast]]
-- [[Dog System]]
-- [[Endings]]
-- [[Story]]
-- [[The Dog Situation]]
+- [Cast](Cast.md)
+- [Dog System](../../Mechanics/Dog-System.md)
+- [Endings](../Endings.md)
+- [Story](../Story.md)
+- [The Dog Situation](../Storylines/The-Dog-Situation.md)
 <!-- backlinks:end -->

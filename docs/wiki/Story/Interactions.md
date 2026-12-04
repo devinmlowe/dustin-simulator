@@ -1,4 +1,4 @@
-[[Home]] › [[Story]]
+[Home](../Home.md) › [Story](Story.md)
 
 # Interactions
 
@@ -11,16 +11,16 @@ Read across: the row storyline **affects** the column storyline. A blank cell me
 
 | ↓ affects → | Kyle | Marge | Lou | Ghost light | Dogs | Casino | Other Dustin | Meeting | HR file | Endings | Next day |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **[[What Kyle Did]]** | | | | K1 | | | | | | K2 | K3 |
-| **[[To The End]]** | | | | | | | | | | M1 | |
-| **[[The Quiet One]]** | | | | | | | | | | L1 | |
-| **[[Three Small Things]]** | G1 | | | | | | | | | G2 | G3 |
-| **[[The Dog Situation]]** | | | | | | | | | D1 | D2 | D3 |
-| **[[The Casino]]** | C1 | C1 | C1 | | | | | | | C2 | C3 |
-| **[[Gets The Credit]]** | | | | | | | | | | O1 | |
-| **[[The Production Meeting]]** | | P1 | | | | | | | | P2 | |
-| **[[The HR File]]** | | H1 | | | | | | | | H2 | |
-| **[[Errand Catalogue]]** | | E1 | | | E2 | | E3 | | | E4 | |
+| **[What Kyle Did](Storylines/What-Kyle-Did.md)** | | | | K1 | | | | | | K2 | K3 |
+| **[To The End](Storylines/To-The-End.md)** | | | | | | | | | | M1 | |
+| **[The Quiet One](Storylines/The-Quiet-One.md)** | | | | | | | | | | L1 | |
+| **[Three Small Things](Storylines/Three-Small-Things.md)** | G1 | | | | | | | | | G2 | G3 |
+| **[The Dog Situation](Storylines/The-Dog-Situation.md)** | | | | | | | | | D1 | D2 | D3 |
+| **[The Casino](Storylines/The-Casino.md)** | C1 | C1 | C1 | | | | | | | C2 | C3 |
+| **[Gets The Credit](Storylines/Gets-The-Credit.md)** | | | | | | | | | | O1 | |
+| **[The Production Meeting](Storylines/The-Production-Meeting.md)** | | P1 | | | | | | | | P2 | |
+| **[The HR File](Storylines/The-HR-File.md)** | | H1 | | | | | | | | H2 | |
+| **[Errand Catalogue](Storylines/Errand-Catalogue.md)** | | E1 | | | E2 | | E3 | | | E4 | |
 | **Talking to Marge** | | | | | | | | | T1 | | |
 
 </details>
@@ -52,7 +52,7 @@ Read across: the row storyline **affects** the column storyline. A blank cell me
 
 - **D1 → HR file.** Strays −0.5 marks each; owned dogs +1 mark each. A finished pack unlocks the *dogs* escape from HR.
 - **D2 → endings.** THANKS card (invited to the show) or the four-dogs card (not invited).
-- **D3 → next day.** The dogs and the pack's progress appear to carry over. See [[Story Open Questions]].
+- **D3 → next day.** The dogs and the pack's progress appear to carry over. See [Story Open Questions](Story-Open-Questions.md).
 
 ### The casino
 
@@ -90,7 +90,7 @@ Read across: the row storyline **affects** the column storyline. A blank cell me
 <details>
 <summary>Spoiler: the five thank-yous together</summary>
 
-Kyle, Marge, Lou, the ghost light and the dogs are "the five who can notice". Each thank-you is remembered across days. When all five have said it, over however many days, the next ending is *Seen*, whatever the HR file says. See [[Endings]] and [[The Loop]].
+Kyle, Marge, Lou, the ghost light and the dogs are "the five who can notice". Each thank-you is remembered across days. When all five have said it, over however many days, the next ending is *Seen*, whatever the HR file says. See [Endings](Endings.md) and [The Loop](The-Loop.md).
 
 As far as the code shows, no thank-you rules out another: all five can be had on the same day. In practice the evening is crowded: Kyle, Marge's report, Lou's comp, the ghost light's good night and the dogs' show all happen in act 2.
 
@@ -103,7 +103,7 @@ Each link is cited on the storyline page it belongs to. Cross-storyline reads ar
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Story]]
-- [[Storylines]]
-- [[Timeline]]
+- [Story](Story.md)
+- [Storylines](Storylines/Storylines.md)
+- [Timeline](Timeline.md)
 <!-- backlinks:end -->

@@ -1,4 +1,4 @@
-[[Home]] › [[Story]] › [[Storylines]]
+[Home](../../Home.md) › [Story](../Story.md) › [Storylines](Storylines.md)
 
 # The Production Meeting
 
@@ -37,7 +37,7 @@ Coffee (E): three sips. A sip in the quiet between lines takes the edge off. A s
 
 | Outcome | Flags | Effects |
 | --- | --- | --- |
-| **Sat through** | `metSat` set, `walkout` cleared | Job done. Required for Marge's report: see [[To The End]]. |
+| **Sat through** | `metSat` set, `walkout` cleared | Job done. Required for Marge's report: see [To The End](To-The-End.md). |
 | **Walked out** | `walkout` | Achievement *This Could Have Been An Email*. "You walked out. They did not notice." Marge's "gap" line until a meeting is sat through. Priority-3 ending card: "A follow-up meeting has been scheduled about the meeting Dustin left. He is marked as tentative." |
 | **Melted down** | — | The meeting ends without counting. |
 
@@ -47,12 +47,12 @@ The meeting can be started again after a walkout, and sitting through it then cl
 
 ## Effects on other storylines
 
-- [[To The End]]: sitting through a meeting is one of the three prerequisites.
-- [[Endings]]: the walkout card.
+- [To The End](To-The-End.md): sitting through a meeting is one of the three prerequisites.
+- [Endings](../Endings.md): the walkout card.
 
 ## Flags
 
-`metSat`, `walkout`. See [[Story Flags]].
+`metSat`, `walkout`. See [Story Flags](../Story-Flags.md).
 
 ## Planned / ideas
 
@@ -60,18 +60,18 @@ The meeting can be started again after a walkout, and sitting through it then cl
 
 ## Open questions
 
-- None noted yet. See also [[Story Open Questions]].
+- None noted yet. See also [Story Open Questions](../Story-Open-Questions.md).
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Cast]]
-- [[Endings]]
-- [[Interactions]]
-- [[Marge]]
-- [[NPCs and Dialogue]]
-- [[Story]]
-- [[Storylines]]
-- [[Timeline]]
-- [[To The End]]
+- [Cast](../Cast/Cast.md)
+- [Endings](../Endings.md)
+- [Interactions](../Interactions.md)
+- [Marge](../Cast/Marge.md)
+- [NPCs and Dialogue](../../Mechanics/NPCs-and-Dialogue.md)
+- [Story](../Story.md)
+- [Storylines](Storylines.md)
+- [Timeline](../Timeline.md)
+- [To The End](To-The-End.md)
 <!-- backlinks:end -->

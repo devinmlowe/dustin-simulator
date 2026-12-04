@@ -1,4 +1,4 @@
-[[Home]] › [[Mechanics]]
+[Home](../Home.md) › [Mechanics](Mechanics.md)
 
 # Architecture
 
@@ -15,14 +15,14 @@ How the source fits together: modules, the shared state object, hooks, and the m
 
 ## See also
 
-- [[Data Files]]
-- [[Story Engine]]
-- [[Save Data]]
+- [Data Files](Data-Files.md)
+- [Story Engine](Story-Engine.md)
+- [Save Data](Save-Data.md)
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Audio and Voice]]
-- [[Mechanics]]
-- [[Rendering and Look]]
+- [Audio and Voice](Audio-and-Voice.md)
+- [Mechanics](Mechanics.md)
+- [Rendering and Look](Rendering-and-Look.md)
 <!-- backlinks:end -->

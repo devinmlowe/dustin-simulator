@@ -1,4 +1,4 @@
-[[Home]] › [[How to Play]]
+[Home](../Home.md) › [How to Play](How-to-Play.md)
 
 # Achievements
 
@@ -13,13 +13,13 @@ The achievement list, without spoiling the hidden ones.
 
 ## See also
 
-- [[Games in the Game]]
-- [[Story]] (spoilers)
+- [Games in the Game](Games-in-the-Game.md)
+- [Story](../Story/Story.md) (spoilers)
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Endings]]
-- [[Games in the Game]]
-- [[How to Play]]
+- [Endings](../Story/Endings.md)
+- [Games in the Game](Games-in-the-Game.md)
+- [How to Play](How-to-Play.md)
 <!-- backlinks:end -->

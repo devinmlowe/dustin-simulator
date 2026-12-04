@@ -1,4 +1,4 @@
-[[Home]] › [[How to Play]]
+[Home](../Home.md) › [How to Play](How-to-Play.md)
 
 # Patience and Meltdowns
 
@@ -15,13 +15,13 @@ The stupidity meter, what fills it, what drains it, and what a meltdown does.
 
 ## See also
 
-- [[Talking to People]]
-- [[The HR File]] (spoilers)
+- [Talking to People](Talking-to-People.md)
+- [The HR File](../Story/Storylines/The-HR-File.md) (spoilers)
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Dustin]]
-- [[How to Play]]
-- [[Talking to People]]
+- [Dustin](../Story/Cast/Dustin.md)
+- [How to Play](How-to-Play.md)
+- [Talking to People](Talking-to-People.md)
 <!-- backlinks:end -->

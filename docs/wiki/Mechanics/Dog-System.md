@@ -1,4 +1,4 @@
-[[Home]] › [[Mechanics]]
+[Home](../Home.md) › [Mechanics](Mechanics.md)
 
 # Dog System
 
@@ -16,11 +16,11 @@ src/game/dogs.js: dogs, following, the office pack and its beats.
 
 ## See also
 
-- [[The Dog Situation]]
-- [[Dogs]]
+- [The Dog Situation](../Story/Storylines/The-Dog-Situation.md)
+- [Dogs](../Story/Cast/Dogs.md)
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Mechanics]]
+- [Mechanics](Mechanics.md)
 <!-- backlinks:end -->

@@ -1,4 +1,4 @@
-[[Home]] › [[Mechanics]]
+[Home](../Home.md) › [Mechanics](Mechanics.md)
 
 # Smoke Tests
 
@@ -15,11 +15,11 @@ scripts/smoke.cjs: the end-to-end test of the built game.
 
 ## See also
 
-- [[Build CI and Releases]]
+- [Build CI and Releases](Build-CI-and-Releases.md)
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Build CI and Releases]]
-- [[Mechanics]]
+- [Build, CI and Releases](Build-CI-and-Releases.md)
+- [Mechanics](Mechanics.md)
 <!-- backlinks:end -->

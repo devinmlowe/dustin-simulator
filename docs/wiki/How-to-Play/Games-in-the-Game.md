@@ -1,4 +1,4 @@
-[[Home]] › [[How to Play]]
+[Home](../Home.md) › [How to Play](How-to-Play.md)
 
 # Games in the Game
 
@@ -15,13 +15,13 @@ The playable games inside the game.
 
 ## See also
 
-- [[Achievements]]
-- [[Mechanics]]
+- [Achievements](Achievements.md)
+- [Mechanics](../Mechanics/Mechanics.md)
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Achievements]]
-- [[How to Play]]
-- [[The Quiet One]]
+- [Achievements](Achievements.md)
+- [How to Play](How-to-Play.md)
+- [The Quiet One](../Story/Storylines/The-Quiet-One.md)
 <!-- backlinks:end -->

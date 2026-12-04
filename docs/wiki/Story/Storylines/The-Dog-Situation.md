@@ -1,4 +1,4 @@
-[[Home]] › [[Story]] › [[Storylines]]
+[Home](../../Home.md) › [Story](../Story.md) › [Storylines](Storylines.md)
 
 # The Dog Situation
 
@@ -6,8 +6,8 @@
 
 | | |
 | --- | --- |
-| Whose | The [[Dogs]] |
-| Also involves | Dustin's office, the jogger, Aunt Carol, Officer Dunley (the owners), Gravy and the cupcake errand, [[The HR File]] |
+| Whose | The [Dogs](../Cast/Dogs.md) |
+| Also involves | Dustin's office, the jogger, Aunt Carol, Officer Dunley (the owners), Gravy and the cupcake errand, [The HR File](The-HR-File.md) |
 | Spans | Any time (collecting, and the six chapters) → evening (the show) |
 | Notebook title | *The Dog Situation* |
 | Thank-you | Yes |
@@ -20,9 +20,9 @@
 
 - The first time a dog speaks to Dustin, the notebook says: *"The dogs in this town talk. Nobody else has mentioned it."* and the thread starts: **Ask a dog to come with you**.
 - Ask a dog to come ("Come on. With me.") and it follows. Walk it to Dustin's office and it stays. Each dog is +100 score.
-- **Strays** taken in take half a mark off the [[HR file|The HR File]] ("rescued a dog").
+- **Strays** taken in take half a mark off the [HR file](The-HR-File.md) ("rescued a dog").
 - **Owned dogs** (Pretzel the jogger's, Mr. Buttons who is Aunt Carol's, Officer Kibble who is Officer Dunley's) can be taken: the option reads "Steal this dog." That adds a full mark to the HR file, earns *Technically A Felony*, and the owner, if nearby, objects ("Pretzel? PRETZEL? We were at mile ninety!").
-- **Gravy** will not get up without a cupcake. That is the `cupcake` errand: see [[Errand Catalogue]].
+- **Gravy** will not get up without a cupcake. That is the `cupcake` errand: see [Errand Catalogue](Errand-Catalogue.md).
 - Two dogs in the office: "They have started holding meetings." Four: "They look organised. That cannot be good. Go and talk to them."
 - Thread steps meanwhile: **Walk the dog to your office** → **Find more dogs ({n} in your office; 4 makes a meeting)**.
 
@@ -31,7 +31,7 @@
 <details>
 <summary>Spoiler: the six chapters</summary>
 
-With four dogs in the office, the pack gives itself jobs: **chief**, **hunter**, **thinker** and **pup**, each taken by the first dog on that job's list who is in the office (see [[Dogs]]). Each chapter is a scene when Dustin talks to the pack. Any reply moves it on (+50 score, a little rage); walking away leaves it for later. Chapters come at least 20 seconds apart. If Dustin does not come to look, after a while: "Something is going on in your office. It sounds like a meeting. With barking."
+With four dogs in the office, the pack gives itself jobs: **chief**, **hunter**, **thinker** and **pup**, each taken by the first dog on that job's list who is in the office (see [Dogs](../Cast/Dogs.md)). Each chapter is a scene when Dustin talks to the pack. Any reply moves it on (+50 score, a little rage); walking away leaves it for later. Chapters come at least 20 seconds apart. If Dustin does not come to look, after a while: "Something is going on in your office. It sounds like a meeting. With barking."
 
 | # | Chapter | Who speaks | What happens |
 | --- | --- | --- | --- |
@@ -98,17 +98,17 @@ Hidden achievements here: *Pack Leader* (6 dogs), *No Dog Left Behind* (every do
 <details>
 <summary>Spoiler: what this storyline touches</summary>
 
-- **[[The HR File]]**: rescuing strays lowers the file, stealing dogs raises it. Once the pack is done and Dustin has collected at least two dogs, a third escape from the HR presentation unlocks: the pack votes Dustin into sensitivity training. See [[The HR File]].
-- **[[Errand Catalogue]]**: Gravy will only come after the `cupcake` errand.
-- **[[The Loop]]**: the dogs and the pack's progress appear to carry over to later days (they are not cleared by a new day). See [[Story Open Questions]].
-- **[[Endings]]**: the dogs count towards *Seen* ("The dogs sat").
+- **[The HR File](The-HR-File.md)**: rescuing strays lowers the file, stealing dogs raises it. Once the pack is done and Dustin has collected at least two dogs, a third escape from the HR presentation unlocks: the pack votes Dustin into sensitivity training. See [The HR File](The-HR-File.md).
+- **[Errand Catalogue](Errand-Catalogue.md)**: Gravy will only come after the `cupcake` errand.
+- **[The Loop](../The-Loop.md)**: the dogs and the pack's progress appear to carry over to later days (they are not cleared by a new day). See [Story Open Questions](../Story-Open-Questions.md).
+- **[Endings](../Endings.md)**: the dogs count towards *Seen* ("The dogs sat").
 - **AI lines**: once they are coming to the show, an improvised dog knows it has been told about sitting.
 
 </details>
 
 ## Flags
 
-The dogs keep their own save data rather than story flags: `save.dogs` (who has been collected), `save.pack.beat` (0–6), `save.pack.done`, `save.dogsMet`. The thank-you is `dogs` in the day's thanks. See [[Story Flags]].
+The dogs keep their own save data rather than story flags: `save.dogs` (who has been collected), `save.pack.beat` (0–6), `save.pack.done`, `save.dogsMet`. The thank-you is `dogs` in the day's thanks. See [Story Flags](../Story-Flags.md).
 
 ## Planned / ideas
 
@@ -116,23 +116,23 @@ The dogs keep their own save data rather than story flags: `save.dogs` (who has 
 
 ## Open questions
 
-- Whether the dogs and the pack are meant to carry over to the next day. See [[Story Open Questions]].
+- Whether the dogs and the pack are meant to carry over to the next day. See [Story Open Questions](../Story-Open-Questions.md).
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Cast]]
-- [[Dog System]]
-- [[Dogs]]
-- [[Endings]]
-- [[Errand Catalogue]]
-- [[Interactions]]
-- [[Story]]
-- [[Story Open Questions]]
-- [[Storylines]]
-- [[The Casino]]
-- [[The HR File]]
-- [[The Inbox]]
-- [[The Loop]]
-- [[Timeline]]
+- [Cast](../Cast/Cast.md)
+- [Dog System](../../Mechanics/Dog-System.md)
+- [Dogs](../Cast/Dogs.md)
+- [Endings](../Endings.md)
+- [Errand Catalogue](Errand-Catalogue.md)
+- [Interactions](../Interactions.md)
+- [Story](../Story.md)
+- [Story Open Questions](../Story-Open-Questions.md)
+- [Storylines](Storylines.md)
+- [The Casino](The-Casino.md)
+- [The HR File](The-HR-File.md)
+- [The Inbox](The-Inbox.md)
+- [The Loop](../The-Loop.md)
+- [Timeline](../Timeline.md)
 <!-- backlinks:end -->

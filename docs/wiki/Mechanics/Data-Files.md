@@ -1,4 +1,4 @@
-[[Home]] › [[Mechanics]]
+[Home](../Home.md) › [Mechanics](Mechanics.md)
 
 # Data Files
 
@@ -17,14 +17,14 @@ The script files a writer edits: cast.js, missions.js, marquee.js.
 
 ## See also
 
-- [[Story Engine]]
-- [[Cast]]
+- [Story Engine](Story-Engine.md)
+- [Cast](../Story/Cast/Cast.md)
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Architecture]]
-- [[Cast]]
-- [[Home]]
-- [[Mechanics]]
+- [Architecture](Architecture.md)
+- [Cast](../Story/Cast/Cast.md)
+- [Dustin Simulator Wiki](../Home.md)
+- [Mechanics](Mechanics.md)
 <!-- backlinks:end -->

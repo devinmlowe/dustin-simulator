@@ -1,13 +1,13 @@
-[[Home]] › [[Story]] › [[Storylines]]
+[Home](../../Home.md) › [Story](../Story.md) › [Storylines](Storylines.md)
 
 # To The End
 
-**Summary (spoiler-free):** [[Marge]], the stage manager, has written rehearsal report #213. It is 94 pages long. It is about Dustin. Nobody has ever read one to the end.
+**Summary (spoiler-free):** [Marge](../Cast/Marge.md), the stage manager, has written rehearsal report #213. It is 94 pages long. It is about Dustin. Nobody has ever read one to the end.
 
 | | |
 | --- | --- |
-| Whose | [[Marge]] |
-| Also involves | Steve (rentals), Mrs. Pennington-Voss, the production meeting, [[The HR File]] |
+| Whose | [Marge](../Cast/Marge.md) |
+| Also involves | Steve (rentals), Mrs. Pennington-Voss, the production meeting, [The HR File](The-HR-File.md) |
 | Spans | Groundwork at any time → the report in the evening |
 | Notebook title | *To The End* (it is an errand: `report`) |
 | Thank-you | Yes, unless the last page is the `bad` one (and even then it can be earned back) |
@@ -22,7 +22,7 @@ The report errand does not exist until three things are true, in any order:
 
 1. **The sandwich is back.** Errand `sandwich` (*Property Of Props*), from Marge: her prop sandwich, in every show since 1998, is missing. It is on the roof, somebody's lunch spot. Bring it to Marge at stage left. "It has a bite out of it. I am putting that in the report."
 2. **Form 12-B is filed.** Errand `form` (*Sign Here*), from Steve or his email: get Marge to sign it, then file it in the cabinet in Dustin's office ("Under S, for 'Steve's problem'").
-3. **A production meeting has been sat through** (`metSat`). See [[The Production Meeting]].
+3. **A production meeting has been sat through** (`metSat`). See [The Production Meeting](The-Production-Meeting.md).
 
 If Dustin walked out of the meeting and has not sat through one since, Marge has a line, once:
 
@@ -38,7 +38,7 @@ With the groundwork done, in the evening the errand `report` appears: Marge asks
 1. **Read Marge's report. All of it.** At the lectern by her desk, stage left. One press per page:
    - "REHEARSAL REPORT #213. Page 1 of 94." — "Item 1: the sandwich has been recovered. See appendix C: bite."
    - "Page 47." — "Item 212: form 12-B was filed. Under S. This has been logged as initiative."
-   - **Page 94**, which depends on the [[HR file|The HR File]] at that moment:
+   - **Page 94**, which depends on the [HR file](The-HR-File.md) at that moment:
 
      | HR tier | Page 94 |
      | --- | --- |
@@ -75,18 +75,18 @@ Reading the binder before the errand exists only shows: "Ninety-four pages. It i
 <details>
 <summary>Spoiler: what this storyline touches</summary>
 
-- **[[The Production Meeting]]**: sitting through it (`metSat`) is required; walking out (`walkout`) causes the "gap" line and a priority-3 ending card about a follow-up meeting.
-- **[[The HR File]]**: the file decides page 94. Separately, having talked to Marge at all unlocks the *blackout* escape from the HR presentation.
-- **[[Errand Catalogue]]**: the sandwich and form 12-B errands are prerequisites. Form 12-C (`form2`) is not.
-- **[[The Casino]]**: in a casino town, Marge says "Places in five. Bets in four. Both are in the report."
-- **[[The Loop]]**: on a later day Marge's first line is "We are at places in five. I feel I have said that…"
+- **[The Production Meeting](The-Production-Meeting.md)**: sitting through it (`metSat`) is required; walking out (`walkout`) causes the "gap" line and a priority-3 ending card about a follow-up meeting.
+- **[The HR File](The-HR-File.md)**: the file decides page 94. Separately, having talked to Marge at all unlocks the *blackout* escape from the HR presentation.
+- **[Errand Catalogue](Errand-Catalogue.md)**: the sandwich and form 12-B errands are prerequisites. Form 12-C (`form2`) is not.
+- **[The Casino](The-Casino.md)**: in a casino town, Marge says "Places in five. Bets in four. Both are in the report."
+- **[The Loop](../The-Loop.md)**: on a later day Marge's first line is "We are at places in five. I feel I have said that…"
 - **AI lines**: until the report is read, an improvised Marge never says what is on the last page.
 
 </details>
 
 ## Flags
 
-`metSat`, `walkout`, `margeGap`, `report` (`good` \| `neutral` \| `bad`). The errands' own state is kept separately from flags. See [[Story Flags]].
+`metSat`, `walkout`, `margeGap`, `report` (`good` \| `neutral` \| `bad`). The errands' own state is kept separately from flags. See [Story Flags](../Story-Flags.md).
 
 ## Planned / ideas
 
@@ -94,20 +94,20 @@ Reading the binder before the errand exists only shows: "Ninety-four pages. It i
 
 ## Open questions
 
-- None noted yet. See also [[Story Open Questions]].
+- None noted yet. See also [Story Open Questions](../Story-Open-Questions.md).
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Cast]]
-- [[Endings]]
-- [[Errand Catalogue]]
-- [[Interactions]]
-- [[Marge]]
-- [[Story]]
-- [[Storylines]]
-- [[The HR File]]
-- [[The Loop]]
-- [[The Production Meeting]]
-- [[Timeline]]
+- [Cast](../Cast/Cast.md)
+- [Endings](../Endings.md)
+- [Errand Catalogue](Errand-Catalogue.md)
+- [Interactions](../Interactions.md)
+- [Marge](../Cast/Marge.md)
+- [Story](../Story.md)
+- [Storylines](Storylines.md)
+- [The HR File](The-HR-File.md)
+- [The Loop](../The-Loop.md)
+- [The Production Meeting](The-Production-Meeting.md)
+- [Timeline](../Timeline.md)
 <!-- backlinks:end -->

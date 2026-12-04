@@ -1,4 +1,4 @@
-[[Home]] › [[Mechanics]]
+[Home](../Home.md) › [Mechanics](Mechanics.md)
 
 # Audio and Voice
 
@@ -13,10 +13,10 @@ Synthesised music and effects, and browser text-to-speech voices.
 
 ## See also
 
-- [[Architecture]]
+- [Architecture](Architecture.md)
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Mechanics]]
+- [Mechanics](Mechanics.md)
 <!-- backlinks:end -->

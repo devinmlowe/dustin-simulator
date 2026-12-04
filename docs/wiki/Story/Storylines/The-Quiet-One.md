@@ -1,12 +1,12 @@
-[[Home]] › [[Story]] › [[Storylines]]
+[Home](../../Home.md) › [Story](../Story.md) › [Storylines](Storylines.md)
 
 # The Quiet One
 
-**Summary (spoiler-free):** [[Lou]] runs The Dead Mic, the bar across town, and is the only reasonable person in it. Lou has never asked Dustin for anything.
+**Summary (spoiler-free):** [Lou](../Cast/Lou.md) runs The Dead Mic, the bar across town, and is the only reasonable person in it. Lou has never asked Dustin for anything.
 
 | | |
 | --- | --- |
-| Whose | [[Lou]] |
+| Whose | [Lou](../Cast/Lou.md) |
 | Also involves | The box office (lobby) |
 | Spans | Morning (a line) → afternoon (a line) → evening (an errand) |
 | Notebook title | *The Quiet One* |
@@ -74,17 +74,17 @@ There is no wrong answer in Lou's storyline. The only way to miss it is not to g
 <details>
 <summary>Spoiler: what this storyline touches</summary>
 
-- **[[The Casino]]**: Lou's morning reply can mention the headliner. In a casino town Lou says "Heard you're a casino now. I won't be changing anything."
-- **[[The Loop]]**: on a later day Lou opens with "You look like you have had this day before."
-- **[[Endings]]**: Lou's THANKS card; Lou counts towards the *Seen* ending ("Lou sat through it").
-- **Not part of the storyline**: "The usual" at the bar (−40 rage, once every 45 seconds, and the achievement *The Usual*) and Lou's Raulk board are separate. See [[Games in the Game]].
+- **[The Casino](The-Casino.md)**: Lou's morning reply can mention the headliner. In a casino town Lou says "Heard you're a casino now. I won't be changing anything."
+- **[The Loop](../The-Loop.md)**: on a later day Lou opens with "You look like you have had this day before."
+- **[Endings](../Endings.md)**: Lou's THANKS card; Lou counts towards the *Seen* ending ("Lou sat through it").
+- **Not part of the storyline**: "The usual" at the bar (−40 rage, once every 45 seconds, and the achievement *The Usual*) and Lou's Raulk board are separate. See [Games in the Game](../../How-to-Play/Games-in-the-Game.md).
 - **AI lines**: an improvised Lou never asks for a ticket; once thanked, Lou is closing the bar tonight and not making a fuss.
 
 </details>
 
 ## Flags
 
-`louM`, `louA`, `louWear`. See [[Story Flags]].
+`louM`, `louA`, `louWear`. See [Story Flags](../Story-Flags.md).
 
 ## Planned / ideas
 
@@ -92,18 +92,18 @@ There is no wrong answer in Lou's storyline. The only way to miss it is not to g
 
 ## Open questions
 
-- None noted yet. See also [[Story Open Questions]].
+- None noted yet. See also [Story Open Questions](../Story-Open-Questions.md).
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Cast]]
-- [[Errand Catalogue]]
-- [[Interactions]]
-- [[Lou]]
-- [[Story]]
-- [[Storylines]]
-- [[The Casino]]
-- [[The Loop]]
-- [[Timeline]]
+- [Cast](../Cast/Cast.md)
+- [Errand Catalogue](Errand-Catalogue.md)
+- [Interactions](../Interactions.md)
+- [Lou](../Cast/Lou.md)
+- [Story](../Story.md)
+- [Storylines](Storylines.md)
+- [The Casino](The-Casino.md)
+- [The Loop](../The-Loop.md)
+- [Timeline](../Timeline.md)
 <!-- backlinks:end -->

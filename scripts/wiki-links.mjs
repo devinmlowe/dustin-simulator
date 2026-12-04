@@ -5,19 +5,21 @@
 //   node scripts/wiki-links.mjs --check   check only; also fails if a "Linked from" section is out of date
 //   node scripts/wiki-links.mjs --depth   also print how many hops each page is from Home
 //
-// The wiki is published from docs/wiki to the GitHub wiki, which finds a page by
-// its file name whatever folder it is in, so names must be unique. Links are
-// GitHub wiki links: [[Page Name]] or [[shown text|Page Name]], a space standing
-// for a hyphen in the file name. Rules (see docs/wiki/About-This-Wiki.md):
-//   - every link points at a page that exists;
+// The wiki is published from docs/wiki to the GitHub wiki by a workflow that
+// turns links between pages into wiki links. Pages link to each other with
+// ordinary relative Markdown links to the .md file, e.g.
+// [What Kyle Did](Storylines/What-Kyle-Did.md), so they also work when browsing
+// the repository. The GitHub wiki finds a page by its file name whatever folder
+// it is in, so file names must be unique. Rules (see docs/wiki/About-This-Wiki.md):
+//   - every link to a .md file points at a page that exists;
 //   - every page is reachable from Home in at most MAX_HOPS links, following page
 //     bodies only: not the sidebar or footer, and not the generated backlinks.
 
-import { readdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
-import { join, relative, basename } from 'node:path';
+import { readdirSync, readFileSync, writeFileSync, statSync, existsSync } from 'node:fs';
+import { join, relative, basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..', 'docs', 'wiki');
+const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '..', 'docs', 'wiki');
 const MAX_HOPS = 5;
 const START = '<!-- backlinks:start -->';
 const END = '<!-- backlinks:end -->';
@@ -32,101 +34,111 @@ function walk(dir) {
   });
 }
 
-/** The page a link points at, as a file name without .md. */
-const pageOf = (target) => target.trim().replace(/\s+/g, '-');
-/** How a page name reads in a link. */
-const titleOf = (name) => name.replace(/-/g, ' ');
-const special = (name) => name.startsWith('_');
+const nameOf = (path) => basename(path, '.md');
+const special = (path) => nameOf(path).startsWith('_');
+const show = (path) => relative(ROOT, path);
 
 /** The text with fenced code, inline code and the generated backlinks taken out. */
 function body(text) {
-  const i = text.indexOf(START);
-  const main = i >= 0 ? text.slice(0, i) : text;
+  const i = text.indexOf(START), j = text.indexOf(END);
+  const main = i >= 0 && j > i ? text.slice(0, i) + text.slice(j + END.length) : text;
   return main.replace(/^```[\s\S]*?^```/gm, '').replace(/`[^`\n]*`/g, '');
 }
+
+const LINK = /\[[^\]]*\]\(([^)\s]+?\.md)(?:#[^)\s]*)?\)/g;
 
 /** The breadcrumb: a first line of nothing but links back up. Not counted as a backlink. */
 function crumb(text) {
   const first = text.split('\n', 1)[0];
-  return /^(\s*\[\[[^\]]+\]\]\s*(›\s*)?)+$/.test(first) ? first : '';
+  return /^(\s*\[[^\]]+\]\([^)\s]+\.md\)\s*(›\s*)?)+$/.test(first) ? first : '';
 }
 
-/** Every [[link]] in some text: [[Page]], [[text|Page]], or [[text\|Page]] inside a table. */
-function links(text) {
-  const out = [];
-  for (const m of text.matchAll(/\[\[([^\]]+)\]\]/g)) {
-    const parts = m[1].split(/\\?\|/);
-    out.push(pageOf(parts[parts.length - 1]));
-  }
-  return out;
+/** Every link to a .md file in some text, resolved to an absolute path. Web links are ignored. */
+function links(text, from) {
+  return [...text.matchAll(LINK)]
+    .map((m) => m[1])
+    .filter((href) => !/^[a-z]+:/i.test(href))
+    .map((href) => resolve(dirname(from), decodeURI(href)));
 }
 
-const files = walk(ROOT);
-const pages = new Map(); // name -> { path, text, out }
+/** A page's title: its first heading, or its name. */
+const titleOf = (text, path) => (text.match(/^# (.+)$/m) || [, nameOf(path).replace(/-/g, ' ')])[1].trim();
+
+const pages = new Map(); // absolute path -> { text, title, out, refs }
+const names = new Map(); // file name -> path, for the wiki's flat namespace
 const errors = [];
 
-for (const path of files) {
-  const name = basename(path, '.md');
-  if (pages.has(name)) errors.push(`two pages are called ${name}: ${relative(ROOT, pages.get(name).path)} and ${relative(ROOT, path)}`);
+for (const path of walk(ROOT)) {
+  const name = nameOf(path);
+  if (names.has(name)) errors.push(`two pages are called ${name}: ${show(names.get(name))} and ${show(path)}`);
+  names.set(name, path);
   const text = readFileSync(path, 'utf8');
   const b = body(text), c = crumb(b);
-  pages.set(name, { path, text, out: links(b), refs: links(c ? b.slice(c.length) : b) });
+  pages.set(path, { text, title: titleOf(text, path), out: links(b, path), refs: links(c ? b.slice(c.length) : b, path) });
 }
 
-for (const [name, p] of pages) {
-  for (const t of p.out) if (!pages.has(t)) errors.push(`${relative(ROOT, p.path)}: [[${titleOf(t)}]] points at no page`);
+for (const [path, p] of pages) {
+  for (const t of p.out) {
+    if (!pages.has(t)) errors.push(`${show(path)}: links to ${relative(dirname(path), t)}, which ${existsSync(t) ? 'is outside docs/wiki' : 'does not exist'}`);
+  }
 }
 
 // hops from Home, page bodies only
-const depth = new Map([['Home', 0]]);
-const queue = ['Home'];
-while (queue.length) {
-  const name = queue.shift();
-  const p = pages.get(name);
-  if (!p || special(name)) continue;
-  for (const t of p.out) {
-    if (!pages.has(t) || depth.has(t)) continue;
-    depth.set(t, depth.get(name) + 1);
-    queue.push(t);
+const HOME = join(ROOT, 'Home.md');
+const depth = new Map();
+if (!pages.has(HOME)) errors.push('there is no Home.md');
+else {
+  depth.set(HOME, 0);
+  const queue = [HOME];
+  while (queue.length) {
+    const path = queue.shift();
+    if (special(path)) continue; // the sidebar and footer are on every page: they do not count as a path
+    for (const t of pages.get(path).out) {
+      if (!pages.has(t) || depth.has(t)) continue;
+      depth.set(t, depth.get(path) + 1);
+      queue.push(t);
+    }
   }
 }
-if (!pages.has('Home')) errors.push('there is no Home.md');
-for (const name of pages.keys()) {
-  if (special(name)) continue;
-  if (!depth.has(name)) errors.push(`${name} cannot be reached from Home`);
-  else if (depth.get(name) > MAX_HOPS) errors.push(`${name} is ${depth.get(name)} hops from Home (at most ${MAX_HOPS})`);
+for (const path of pages.keys()) {
+  if (special(path)) continue;
+  if (!depth.has(path)) errors.push(`${show(path)} cannot be reached from Home`);
+  else if (depth.get(path) > MAX_HOPS) errors.push(`${show(path)} is ${depth.get(path)} hops from Home (at most ${MAX_HOPS})`);
 }
 
 // backlinks: who links here, from page bodies (not the sidebar, the footer or a breadcrumb)
-const from = new Map([...pages.keys()].map((n) => [n, new Set()]));
-for (const [name, p] of pages) {
-  if (special(name)) continue;
-  for (const t of p.refs) if (t !== name && from.has(t)) from.get(t).add(name);
+const from = new Map([...pages.keys()].map((p) => [p, new Set()]));
+for (const [path, p] of pages) {
+  if (special(path)) continue;
+  for (const t of p.refs) if (t !== path && from.has(t)) from.get(t).add(path);
 }
 
 let stale = 0;
-for (const [name, p] of pages) {
+for (const [path, p] of pages) {
   if (errors.length) break; // fix the links first: backlinks from a broken wiki would be wrong
-  if (special(name)) continue;
-  const list = [...from.get(name)].sort((a, b) => titleOf(a).localeCompare(titleOf(b)));
-  const section = `${START}\n## Linked from\n\n${list.length ? list.map((n) => `- [[${titleOf(n)}]]`).join('\n') : '- (nothing yet)'}\n${END}`;
+  if (special(path)) continue;
+  const list = [...from.get(path)]
+    .map((s) => ({ title: pages.get(s).title, href: relative(dirname(path), s) }))
+    .sort((a, b) => a.title.localeCompare(b.title));
+  const items = list.length ? list.map((l) => `- [${l.title}](${l.href})`).join('\n') : '- (nothing yet)';
+  const section = `${START}\n## Linked from\n\n${items}\n${END}`;
   const i = p.text.indexOf(START), j = p.text.indexOf(END);
   const next = i >= 0 && j > i
     ? p.text.slice(0, i) + section + p.text.slice(j + END.length)
     : p.text.replace(/\s*$/, '\n\n') + section + '\n';
   if (next === p.text) continue;
   stale++;
-  if (!checkOnly) writeFileSync(p.path, next);
+  if (!checkOnly) writeFileSync(path, next);
 }
 
 if (args.has('--depth')) {
-  for (const [n, d] of [...depth].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))) console.log(`${d}  ${n}`);
+  for (const [p, d] of [...depth].sort((a, b) => a[1] - b[1] || show(a[0]).localeCompare(show(b[0])))) console.log(`${d}  ${show(p)}`);
 }
 if (checkOnly && stale) errors.push(`${stale} page(s) have an out-of-date "Linked from" section: run node scripts/wiki-links.mjs`);
 
-const deepest = Math.max(...[...depth.values()]);
 if (errors.length) {
   for (const e of errors) console.error('✗ ' + e);
   process.exit(1);
 }
+const deepest = depth.size ? Math.max(...depth.values()) : 0;
 console.log(`✓ ${pages.size} pages, every link resolves, deepest page ${deepest} hops from Home${checkOnly ? '' : stale ? `, ${stale} backlink section(s) updated` : ''}.`);

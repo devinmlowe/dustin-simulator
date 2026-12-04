@@ -1,8 +1,8 @@
-[[Home]] › [[Story]]
+[Home](../Home.md) › [Story](Story.md)
 
 # Story Flags
 
-Everything the game records about the day's story, for checking a page against the code. Day flags live in `save.story.flags` and are cleared by a new day (see [[The Loop]]). Set and read with `story.set()`, `story.get()` and `story.has()` in `src/game/story.js`. How the engine works: [[Story Engine]].
+Everything the game records about the day's story, for checking a page against the code. Day flags live in `save.story.flags` and are cleared by a new day (see [The Loop](The-Loop.md)). Set and read with `story.set()`, `story.get()` and `story.has()` in `src/game/story.js`. How the engine works: [Story Engine](../Mechanics/Story-Engine.md).
 
 <details>
 <summary>Spoiler: day flags</summary>
@@ -50,24 +50,24 @@ Everything the game records about the day's story, for checking a page against t
 | `save.wanted`, `save.hr` | The HR file; visits, sittings, escapes, and `seen` exits |
 | `save.stats.talk_marge` | Times Dustin has talked to Marge (unlocks the blackout exit) |
 
-See [[Save Data]].
+See [Save Data](../Mechanics/Save-Data.md).
 
 </details>
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Gets The Credit]]
-- [[Mechanics]]
-- [[Story]]
-- [[Story Engine]]
-- [[Storylines]]
-- [[The Casino]]
-- [[The Dog Situation]]
-- [[The HR File]]
-- [[The Production Meeting]]
-- [[The Quiet One]]
-- [[Three Small Things]]
-- [[To The End]]
-- [[What Kyle Did]]
+- [Gets The Credit](Storylines/Gets-The-Credit.md)
+- [Mechanics](../Mechanics/Mechanics.md)
+- [Story](Story.md)
+- [Story Engine](../Mechanics/Story-Engine.md)
+- [Storylines](Storylines/Storylines.md)
+- [The Casino](Storylines/The-Casino.md)
+- [The Dog Situation](Storylines/The-Dog-Situation.md)
+- [The HR File](Storylines/The-HR-File.md)
+- [The Production Meeting](Storylines/The-Production-Meeting.md)
+- [The Quiet One](Storylines/The-Quiet-One.md)
+- [Three Small Things](Storylines/Three-Small-Things.md)
+- [To The End](Storylines/To-The-End.md)
+- [What Kyle Did](Storylines/What-Kyle-Did.md)
 <!-- backlinks:end -->

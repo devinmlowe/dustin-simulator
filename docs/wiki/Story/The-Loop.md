@@ -1,4 +1,4 @@
-[[Home]] › [[Story]]
+[Home](../Home.md) › [Story](Story.md)
 
 # The Loop
 
@@ -20,8 +20,8 @@ After the ending cards: **NEW GAME+.** "The same day. Everyone is a little more 
 | The catwalk pigeons (back on the rail) | The HR exits already seen |
 | Which story emails have been read (they arrive again) | The unread count on the monitor |
 | | Publisher rats already found, and places already visited |
-| | Where props were left, within one browser session: "the set remembers" (props are not saved, so a reload puts them back) (see [[Story Open Questions]]) |
-| | The dogs in the office and the pack's progress (appears so: see [[Story Open Questions]]) |
+| | Where props were left, within one browser session: "the set remembers" (props are not saved, so a reload puts them back) (see [Story Open Questions](Story-Open-Questions.md)) |
+| | The dogs in the office and the pack's progress (appears so: see [Story Open Questions](Story-Open-Questions.md)) |
 
 ## Getting more stupid
 
@@ -32,7 +32,7 @@ Every line hurts more on each new day: ×1.25 on day 2, ×1.5 on day 3, ×1.75 f
 <details>
 <summary>Spoiler: the ghost light knows</summary>
 
-The [[Ghost Light]] is the only one who knows the day is repeating. Its first line on a later day depends on yesterday (first match wins): the *Seen* ending → "You can stop, you know. I will leave a light on."; day 4 or later → "You have done this day {n} times. I have done it since nineteen eighty-four."; good night said → "You said good night. Then it was morning. The same one. I am sorry about that."; a casino night → "Last time it was a casino. I liked the carpet less."; the fog machine left → "Last time you left the fog machine. I could smell it from here."; otherwise "You again. Same day. I did not like to say anything." Full table: [[Three Small Things]].
+The [Ghost Light](Cast/Ghost-Light.md) is the only one who knows the day is repeating. Its first line on a later day depends on yesterday (first match wins): the *Seen* ending → "You can stop, you know. I will leave a light on."; day 4 or later → "You have done this day {n} times. I have done it since nineteen eighty-four."; good night said → "You said good night. Then it was morning. The same one. I am sorry about that."; a casino night → "Last time it was a casino. I liked the carpet less."; the fog machine left → "Last time you left the fog machine. I could smell it from here."; otherwise "You again. Same day. I did not like to say anything." Full table: [Three Small Things](Storylines/Three-Small-Things.md).
 
 </details>
 
@@ -45,14 +45,14 @@ On a later day, three people have it on the tip of their tongue. Once each, ahea
 - **Marge**: "We are at places in five. I feel I have said that. It is in the report. It was already in the report."
 - **Kyle**: "Dustin! Quick question. Have I asked you this already? It feels asked." ("What was the question." → "I don't know yet! But I remember the no.")
 
-If the notebook still has *"Kyle knows about a noise. It is also a smell."*, the day starts with Kyle's thread already hinted. See [[What Kyle Did]].
+If the notebook still has *"Kyle knows about a noise. It is also a smell."*, the day starts with Kyle's thread already hinted. See [What Kyle Did](Storylines/What-Kyle-Did.md).
 
 </details>
 
 <details>
 <summary>Spoiler: the long game, Seen</summary>
 
-The thank-yous from [[What Kyle Did]], [[To The End]], [[The Quiet One]], [[Three Small Things]] and [[The Dog Situation]] add up across days. The first ending after all five have been had is *Seen*. After it, the loop goes on and the ordinary endings come back. See [[Endings]].
+The thank-yous from [What Kyle Did](Storylines/What-Kyle-Did.md), [To The End](Storylines/To-The-End.md), [The Quiet One](Storylines/The-Quiet-One.md), [Three Small Things](Storylines/Three-Small-Things.md) and [The Dog Situation](Storylines/The-Dog-Situation.md) add up across days. The first ending after all five have been had is *Seen*. After it, the loop goes on and the ordinary endings come back. See [Endings](Endings.md).
 
 </details>
 
@@ -63,22 +63,22 @@ The thank-yous from [[What Kyle Did]], [[To The End]], [[The Quiet One]], [[Thre
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Endings]]
-- [[Ghost Light]]
-- [[Interactions]]
-- [[Kyle]]
-- [[Lou]]
-- [[Marge]]
-- [[Save Data]]
-- [[Story]]
-- [[Story Engine]]
-- [[Story Flags]]
-- [[The Casino]]
-- [[The Day]]
-- [[The Dog Situation]]
-- [[The Quiet One]]
-- [[Three Small Things]]
-- [[Timeline]]
-- [[To The End]]
-- [[What Kyle Did]]
+- [Endings](Endings.md)
+- [Ghost Light](Cast/Ghost-Light.md)
+- [Interactions](Interactions.md)
+- [Kyle](Cast/Kyle.md)
+- [Lou](Cast/Lou.md)
+- [Marge](Cast/Marge.md)
+- [Save Data](../Mechanics/Save-Data.md)
+- [Story](Story.md)
+- [Story Engine](../Mechanics/Story-Engine.md)
+- [Story Flags](Story-Flags.md)
+- [The Casino](Storylines/The-Casino.md)
+- [The Day](The-Day.md)
+- [The Dog Situation](Storylines/The-Dog-Situation.md)
+- [The Quiet One](Storylines/The-Quiet-One.md)
+- [Three Small Things](Storylines/Three-Small-Things.md)
+- [Timeline](Timeline.md)
+- [To The End](Storylines/To-The-End.md)
+- [What Kyle Did](Storylines/What-Kyle-Did.md)
 <!-- backlinks:end -->

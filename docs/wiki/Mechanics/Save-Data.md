@@ -1,4 +1,4 @@
-[[Home]] › [[Mechanics]]
+[Home](../Home.md) › [Mechanics](Mechanics.md)
 
 # Save Data
 
@@ -15,14 +15,14 @@ What is kept in local storage and what a new day resets.
 
 ## See also
 
-- [[The Loop]]
-- [[Story Engine]]
+- [The Loop](../Story/The-Loop.md)
+- [Story Engine](Story-Engine.md)
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Architecture]]
-- [[Mechanics]]
-- [[Story Flags]]
-- [[The HR File]]
+- [Architecture](Architecture.md)
+- [Mechanics](Mechanics.md)
+- [Story Flags](../Story/Story-Flags.md)
+- [The HR File](../Story/Storylines/The-HR-File.md)
 <!-- backlinks:end -->

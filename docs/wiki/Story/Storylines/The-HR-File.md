@@ -1,4 +1,4 @@
-[[Home]] › [[Story]] › [[Storylines]]
+[Home](../../Home.md) › [Story](../Story.md) › [Storylines](Storylines.md)
 
 # The HR File
 
@@ -6,11 +6,11 @@
 
 | | |
 | --- | --- |
-| Whose | [[Dustin]] |
+| Whose | [Dustin](../Cast/Dustin.md) |
 | Also involves | The HR reps, Marge, the dogs, the fly crew |
 | Spans | All day |
 | Thank-you | No |
-| Sources | `HR` and `TIERS` in `src/data/cast.js`; `WANTED`, `TROUBLE` and the scenarios in `src/game/wanted.js`. System details: [[HR File System]] |
+| Sources | `HR` and `TIERS` in `src/data/cast.js`; `WANTED`, `TROUBLE` and the scenarios in `src/game/wanted.js`. System details: [HR File System](../../Mechanics/HR-File-System.md) |
 
 ## What fills it, and what empties it
 
@@ -55,8 +55,8 @@ Which exit happens depends on how far the story has got. Of those unlocked, the 
 | Exit | Unlocked by | What happens |
 | --- | --- | --- |
 | **Conga** | Always | Every attempt on a door brings another rep from another decade of workplace training (Gary 1983, Donna 1996, Brayden 2009, Corporate Video Man 1974). At five they form a conga line across the door ("One, two, three, compliance!") and go down like dominoes. |
-| **Blackout** | Having talked to [[Marge]] at least once | "GO: LX 99. BLACKOUT." The booth takes the shove as a cue. Lights up: he is on stage, mid-presentation, in front of a full house. Out through a stage door, in character. "Exit, pursued by HR." |
-| **Dogs** | [[The Dog Situation]] finished, and at least two dogs collected | "The pack has called an emergency meeting. You are on the agenda." They vote him into sensitivity training, taught by the dog with the Squeaky. Steal the Squeaky to get out. |
+| **Blackout** | Having talked to [Marge](../Cast/Marge.md) at least once | "GO: LX 99. BLACKOUT." The booth takes the shove as a cue. Lights up: he is on stage, mid-presentation, in front of a full house. Out through a stage door, in character. "Exit, pursued by HR." |
+| **Dogs** | [The Dog Situation](The-Dog-Situation.md) finished, and at least two dogs collected | "The pack has called an emergency meeting. You are on the agenda." They vote him into sensitivity training, taught by the dog with the Squeaky. Steal the Squeaky to get out. |
 | **Swat** | Every other unlocked exit seen at least once (the dogs one only counts if there was a dog saga to have) | "FLY CREW, STAND BY." The fly crew comes down through the ceiling, clips him, and flies him out like scenery. "The crew does not ask why. The crew never asks why." |
 
 </details>
@@ -74,7 +74,7 @@ When places is called, the file decides the tier:
 | 1.5 to under 3.5 | neutral | **Fine.** | "Dustin was asked how it went. Dustin said: 'Fine.'" |
 | 3.5 and over | bad | **A File Of Its Own** | "Human Resources has opened a file. It is the thickest file in the building. It has its own file." · "Dustin was asked how it went. Nobody asked twice." |
 
-The *Seen* ending ignores the tier. See [[Endings]].
+The *Seen* ending ignores the tier. See [Endings](../Endings.md).
 
 </details>
 
@@ -83,15 +83,15 @@ The *Seen* ending ignores the tier. See [[Endings]].
 <details>
 <summary>Spoiler: what this storyline touches</summary>
 
-- **[[To The End]]**: page 94 of Marge's report reads the tier when Dustin reads it, and can be revised later if the file improves.
-- **[[The Dog Situation]]**: strays lower the file, stolen dogs raise it; a finished pack unlocks the dogs exit.
-- **[[Endings]]**: the tier and the ending's name.
+- **[To The End](To-The-End.md)**: page 94 of Marge's report reads the tier when Dustin reads it, and can be revised later if the file improves.
+- **[The Dog Situation](The-Dog-Situation.md)**: strays lower the file, stolen dogs raise it; a finished pack unlocks the dogs exit.
+- **[Endings](../Endings.md)**: the tier and the ending's name.
 
 </details>
 
 ## Flags
 
-None in the day's story flags. The file is `save.wanted`; the visits, sittings, escapes and exits seen are in `save.hr`. See [[Story Flags]] and [[Save Data]].
+None in the day's story flags. The file is `save.wanted`; the visits, sittings, escapes and exits seen are in `save.hr`. See [Story Flags](../Story-Flags.md) and [Save Data](../../Mechanics/Save-Data.md).
 
 ## Planned / ideas
 
@@ -99,21 +99,21 @@ None in the day's story flags. The file is `save.wanted`; the visits, sittings, 
 
 ## Open questions
 
-- None noted yet. See also [[Story Open Questions]].
+- None noted yet. See also [Story Open Questions](../Story-Open-Questions.md).
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Cast]]
-- [[Dustin]]
-- [[Endings]]
-- [[HR File System]]
-- [[Interactions]]
-- [[Marge]]
-- [[Patience and Meltdowns]]
-- [[Story]]
-- [[Storylines]]
-- [[The Day]]
-- [[The Dog Situation]]
-- [[To The End]]
+- [Cast](../Cast/Cast.md)
+- [Dustin](../Cast/Dustin.md)
+- [Endings](../Endings.md)
+- [HR File System](../../Mechanics/HR-File-System.md)
+- [Interactions](../Interactions.md)
+- [Marge](../Cast/Marge.md)
+- [Patience and Meltdowns](../../How-to-Play/Patience-and-Meltdowns.md)
+- [Story](../Story.md)
+- [Storylines](Storylines.md)
+- [The Day](../The-Day.md)
+- [The Dog Situation](The-Dog-Situation.md)
+- [To The End](To-The-End.md)
 <!-- backlinks:end -->

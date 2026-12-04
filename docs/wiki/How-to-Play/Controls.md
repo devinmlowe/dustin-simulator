@@ -1,4 +1,4 @@
-[[Home]] › [[How to Play]]
+[Home](../Home.md) › [How to Play](How-to-Play.md)
 
 # Controls
 
@@ -16,12 +16,12 @@ Every input on desktop and on a phone.
 
 ## See also
 
-- [[Talking to People]]
-- [[Getting Started]]
+- [Talking to People](Talking-to-People.md)
+- [Getting Started](Getting-Started.md)
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Getting Started]]
-- [[How to Play]]
+- [Getting Started](Getting-Started.md)
+- [How to Play](How-to-Play.md)
 <!-- backlinks:end -->

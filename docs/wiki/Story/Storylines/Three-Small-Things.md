@@ -1,13 +1,13 @@
-[[Home]] › [[Story]] › [[Storylines]]
+[Home](../../Home.md) › [Story](../Story.md) › [Storylines](Storylines.md)
 
 # Three Small Things
 
-**Summary (spoiler-free):** The [[Ghost Light]] (the lamp left burning on an empty stage) has seen every show. Put it on its mark and it has something to say.
+**Summary (spoiler-free):** The [Ghost Light](../Cast/Ghost-Light.md) (the lamp left burning on an empty stage) has seen every show. Put it on its mark and it has something to say.
 
 | | |
 | --- | --- |
-| Whose | [[Ghost Light]] |
-| Also involves | The dimmer room, the stage, [[What Kyle Did]], [[The Loop]] |
+| Whose | [Ghost Light](../Cast/Ghost-Light.md) |
+| Also involves | The dimmer room, the stage, [What Kyle Did](What-Kyle-Did.md), [The Loop](../The-Loop.md) |
 | Spans | Afternoon (it is put on its mark) → evening (good night) |
 | Notebook title | *The Ghost Light* |
 | Thank-you | Yes |
@@ -67,7 +67,7 @@ The ghost light is the only character who knows the day repeats. On a later day 
 | Yesterday the fog machine was left | "Last time you left the fog machine. I could smell it from here." |
 | Otherwise | "You again. Same day. I did not like to say anything." |
 
-See [[The Loop]].
+See [The Loop](../The-Loop.md).
 
 </details>
 
@@ -89,15 +89,15 @@ See [[The Loop]].
 <details>
 <summary>Spoiler: what this storyline touches</summary>
 
-- **[[What Kyle Did]]**: from the afternoon, while the fog machine is untouched and Kyle has not owned up, it may say "The fog machine is in prop storage. It is purring. Machines should not purr." This is a second way for the player to find the machine.
-- **[[The Loop]]**: its first line on a later day reads yesterday's fog, casino and good-night outcomes, and whether the *Seen* ending happened.
-- **[[Endings]]**: the ghost light cards; it counts towards *Seen* ("The lamp stayed on").
+- **[What Kyle Did](What-Kyle-Did.md)**: from the afternoon, while the fog machine is untouched and Kyle has not owned up, it may say "The fog machine is in prop storage. It is purring. Machines should not purr." This is a second way for the player to find the machine.
+- **[The Loop](../The-Loop.md)**: its first line on a later day reads yesterday's fog, casino and good-night outcomes, and whether the *Seen* ending happened.
+- **[Endings](../Endings.md)**: the ghost light cards; it counts towards *Seen* ("The lamp stayed on").
 
 </details>
 
 ## Flags
 
-`ghostFirst`, `ghostAsked` (0–3), `ghost` (0–3, how many done). See [[Story Flags]].
+`ghostFirst`, `ghostAsked` (0–3), `ghost` (0–3, how many done). See [Story Flags](../Story-Flags.md).
 
 ## Planned / ideas
 
@@ -105,20 +105,20 @@ See [[The Loop]].
 
 ## Open questions
 
-- On a later day the lamp may still be centre stage from the day before. See [[Story Open Questions]].
+- On a later day the lamp may still be centre stage from the day before. See [Story Open Questions](../Story-Open-Questions.md).
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Cast]]
-- [[Endings]]
-- [[Errand Catalogue]]
-- [[Ghost Light]]
-- [[Interactions]]
-- [[Story]]
-- [[Story Open Questions]]
-- [[Storylines]]
-- [[The Loop]]
-- [[Timeline]]
-- [[What Kyle Did]]
+- [Cast](../Cast/Cast.md)
+- [Endings](../Endings.md)
+- [Errand Catalogue](Errand-Catalogue.md)
+- [Ghost Light](../Cast/Ghost-Light.md)
+- [Interactions](../Interactions.md)
+- [Story](../Story.md)
+- [Story Open Questions](../Story-Open-Questions.md)
+- [Storylines](Storylines.md)
+- [The Loop](../The-Loop.md)
+- [Timeline](../Timeline.md)
+- [What Kyle Did](What-Kyle-Did.md)
 <!-- backlinks:end -->

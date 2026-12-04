@@ -1,4 +1,4 @@
-[[Home]] › [[How to Play]]
+[Home](../Home.md) › [How to Play](How-to-Play.md)
 
 # Talking to People
 
@@ -15,16 +15,16 @@ How conversations work and the four ways to answer.
 
 ## See also
 
-- [[Patience and Meltdowns]]
-- [[Settings and AI Lines]]
-- [[Cast]] (spoilers)
+- [Patience and Meltdowns](Patience-and-Meltdowns.md)
+- [Settings and AI Lines](Settings-and-AI-Lines.md)
+- [Cast](../Story/Cast/Cast.md) (spoilers)
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Controls]]
-- [[How to Play]]
-- [[NPCs and Dialogue]]
-- [[Patience and Meltdowns]]
-- [[Settings and AI Lines]]
+- [Controls](Controls.md)
+- [How to Play](How-to-Play.md)
+- [NPCs and Dialogue](../Mechanics/NPCs-and-Dialogue.md)
+- [Patience and Meltdowns](Patience-and-Meltdowns.md)
+- [Settings and AI Lines](Settings-and-AI-Lines.md)
 <!-- backlinks:end -->

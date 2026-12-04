@@ -1,4 +1,4 @@
-[[Home]] › [[Mechanics]]
+[Home](../Home.md) › [Mechanics](Mechanics.md)
 
 # Story Engine
 
@@ -16,18 +16,18 @@ src/game/story.js and threads.js: acts, flags, thank-yous, and the repeating day
 
 ## See also
 
-- [[Story Flags]]
-- [[The Loop]]
-- [[Errand System]]
+- [Story Flags](../Story/Story-Flags.md)
+- [The Loop](../Story/The-Loop.md)
+- [Errand System](Errand-System.md)
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[AI Improviser]]
-- [[Architecture]]
-- [[Data Files]]
-- [[Errand System]]
-- [[Mechanics]]
-- [[Save Data]]
-- [[Story Flags]]
+- [AI Improviser](AI-Improviser.md)
+- [Architecture](Architecture.md)
+- [Data Files](Data-Files.md)
+- [Errand System](Errand-System.md)
+- [Mechanics](Mechanics.md)
+- [Save Data](Save-Data.md)
+- [Story Flags](../Story/Story-Flags.md)
 <!-- backlinks:end -->

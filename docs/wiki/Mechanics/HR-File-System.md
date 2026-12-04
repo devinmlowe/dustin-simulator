@@ -1,4 +1,4 @@
-[[Home]] › [[Mechanics]]
+[Home](../Home.md) › [Mechanics](Mechanics.md)
 
 # HR File System
 
@@ -16,12 +16,12 @@ src/game/wanted.js: the wanted level, decay, the presentation and the escape sce
 
 ## See also
 
-- [[The HR File]]
-- [[Endings]]
+- [The HR File](../Story/Storylines/The-HR-File.md)
+- [Endings](../Story/Endings.md)
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Mechanics]]
-- [[The HR File]]
+- [Mechanics](Mechanics.md)
+- [The HR File](../Story/Storylines/The-HR-File.md)
 <!-- backlinks:end -->

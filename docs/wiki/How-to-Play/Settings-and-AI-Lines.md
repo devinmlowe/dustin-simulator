@@ -1,4 +1,4 @@
-[[Home]] › [[How to Play]]
+[Home](../Home.md) › [How to Play](How-to-Play.md)
 
 # Settings and AI Lines
 
@@ -15,13 +15,13 @@ What is in Settings, including the optional AI lines.
 
 ## See also
 
-- [[AI Improviser]]
-- [[Talking to People]]
+- [AI Improviser](../Mechanics/AI-Improviser.md)
+- [Talking to People](Talking-to-People.md)
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[AI Improviser]]
-- [[How to Play]]
-- [[Talking to People]]
+- [AI Improviser](../Mechanics/AI-Improviser.md)
+- [How to Play](How-to-Play.md)
+- [Talking to People](Talking-to-People.md)
 <!-- backlinks:end -->

@@ -1,12 +1,12 @@
-[[Home]] › [[Story]] › [[Storylines]]
+[Home](../../Home.md) › [Story](../Story.md) › [Storylines](Storylines.md)
 
 # Gets The Credit
 
-**Summary (spoiler-free):** [[Other Dustin]] gets all of Dustin's email, answers it, and means well. Nothing stops it.
+**Summary (spoiler-free):** [Other Dustin](../Cast/Other-Dustin.md) gets all of Dustin's email, answers it, and means well. Nothing stops it.
 
 | | |
 | --- | --- |
-| Whose | [[Other Dustin]] (an in-joke placeholder character) |
+| Whose | [Other Dustin](../Cast/Other-Dustin.md) (an in-joke placeholder character) |
 | Also involves | Dustin's inbox, Bartholomew, Marge |
 | Spans | All day: email in every act, lines from the afternoon |
 | Notebook title | none (one errand: *Wrong Dustin*) |
@@ -20,7 +20,7 @@ This is an arc with no branches: it happens whatever Dustin does. He never takes
 <details>
 <summary>Spoiler: the email</summary>
 
-Story mail from Other Dustin, in order as the acts open (see [[The Inbox]]):
+Story mail from Other Dustin, in order as the acts open (see [The Inbox](The-Inbox.md)):
 
 | Act | Subject |
 | --- | --- |
@@ -78,15 +78,15 @@ Done: "He set up a rule. It is the wrong rule."
 <details>
 <summary>Spoiler: what this storyline touches</summary>
 
-- **[[Endings]]**: the curtain-call card is always shown; the flowers card depends on the errand.
-- **[[The Inbox]]**: four story emails, the errand email and two junk emails.
+- **[Endings](../Endings.md)**: the curtain-call card is always shown; the flowers card depends on the errand.
+- **[The Inbox](The-Inbox.md)**: four story emails, the errand email and two junk emails.
 - **AI lines**: in the evening an improvised Other Dustin knows somebody has given him a headset and people think he is the technical director.
 
 </details>
 
 ## Flags
 
-`od1`, `od2`, `od3` (each line said once). See [[Story Flags]].
+`od1`, `od2`, `od3` (each line said once). See [Story Flags](../Story-Flags.md).
 
 ## Planned / ideas
 
@@ -99,12 +99,12 @@ Done: "He set up a rule. It is the wrong rule."
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Cast]]
-- [[Errand Catalogue]]
-- [[Interactions]]
-- [[Other Dustin]]
-- [[Story]]
-- [[Storylines]]
-- [[The Inbox]]
-- [[Timeline]]
+- [Cast](../Cast/Cast.md)
+- [Errand Catalogue](Errand-Catalogue.md)
+- [Interactions](../Interactions.md)
+- [Other Dustin](../Cast/Other-Dustin.md)
+- [Story](../Story.md)
+- [Storylines](Storylines.md)
+- [The Inbox](The-Inbox.md)
+- [Timeline](../Timeline.md)
 <!-- backlinks:end -->

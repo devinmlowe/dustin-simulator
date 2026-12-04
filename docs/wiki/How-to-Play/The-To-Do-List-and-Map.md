@@ -1,4 +1,4 @@
-[[Home]] › [[How to Play]]
+[Home](../Home.md) › [How to Play](How-to-Play.md)
 
 # The To-Do List and Map
 
@@ -16,14 +16,14 @@ The fold-out map, the to-do list, and how the list grows through the day.
 
 ## See also
 
-- [[Errands and the Notebook]]
-- [[The Day]] (story overview)
+- [Errands and the Notebook](Errands-and-the-Notebook.md)
+- [The Day](../Story/The-Day.md) (story overview)
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Errands and the Notebook]]
-- [[Getting Started]]
-- [[How to Play]]
-- [[The Day]]
+- [Errands and the Notebook](Errands-and-the-Notebook.md)
+- [Getting Started](Getting-Started.md)
+- [How to Play](How-to-Play.md)
+- [The Day](../Story/The-Day.md)
 <!-- backlinks:end -->

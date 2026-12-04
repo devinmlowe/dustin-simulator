@@ -1,4 +1,4 @@
-[[Home]] › [[Story]] › [[Cast]]
+[Home](../../Home.md) › [Story](../Story.md) › [Cast](Cast.md)
 
 # Lou
 
@@ -6,7 +6,7 @@
 
 | | |
 | --- | --- |
-| Storyline | [[The Quiet One]] (one of the five who can notice) |
+| Storyline | [The Quiet One](../Storylines/The-Quiet-One.md) (one of the five who can notice) |
 | Where | The Dead Mic, the bar. Eleven years and never closed. |
 | Sources | Lou in `CAST` and `THREADS.lou` in `src/data/cast.js` |
 
@@ -20,9 +20,9 @@
 <details>
 <summary>Spoiler: Lou in the story</summary>
 
-- Has never seen one of Dustin's shows; nobody ever brought a ticket in: [[The Quiet One]].
-- In a casino town: "Heard you're a casino now. I won't be changing anything.": [[The Casino]].
-- On a later day: "You look like you have had this day before.": [[The Loop]].
+- Has never seen one of Dustin's shows; nobody ever brought a ticket in: [The Quiet One](../Storylines/The-Quiet-One.md).
+- In a casino town: "Heard you're a casino now. I won't be changing anything.": [The Casino](../Storylines/The-Casino.md).
+- On a later day: "You look like you have had this day before.": [The Loop](../The-Loop.md).
 
 </details>
 
@@ -33,8 +33,8 @@
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Cast]]
-- [[Endings]]
-- [[Story]]
-- [[The Quiet One]]
+- [Cast](Cast.md)
+- [Endings](../Endings.md)
+- [Story](../Story.md)
+- [The Quiet One](../Storylines/The-Quiet-One.md)
 <!-- backlinks:end -->

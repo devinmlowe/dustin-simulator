@@ -1,4 +1,4 @@
-[[Home]] › [[Story]] › [[Cast]]
+[Home](../../Home.md) › [Story](../Story.md) › [Cast](Cast.md)
 
 # Other Dustin
 
@@ -6,7 +6,7 @@
 
 | | |
 | --- | --- |
-| Storyline | [[Gets The Credit]] |
+| Storyline | [Gets The Credit](../Storylines/Gets-The-Credit.md) |
 | Where | The coffee shop |
 | Status | In-joke placeholder (`inJoke: true`): an invented stand-in meant to be replaced with a real person |
 | Sources | Other Dustin in `CAST` and `THREADS.other` in `src/data/cast.js` |
@@ -19,7 +19,7 @@
 <details>
 <summary>Spoiler: Other Dustin in the story</summary>
 
-He approves Dustin's budget, gives notes at tech, is given a headset, says "go" into it, and takes the bow at the curtain call. See [[Gets The Credit]].
+He approves Dustin's budget, gives notes at tech, is given a headset, says "go" into it, and takes the bow at the curtain call. See [Gets The Credit](../Storylines/Gets-The-Credit.md).
 
 </details>
 
@@ -30,7 +30,7 @@ He approves Dustin's budget, gives notes at tech, is given a headset, says "go" 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Cast]]
-- [[Gets The Credit]]
-- [[Story]]
+- [Cast](Cast.md)
+- [Gets The Credit](../Storylines/Gets-The-Credit.md)
+- [Story](../Story.md)
 <!-- backlinks:end -->

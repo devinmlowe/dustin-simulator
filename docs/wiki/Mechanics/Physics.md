@@ -1,4 +1,4 @@
-[[Home]] › [[Mechanics]]
+[Home](../Home.md) › [Mechanics](Mechanics.md)
 
 # Physics
 
@@ -15,11 +15,11 @@ Rapier: collisions, thrown props and ragdolls.
 
 ## See also
 
-- [[Rendering and Look]]
-- [[NPCs and Dialogue]]
+- [Rendering and Look](Rendering-and-Look.md)
+- [NPCs and Dialogue](NPCs-and-Dialogue.md)
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Mechanics]]
+- [Mechanics](Mechanics.md)
 <!-- backlinks:end -->

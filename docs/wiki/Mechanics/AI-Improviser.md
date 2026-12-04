@@ -1,4 +1,4 @@
-[[Home]] › [[Mechanics]]
+[Home](../Home.md) › [Mechanics](Mechanics.md)
 
 # AI Improviser
 
@@ -15,12 +15,12 @@ src/game/llm.js and the Cloudflare relay: optional improvised NPC lines.
 
 ## See also
 
-- [[Settings and AI Lines]]
-- [[Story Engine]]
+- [Settings and AI Lines](../How-to-Play/Settings-and-AI-Lines.md)
+- [Story Engine](Story-Engine.md)
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Mechanics]]
-- [[Settings and AI Lines]]
+- [Mechanics](Mechanics.md)
+- [Settings and AI Lines](../How-to-Play/Settings-and-AI-Lines.md)
 <!-- backlinks:end -->

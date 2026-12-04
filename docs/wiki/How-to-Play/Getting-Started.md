@@ -1,4 +1,4 @@
-[[Home]] › [[How to Play]]
+[Home](../Home.md) › [How to Play](How-to-Play.md)
 
 # Getting Started
 
@@ -15,14 +15,14 @@ The first five minutes: what Dustin Simulator is, how to start it, and what to d
 
 ## See also
 
-- [[Controls]]
-- [[The To-Do List and Map]]
-- [[The Day]] (story overview)
+- [Controls](Controls.md)
+- [The To-Do List and Map](The-To-Do-List-and-Map.md)
+- [The Day](../Story/The-Day.md) (story overview)
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Controls]]
-- [[Home]]
-- [[How to Play]]
+- [Controls](Controls.md)
+- [Dustin Simulator Wiki](../Home.md)
+- [How to Play](How-to-Play.md)
 <!-- backlinks:end -->

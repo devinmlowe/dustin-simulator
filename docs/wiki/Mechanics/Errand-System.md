@@ -1,4 +1,4 @@
-[[Home]] › [[Mechanics]]
+[Home](../Home.md) › [Mechanics](Mechanics.md)
 
 # Errand System
 
@@ -16,13 +16,13 @@ src/game/errands.js: how errands become available, advance and finish.
 
 ## See also
 
-- [[Errand Catalogue]]
-- [[Story Engine]]
+- [Errand Catalogue](../Story/Storylines/Errand-Catalogue.md)
+- [Story Engine](Story-Engine.md)
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[Errand Catalogue]]
-- [[Mechanics]]
-- [[Story Engine]]
+- [Errand Catalogue](../Story/Storylines/Errand-Catalogue.md)
+- [Mechanics](Mechanics.md)
+- [Story Engine](Story-Engine.md)
 <!-- backlinks:end -->

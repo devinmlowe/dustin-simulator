@@ -1,4 +1,4 @@
-[[Home]] › [[Mechanics]]
+[Home](../Home.md) › [Mechanics](Mechanics.md)
 
 # Build, CI and Releases
 
@@ -16,13 +16,13 @@ How a change gets from a branch to GitHub Pages and a release.
 
 ## See also
 
-- [[Smoke Tests]]
-- [[About This Wiki]]
+- [Smoke Tests](Smoke-Tests.md)
+- [About This Wiki](../About-This-Wiki.md)
 
 <!-- backlinks:start -->
 ## Linked from
 
-- [[About This Wiki]]
-- [[Mechanics]]
-- [[Smoke Tests]]
+- [About This Wiki](../About-This-Wiki.md)
+- [Mechanics](Mechanics.md)
+- [Smoke Tests](Smoke-Tests.md)
 <!-- backlinks:end -->
