@@ -60,6 +60,9 @@ Glitches and slop are features, not bugs.
   Give up at any point and it is a casino night: by the next act the marquee, the lobby and half the
   town have gone along with it. Tell her the truth all three times and it stays a theatre, at a price.
 - **Other Dustin** gets the credit. Nothing stops it.
+
+With AI lines on, an improvised line is told where the day stands (`BRIEF` in `src/data/cast.js`): the
+time of day, and what that person must not give away yet. The story's own scenes are never improvised.
 - **Floating arrows** over anything worth walking up to: gold for a job on the list (it goes
   away when the job is done), green for a game (labelled, with a lit-up screen or a board you
   can see from across the room), pink for an errand, blue for a ladder. Ladders are painted
