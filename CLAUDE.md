@@ -57,6 +57,7 @@ npm ci
 npm run build
 npm run smoke:fast   # about two minutes
 npm run smoke        # the whole thing, when the change touches anything past the first few sections
+npm run wiki:links   # when the change touches docs/wiki: checks the links, rewrites the backlinks
 ```
 
 A change to how the game behaves comes with a change to `scripts/smoke.cjs`.

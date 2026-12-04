@@ -1,0 +1,1 @@
+[Home](Home.md) · [How to Play](How-to-Play/How-to-Play.md) · [Story](Story/Story.md) · [Mechanics](Mechanics/Mechanics.md) · [About This Wiki](About-This-Wiki.md) — this wiki is published from `docs/wiki/` in the repository; edit it there, not here.
