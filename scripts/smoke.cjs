@@ -1297,8 +1297,33 @@ async function straysAndRaulk(browser) {
   const atDesk = await E(() => { const g = window.__dustin, p = g.player.pos; return `prompt "${document.querySelector('#prompt').textContent}", mode ${g.mode}, holding ${g.player.held ? g.player.held.type : 'nothing'}, props near: ${g.props.list.filter((q) => { const t = q.body.translation(); return Math.hypot(t.x - p.x, t.z - p.z) < 3; }).map((q) => q.type).join(' ') || 'none'}`; });
   check(/Call places/.test(atDesk), 'at the stage manager\'s desk the prompt is to call places', atDesk);
   await page.keyboard.press('KeyE');
+  // the show: ten cues on headset, with the window widened and the pace picked up for the run
+  check(await until(() => window.__dustin.mode === 'show', null, 8000), 'calling places starts the show', atDesk);
+  await E(() => { const g = window.__dustin; g.show.window = 4; g.show.pace = 2.5; });
+  await gsleep(1.5); await shot('20a-the-show');
+  const playShow = async ({ fakes = 0 } = {}) => {
+    let his = fakes;
+    for (let i = 0; i < 60; i++) {
+      const st = await page.waitForFunction((his) => {
+        const g = window.__dustin, s = g.show;
+        if (!s.on) return 'over';
+        if (s.kill) return 'kill';
+        if (his > 0 && s.fake) return 'fake';
+        return s.cur && s.cur.state === 'open' ? 'go:' + s.cur.n : false;
+      }, his, { timeout: 180000 * SLOW }).then((h) => h.jsonValue()).catch(() => 'timeout');
+      if (st === 'over' || st === 'timeout') return st;
+      if (st === 'fake') his--;
+      await page.keyboard.press('KeyE');
+      await page.waitForFunction((st) => { const s = window.__dustin.show; return !s.on || (st === 'kill' ? !s.kill : st === 'fake' ? !s.fake : !(s.cur && 'go:' + s.cur.n === st)); }, st, { timeout: 20000 * SLOW }).catch(() => {});
+    }
+    return 'too many';
+  };
+  check((await playShow()) === 'over', 'the show runs to the blackout');
+  const clean = await E(() => { const g = window.__dustin; return { ...g.showResult, ach: !!g.save.achievements.go, flag: g.story.get('show') }; });
+  check(clean.on === 10 && clean.his === 0 && clean.ach && clean.flag === 10, 'ten cues on time is a clean show, and earns Go.', JSON.stringify(clean));
   const ended = await until(() => window.__dustin.mode === 'ending', null, 8000);
-  check(ended, 'calling places starts the ending', atDesk);
+  check(ended, 'and the curtain call follows', atDesk);
+  check(/called every cue on time/.test(await E(() => window.__dustin.hooks.endingLines('good').join(' | '))), 'which says how the show went');
   if (!ended) return finish(browser);
   await sleep(3500);
   await shot('20-ending');
@@ -1340,6 +1365,26 @@ async function straysAndRaulk(browser) {
   check(/had this day before/.test(again2.lou) && again2.s === 0 && !/had this day before/.test(again2.lou2), 'Lou has it on the tip of the tongue, once', JSON.stringify([again2.lou, again2.lou2]));
   check(/You said good night\. Then it was morning/.test(again2.first), 'the ghost light knows what happened yesterday', again2.first);
   check(/done this day four times/.test(again2.many), 'and from the fourth day it is counting', again2.many);
+
+  // the show on a later day: the day's leftovers turn up in it, and it can be skipped
+  await E(() => {
+    const g = window.__dustin;
+    g.story.set('fog', 'left'); g.story.set('casino', 'house');
+    g.show.window = 4; g.show.pace = 2.5;
+    g.show.start(() => {});
+  });
+  check((await playShow({ fakes: 1 })) === 'over', 'a second show, with the fog machine left and a casino night');
+  const rough = await E(() => { const g = window.__dustin; return { ...g.showResult, mode: g.mode, end: g.hooks.endingLines('good').join(' | ') }; });
+  check(rough.his === 1 && rough.on === 9, 'a press on Other Dustin\'s "go" makes the next cue his', JSON.stringify(rough));
+  check(rough.fogAsked && rough.fogKilled, 'the fog machine goes off and has to be killed', JSON.stringify([rough.fogAsked, rough.fogKilled]));
+  check(rough.trapped && rough.early === 0, 'and a "go" called while she is dealing is not taken', JSON.stringify([rough.trapped, rough.early]));
+  check(rough.mode === 'play' && /Dustin called 9 of ten cues/.test(rough.end), 'the crawl has the count', rough.end.slice(0, 400));
+  await E(() => window.__dustin.hooks.callPlaces());
+  const placesAsk = await E(() => (window.__dustin.ui._dlg || { options: [] }).options.map((o) => o.label).join(' | '));
+  check(/Run the show/.test(placesAsk) && /Straight to the bows/.test(placesAsk), 'from the second day, places offers the show or the bows', placesAsk);
+  await page.keyboard.press('Digit3');
+  check(await until(() => window.__dustin.mode === 'play', null, 5000), 'or neither');
+  await E(() => window.__dustin.story.clear('show'));
 
   // the last ending: all five, over however many days it took
   const seenEnd = await E(() => {

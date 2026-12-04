@@ -53,6 +53,7 @@ export const ACH = [
   { id: 'cupcake', name: 'Booth Snacks', sub: 'Hit someone with a cupcake.' },
   { id: 'diva', name: 'The House Always Wins', sub: 'Lose an argument about a casino.' },
   { id: 'front', name: 'Front Of House', sub: 'Tell her the truth three times.' },
+  { id: 'go', name: 'Go.', sub: 'Call a clean show.' },
   { id: 'seen', name: 'Seen', sub: 'Be thanked by everyone who noticed.', hidden: true },
   { id: 'car', name: 'Right Of Way', sub: 'Get hit by the only car in town.' },
   { id: 'roof', name: 'Because It Was There', sub: 'Stand on the roof.' },

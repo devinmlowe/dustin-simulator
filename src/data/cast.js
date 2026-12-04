@@ -1578,6 +1578,60 @@ export const BRIEF = [
 // ACT_GATE of the jobs in the act before it are done. Nothing in the town is
 // ever locked. `say` is what Dustin has to say about the time.
 export const ACT_GATE = 3;
+// ----------------------------------------------------------------- SHOW ---
+// The show itself (src/game/show.js): ten cues at the stage manager's desk.
+// cues: the colour of each of the three pools of light on the stage, cue by
+// cue. at: which cue each of the day's leftovers arrives on.
+export const SHOW = {
+  title: ['PLACES.', 'You are on headset. Marge calls it. You press GO on her "go".'],
+  cues: [
+    [0x4a3a1a, 0x8a6a30, 0x4a3a1a], [0x203a8a, 0xc8a050, 0x203a8a], [0x8a2040, 0xd0b070, 0x8a2040], [0x102060, 0x4060c0, 0x102060], [0xc07020, 0xe0c080, 0xc07020],
+    [0x304a30, 0x90b070, 0x304a30], [0x601a70, 0xd070c0, 0x601a70], [0xa01020, 0xf0d090, 0xa01020], [0x0a1430, 0x3a4a80, 0x0a1430], [0xd0a040, 0xfff0c0, 0xd0a040],
+  ],
+  at: { fake: [2, 5, 8], kyle: 4, fog: 6, hr: 7, diva: 8, pack: 9 },
+  points: 100,
+  headset: {
+    open: 'House to half. Quiet on headset. Kyle, that is you.',
+    standby: 'Standby lights {n}.',
+    go: 'Lights {n}. Go.',
+    now: 'She has finished. Now. Go.',
+    close: 'Blackout. ... And that is the show. Thank you, five.',
+    on: 'That was on time. I have nowhere to put that.',
+    early: 'That was early. It is in the report.',
+    late: 'That was late. It is in the report.',
+    fake: 'Go! ... Was that one mine?',
+    kyle: 'Dustin, quick question.',
+    hr: 'Dustin, a word. After. There are slides.',
+    pack: 'That was not a cue. It is in the report.',
+    fog: 'What is that. That is not a cue. Nobody called that.',
+    fogFixed: 'That was us!',
+    sands: "Thank you, Sapphire Sands! You've been a wonderful casino!",
+    // what the button says
+    button: 'GO', killLabel: 'KILL THE FOG', wait: 'On headset', standbyLabel: 'Standby lights {n}', goLabel: 'Lights {n}: GO', holdLabel: 'Hold. She is dealing.',
+  },
+  toast: {
+    on: ['Lights {n}.', ''],
+    early: ['Lights {n}, early.', 'It is on the exit sign.'],
+    late: ['Lights {n}, late.', 'It ran itself. It is on the exit sign.'],
+    his: ['Lights {n}.', 'That one went on his "go". It does not count as yours.'],
+    fake: ['That was Other Dustin.', 'He has a headset. The next cue is his now.'],
+  },
+  fog: ['The fog machine has gone off.', 'Nobody called that. The house smells of apple.'],
+  fogKilled: ['Fog off.', 'The front row can see each other again.'],
+  lou: ['Row K, on the aisle.', 'One figure is still clapping.'],
+  ghost: ['The blackout is not quite black.', 'Somebody left a light on.'],
+  // from the second day, at the desk
+  ask: { who: 'Marge', role: 'On headset', text: 'Places. Are you running it, or have you seen this one?', opts: ['Run the show.', 'Straight to the bows.', 'Not yet.'] },
+  // skipped: it went about as well as a show goes
+  skipped: 6,
+  // the card in the curtain call, by how many of the ten were his and on time
+  cards: {
+    ten: 'Dustin called every cue on time.\nNobody noticed, which is how you know.',
+    most: 'Dustin called {n} of ten cues.\nThe rest were called by a short man in a headset.',
+    few: 'The show ran.\nThe cues ran somewhere nearby.',
+  },
+};
+
 // the first card of a later day
 export const ACT_AGAIN = { name: 'LOAD-IN. AGAIN', sub: 'The truck is here. It was here yesterday. It is the same truck.' };
 // after an ending: [title, text, the middle sentence once nobody can get any more stupid]
@@ -1634,6 +1688,7 @@ export const ENDING = {
   lines: [
     { t: 'The show opened.\nNobody noticed the lighting, which is how you know it was good.', secs: 4.6, keep: true, when: (d) => d.job('focus') },
     { t: 'The show opened.\nEverybody noticed the lighting. It was pointing at the exit sign.', secs: 4.6, keep: true, when: (d) => !d.job('focus') },
+    { t: (d) => { const n = d.flag('show') === 'skipped' ? SHOW.skipped : d.flag('show'); return n >= 10 ? SHOW.cards.ten : n >= 5 ? SHOW.cards.most.replace('{n}', n) : SHOW.cards.few; }, secs: 4.8, keep: true, when: (d) => d.flag('show') !== undefined && d.flag('show') !== null },
     { t: 'The director thanked the cast, the board, the donors,\nhis mother, and "the spirit of theatre".', secs: 4.8, keep: true },
     { t: 'At the curtain call the director thanked\n"our technical director, Dustin".\nA short man in a headset stood up and waved. He got flowers.', secs: 5.6, keep: true },
     { t: "The flowers were delivered to Dustin's office by mistake.\nSo that is something.", secs: 4.2, keep: true, when: (d) => d.done('wrongdustin') },
