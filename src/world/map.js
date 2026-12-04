@@ -456,7 +456,10 @@ export function buildWorld(scene, phys, assets) {
   for (let z = 20.5; z < 22.2; z += 0.6) for (const x of [-4.92, 4.92]) B.glow(new THREE.SphereGeometry(0.07, 5, 3).translate(x, 2.97, z), [1.3, 1.1, 0.6]);
   B.box(M.trim, -5.06, 2.94, 20.15, 5.06, 3.02, 22.36, { ghost: true, fade: false, tint: [0.75, 0.2, 0.2] });
   B.box(M.trim, -5.06, 4.38, 20.15, 5.06, 4.46, 22.36, { ghost: true, fade: false, tint: [0.75, 0.2, 0.2] });
-  B.sign(signMaterial(BILL.lines, { w: 512, h: 96, bg: '#f4f0e0', fg: '#b01020', border: '#e8b020', font: 'bold 30px Impact, "Arial Black", sans-serif' }), 0, 3.7, 22.32, 9.6, 1.2);
+  // what it says can change in the course of a day (src/game/casino.js)
+  const billOpts = { w: 512, h: 96, bg: '#f4f0e0', fg: '#b01020', border: '#e8b020', font: 'bold 30px Impact, "Arial Black", sans-serif' };
+  const marquee = B.sign(signMaterial(BILL.lines, billOpts), 0, 3.7, 22.32, 9.6, 1.2);
+  marquee.userData.opts = billOpts;
   B.sign(signMaterial('PLIMPTON CIVIC PLAYHOUSE', { w: 512, h: 64, bg: '#2a1018', fg: '#ffd84a', font: 'bold 40px Georgia, serif' }), 0, 6.35, 14.2, 11.4, 1.5, 0, 0.25);
   B.sign(signMaterial(['LOADING DOCK', 'NO PARKING. KYLE.'], { w: 256, h: 64, bg: '#e8d020', fg: '#111', border: '#111', font: 'bold 24px Impact, "Arial Black", sans-serif' }), -3, 3.4, -30.17, 4, 1, Math.PI);
   B.sign(signMaterial(['TECHNICAL DIRECTOR', 'please knock (do not knock)'], { w: 256, h: 64, bg: '#33302a', fg: '#eee', border: '#888', font: 'bold 22px Arial, sans-serif' }), -14.6, 2.6, -13.83, 1.8, 0.45);
@@ -573,7 +576,7 @@ export function buildWorld(scene, phys, assets) {
   B.box(M.metal, -27.6, 2.3, 20.5, -24.5, 2.4, 22.2, { tint: 0.5 });
 
   B.finish();
-  return { doors: B.doors, fixtures, lights, builder: B };
+  return { doors: B.doors, fixtures, lights, builder: B, marquee };
 }
 
 /** A ladder up a wall: two rails and rungs, painted the yellow of things you are meant to notice. x is the wall side of the rails. */

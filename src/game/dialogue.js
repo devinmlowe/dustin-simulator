@@ -1,4 +1,4 @@
-import { G, save, pick, stat, rand } from '../state.js';
+import { G, save, saveGame, pick, stat, rand } from '../state.js';
 import { DUSTIN, POOLS, DIVA, MEETING, MEETING_CALLOUT } from '../data/cast.js';
 import { POINTS, ZONES, inRect } from '../world/map.js';
 import { llm } from './llm.js';
@@ -99,7 +99,7 @@ export function openBeat(npc, beat, done) {
 // --------------------------------------------------------- ordinary NPCs ---
 
 export function openReply(npc) {
-  if (npc.def.id === 'diva' && !save.tasks.diva) return openDiva(npc);
+  if (npc.def.id === 'diva' && divaPending()) return openDiva(npc);
   if (threads.talk(npc)) return;
   begin(npc);
   const ask = errands.opener(npc.id);
@@ -257,10 +257,74 @@ function askGaff() {
 
 // ------------------------------------------------------------- the diva ---
 
+// She comes back to it once in each act, in order: the morning's argument
+// (DIVA.rounds, then DIVA.final), then DIVA.later. `divaStage` in the day's
+// flags is how many of the three he has answered. What he did about it is
+// `casino`: see src/game/casino.js.
+const divaStage = () => story.get('divaStage') || 0;
+
+/** She has something to settle with him now. */
+export function divaPending() {
+  const n = divaStage();
+  if (save.tasks.diva && !story.get('casino')) return false; // settled before any of this was kept
+  return n < 3 && story.act >= n;
+}
+
 export function openDiva(npc) {
   begin(npc);
+  if (divaStage() > 0) return divaLater();
   G.divaRound = G.divaRound || 0;
   divaRound();
+}
+
+/** He has answered this act's question: 'hold', 'fold', or neither (and she asks again). */
+function divaAnswered(npc, kind) {
+  const n = divaStage(), house = story.get('casino') === 'house';
+  if (!kind) return false;
+  story.set('divaStage', n + 1);
+  if (kind === 'fold' && !house) {
+    story.set('casino', 'house');
+    story.set('foldAct', story.act);
+    G.ui.toast(DIVA.folded[0], DIVA.folded[1], 'bad');
+    completeTask('diva');
+    achieve('diva');
+    G.sound.sfx('jazz');
+    sendDivaToStage(npc);
+  } else if (kind === 'hold' && !house) {
+    // the truth costs the same on any day
+    addRage(DIVA.hold[n]);
+    (G.divaHeld = G.divaHeld || []).push(DIVA.hold[n]);
+    if (n === 2) {
+      story.set('casino', 'theatre');
+      G.ui.toast(DIVA.held[0], DIVA.held[1], 'lead');
+      completeTask('diva');
+      achieve('front');
+      sendDivaToStage(npc);
+    }
+  }
+  saveGame();
+  return true;
+}
+
+/** The afternoon's and the evening's: one question each. */
+function divaLater() {
+  const npc = cur.npc;
+  const r = DIVA.later[divaStage() - 1];
+  if (!r) return closeDialog();
+  const render = () => {
+    show(r.say, r.opts.map((o) => ({ label: o[0] })).concat([{ label: 'Walk away. (She will still be here.)', leave: true }]), (i) => {
+      if (i >= r.opts.length) return closeDialog();
+      const [say, answer, kind] = r.opts[i];
+      npc.remember(`Dustin said: "${say}"`);
+      dustinThen(say, () => {
+        npcThen(npc, { t: answer, s: 0 }, () => {
+          if (divaAnswered(npc, kind)) closeDialog(false);
+          else render();
+        });
+      });
+    }, null);
+  };
+  npcThen(npc, { t: r.say, s: 6 }, render);
 }
 
 function divaRound() {
@@ -304,17 +368,11 @@ function divaFinal(speak) {
     show(f.say, opts.map((o) => ({ label: o[0] })), (i) => {
       const [say, answer] = opts[i];
       dustinThen(say, () => {
-        if (i === 0) {
-          npcThen(npc, { t: answer, s: 6 }, () => {
-            completeTask('diva');
-            achieve('diva');
-            G.sound.sfx('jazz');
-            sendDivaToStage(npc);
-            closeDialog(false);
-          });
-        } else {
-          npcThen(npc, { t: answer, s: 15 }, render);
-        }
+        // giving up settles it for the day; insisting settles it for the morning
+        npcThen(npc, { t: answer, s: i === 0 ? 6 : 0 }, () => {
+          divaAnswered(npc, i === 0 ? 'fold' : 'hold');
+          closeDialog(false);
+        });
       });
     }, divaTyped);
   };

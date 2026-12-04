@@ -542,6 +542,8 @@ async function straysAndRaulk(browser) {
   }
   check(await until(() => window.__dustin.mode === 'play', null, 5000), 'walking away closes the reply box');
   await E(() => { const g = window.__dustin; g.npcs.find((x) => x.id === 'kyle').pos.set(30, 0.1, -38); g.story.setAct(2); });
+  // a thread that has something new to say takes the tracker when it says it: let it, before anything else wants the tracker
+  await until(() => { const t = window.__dustin.threads; return t.steps().every((s) => t.last[s.id] === s.text); }, null, 20000);
 
   section('errands');
   // somebody asks: the director wants a coffee
@@ -828,6 +830,69 @@ async function straysAndRaulk(browser) {
   await tp(0, 0.2, -2, 0, 0.1);
   await gsleep(0.6);
   await shot('11-diva-on-stage');
+
+  // giving up cannot be taken back, and by the next act it has got around
+  const folded = await E(() => { const g = window.__dustin; return { casino: g.story.get('casino'), town: g.casino.town(), bill: g.casino.lines[1] }; });
+  check(folded.casino === 'house' && !folded.town && /ONE NIGHT ONLY/.test(folded.bill), 'giving up makes it a casino night, and the town has not heard yet', JSON.stringify(folded));
+  await E(() => { const g = window.__dustin; g.story.set('foldAct', 0); (g.actT = 1e6, g.story.setAct(1)); });
+  const town = await E(() => {
+    const g = window.__dustin, kyle = g.npcs.find((n) => n.id === 'kyle'), lou = g.npcs.find((n) => n.id === 'lou');
+    const k = g.casino.lineFor(kyle), l = g.casino.lineFor(lou);
+    return { town: g.casino.town(), bill: g.casino.lines[1], lobby: !!(g.casino.lobby && g.casino.lobby.visible), kyle: k && k.t, lou: l && l.s, end: g.hooks.endingLines('good').join(' | ') };
+  });
+  check(town.town && town.bill === 'GRAND OPENING: SAPPHIRE SANDS', 'an act later the marquee has changed its mind', JSON.stringify([town.town, town.bill]));
+  check(town.lobby, 'the lobby has a cashier and two card tables');
+  check(/gave me a chip/.test(town.kyle || '') && town.lou === 0, 'and people have a line about it', JSON.stringify([town.kyle, town.lou]));
+  check(/was a casino for one night/.test(town.end) && /ending: Professional \(House Rules\)/.test(town.end), 'the ending is a casino night', town.end);
+  await tp(0, 0.2, 27.5, Math.PI, 0.25); await gsleep(0.5); await shot('11b-sapphire-sands');
+  await tp(12, 0.2, 14.5, -Math.PI / 2, -0.1); await gsleep(0.5); await shot('11c-cashier');
+
+  // the other way: tell her the truth in all three acts
+  const divaAsk = async (re) => {
+    await calm();
+    await E(() => {
+      const g = window.__dustin, d = g.diva;
+      d.pos.set(0, 0.05, 15.5); d.state = 'scripted'; d.target = null; d.afterGoto = null;
+      let i = 0; for (const n of g.npcs) if (n !== d && !n.def.entourage && !n.rag && Math.hypot(n.pos.x, n.pos.z - 16.5) < 6) n.pos.set(-10 - 1.5 * i++, 0.1, 26);
+      window.__seenDlg = g.ui._dlg;
+    });
+    await tp(0, 0.2, 17.6, 0);
+    await page.keyboard.press('KeyE');
+    return until((src) => { const d = window.__dustin.ui._dlg; return d && d !== window.__seenDlg && d.options.some((o) => new RegExp(src).test(o.label)); }, re.source, 90000);
+  };
+  const divaPick = async (re) => {
+    const i = await E((src) => window.__dustin.ui._dlg.options.findIndex((o) => new RegExp(src).test(o.label)), re.source);
+    await E(() => { window.__seenDlg = window.__dustin.ui._dlg; });
+    await page.keyboard.press('Digit' + (i + 1));
+  };
+  await E(() => {
+    const g = window.__dustin, f = g.save.story.flags;
+    for (const k of Object.keys(f)) if (/^(casino|foldAct|divaStage|cas-)/.test(k)) delete f[k];
+    delete g.save.tasks.diva; delete g.save.achievements.front; delete g.save.story.early.diva;
+    g.divaRound = 3; g.divaHeld = []; g.diva.def.onStage = null; g.diva.baseState = undefined;
+    (g.actT = 1e6, g.story.setAct(0));
+  });
+  check(await E(() => !window.__dustin.casino.town() && /ONE NIGHT ONLY/.test(window.__dustin.casino.lines[1]) && !window.__dustin.casino.lobby.visible), 'a day that has not given up is a theatre again');
+  check(await divaAsk(/It is NOT a casino/), 'in the morning she asks which way the showroom is');
+  await divaPick(/It is NOT a casino/);
+  check(await until(() => window.__dustin.story.get('divaStage') === 1 && window.__dustin.mode === 'play', null, 60000), 'insisting settles the morning');
+  check(await E(() => !window.__dustin.save.tasks.diva && !window.__dustin.story.get('casino')), 'and nothing else');
+  await E(() => (window.__dustin.actT = 1e6, window.__dustin.story.setAct(1)));
+  check(await divaAsk(/sitting tournament/), 'in the afternoon she has walked the whole floor');
+  await divaPick(/They face the stage/);
+  check(await until(() => window.__dustin.story.get('divaStage') === 2 && window.__dustin.mode === 'play', null, 60000), 'the truth, a second time');
+  await E(() => window.__dustin.story.setAct(2));
+  check(await divaAsk(/too tired/), 'in the evening she asks about the shrimp tower');
+  await divaPick(/too tired/);
+  check(await until(() => { const d = window.__dustin.ui._dlg; return d && d !== window.__seenDlg && d.options.some((o) => /There is no shrimp/.test(o.label)); }, null, 60000), 'too tired to answer, he is asked again');
+  check(await E(() => window.__dustin.story.get('divaStage') === 2), 'and it is not settled');
+  await divaPick(/There is no shrimp/);
+  check(await until(() => window.__dustin.story.get('casino') === 'theatre' && window.__dustin.mode === 'play', null, 60000), 'the truth, three times: it is still a theatre');
+  const held = await E(() => { const g = window.__dustin; return { cost: g.divaHeld, job: !!g.save.tasks.diva, ach: !!g.save.achievements.front, town: g.casino.town(), end: g.hooks.endingLines('good').join(' | ') }; });
+  check(held.cost.join() === '10,14,18', 'each time costs him more, and the same on any day', held.cost.join());
+  check(held.job && held.ach && !held.town, 'which does the job, earns Front Of House and changes nothing', JSON.stringify([held.job, held.ach, held.town]));
+  check(/in a theatre/.test(held.end) && !/House Rules/.test(held.end), 'and the ending says so', held.end);
+  check(await until(() => window.__dustin.diva.state === 'perform', null, 120000), 'she sings anyway');
 
   section('minigames');
   await tp(-14.4, 0.2, 8, -Math.PI / 2);
