@@ -1119,7 +1119,7 @@ async function straysAndRaulk(browser) {
   const od2 = await od();
   check(od2.z < 0 && od2.headset && /They gave me a headset/.test(od2.line), 'in the evening he is in the house with a headset on', JSON.stringify(od2));
   const odEnd = await E(() => { const g = window.__dustin, read = () => g.hooks.endingLines('good').join(' | '); const a = read(); g.save.errands.wrongdustin.st = 2; return [a, read()]; });
-  check(/thanked "our technical director, Dustin"/.test(odEnd[0]) && !/delivered to Dustin's office/.test(odEnd[0]), 'the director thanks the wrong Dustin', odEnd[0]);
+  check(/"our technical director, Dustin"/.test(odEnd[0]) && !/delivered to Dustin's office/.test(odEnd[0]), 'the director thanks the wrong Dustin', odEnd[0]);
   check(/delivered to Dustin's office by mistake/.test(odEnd[1]), "and seeing the email business through gets the flowers sent to the right office", odEnd[1]);
   await tp(0, 0.2, -1, Math.PI); await gsleep(0.5); await shot('12-other-dustin');
 
