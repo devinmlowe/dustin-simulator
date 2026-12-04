@@ -645,6 +645,8 @@ export const CAST = [
   },
   {
     id: 'otherdustin', name: 'Other Dustin', role: 'Gets All Your Email', zone: 'coffeeFloor', inJoke: true,
+    // by the evening he has been taken for the technical director (THREADS.other)
+    byAct: [null, null, { zone: 'house', extra: 'headset' }],
     look: { shirt: '#f2f2f2', pants: '#c9b37a', hair: '#e8d27a', skin: '#f6d6bf', face: 'vacant', height: 1.5 },
     voice: { pitch: 1.5, rate: 1.1 }, oblivious: 0.95, chatty: 1.2,
     persona: 'Other Dustin, a short, sunny man also named Dustin who receives all of Dustin\'s work email by mistake and replies to it enthusiastically.',
@@ -1506,6 +1508,24 @@ export const THREADS = {
       [2, 'After the bows they will put me back in the dimmer room. Come and get me in the morning.'],
     ],
   },
+
+  // Other Dustin gets the credit. He means well throughout: he never takes
+  // anything on purpose and is delighted by all of it. Nothing stops it. These
+  // go ahead of his own lines, once each; his email is STORY_MAIL in missions.js.
+  other: {
+    who: 'otherdustin',
+    afternoon: L('Somebody called me the backbone of the production! I do not know what the production is. Is it the building?', 12,
+      ['Who called you that.', 'A man in a scarf! He held my face. He said "finally, someone who says yes".'],
+      ['It is a show. I am the backbone. You are the inbox.', 'I love that for us! Backbone and inbox. I am telling everybody.']),
+    evening: [
+      L("Dustin! They gave me a headset! I've been saying 'go' into it. Things keep happening!", 15,
+        ['Take it off. Every go is a cue.', "That explains the curtain! And the other curtain. I didn't know we had a third curtain."],
+        ['Say standby. Only ever standby.', 'Standby! ... Nothing happened. I like go better.']),
+      L('Everybody keeps asking me if we are ready. I said we were born ready. Are we ready?', 13,
+        ['No. Stop telling people that.', 'Too late! Marge wrote it down. She underlined born.'],
+        ['We have been ready since nine this morning.', 'That is what I said! We are so in sync. I will tell them you agree with me.']),
+    ],
+  },
 };
 
 // ----------------------------------------------------------------- ACTS ---
@@ -1550,7 +1570,8 @@ export const ENDING = {
     { t: 'The show opened.\nNobody noticed the lighting, which is how you know it was good.', secs: 4.6, keep: true, when: (d) => d.job('focus') },
     { t: 'The show opened.\nEverybody noticed the lighting. It was pointing at the exit sign.', secs: 4.6, keep: true, when: (d) => !d.job('focus') },
     { t: 'The director thanked the cast, the board, the donors,\nhis mother, and "the spirit of theatre".', secs: 4.8, keep: true },
-    { t: 'He did not thank the crew.', secs: 3, keep: true },
+    { t: 'At the curtain call the director thanked\n"our technical director, Dustin".\nA short man in a headset stood up and waved. He got flowers.', secs: 5.6, keep: true },
+    { t: "The flowers were delivered to Dustin's office by mistake.\nSo that is something.", secs: 4.2, keep: true, when: (d) => d.done('wrongdustin') },
     { t: `Ms. ${BILL.last} played to a full house\nand tipped the "dealers" forty dollars each.`, secs: 4.6, pri: 1, when: (d) => d.job('diva') && !d.flag('casino') },
     { t: `The Plimpton Civic Playhouse was a casino for one night.\nIt lost four hundred dollars, which the board has called\n"our best opening in years".`, secs: 5.4, pri: 4, when: (d) => d.flag('casino') === 'house' },
     { t: `Ms. ${BILL.last} tipped the dealers. There were dealers.\nDeb had made them vests.`, secs: 4.4, pri: 2, when: (d) => d.flag('casino') === 'house' },

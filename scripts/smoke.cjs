@@ -959,14 +959,14 @@ async function straysAndRaulk(browser) {
   await page.keyboard.press('KeyE');
   check(await until(() => Object.keys(window.__dustin.story.mail).join(' ') === 'five0', null, 5000), 'the second email is the first of the day\'s own', await E(() => Object.keys(window.__dustin.story.mail).join(' ')));
   // keep reading: the story's email runs out, and then it is somebody wanting something: form 12-B
-  for (let i = 0; i < 12 && !(await E(() => window.__dustin.save.errands.form && window.__dustin.save.errands.form.st === 1)); i++) {
+  for (let i = 0; i < 18 && !(await E(() => window.__dustin.save.errands.form && window.__dustin.save.errands.form.st === 1)); i++) {
     const n = await E(() => window.__dustin.save.mailI);
     await gsleep(0.25);
     await page.keyboard.press('KeyE');
     await until((n) => window.__dustin.save.mailI > n, n, 5000);
   }
   const mail = await E(() => { const g = window.__dustin; return { order: Object.keys(g.story.mail).join(' '), form: (g.save.errands.form || {}).st, read: g.save.mailI, inbox: g.save.inbox }; });
-  check(mail.order === 'five0 unsend thought2 five1 tech five2 thought31', 'the story\'s email arrives in order', mail.order);
+  check(mail.order === 'five0 unsend loadin thought2 five1 technotes tech halfhour five2 headset thought31', 'the story\'s email arrives in order', mail.order);
   check(mail.form === 1, 'and after it, an email is an errand', JSON.stringify(mail));
   check(mail.inbox === in0 - mail.read, 'and every one of them counts as read', JSON.stringify(mail));
   await gsleep(0.5); await shot('53-email');
@@ -1112,6 +1112,20 @@ async function straysAndRaulk(browser) {
   check(/ghost light said thank you/.test(await E(() => window.__dustin.hooks.endingLines('good').join(' | '))), 'which is in the ending');
   await E(() => { window.__dustin.ghostSecs = 0; });
 
+  section('other dustin');
+  // by the evening he has been taken for the technical director, and nothing stops it
+  await E(() => { const g = window.__dustin, f = g.save.story.flags; for (const k of ['od1', 'od2', 'od3']) delete f[k]; g.save.errands.wrongdustin = { st: 0, step: 0, have: 0 }; (g.actT = 1e6, g.story.setAct(1)); });
+  const od = () => E(() => { const g = window.__dustin, n = g.npcs.find((x) => x.id === 'otherdustin'); return { x: n.pos.x, z: n.pos.z, headset: !!(n.headset && n.headset.visible), line: n.nextLine().t }; });
+  const od1 = await od();
+  check(od1.z > 30 && !od1.headset && /backbone of the production/.test(od1.line), 'in the afternoon Other Dustin is in the coffee shop, and has been called the backbone', JSON.stringify(od1));
+  await E(() => window.__dustin.story.setAct(2));
+  const od2 = await od();
+  check(od2.z < 0 && od2.headset && /They gave me a headset/.test(od2.line), 'in the evening he is in the house with a headset on', JSON.stringify(od2));
+  const odEnd = await E(() => { const g = window.__dustin, read = () => g.hooks.endingLines('good').join(' | '); const a = read(); g.save.errands.wrongdustin.st = 2; return [a, read()]; });
+  check(/"our technical director, Dustin"/.test(odEnd[0]) && !/delivered to Dustin's office/.test(odEnd[0]), 'the director thanks the wrong Dustin', odEnd[0]);
+  check(/delivered to Dustin's office by mistake/.test(odEnd[1]), "and seeing the email business through gets the flowers sent to the right office", odEnd[1]);
+  await tp(0, 0.2, -1, Math.PI); await gsleep(0.5); await shot('12-other-dustin');
+
   section('pause');
   await page.keyboard.press('KeyP');
   check(await until(() => window.__dustin.mode === 'paused', null, 5000), 'P pauses');
@@ -1248,7 +1262,7 @@ async function straysAndRaulk(browser) {
   });
   check(/Nobody noticed the lighting/.test(cards.wrong) && /One of them left a review/.test(cards.wrong) && /marked as tentative/.test(cards.wrong), 'the ending has cards for what went right and what was left undone', cards.wrong);
   check(/pointing at the exit sign/.test(cards.other) && !/left a review/.test(cards.other) && !/tentative/.test(cards.other), 'a different day gets different cards', cards.other);
-  check(!/unread emails/.test(cards.wrong) && /He did not thank the crew/.test(cards.wrong), 'only the best four of the cards that compete are shown, and the fixed ones always are', cards.wrong);
+  check(!/unread emails/.test(cards.wrong) && /A short man in a headset stood up and waved/.test(cards.wrong), 'only the best four of the cards that compete are shown, and the fixed ones always are', cards.wrong);
   check(/its own file/.test(cards.bad) && /ending: A File Of Its Own/.test(cards.bad), 'what HR thinks still follows the file', cards.bad);
   await tp(10.6, 1.1, -17.2, 0, -0.2);
   // whatever the meltdown threw over here, the desk is what USE means once the day can be ended

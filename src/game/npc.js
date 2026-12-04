@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { G, rand, pick, clamp, lerp } from '../state.js';
 import { G_NPC, G_RAG } from '../engine/phys.js';
 import { ZONES, QUIET, inRect } from '../world/map.js';
-import { makeHumanoid, poseHumanoid, PART_DIMS } from './models.js';
+import { makeHumanoid, poseHumanoid, headset, PART_DIMS } from './models.js';
 import { POOLS } from '../data/cast.js';
 
 // NPC brain: wander around a home zone, notice Dustin, walk over, say
@@ -430,6 +430,25 @@ export class NPC {
     const still = Math.hypot(v.x, v.y, v.z) < 1.2;
     if (G.meltdown > 0) return;
     if ((rag.t <= 0 && still) || rag.t < -5 || tp.y < -20) this.getUp();
+  }
+
+  /** Where somebody is and what they have on can change with the time of day: def.byAct, one entry an act. */
+  applyAct(n) {
+    const by = this.def.byAct;
+    if (!by) return;
+    let zone = this.def.zone, extra = null;
+    for (let i = 0; i <= n; i++) if (by[i]) { zone = by[i].zone || zone; extra = by[i].extra || extra; }
+    if (extra === 'headset' && !this.headset) this.headset = headset(this.h.parts.head);
+    if (this.headset) this.headset.visible = extra === 'headset';
+    const home = ZONES[zone] || this.home;
+    if (home === this.home) return;
+    this.home = home;
+    this.zone = zone;
+    if (this.rag || this.state === 'talk') return; // they will walk home from wherever they are
+    const r = home.r;
+    this.pos.set(rand(r[0], r[2]), home.y || 0, rand(r[1], r[3]));
+    this.target = { x: this.pos.x, z: this.pos.z };
+    this.state = 'idle';
   }
 
   getUp() {
