@@ -1696,7 +1696,7 @@ export const ENDING = {
     { t: `The Plimpton Civic Playhouse was a casino for one night.\nIt lost four hundred dollars, which the board has called\n"our best opening in years".`, secs: 5.4, pri: 4, when: (d) => d.flag('casino') === 'house' },
     { t: `Ms. ${BILL.last} tipped the dealers. There were dealers.\nDeb had made them vests.`, secs: 4.4, pri: 2, when: (d) => d.flag('casino') === 'house' },
     { t: `Ms. ${BILL.last} sang to a full house, in a theatre.\nShe thanked the Sapphire Sands. Nobody corrected her.\nDustin had done enough of that.`, secs: 5.4, pri: 4, when: (d) => d.flag('casino') === 'theatre' },
-    { t: `Ms. ${BILL.last} spent the first act looking for the cashier's cage.\nShe found the box office. She tipped it.`, secs: 4.8, pri: 3, when: (d) => !d.job('diva') },
+    { t: `Ms. ${BILL.last} spent the first act looking for the cashier's cage.\nShe found the box office. She tipped it.`, secs: 4.8, pri: 3, when: (d) => !d.job('diva') && !d.flag('casino') },
     { t: 'Kyle coiled one cable correctly.\nHe does not know which one.', secs: 4.2, pri: 1, when: (d) => d.job('cable') },
     { t: 'Kyle coiled every cable around his elbow.\nThey are springs now. There are thirty-one.', secs: 4.4, pri: 3, when: (d) => !d.job('cable') },
     { t: 'The ghost light stayed on all night.\nIt had notes.', secs: 4, pri: 1, when: (d) => d.job('ghost') },
