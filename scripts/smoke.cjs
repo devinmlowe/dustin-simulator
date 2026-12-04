@@ -279,7 +279,6 @@ async function straysAndRaulk(browser) {
   check(await E(() => window.__dustin.story.thanked('dogs') && !window.__dustin.dogs.showReady()), 'invited, the pack is coming to the show');
   const dogEnd = await E(() => window.__dustin.hooks.endingLines('good').join(' | '));
   check(/back row for two hours/.test(dogEnd) && !/Four dogs live/.test(dogEnd), 'and the ending says where they sat', dogEnd);
-  await E(() => (window.__dustin.actT = 1e6, window.__dustin.story.setAct(0)));
 
   section('the pack is saved');
   // The save is checked by handing its stored text to a brand-new browser
@@ -292,6 +291,8 @@ async function straysAndRaulk(browser) {
   const page2 = await open(browser, { route: (pg) => pg.addInitScript((r) => { try { localStorage.setItem('dustinsim.save.v1', r); } catch {} }, raw) });
   await page2.waitForFunction(() => window.__dustin && window.__dustin.dogs, null, { timeout: 60000 });
   const st = await page2.evaluate(() => { const g = window.__dustin; return { pack: g.dogs.packCount(), done: g.save.pack.done, strays: g.dogs.list.filter((d) => !d.collected).length, ach: ['raulk', 'dogs', 'steal', 'fleas'].filter((k) => g.save.achievements[k]).length, calm: g.dogs.mood() === 'calm' && !g.dogs.hunting }; });
+  const lateLoad = await page2.evaluate(() => { const g = window.__dustin; return { act: g.story.act, time: g.timeOfDay, lamps: g.hooks.now().street, baked: g.rebakeMs || 0 }; });
+  check(lateLoad.act === 2 && lateLoad.time === 2 && lateLoad.lamps === 1 && !lateLoad.baked, 'a save from the evening is built lit for the evening', JSON.stringify(lateLoad));
   check(st.pack === 7 && st.done && st.strays === 3 && st.ach === 4 && st.calm, 'a new session loads it: seven dogs in a calm office, three still out there', JSON.stringify(st));
   await page2.click('#btn-start');
   await page2.waitForFunction(() => window.__dustin.mode === 'play');
@@ -1126,6 +1127,35 @@ async function straysAndRaulk(browser) {
   check(/delivered to Dustin's office by mistake/.test(odEnd[1]), "and seeing the email business through gets the flowers sent to the right office", odEnd[1]);
   await tp(0, 0.2, -1, Math.PI); await gsleep(0.5); await shot('12-other-dustin');
 
+  section('time of day');
+  // the town is lit once, into its vertices; when an act opens it is all lit again
+  const lit = () => E(() => {
+    const g = window.__dustin, B = g.world.builder;
+    let sum = 0; for (const m of B.meshes) { const c = m.geometry.attributes.color.array; for (let i = 0; i < c.length; i += 97) sum += c[i]; }
+    const mq = g.world.marquee.material.color;
+    return { act: g.timeOfDay, sum: Math.round(sum), street: g.hooks.lightAt(30, 0, 27, 0, 1, 0).map((x) => +x.toFixed(2)), stage: g.hooks.lightAt(0, 1, -12, 0, 1, 0).map((x) => +x.toFixed(2)), lamps: g.hooks.now().street, shadows: B.blobMesh.visible, marquee: +mq.r.toFixed(2), sky: g.gfx.scene.background.getHex(), haze: g.hooks.now().haze, ms: Math.round(g.rebakeMs || 0) };
+  });
+  await tp(6, 0.2, 27, 0); await gsleep(0.3);
+  const eve = await lit();
+  await E(() => (window.__dustin.actT = 1e6, window.__dustin.story.setAct(0))); await gsleep(0.3);
+  const morn = await lit();
+  await tp(4, 0.2, 31, Math.PI, 0.1); await gsleep(0.4); await shot('60-morning');
+  await E(() => (window.__dustin.actT = 1e6, window.__dustin.story.setAct(1))); await gsleep(0.4);
+  const noon = await lit();
+  await shot('61-afternoon');
+  await E(() => window.__dustin.story.setAct(2)); await gsleep(0.4);
+  const dusk = await lit();
+  await shot('62-evening');
+  check(morn.act === 0 && noon.act === 1 && dusk.act === 2, 'the light follows the act', JSON.stringify([morn.act, noon.act, dusk.act]));
+  check(noon.sum !== morn.sum && dusk.sum < morn.sum * 0.9 && dusk.sum === eve.sum, 'the town is lit again each time, and the same way for the same hour', JSON.stringify([morn.sum, noon.sum, dusk.sum, eve.sum]));
+  check(noon.street.join() !== morn.street.join() && dusk.street[2] > dusk.street[0] && morn.street[0] > dusk.street[0], 'the street is brighter at two and blue at half past seven', JSON.stringify([morn.street, noon.street, dusk.street]));
+  check(morn.stage.join() === noon.stage.join() && noon.stage.join() === dusk.stage.join(), 'indoors keeps its own gloom', JSON.stringify([morn.stage, dusk.stage]));
+  check(!morn.lamps && dusk.lamps === 1 && morn.shadows && !dusk.shadows && dusk.marquee > noon.marquee, 'in the evening the lamps and the marquee are on and the shadows are gone', JSON.stringify([dusk.lamps, dusk.shadows, noon.marquee, dusk.marquee]));
+  check(dusk.sky !== morn.sky, 'and the sky is a different colour', JSON.stringify([morn.sky.toString(16), dusk.sky.toString(16)]));
+  const worst = await E(() => Math.round(window.__dustin.rebakeMax || 0));
+  console.log(`  (lighting the town again took ${dusk.ms} ms; the longest this run was ${worst} ms)`);
+  check(worst > 0 && worst < 4000 * SLOW, 'lighting the town again is quick enough to do behind a card', worst + ' ms');
+
   section('pause');
   await page.keyboard.press('KeyP');
   check(await until(() => window.__dustin.mode === 'paused', null, 5000), 'P pauses');
@@ -1243,6 +1273,8 @@ async function straysAndRaulk(browser) {
   await gsleep(1);
   await shot('19-wake');
   check(await until(() => window.__dustin.npcs.filter((n) => n.rag).length <= 2, null, 120000), 'everyone recovers after a meltdown');
+  const woke = await E(() => { const g = window.__dustin, n = g.hooks.now(); return { act: n.act, sky: g.gfx.sky.material.color.getHex(), top: n.top }; });
+  check(woke.act === 2 && woke.sky === 0xffffff, 'and he wakes up at the time of day he melted down in', JSON.stringify(woke));
 
   section('ending');
   await E(() => { const g = window.__dustin; for (const id of ['coffee', 'wrench', 'gaff', 'ghost', 'pigeons', 'actors', 'break', 'arcade']) g.save.tasks[id] = 1; g.rage = 0; g.save.wanted = 0; });

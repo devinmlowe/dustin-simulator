@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { lightAt } from './light.js';
+import { lightAt, SUN_DIR, NOW } from './light.js';
 
 // World geometry is described as boxes/walls/ramps, each of which becomes both
 // a static physics collider and a chunk of render geometry. Render geometry is
@@ -52,17 +52,21 @@ function tintGeo(geo, tint, fade = null, lit = true) {
   const pos = geo.attributes.position, nor = geo.attributes.normal;
   const n = pos.count;
   const arr = new Float32Array(n * 3);
+  // what it was before the light got to it, and whether the light does: the bake can be done again (rebake)
+  const base = new Float32Array(n * 4);
   const c = Array.isArray(tint) ? tint : [tint, tint, tint];
   for (let i = 0; i < n; i++) {
     let k = 1;
     if (fade !== null) k = GRIME + (1 - GRIME) * Math.min(1, Math.max(0, (pos.getY(i) - fade) / BAND));
     let L = ONE;
     if (lit && nor) L = lightAt(pos.getX(i), pos.getY(i), pos.getZ(i), nor.getX(i), nor.getY(i), nor.getZ(i));
+    base[i * 4] = c[0] * k; base[i * 4 + 1] = c[1] * k; base[i * 4 + 2] = c[2] * k; base[i * 4 + 3] = lit && nor ? 1 : 0;
     arr[i * 3] = c[0] * k * L[0];
     arr[i * 3 + 1] = c[1] * k * L[1];
     arr[i * 3 + 2] = c[2] * k * L[2];
   }
   geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  geo.setAttribute('base', new THREE.BufferAttribute(base, 4));
 }
 const ONE = [1, 1, 1];
 
@@ -73,11 +77,13 @@ export class Builder {
     this.buckets = new Map();
     this.doors = []; // head-bonk zones
     this.meshes = [];
+    this.signs = []; // free-standing, each lit as one thing
+    this.blobs = []; // the patches of shadow on the ground: [x, z, rx, rz]
   }
 
   _add(mat, geo) {
     if (!geo.index) geo.setIndex(Array.from({ length: geo.attributes.position.count }, (_, i) => i)); // merging needs all-indexed
-    for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv' && k !== 'color') geo.deleteAttribute(k);
+    for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv' && k !== 'color' && k !== 'base') geo.deleteAttribute(k);
     if (!this.buckets.has(mat)) this.buckets.set(mat, []);
     this.buckets.get(mat).push(geo);
   }
@@ -229,14 +235,69 @@ export class Builder {
   /** Free-standing flat sign (not merged). rotY: 0 faces +z. */
   sign(material, x, y, z, w, h, rotY = 0, glow = 0) {
     // a sign takes the light of the spot it hangs in (glow: how much of its own it gives off)
-    const L = lightAt(x, y, z, Math.sin(rotY), 0, Math.cos(rotY));
+    const night = material.userData.night || 0; // what it gives off after dark (a lit window, the marquee)
     material = material.clone();
-    material.color.setRGB(Math.min(1.25, L[0] * 1.05 + glow), Math.min(1.25, L[1] * 1.05 + glow), Math.min(1.25, L[2] * 1.05 + glow));
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
     m.position.set(x, y, z);
     m.rotation.y = rotY;
     this.scene.add(m);
+    const s = { m, x, y, z, rotY, glow, night };
+    this.signs.push(s);
+    this.lightSign(s);
     return m;
+  }
+
+  lightSign(s) {
+    const L = lightAt(s.x, s.y, s.z, Math.sin(s.rotY), 0, Math.cos(s.rotY)), g = s.glow + s.night * NOW.street;
+    s.m.material.color.setRGB(Math.min(1.25, L[0] * 1.05 + g), Math.min(1.25, L[1] * 1.05 + g), Math.min(1.25, L[2] * 1.05 + g));
+  }
+
+  /** A soft dark patch on the ground under something: its shadow, nudged away from the sun. */
+  blob(mat, x, z, rx, rz) {
+    this.blobMat = mat;
+    this.blobs.push([x, z, rx, rz]);
+  }
+
+  /** The patches go where the sun says, and nowhere once it has set. */
+  layBlobs() {
+    if (!this.blobs.length) return;
+    const geos = this.blobs.map(([x, z, rx, rz]) => {
+      const g = new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2).scale(rx, 1, rz).translate(x - SUN_DIR[0] * rx * 0.5, 0.045, z - SUN_DIR[2] * rz * 0.5);
+      for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
+      return g;
+    });
+    const merged = mergeGeometries(geos, false);
+    for (const g of geos) g.dispose();
+    if (this.blobMesh) { this.blobMesh.geometry.dispose(); this.blobMesh.geometry = merged; }
+    else {
+      this.blobMesh = new THREE.Mesh(merged, this.blobMat);
+      this.blobMesh.matrixAutoUpdate = false;
+      this.blobMesh.frustumCulled = false;
+      this.scene.add(this.blobMesh);
+    }
+    this.blobMesh.visible = NOW.shadow > 0;
+  }
+
+  /**
+   * The time of day has changed (light.js setTimeOfDay): light everything
+   * again from what it was before it was lit. Returns how long it took, in ms.
+   */
+  rebake() {
+    const t0 = performance.now();
+    for (const mesh of this.meshes) {
+      const a = mesh.geometry.attributes;
+      if (!a.base || !a.normal) continue;
+      const pos = a.position.array, nor = a.normal.array, base = a.base.array, col = a.color.array;
+      for (let i = 0, n = a.position.count; i < n; i++) {
+        if (!base[i * 4 + 3]) continue;
+        const j = i * 3, L = lightAt(pos[j], pos[j + 1], pos[j + 2], nor[j], nor[j + 1], nor[j + 2]);
+        col[j] = base[i * 4] * L[0]; col[j + 1] = base[i * 4 + 1] * L[1]; col[j + 2] = base[i * 4 + 2] * L[2];
+      }
+      a.color.needsUpdate = true;
+    }
+    for (const s of this.signs) this.lightSign(s);
+    this.layBlobs();
+    return performance.now() - t0;
   }
 
   finish() {
@@ -250,5 +311,6 @@ export class Builder {
       for (const g of geos) g.dispose();
     }
     this.buckets.clear();
+    this.layBlobs();
   }
 }

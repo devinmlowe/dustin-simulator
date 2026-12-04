@@ -24,6 +24,7 @@ Glitches and slop are features, not bugs.
 | ![The fold-out map and to-do list](docs/screens/map.png) | ![The cop shoves back](docs/screens/shoved-back.png) |
 | ![An errand, handled](docs/screens/errand.png) | ![The notebook page of the map](docs/screens/notebook.png) |
 | ![The office, now with dogs](docs/screens/office.png) | ![An email that wants something](docs/screens/email.png) |
+| ![Main Street at two in the afternoon](docs/screens/afternoon.png) | ![Main Street at half past seven](docs/screens/evening.png) |
 
 ## What is in it
 
@@ -60,6 +61,9 @@ Glitches and slop are features, not bugs.
   Give up at any point and it is a casino night: by the next act the marquee, the lobby and half the
   town have gone along with it. Tell her the truth all three times and it stays a theatre, at a price.
 - **Other Dustin** gets the credit. Nothing stops it.
+
+The light says what time it is: a low sun in the morning, a high one at two, and by half hour the sun has
+gone, the street lamps and the marquee are on, and the sky is blue going on dark.
 
 Finishing the day starts it again: the same day, with everybody a quarter more stupid (for three days,
 then no worse). The notebook carries over, and so does who has ever said thank you. The ghost light is
