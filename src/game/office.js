@@ -65,7 +65,12 @@ export const office = {
     let m = null;
     const D = G.dogs, beat = save.pack ? save.pack.beat : 0;
     if (errands.useFixture(f)) m = { quiet: true };
-    else if (D && D.beatReady() && !D.hunting && this.dogMail !== beat) {
+    else if (D && D.showReady() && this.dogMail !== 'show') {
+      this.dogMail = 'show';
+      G.ui.toast('From: ' + DOG_THREAD.mailFrom, DOG_THREAD.showMail + '  ·  ' + left, 'lead');
+      G.sound.sfx('bark');
+      m = { quiet: true };
+    } else if (D && D.beatReady() && !D.hunting && this.dogMail !== beat) {
       // the pack is waiting for him and has found the keyboard
       this.dogMail = beat;
       G.ui.toast('From: ' + DOG_THREAD.mailFrom, DOG_THREAD.mail[Math.min(beat, DOG_THREAD.mail.length - 1)] + '  ·  ' + left, 'lead');

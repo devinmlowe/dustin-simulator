@@ -8,6 +8,7 @@ import { begin, show, dustinThen, npcThen, closeDialog, dialogOpen } from './dia
 import { addScore, addRage, achieve } from './rules.js';
 import { llm } from './llm.js';
 import { errands } from './errands.js';
+import { story } from './story.js';
 
 // Dogs. They wander the town, they talk, and if Dustin asks they follow him
 // back to his office and stay. Enough dogs in the office and they hold a
@@ -383,6 +384,11 @@ export const dogs = {
     return G.time - this.lastBeatAt > 20;
   },
 
+  /** After all of it, in the evening: they have heard there is a show (PACK.show). */
+  showReady() {
+    return !!save.pack.done && !this.hunting && story.act >= 2 && !story.thanked('dogs');
+  },
+
   /** Make the office look like wherever the story has got to. */
   applyBeat() {
     const p = save.pack, live = !p.done;
@@ -587,6 +593,7 @@ export const dogs = {
 export function openDog(dog) {
   if (dogs.hunting) return openFinale(dog);
   if (dog.inPack && dogs.beatReady()) return openBeat();
+  if (dog.inPack && dogs.showReady()) return openShow();
   begin(dog);
   dog.rounds = 0;
   errands.dogsMet();
@@ -684,6 +691,41 @@ function openBeat() {
           errands.refresh();
           D.applyBeat();
           closeDialog();
+        });
+      });
+    }, null);
+  });
+}
+
+/** The evening after: is tonight the show? Only the first answer settles it. */
+function openShow() {
+  const S = PACK.show, D = dogs;
+  D.lockRoles();
+  const speaker = D.role(S.who);
+  begin(speaker);
+  G.ui.toast(S.title, '', 'lead');
+  npcThen(speaker, S.say, () => {
+    show(S.say, S.opts.map((o) => ({ label: o[0] })).concat([{ label: 'Walk away.', leave: true }]), (i) => {
+      if (i >= S.opts.length) return closeDialog();
+      const [line, who, answer] = S.opts[i];
+      listen(speaker, S.say);
+      dustinThen(line, () => {
+        listen(D.role(who), answer);
+        npcThen(D.role(who), answer, () => {
+          if (i > 0) return closeDialog(); // they will ask again
+          dustinThen(S.dustin, () => {
+            const h = D.role('hunter') || speaker;
+            listen(h, S.hunter);
+            npcThen(h, S.hunter, () => {
+              story.thank('dogs');
+              saveGame();
+              addScore(300);
+              addRage(-10);
+              G.ui.toast(S.toast[0], S.toast[1], 'lead');
+              errands.refresh();
+              closeDialog();
+            });
+          });
         });
       });
     }, null);
