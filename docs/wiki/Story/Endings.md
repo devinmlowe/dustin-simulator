@@ -1,0 +1,122 @@
+[[Home]] › [[Story]]
+
+# Endings
+
+**Spoiler-free:** Call places at Marge's desk (stage left) in the evening with 10 listed jobs done, and the day ends in a run of cards about the day you had. A press moves to the next card. Then the same day starts again: see [[The Loop]].
+
+Sources: `ENDING`, `TIERS`, `THANKS` and `SEEN` in `src/data/cast.js`; `endingLines()`, `startEnding()` and `endEnding()` in `src/main.js`.
+
+## How the cards are chosen
+
+<details>
+<summary>Spoiler: the order of the cards</summary>
+
+1. **OPENING NIGHT** (title).
+2. **Kept cards**, always shown when they apply:
+   - Focus job done: "The show opened. Nobody noticed the lighting, which is how you know it was good." Not done: "…Everybody noticed the lighting. It was pointing at the exit sign."
+   - "The director thanked the cast, the board, the donors, his mother, and 'the spirit of theatre'."
+   - "At the curtain call the director thanked 'our technical director, Dustin'. A short man in a headset stood up and waved. He got flowers."
+   - If *Wrong Dustin* was done: "The flowers were delivered to Dustin's office by mistake. So that is something."
+3. **Competing cards**: of those that apply, the **4** with the highest priority, shown in the order they are written (on a tie, the one written first wins). Things that went wrong outrank things that went right, and how somebody's story came out outranks both.
+4. **The HR tier's cards**: see [[The HR File]].
+5. **THANKS cards**, one for each person who said thank you today, in the order they said it.
+6. **The credit**: "DUSTIN SIMULATOR, a {publisher} production. Strike is at 9 AM." followed by the ending's name.
+
+</details>
+
+<details>
+<summary>Spoiler: the competing cards</summary>
+
+| Pri | Card (shortened) | When | Storyline |
+| --- | --- | --- | --- |
+| 4 | "The Plimpton Civic Playhouse was a casino for one night. It lost four hundred dollars…" | `casino = house` | [[The Casino]] |
+| 4 | "Ms. {last} sang to a full house, in a theatre. She thanked the Sapphire Sands…" | `casino = theatre` | [[The Casino]] |
+| 4 | "In the second act the fog machine went off by itself. The house smelled of warm apple…" | fog left, or hinted and nothing done | [[What Kyle Did]] |
+| 4 | "Dustin read Marge's report to the end. The end was about him. It was fair." | `report = bad` | [[To The End]] |
+| 3 | "Ms. {last} spent the first act looking for the cashier's cage…" | casino never settled | [[The Casino]] |
+| 3 | "Kyle coiled every cable around his elbow. They are springs now. There are thirty-one." | cable job not done | — |
+| 3 | "Nobody put the ghost light out. Something in the dark had the stage to itself." | ghost job not done | [[Three Small Things]] |
+| 3 | "Three pigeons watched from the catwalk. One of them left a review." | pigeons job not done | — |
+| 3 | "A follow-up meeting has been scheduled about the meeting Dustin left…" | walked out of the meeting | [[The Production Meeting]] |
+| 2 | "Ms. {last} tipped the dealers. There were dealers. Deb had made them vests." | `casino = house` | [[The Casino]] |
+| 2 | "The cast found the stage on the first try, having been thrown off it that afternoon." | actors job done | — |
+| 2 | "Dustin had fifteen seconds to himself today. He is still thinking about them." | break job done | — |
+| 2 | "Every errand was handled. Three more arrived during the bows." | every errand done | [[Errand Catalogue]] |
+| 2 | "Four dogs live in the technical director's office now…" | pack done, dogs not invited | [[The Dog Situation]] |
+| 1 | "Kyle coiled one cable correctly. He does not know which one." | cable job done | — |
+| 1 | "The ghost light stayed on all night. It had notes." | ghost job done | [[Three Small Things]] |
+| 1 | "Ms. {last} played to a full house and tipped the 'dealers' forty dollars each." | diva job done with no `casino` flag (only from saves older than the casino storyline) | [[The Casino]] |
+| 0 | "There are {n} unread emails." | always | [[The Inbox]] |
+
+</details>
+
+<details>
+<summary>Spoiler: the three tiers</summary>
+
+| Tier | Ending name | From |
+| --- | --- | --- |
+| good | **Professional** | HR file under 1.5 marks |
+| neutral | **Fine.** | 1.5 to under 3.5 |
+| bad | **A File Of Its Own** | 3.5 and over |
+
+A casino night adds " (House Rules)" to the name, e.g. *Fine. (House Rules)*. Card text: [[The HR File]].
+
+</details>
+
+<details>
+<summary>Spoiler: the THANKS cards</summary>
+
+| Who | Card |
+| --- | --- |
+| [[Kyle]] | Fixed: "Kyle said thank you. Out loud, on headset, during a quiet scene. It was the best cue of the night." Covered: "The fog machine sat the show out under a sign. Kyle said thank you. The sign got a mention in the review." |
+| [[Marge]] | "Marge thanked Dustin in writing, on page 94 of a report nobody else will finish. It is the only page with no action items." |
+| [[Lou]] | "Lou closed The Dead Mic for the first time in eleven years and sat in row K. Afterwards Lou said: 'Good lights.' Then: 'Thank you.' Then nothing, which was the best part." |
+| [[Ghost Light]] | "After the house emptied, the ghost light said thank you. Nobody heard it but Dustin, which is how it prefers things." |
+| [[Dogs]] | "The pack sat in the back row for two hours. At the bows the small one stood up and said: 'Thank you for the office.' An usher wrote it down as a bark." |
+
+</details>
+
+## The last ending: Seen
+
+<details>
+<summary>Spoiler: Seen</summary>
+
+When all five who can notice (Kyle, Marge, Lou, the ghost light, the dogs) have said thank you, **over however many days it took**, the next time places is called the ending is *Seen*, whatever the HR file says:
+
+1. "OPENING NIGHT. AGAIN."
+2. "Kyle said it. Marge wrote it down. Lou sat through it. The dogs sat. The lamp stayed on."
+3. "The director thanked the other Dustin."
+4. "Dustin was asked how it went. Dustin said: 'Good.'"
+5. "Nobody had heard him say that before. Marge put it in the report."
+6. "DUSTIN SIMULATOR, a {publisher} production. Strike is at 9 AM. This time it is." — *ending: Seen*
+
+It earns the hidden achievement *Seen*. It happens once: afterwards the day goes on repeating and the ordinary endings come back. The ghost light opens the next day with "You can stop, you know. I will leave a light on."
+
+</details>
+
+## Achievements
+
+Getting through the day earns *Fine.* (the achievement). See [[Achievements]].
+
+<!-- backlinks:start -->
+## Linked from
+
+- [[Dustin]]
+- [[Gets The Credit]]
+- [[HR File System]]
+- [[Interactions]]
+- [[Story]]
+- [[Story Open Questions]]
+- [[Storylines]]
+- [[The Casino]]
+- [[The Dog Situation]]
+- [[The Headliner]]
+- [[The HR File]]
+- [[The Inbox]]
+- [[The Loop]]
+- [[The Production Meeting]]
+- [[The Quiet One]]
+- [[Three Small Things]]
+- [[Timeline]]
+- [[What Kyle Did]]
+<!-- backlinks:end -->

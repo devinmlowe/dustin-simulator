@@ -1,0 +1,22 @@
+[[Home]] › [[Mechanics]]
+
+# Audio and Voice
+
+> **Placeholder.** This page has not been written yet. The outline below is what it is meant to cover.
+
+Synthesised music and effects, and browser text-to-speech voices.
+
+## Planned contents
+
+- src/engine/audio.js: songs per area, sfx
+- src/engine/voice.js: voices, subtitles, beeps
+
+## See also
+
+- [[Architecture]]
+
+<!-- backlinks:start -->
+## Linked from
+
+- [[Mechanics]]
+<!-- backlinks:end -->

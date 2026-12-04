@@ -1,0 +1,109 @@
+[[Home]] › [[Story]]
+
+# Interactions
+
+How the storylines change each other. The matrix gives the shape; the list below it explains each link. Each storyline page has the same information from its own side.
+
+<details>
+<summary>Spoiler: the matrix</summary>
+
+Read across: the row storyline **affects** the column storyline. A blank cell means no link.
+
+| ↓ affects → | Kyle | Marge | Lou | Ghost light | Dogs | Casino | Other Dustin | Meeting | HR file | Endings | Next day |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **[[What Kyle Did]]** | | | | K1 | | | | | | K2 | K3 |
+| **[[To The End]]** | | | | | | | | | | M1 | |
+| **[[The Quiet One]]** | | | | | | | | | | L1 | |
+| **[[Three Small Things]]** | G1 | | | | | | | | | G2 | G3 |
+| **[[The Dog Situation]]** | | | | | | | | | D1 | D2 | D3 |
+| **[[The Casino]]** | C1 | C1 | C1 | | | | | | | C2 | C3 |
+| **[[Gets The Credit]]** | | | | | | | | | | O1 | |
+| **[[The Production Meeting]]** | | P1 | | | | | | | | P2 | |
+| **[[The HR File]]** | | H1 | | | | | | | | H2 | |
+| **[[Errand Catalogue]]** | | E1 | | | E2 | | E3 | | | E4 | |
+| **Talking to Marge** | | | | | | | | | T1 | | |
+
+</details>
+
+<details>
+<summary>Spoiler: every link, explained</summary>
+
+### Kyle's fog machine
+
+- **K1 → ghost light.** From the afternoon, while the machine is untouched and Kyle has not owned up, the ghost light may say "The fog machine is in prop storage. It is purring…" — a second way to find it.
+- **K2 → endings.** `fog = left` (or a hint and nothing done) adds the apple-fog card (priority 4). Fixed or covered and owned up adds Kyle's THANKS card.
+- **K3 → next day.** A left fog machine gives the ghost light a "Last time you left the fog machine" opening. The notebook entry about the noise makes the next day start already hinted.
+
+### Marge's report
+
+- **M1 → endings.** A bad page 94 adds "Dustin read Marge's report to the end. The end was about him. It was fair." (priority 4); otherwise Marge's THANKS card.
+
+### Lou
+
+- **L1 → endings.** Lou's THANKS card. Lou has no effect on anyone else's storyline.
+
+### The ghost light
+
+- **G1 → Kyle.** See K1: it is the ghost light that tells.
+- **G2 → endings.** "The ghost light stayed on all night. It had notes." or "Nobody put the ghost light out…"; THANKS card for good night.
+- **G3 → next day.** Saying good night is remembered (`last.night`), and the ghost light says so the next morning.
+
+### The dogs
+
+- **D1 → HR file.** Strays −0.5 marks each; owned dogs +1 mark each. A finished pack unlocks the *dogs* escape from HR.
+- **D2 → endings.** THANKS card (invited to the show) or the four-dogs card (not invited).
+- **D3 → next day.** The dogs and the pack's progress appear to carry over. See [[Story Open Questions]].
+
+### The casino
+
+- **C1 → Kyle, Marge, Lou (and Bartholomew, the board, Deb, Hank, the cop).** After a fold, from the next act on, each has a casino line. Improvised lines from everyone but her play along.
+- **C2 → endings.** House, theatre or unsettled cards; " (House Rules)" on the ending name.
+- **C3 → next day.** A casino night is remembered (`last.casino`) for the ghost light's opening.
+
+### Other Dustin
+
+- **O1 → endings.** The curtain-call card is always shown; the flowers card if *Wrong Dustin* was done; he gets thanked in *Seen*.
+
+### The production meeting
+
+- **P1 → Marge.** Sitting through it is required for the report. Walking out gives Marge her "gap" line.
+- **P2 → endings.** The walkout card (priority 3).
+
+### The HR file
+
+- **H1 → Marge.** Page 94 reads the tier at the moment it is read; it can be revised later.
+- **H2 → endings.** Picks the tier (Professional / Fine. / A File Of Its Own). Ignored by *Seen*.
+
+### Errands
+
+- **E1 → Marge.** `sandwich` and `form` must be done for the report.
+- **E2 → dogs.** Gravy only comes after `cupcake`.
+- **E3 → Other Dustin.** `wrongdustin` is his errand.
+- **E4 → endings.** All errands done: "Every errand was handled. Three more arrived during the bows." (priority 2).
+
+### Talking to Marge
+
+- **T1 → HR file.** Having talked to Marge at least once unlocks the *blackout* escape.
+
+</details>
+
+<details>
+<summary>Spoiler: the five thank-yous together</summary>
+
+Kyle, Marge, Lou, the ghost light and the dogs are "the five who can notice". Each thank-you is remembered across days. When all five have said it, over however many days, the next ending is *Seen*, whatever the HR file says. See [[Endings]] and [[The Loop]].
+
+As far as the code shows, no thank-you rules out another: all five can be had on the same day. In practice the evening is crowded: Kyle, Marge's report, Lou's comp, the ghost light's good night and the dogs' show all happen in act 2.
+
+</details>
+
+## Sources
+
+Each link is cited on the storyline page it belongs to. Cross-storyline reads are mostly in `src/game/threads.js` (`lineFor`, `ghostSay`, `ghostLine`), `src/game/casino.js`, `src/game/wanted.js` (`eligible`) and `endingLines()` in `src/main.js`.
+
+<!-- backlinks:start -->
+## Linked from
+
+- [[Story]]
+- [[Storylines]]
+- [[Timeline]]
+<!-- backlinks:end -->

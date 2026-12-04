@@ -1,0 +1,73 @@
+[[Home]] › [[Story]]
+
+# Story Flags
+
+Everything the game records about the day's story, for checking a page against the code. Day flags live in `save.story.flags` and are cleared by a new day (see [[The Loop]]). Set and read with `story.set()`, `story.get()` and `story.has()` in `src/game/story.js`. How the engine works: [[Story Engine]].
+
+<details>
+<summary>Spoiler: day flags</summary>
+
+| Flag | Values | Set by | Meaning | Read by |
+| --- | --- | --- | --- | --- |
+| `kyleLine` | 1 | `threads.lineFor` | Kyle has said his hint line | `threads.lineFor` |
+| `kyleHint` | 1 | Kyle's hint line; the `unsend` email; `threads.init` on a later day if the notebook has the hint | Dustin has reason to wonder | `kyleStep`, ending (apple fog) |
+| `fog` | `fixed` \| `covered` \| `left` | `threads.setFog`; `kyleTold` sets `left` if unset | What was done about the fog machine | Kyle's thread, ghost light, ending, THANKS, `newDay` (→ `last.fog`) |
+| `kyleTold` | `1` \| `later` | Kyle's evening scene | Kyle has owned up, or was told "not now" | `kyleStep`, BRIEF, ghost light |
+| `metSat` | 1 | the production meeting, sat through | A meeting sat through to the end | `report` errand |
+| `walkout` | 1 (cleared by `metSat`) | the production meeting, walked out of | Dustin walked out | Marge's gap line, ending |
+| `margeGap` | 1 | `threads.lineFor` | Marge has mentioned the gap | `threads.lineFor` |
+| `report` | `good` \| `neutral` \| `bad` | reading page 94 | What page 94 said; can be revised upwards | Marge's thank-you, ending, BRIEF |
+| `louM`, `louA` | 1 | `threads.lineFor` | Lou's morning and afternoon lines said | Lou's thread; `comp` errand needs `louA` |
+| `louWear` | 1 | `threads.lineFor` | Lou's "what do I wear" line said | `threads.lineFor` |
+| `ghostFirst` | 1 | `threads.ghostSay` | The ghost light has said its first line | `ghostSay` |
+| `ghostAsked` | 0–3 | `threads.ghostSay` | How many of the three it has asked for | `ghostStep` |
+| `ghost` | 0–3 | `threads.ghostDid` | How many of the three are done | `ghostStep`, thanks |
+| `casino` | `house` \| `theatre` | `divaAnswered` (dialogue.js) | How the casino argument came out | casino.js, ending, BRIEF, `newDay` (→ `last.casino`) |
+| `foldAct` | 0–2 | `divaAnswered` | The act in which Dustin folded | `casino.town()` |
+| `divaStage` | 0–3 | `divaAnswered` | How many of her three conversations are answered | `divaPending` |
+| `cas-{id}` | 1 | `casino.lineFor` | That person has said their casino line | `casino.lineFor` |
+| `od1`, `od2`, `od3` | 1 | `threads.lineFor` | Other Dustin's afternoon and evening lines said | `threads.lineFor` |
+| `again-{id}` | 1 | `threads.lineFor` | That person's "again" line said today (Lou, Marge, Kyle) | `threads.lineFor` |
+
+</details>
+
+<details>
+<summary>Spoiler: other story state</summary>
+
+| Where | What |
+| --- | --- |
+| `save.story.act` | The act: 0 morning, 1 afternoon, 2 evening |
+| `save.story.thanks` | Today's thank-yous: `kyle`, `marge`, `lou`, `ghost`, `dogs` |
+| `save.story.seen` | Everyone who has ever said thank you, on any day |
+| `save.story.seenDone` | The *Seen* ending has been had |
+| `save.story.last` | Yesterday: `{ fog, casino, night, stop }` |
+| `save.story.early` | Jobs done before their act opened |
+| `save.story.mail` | Story emails read today |
+| `save.endings` | How many days have ended |
+| `save.notes` | The notebook |
+| `save.errands` | Each errand's state (`st`: 0 not started, 1 under way, 2 done; `step`) |
+| `save.dogs`, `save.pack`, `save.dogsMet` | The dogs collected; the pack's chapter (`beat`), `done`, `roles` |
+| `save.wanted`, `save.hr` | The HR file; visits, sittings, escapes, and `seen` exits |
+| `save.stats.talk_marge` | Times Dustin has talked to Marge (unlocks the blackout exit) |
+
+See [[Save Data]].
+
+</details>
+
+<!-- backlinks:start -->
+## Linked from
+
+- [[Gets The Credit]]
+- [[Mechanics]]
+- [[Story]]
+- [[Story Engine]]
+- [[Storylines]]
+- [[The Casino]]
+- [[The Dog Situation]]
+- [[The HR File]]
+- [[The Production Meeting]]
+- [[The Quiet One]]
+- [[Three Small Things]]
+- [[To The End]]
+- [[What Kyle Did]]
+<!-- backlinks:end -->
