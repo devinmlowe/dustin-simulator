@@ -1579,23 +1579,51 @@ export const BRIEF = [
 // ever locked. `say` is what Dustin has to say about the time.
 export const ACT_GATE = 3;
 // ----------------------------------------------------------------- SHOW ---
-// The show itself (src/game/show.js): ten cues at the stage manager's desk.
-// cues: the colour of each of the three pools of light on the stage, cue by
-// cue. at: which cue each of the day's leftovers arrives on.
+// The show itself (src/game/show.js): sixteen cues at the stage manager's desk,
+// of three kinds, on one button. It starts slow, closes up, runs four in a row
+// and ends on one called alone.
+//   cues: k is the kind. lights carry the colour of the three pools on the
+//     stage; sound carries the noise it should make; fly says which way the
+//     drop goes. part is where in the show's shape it falls.
+//   tempo: seconds. lead is standby to "go"; gap is "go" to the next standby;
+//     step is "go" to "go" in the run.
+//   at: which cue each of the day's leftovers arrives on.
 export const SHOW = {
-  title: ['PLACES.', 'You are on headset. Marge calls it. You press GO on her "go".'],
+  title: ['PLACES.', 'You are on headset. The cue light goes green on Marge\'s "go". Press GO on green.'],
   cues: [
-    [0x4a3a1a, 0x8a6a30, 0x4a3a1a], [0x203a8a, 0xc8a050, 0x203a8a], [0x8a2040, 0xd0b070, 0x8a2040], [0x102060, 0x4060c0, 0x102060], [0xc07020, 0xe0c080, 0xc07020],
-    [0x304a30, 0x90b070, 0x304a30], [0x601a70, 0xd070c0, 0x601a70], [0xa01020, 0xf0d090, 0xa01020], [0x0a1430, 0x3a4a80, 0x0a1430], [0xd0a040, 0xfff0c0, 0xd0a040],
+    { k: 'lights', part: 'slow', look: [0x4a3a1a, 0x8a6a30, 0x4a3a1a] },
+    { k: 'sound', part: 'slow', sfx: 'jazz' },
+    { k: 'fly', part: 'slow', fly: 'in' },
+    { k: 'lights', part: 'slow', look: [0x203a8a, 0xc8a050, 0x203a8a] },
+    { k: 'lights', part: 'slow', look: [0x8a2040, 0xd0b070, 0x8a2040] },
+    { k: 'sound', part: 'mid', sfx: 'coo' },
+    { k: 'lights', part: 'mid', look: [0x304a30, 0x90b070, 0x304a30] },
+    { k: 'fly', part: 'mid', fly: 'out' },
+    { k: 'lights', part: 'mid', look: [0x601a70, 0xd070c0, 0x601a70] },
+    { k: 'sound', part: 'mid', sfx: 'coin' },
+    { k: 'lights', part: 'mid', look: [0x0a1430, 0x3a4a80, 0x0a1430] },
+    { k: 'lights', part: 'fast', look: [0xa01020, 0xf0d090, 0xa01020] },
+    { k: 'sound', part: 'fast', sfx: 'thud' },
+    { k: 'lights', part: 'fast', look: [0xc07020, 0xe0c080, 0xc07020] },
+    { k: 'fly', part: 'fast', fly: 'in' },
+    { k: 'lights', part: 'last', look: [0, 0, 0] },
   ],
-  at: { fake: [2, 5, 8], kyle: 4, fog: 6, hr: 7, diva: 8, pack: 9 },
+  tempo: { first: 5, slow: { lead: 3, gap: 3.6 }, mid: { lead: 2.4, gap: 2.6 }, fast: { lead: 3.4, step: 2.2 }, last: { pause: 3.6, lead: 3 } },
+  at: { fake: [2, 8, 13], kyle: 4, fog: 7, hr: 9, diva: 10, pack: 11 },
   points: 100,
+  names: { lights: 'Lights', sound: 'Sound', fly: 'Fly' },
+  // the noise a sound cue makes when it is called wrong
+  wrongSfx: 'honk',
   headset: {
-    open: 'House to half. Quiet on headset. Kyle, that is you.',
-    standby: 'Standby lights {n}.',
-    go: 'Lights {n}. Go.',
-    now: 'She has finished. Now. Go.',
-    close: 'Blackout. ... And that is the show. Thank you, five.',
+    open: 'House to half. Quiet on headset. Kyle, that is you. Dustin. You take your cues from me. Only from me.',
+    standby: 'Standby {cue}.',
+    run: 'Standby for the sequence. Four in a row. On my go, each time.',
+    last: 'Standby {cue}. The blackout.',
+    pre: '{cue}.',
+    go: 'Go.',
+    hold: 'Hold. HOLD. She is dealing.',
+    now: 'She has finished. ... Go.',
+    close: 'And that is the show. Thank you, five.',
     on: 'That was on time. I have nowhere to put that.',
     early: 'That was early. It is in the report.',
     late: 'That was late. It is in the report.',
@@ -1607,30 +1635,39 @@ export const SHOW = {
     fogFixed: 'That was us!',
     sands: "Thank you, Sapphire Sands! You've been a wonderful casino!",
     // what the button says
-    button: 'GO', killLabel: 'KILL THE FOG', wait: 'On headset', standbyLabel: 'Standby lights {n}', goLabel: 'Lights {n}: GO', holdLabel: 'Hold. She is dealing.',
+    button: 'GO', killLabel: 'KILL THE FOG', wait: 'On headset', standbyLabel: 'Standby {cue}', runLabel: 'Standby: four in a row', goLabel: '{cue}: GO', holdLabel: 'Hold. She is dealing.',
   },
   toast: {
-    on: ['Lights {n}.', ''],
-    early: ['Lights {n}, early.', 'It is on the exit sign.'],
-    late: ['Lights {n}, late.', 'It ran itself. It is on the exit sign.'],
-    his: ['Lights {n}.', 'That one went on his "go". It does not count as yours.'],
+    on: ['{cue}.', ''],
+    early: ['{cue}, early.', ''],
+    late: ['{cue}, late. It ran itself.', ''],
+    his: ['{cue}.', 'That one went on his "go". It does not count as yours.'],
     fake: ['That was Other Dustin.', 'He has a headset. The next cue is his now.'],
   },
+  // where a cue ends up when it is called wrong, by kind
+  wrong: { lights: 'It is on the exit sign.', sound: 'That was the car horn from the second act.', fly: 'It came in on {diva}.' },
   fog: ['The fog machine has gone off.', 'Nobody called that. The house smells of apple.'],
   fogKilled: ['Fog off.', 'The front row can see each other again.'],
   lou: ['Row K, on the aisle.', 'One figure is still clapping.'],
   ghost: ['The blackout is not quite black.', 'Somebody left a light on.'],
+  // with a full file, Pat From HR is in row A and writes down every cue that goes wrong
+  pat: '(writes something down)',
   // from the second day, at the desk
   ask: { who: 'Marge', role: 'On headset', text: 'Places. Are you running it, or have you seen this one?', opts: ['Run the show.', 'Straight to the bows.', 'Not yet.'] },
-  // skipped: it went about as well as a show goes
-  skipped: 6,
-  // the card in the curtain call, by how many of the ten were his and on time
+  // the line in the crawl, by how many of the cues were his and on time
   cards: {
-    ten: 'Dustin called every cue on time.\nNobody noticed, which is how you know.',
-    most: 'Dustin called {n} of ten cues.\nThe rest were called by a short man in a headset.',
+    all: 'Dustin called every cue on time.\nNobody noticed, which is how you know.',
+    most: 'Dustin called {n} of {of} cues.\nThe rest were called by a short man in a headset.',
     few: 'The show ran.\nThe cues ran somewhere nearby.',
+    skipped: 'Dustin went straight to the bows.\nThe show ran anyway. Marge called it herself. It is in the report.',
   },
 };
+/** The crawl's line about the show: `n` is how many cues were his and on time, or 'skipped'. */
+export function showCard(n) {
+  const C = SHOW.cards, of = SHOW.cues.length;
+  if (n === 'skipped') return C.skipped;
+  return n >= of ? C.all : n >= of / 2 ? C.most.replace('{n}', n).replace('{of}', of) : C.few;
+}
 
 // the first card of a later day
 export const ACT_AGAIN = { name: 'LOAD-IN. AGAIN', sub: 'The truck is here. It was here yesterday. It is the same truck.' };
@@ -1688,7 +1725,7 @@ export const ENDING = {
   lines: [
     { t: 'The show opened.\nNobody noticed the lighting, which is how you know it was good.', secs: 4.6, keep: true, when: (d) => d.job('focus') },
     { t: 'The show opened.\nEverybody noticed the lighting. It was pointing at the exit sign.', secs: 4.6, keep: true, when: (d) => !d.job('focus') },
-    { t: (d) => { const n = d.flag('show') === 'skipped' ? SHOW.skipped : d.flag('show'); return n >= 10 ? SHOW.cards.ten : n >= 5 ? SHOW.cards.most.replace('{n}', n) : SHOW.cards.few; }, secs: 4.8, keep: true, when: (d) => d.flag('show') !== undefined && d.flag('show') !== null },
+    { t: (d) => showCard(d.flag('show')), secs: 4.8, keep: true, when: (d) => d.flag('show') !== undefined && d.flag('show') !== null },
     { t: 'The director thanked the cast, the board, the donors,\nhis mother, and "the spirit of theatre".', secs: 4.8, keep: true },
     { t: 'At the curtain call the director thanked\n"our technical director, Dustin".\nA short man in a headset stood up and waved. He got flowers.', secs: 5.6, keep: true },
     { t: "The flowers were delivered to Dustin's office by mistake.\nSo that is something.", secs: 4.2, keep: true, when: (d) => d.done('wrongdustin') },

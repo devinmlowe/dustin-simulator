@@ -1,14 +1,21 @@
 // The show. Calling places puts Dustin on headset at the stage manager's desk,
-// looking at the stage; Marge calls ten cues and he presses GO on each. It
+// looking at the stage; Marge calls the cues and he presses GO on each. It
 // takes about a minute and a half, it cannot be failed, and whatever the day
 // left behind turns up in it (SHOW in src/data/cast.js). When it is over the
-// curtain call follows, with one card about how it went.
+// curtain call follows, with one line about how it went.
+//
+// There is one rule, and Marge says it before the first cue: a cue is hers to
+// call. The cue light on the desk is red on her "standby" and green on her
+// "go", and it is never green for anybody else. The cues are lights, sound and
+// fly; they start slow, close up, run four in a row and end on the blackout,
+// called alone.
 //
 // Time in here is show time: `pace` stretches or squeezes it, and `window` is
-// how long after Marge's "go" a press still counts. A press that is not on a
-// cue of his is one of: early (the next cue runs now, wrong), on Other Dustin's
-// "go" (the next cue is his, not Dustin's), or on a "go" Marge should not have
-// called (a casino night: the headliner is dealing a hand).
+// how long after the light goes green a press still counts. The light goes
+// green when Marge's "go" is heard, or `grace` after it was due if the speech
+// engine does not say. A press that is not on green is one of: early (the next
+// cue on standby runs now, wrong) or on Other Dustin's "go" (the next cue is
+// his, not Dustin's).
 
 import * as THREE from 'three';
 import { G, pick } from '../state.js';
@@ -20,6 +27,9 @@ import { wanted } from './wanted.js';
 const EYE = [9.4, 2.75, -17.9], LOOK = [-1.5, 1.9, -12.6]; // from the desk, across the stage
 const POOLS = [[-5.4, -13.2], [0, -12.4], [5.4, -13.2]];
 const EXIT = [10.6, -9.2]; // where a light ends up when a cue is called wrong
+// the drop: out of sight, in behind her, and where it lands when the cue is wrong
+const DROP = { out: [0, 11.5, -14.4], in: [0, 3.6, -14.4], on: [0, 3.1, -12.2] };
+const LAMP = { off: 0x1a1a1a, red: 0xff3b30, green: 0x3dff6e };
 
 function fade(to, secs = 0.25) {
   const el = document.getElementById('fade');
@@ -29,10 +39,10 @@ function fade(to, secs = 0.25) {
 }
 
 export const show = {
-  on: false, window: 0.6, pace: 1,
-  t: 0, ev: [], cues: [], cur: null, fake: 0, trap: null, kill: 0, label: '', result: null,
+  on: false, window: 0.6, grace: 0.35, pace: 1,
+  t: 0, ev: [], cues: [], cur: null, fake: 0, kill: 0, label: '', light: 'off', result: null,
 
-  /** Lights on the stage floor: three pools and the one that misses. Made the first time. */
+  /** What the show puts on the stage: three pools of light, the one that misses, the drop, and the cue light. Made the first time. */
   rig() {
     if (this.g) return;
     const g = (this.g = new THREE.Group());
@@ -44,29 +54,49 @@ export const show = {
     };
     this.pools = POOLS.map(([x, z]) => disc(x, z, 3));
     this.exit = disc(EXIT[0], EXIT[1], 1.1);
+    this.drop = new THREE.Mesh(new THREE.PlaneGeometry(8, 5), new THREE.MeshBasicMaterial({ color: 0x7a1420, side: THREE.DoubleSide }));
+    g.add(this.drop);
+    // the cue light, on the desk in front of him
+    const eye = new THREE.Vector3(...EYE), dir = new THREE.Vector3(...LOOK).sub(eye).normalize();
+    this.lamp = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), new THREE.MeshBasicMaterial({ color: LAMP.off, fog: false }));
+    this.lamp.position.copy(eye).addScaledVector(dir, 0.9).add(new THREE.Vector3(0, -0.3, 0));
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 0.12), new THREE.MeshBasicMaterial({ color: 0x0c0c0c, fog: false }));
+    box.position.copy(this.lamp.position).add(new THREE.Vector3(0, -0.05, 0));
+    g.add(this.lamp, box);
     G.gfx.scene.add(g);
   },
 
-  /** Put a cue's look on the stage; a wrong one lights the exit sign instead. */
-  look(n, right) {
-    const c = SHOW.cues[n - 1] || [0, 0, 0];
-    this.pools.forEach((p, i) => p.material.color.setHex(right ? c[i] : 0x050505));
+  /** Put a lights cue's look on the stage; a wrong one lights the exit sign instead. */
+  look(c, right) {
+    const l = (c && c.def.look) || [0, 0, 0];
+    this.pools.forEach((p, i) => p.material.color.setHex(right ? l[i] : 0x050505));
     this.exit.material.color.setHex(right ? 0x000000 : 0x30ff60);
   },
 
-  head(who, text) {
+  /** Send the drop 'in', 'out', or 'on' her. */
+  fly(to, snap = false) {
+    this.dropTo = to;
+    if (snap) this.drop.position.set(...DROP[to]);
+  },
+
+  head(who, text, opts) {
     const n = G.npcs.find((x) => x.id === who), v = (n && n.def.voice) || {};
-    G.voice.say({ who: `${n ? n.name : who} (headset)`, text, pitch: v.pitch || 1, rate: v.rate || 1, color: n ? n.color : '#ffe14a', seed: n ? n.seed : 3 });
+    G.voice.say({ who: `${n ? n.name : who} (headset)`, text, pitch: v.pitch || 1, rate: v.rate || 1, color: n ? n.color : '#ffe14a', seed: n ? n.seed : 3, ...opts });
+  },
+
+  /** What a cue is called: "Lights 4". */
+  name(c) {
+    return `${SHOW.names[c.k]} ${c.num}`;
   },
 
   /** Places. done() is what happens after the blackout. */
   start(done) {
     if (this.on) return;
-    const S = SHOW, H = S.headset;
+    const S = SHOW, H = S.headset, T = S.tempo;
     this.rig();
     this.on = true; this.done = done;
-    this.t = 0; this.ev = []; this.cues = []; this.cur = null; this.fake = 0; this.trap = null; this.kill = 0; this.label = H.wait;
-    this.said = {}; this.his = 0; this.fogAsked = false; this.fogKilled = false; this.trapped = false;
+    this.t = 0; this.ev = []; this.cues = []; this.cur = null; this.fake = 0; this.kill = 0; this.label = H.wait; this.light = 'off';
+    this.said = {}; this.his = 0; this.notes = 0; this.wrong = []; this.fogAsked = false; this.fogKilled = false; this.held = false;
     const at = (t, fn) => this.ev.push({ t, fn });
     const fog = story.get('fog'), house = story.get('casino') === 'house', theatre = story.get('casino') === 'theatre';
     const hr = wanted.tier() === 'bad';
@@ -78,76 +108,125 @@ export const show = {
     G.ui.toast(S.title[0], S.title[1], 'lead');
     G.sound.sfx('task');
     this.g.visible = true;
-    this.look(0, true);
+    this.look(null, true);
+    this.fly('out', true);
     wanted.crowd(true);
+    this.pat = hr && wanted.seatPat(true);
     const d = G.diva;
     if (d && !d.rag) { d.pos.set(0, 1, -12.4); d.state = 'perform'; d.baseState = 'perform'; }
+    const divaSays = (text) => G.voice.say({ who: d ? d.name : 'The headliner', text, pitch: 1.25, rate: 1.05, color: d ? d.color : '#ff9ad5', seed: 5 });
+
+    const count = {};
+    S.cues.forEach((def, i) => { count[def.k] = (count[def.k] || 0) + 1; this.cues.push({ n: i + 1, k: def.k, num: count[def.k], def, state: 'wait', his: false, hold: false }); });
+    const standby = (c) => { if (c.state === 'wait') c.state = 'standby'; };
+    const fake = (secs) => { this.head('otherdustin', H.fake); this.fake = this.t + secs; };
 
     at(1.2, () => this.head('marge', H.open));
-    let t = 4.5;
-    S.cues.forEach((_, i) => {
-      const n = i + 1, c = { n, state: 'wait', his: false, sb: t };
-      this.cues.push(c);
-      let go = t + 3;
-      at(t, () => { this.head('marge', H.standby.replace('{n}', n)); this.label = H.standbyLabel.replace('{n}', n); c.state = 'standby'; });
+    let t = T.first;
+    for (const c of this.cues) {
+      const n = c.n, cue = this.name(c), part = c.def.part, prev = this.cues[n - 2];
+      if (part === 'fast') {
+        // four in a row: one standby for all of them, then nothing but "go"
+        const run = this.cues.filter((x) => x.def.part === 'fast');
+        if (c === run[0]) {
+          at(t, () => { this.head('marge', H.run); this.label = H.runLabel; run.forEach(standby); });
+          t += T.fast.lead;
+        }
+        const go = t;
+        at(go, () => { if (c.state === 'standby') this.call(c, H.go); });
+        // his last one lands in the middle of it
+        if (S.at.fake.includes(n)) at(go + T.fast.step * 0.45, () => fake(T.fast.step * 0.4));
+        t = go + T.fast.step;
+        continue;
+      }
+      const last = part === 'last', P = last ? T.last : T[part];
+      if (last) t += P.pause; // and then the one called alone
+      let go = t + P.lead;
+      at(t, () => { this.head('marge', (last ? H.last : H.standby).replace('{cue}', cue)); this.label = H.standbyLabel.replace('{cue}', cue); standby(c); });
       // people talk over a standby
       if (n === S.at.kyle) at(t + 0.9, () => this.head('kyle', H.kyle));
       if (n === S.at.hr && hr) at(t + 0.9, () => G.voice.say({ who: 'Pat From HR (headset)', text: H.hr, pitch: 1.1, rate: 1, color: '#9fc4ff', seed: 9 }));
-      if (n === S.at.pack && story.thanked('dogs')) at(t + 0.7, () => { G.sound.sfx('squeak'); G.after(1.2, () => this.head('marge', H.pack)); });
+      if (n === S.at.pack && story.thanked('dogs')) at(t + 0.7, () => { G.sound.sfx('squeak'); G.after(1.2, () => { if (this.on) this.head('marge', H.pack); }); });
+      // his second one lands just after a standby, where a "go" would be
+      if (prev && prev.def.part === 'mid' && S.at.fake.includes(prev.n)) at(t + P.lead * 0.45, () => fake(P.lead * 0.4));
       if (n === S.at.diva && house) {
-        // she stops the number to deal a hand to row A: Marge calls it anyway, and it is not to be taken
-        at(t + 0.9, () => G.voice.say({ who: d ? d.name : 'The headliner', text: pick(DIVA.onStage).t, pitch: 1.25, rate: 1.05, color: d ? d.color : '#ff9ad5', seed: 5 }));
-        const called = go;
-        at(called, () => { this.head('marge', H.go.replace('{n}', n)); this.trap = { c, until: called + 2.4 }; this.trapped = true; this.label = H.goLabel.replace('{n}', n); });
-        at(go + 2.4, () => { this.trap = null; this.label = H.holdLabel; });
+        // she stops the number to deal a hand to row A, and Marge holds the cue until she is done
+        at(t + 0.9, () => divaSays(pick(DIVA.onStage).t));
+        at(go, () => { if (c.state === 'standby') { this.head('marge', H.hold); c.hold = true; this.held = true; this.label = H.holdLabel; } });
         go += 4.6;
-        at(go, () => { if (c.state === 'standby') { this.head('marge', H.now); this.open(c); } });
+        at(go, () => { c.hold = false; if (c.state === 'standby') this.call(c, H.now); });
       } else {
-        at(go, () => { if (c.state === 'standby') { this.head('marge', H.go.replace('{n}', n)); this.open(c); } });
+        at(go - 1, () => { if (c.state === 'standby') this.head('marge', H.pre.replace('{cue}', cue)); });
+        at(go, () => { if (c.state === 'standby') this.call(c, H.go); });
       }
       // and between cues the day arrives
-      if (S.at.fake.includes(n)) at(go + 2.5, () => { this.head('otherdustin', H.fake); this.fake = this.t + 1.4; });
-      if (n === S.at.diva && theatre) at(go + 2.2, () => G.voice.say({ who: d ? d.name : 'The headliner', text: H.sands, pitch: 1.25, rate: 1.05, color: d ? d.color : '#ff9ad5', seed: 5 }));
+      if (S.at.fake.includes(n) && part === 'slow') at(go + P.gap * 0.5, () => fake(1.4)); // his first is early and slow
+      if (n === S.at.diva && theatre) at(go + 1.6, () => divaSays(H.sands));
       if (n === S.at.fog && fog === 'left') {
         at(go + 1.6, () => { G.showFog = 1; G.sound.sfx('whiteout'); this.head('marge', H.fog); this.kill = this.t + 5; this.fogAsked = true; G.ui.toast(S.fog[0], S.fog[1], 'bad'); });
-        go += 3;
+        go += 4;
       }
-      if (n === S.at.fog && fog === 'fixed') at(go + 1.8, () => this.head('kyle', H.fogFixed));
-      t = go + 5.2;
-    });
-    at(t, () => {
+      if (n === S.at.fog && fog === 'fixed') at(go + 1.4, () => this.head('kyle', H.fogFixed));
+      t = go + (last ? 0 : P.gap);
+    }
+    // after the blackout
+    const ghost = story.thanked('ghost'), lou = story.thanked('lou');
+    at(t + 2.2, () => {
       this.head('marge', H.close);
       this.label = '';
-      this.look(0, true);
-      // the blackout is not quite black if somebody was said good night to
-      fade(story.thanked('ghost') ? 0.9 : 1, 1.6);
-      if (story.thanked('ghost')) G.after(1.4, () => G.ui.toast(S.ghost[0], S.ghost[1]));
-      if (story.thanked('lou')) G.after(story.thanked('ghost') ? 3.4 : 1.4, () => G.ui.toast(S.lou[0], S.lou[1]));
+      if (ghost) G.after(1.4, () => G.ui.toast(S.ghost[0], S.ghost[1]));
+      if (lou) G.after(ghost ? 3.4 : 1.4, () => G.ui.toast(S.lou[0], S.lou[1]));
     });
-    at(t + (story.thanked('lou') || story.thanked('ghost') ? 6 : 4), () => this.finish());
+    at(t + (lou || ghost ? 8 : 6), () => this.finish());
     this.ev.sort((a, b) => a.t - b.t);
+    this.length = t + (lou || ghost ? 8 : 6);
+  },
+
+  /** Marge says "go". The light goes green when she is heard, or soon after if nobody says so. */
+  call(c, text) {
+    c.called = this.t;
+    this.head('marge', text, { cut: true, onStart: () => { if (this.on && this.cues.includes(c) && c.state === 'standby' && !this.kill) this.open(c); } });
   },
 
   open(c) {
     c.state = 'open';
     c.goAt = this.t;
     this.cur = c;
-    this.label = SHOW.headset.goLabel.replace('{n}', c.n);
+    this.label = SHOW.headset.goLabel.replace('{cue}', this.name(c));
   },
 
   /** A cue has run, one way or another: 'on' | 'early' | 'late'. */
   resolve(c, how) {
-    const S = SHOW, H = S.headset;
+    const S = SHOW, H = S.headset, cue = this.name(c), d = G.diva;
     c.state = how;
     if (this.cur === c) this.cur = null;
-    const good = how === 'on' && !c.his;
-    this.look(c.n, how === 'on');
-    this.label = H.wait;
-    if (good) { addScore(S.points); G.sound.sfx('select'); G.ui.toast(S.toast.on[0].replace('{n}', c.n), `+${S.points}`); }
-    else { G.sound.sfx('error'); const tt = c.his && how === 'on' ? S.toast.his : S.toast[how]; G.ui.toast(tt[0].replace('{n}', c.n), tt[1], 'bad'); }
-    // Marge has one thing to say about each kind, once
-    const kind = good ? 'on' : how === 'on' ? 'early' : how;
-    if (!this.said[kind]) { this.said[kind] = 1; G.after(0.9, () => { if (this.on) this.head('marge', H[kind]); }); }
+    const right = how === 'on', good = right && !c.his;
+    const part = c.def.part, last = part === 'last';
+    if (c.k === 'lights') this.look(c, right);
+    else if (c.k === 'sound') G.sound.sfx(right ? c.def.sfx : S.wrongSfx);
+    else if (right) this.fly(c.def.fly);
+    else { this.fly('on'); G.sound.sfx('thud'); G.after(3, () => { if (this.on && this.dropTo === 'on') this.fly(c.def.fly); }); }
+    // the blackout is not quite black if somebody was said good night to
+    if (last) fade(story.thanked('ghost') ? 0.9 : 1, 1.6);
+    const run = this.cues.some((x) => x.def.part === 'fast' && x.state === 'standby');
+    this.label = last ? '' : run ? H.runLabel : H.wait;
+    if (good) { addScore(S.points); if (c.k !== 'sound') G.sound.sfx('select'); G.ui.toast(S.toast.on[0].replace('{cue}', cue), `+${S.points}`); }
+    else {
+      if (c.k === 'lights') G.sound.sfx('error');
+      const tt = right ? S.toast.his : [S.toast[how][0], S.wrong[c.k].replace('{diva}', d ? d.name : 'the headliner')];
+      G.ui.toast(tt[0].replace('{cue}', cue), tt[1], 'bad');
+    }
+    if (!right) { this.wrong.push({ n: c.n, k: c.k, num: c.num, how }); this.note(); }
+    // Marge has one thing to say about each kind, once, when there is room to say it
+    const kind = good ? 'on' : right ? 'early' : how;
+    if (!this.said[kind] && part !== 'fast' && !last) { this.said[kind] = 1; G.after(0.9, () => { if (this.on) this.head('marge', H[kind]); }); }
+  },
+
+  /** Pat From HR, in row A, writes it down. Nobody reads it out. */
+  note() {
+    if (!this.pat) return;
+    this.notes++;
+    G.voice.subtitle('Pat From HR', SHOW.pat, '#9fc4ff', 2.2);
   },
 
   update(dt) {
@@ -156,6 +235,11 @@ export const show = {
     this.t += dt * this.pace;
     while (this.ev.length && this.ev[0].t <= this.t) this.ev.shift().fn();
     if (!this.on) return;
+    // a "go" nobody heard start still turns the light green
+    if (!this.cur && !this.kill) {
+      const due = this.cues.find((x) => x.state === 'standby' && x.called != null && !x.hold);
+      if (due && this.t - due.called >= this.grace) this.open(due);
+    }
 
     const press = G.input.pressed('interact');
     const c = this.cur;
@@ -173,12 +257,22 @@ export const show = {
         if (next) next.his = true;
         G.sound.sfx('error');
         G.ui.toast(S.toast.fake[0], S.toast.fake[1], 'bad');
-      } else if (next && next.state === 'standby') this.resolve(next, 'early'); // on a standby, or on a go that was not to be taken
+        this.note();
+      } else if (next && next.state === 'standby') this.resolve(next, 'early'); // on a standby, or while Marge is holding it
     }
     if (this.fake && this.t >= this.fake) this.fake = 0;
 
+    // the cue light: green on her "go", red while anything is on standby
+    const open = this.cur && this.cur.state === 'open';
+    this.light = this.kill ? 'off' : open ? 'green' : this.cues.some((x) => x.state === 'standby') ? 'red' : 'off';
+    this.lamp.material.color.setHex(LAMP[this.light]);
+    const to = DROP[this.dropTo], dp = this.drop.position, k = Math.min(1, dt * this.pace * (this.dropTo === 'on' ? 9 : 2.2));
+    dp.set(dp.x + (to[0] - dp.x) * k, dp.y + (to[1] - dp.y) * k, dp.z + (to[2] - dp.z) * k);
+    this.drop.visible = dp.y < 10.5;
+
     const key = G.input.touch ? 'USE' : 'E';
-    G.ui.setPrompt(this.label ? key : null, this.kill ? S.headset.killLabel : S.headset.button, this.kill ? '' : this.label);
+    const lamp = `<i class="cue ${this.light}"></i>`;
+    G.ui.setPrompt(this.label ? key : null, this.kill ? S.headset.killLabel : lamp + S.headset.button, this.kill ? '' : this.label);
     G.gfx.camera.position.set(EYE[0], EYE[1], EYE[2]);
     G.gfx.camera.lookAt(LOOK[0], LOOK[1], LOOK[2]);
   },
@@ -187,7 +281,11 @@ export const show = {
   finish() {
     const on = this.cues.filter((c) => c.state === 'on' && !c.his).length;
     this.on = false;
-    this.result = { on, his: this.his, early: this.cues.filter((c) => c.state === 'early').length, late: this.cues.filter((c) => c.state === 'late').length, fogAsked: this.fogAsked, fogKilled: this.fogKilled, trapped: this.trapped };
+    this.result = {
+      on, total: this.cues.length, his: this.his,
+      early: this.cues.filter((c) => c.state === 'early').length, late: this.cues.filter((c) => c.state === 'late').length,
+      wrong: this.wrong, notes: this.notes, fogAsked: this.fogAsked, fogKilled: this.fogKilled, held: this.held,
+    };
     G.showResult = this.result;
     story.set('show', on);
     if (on === this.cues.length) achieve('go');
@@ -202,10 +300,11 @@ export const show = {
   /** Whatever the show put up comes down. Safe to call when there was none. */
   tidy() {
     this.on = false;
-    this.ev = []; this.cur = null; this.kill = 0; this.fake = 0; this.trap = null;
+    this.ev = []; this.cur = null; this.kill = 0; this.fake = 0; this.light = 'off';
     G.showFog = 0;
     if (this.g) this.g.visible = false;
     wanted.crowd(false);
+    if (this.pat) { wanted.seatPat(false); this.pat = false; }
     G.player.locked = false;
     G.ui.setPrompt(null);
   },

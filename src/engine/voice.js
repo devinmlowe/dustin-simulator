@@ -28,29 +28,35 @@ export class Voice {
   }
 
   /**
+   * `cut` stops whoever is talking, so this line starts now. `onStart` is called
+   * when the line is first heard: by the synthesizer if it says so, at once if
+   * there is none. A caller that needs it must not wait on it for long.
    * @returns {number} seconds the line is expected to take
    */
-  say({ who = '', text, pitch = 1, rate = 1, color = '#ffe14a', seed = 0, quiet = false }) {
+  say({ who = '', text, pitch = 1, rate = 1, color = '#ffe14a', seed = 0, quiet = false, cut = false, onStart = null }) {
     if (!text) return 0;
     const dur = this.estimate(text, rate);
     this.subtitle(who, text, color, dur + 0.8);
-    if (quiet) return dur;
+    if (quiet) { if (onStart) onStart(); return dur; }
 
     const canSpeak = settings.tts && this.synth && this.voices.length > 0;
     if (canSpeak) {
       try {
-        if (this.synth.pending) this.synth.cancel(); // people talk over each other here
+        if (cut || this.synth.pending) this.synth.cancel(); // people talk over each other here
         const u = new SpeechSynthesisUtterance(text.replace(/[\[\]*_]/g, ''));
         u.voice = this.voices[Math.abs(seed) % this.voices.length];
         u.pitch = clamp(pitch, 0, 2);
         u.rate = clamp(rate, 0.5, 2);
         u.volume = clamp(settings.volume * 1.2, 0, 1);
+        if (onStart) u.onstart = onStart;
         this.synth.speak(u);
       } catch {
         this.mumble(text, pitch, rate);
+        if (onStart) onStart();
       }
     } else {
       this.mumble(text, pitch, rate);
+      if (onStart) onStart();
     }
     return dur;
   }

@@ -505,6 +505,15 @@ export const wanted = {
     if (this.crowdG) this.crowdG.visible = on;
   },
 
+  /** Pat From HR in row A for the show, with the clipboard. Off puts Pat away again. */
+  seatPat(on) {
+    const r0 = this.reps && this.reps[0];
+    if (!r0 || this.scene) return false;
+    if (on) show(r0, 1.3, 0.05, -2.25, Math.PI);
+    else hide(r0);
+    return true;
+  },
+
   // ----------------------------------------------------------- dogs ---
   // The pack calls an emergency meeting and votes him into sensitivity
   // training, taught by the dog with the Squeaky. Take the Squeaky and there
