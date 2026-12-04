@@ -948,6 +948,40 @@ async function straysAndRaulk(browser) {
   check(/on page 94 of a report nobody else will finish/.test(await E(() => window.__dustin.hooks.endingLines('good').join(' | '))), 'and that is in the ending');
   await E(() => { const g = window.__dustin; g.npcs.find((x) => x.id === 'marge').release(30); });
 
+  section('one for Lou');
+  // Lou's story: a line in the morning, a line in the afternoon, a ticket in the evening. None of it costs patience.
+  await calm();
+  await E(() => { const g = window.__dustin, f = g.save.story.flags; for (const k of ['louM', 'louA', 'louWear']) delete f[k]; delete g.save.story.thanks.lou; g.save.errands.comp = { st: 0, step: 0, have: 0 }; g.story.setAct(0); g.threads.init(); });
+  const louSays = () => E(() => { const l = window.__dustin.npcs.find((n) => n.id === 'lou').nextLine(); return { t: l.t, s: l.s }; });
+  const lm = await louSays(), lm2 = await louSays();
+  check(/What is it this time/.test(lm.t) && lm.s === 0 && !/What is it this time/.test(lm2.t), 'in the morning Lou asks what it is this time, once, at no cost', JSON.stringify([lm, lm2]));
+  await E(() => window.__dustin.story.setAct(1));
+  check(await until(() => window.__dustin.threads.steps().some((s) => s.id === 'lou' && /Look in on Lou again/.test(s.text) && s.target), null, 5000), 'in the afternoon the notebook says to look in again');
+  const la = await louSays();
+  check(/You came back/.test(la.t) && la.s === 0, 'and Lou has never seen a show', JSON.stringify(la));
+  check(await until(() => window.__dustin.save.notes.some((n) => /never seen a show/.test(n)), null, 20000), 'which is worth writing down');
+  const compEarly = await E(() => { const e = window.__dustin.errands; return e.available(e.list.find((x) => x.id === 'comp')); });
+  await E(() => window.__dustin.story.setAct(2));
+  const compNow = await E(() => { const e = window.__dustin.errands; return e.available(e.list.find((x) => x.id === 'comp')); });
+  check(!compEarly && compNow, 'the ticket is an evening errand');
+  await tp(15, 0.2, 13, -Math.PI / 2);
+  check(await until(() => window.__dustin.errands.state('comp').st === 1, null, 20000), 'walking into the lobby gives him the idea');
+  await tp(16.2, 0.2, 12.5, -Math.PI / 2, -0.2);
+  check(/Take a comp ticket/.test(await E(() => document.querySelector('#prompt').textContent)), 'the box office has a drawer of comps', await E(() => document.querySelector('#prompt').textContent));
+  await page.keyboard.press('KeyE');
+  check(await until(() => window.__dustin.errands.state('comp').step === 1, null, 5000), 'one comp: row K, on the aisle');
+  await E(() => { const g = window.__dustin, n = g.npcs.find((x) => x.id === 'lou'); window.__lou = [n.pos.x, n.pos.y, n.pos.z]; });
+  check(await talkTo('lou'), 'Lou can be talked to');
+  const rowK = await E(() => (window.__dustin.ui._dlg || { options: [] }).options.findIndex((o) => /Row K/.test(o.label)));
+  check(rowK >= 0, 'and offered the ticket', await E(() => (window.__dustin.ui._dlg || { options: [] }).options.map((o) => o.label).join(' | ')));
+  if (rowK >= 0) await page.keyboard.press('Digit' + (rowK + 1));
+  check(await until(() => window.__dustin.errands.state('comp').st === 2 && window.__dustin.mode === 'play', null, 60000), 'Lou will close the bar');
+  check(await until(() => window.__dustin.story.thanked('lou'), null, 10000), 'which is the thank-you, for after the show');
+  check(/sat in row K/.test(await E(() => window.__dustin.hooks.endingLines('good').join(' | '))), 'and it is in the ending');
+  const wear = await louSays();
+  check(/What do I wear/.test(wear.t), 'Lou has one more question', wear.t);
+  await E(() => { const g = window.__dustin, n = g.npcs.find((x) => x.id === 'lou'), p = window.__lou; n.pos.set(p[0], p[1], p[2]); n.release(30); });
+
   section('pause');
   await page.keyboard.press('KeyP');
   check(await until(() => window.__dustin.mode === 'paused', null, 5000), 'P pauses');

@@ -117,6 +117,16 @@ export const ERRANDS = [
     done: 'Dustin has read the report. He is the first.',
   },
   {
+    // Lou's story (THREADS.lou in cast.js): the idea comes when he walks into the lobby in the evening
+    id: 'comp', title: 'One For Lou', reward: 400, act: 2, needs: (d) => d.flag('louA'),
+    spot: { r: [12, 10, 20, 16.5], say: 'The box office. There is a drawer of comps in there that nobody uses.' },
+    steps: [
+      { use: 'comps', text: 'Take a comp from the box office (lobby)', label: 'Take a comp ticket', toast: ['One comp.', 'Row K, on the aisle. The envelope says "TD plus none".'] },
+      { talk: 'lou', text: 'Take the ticket to Lou (The Dead Mic)', say: 'Row K. On the aisle. Tonight.', answer: "I'd have to close the bar. ... I'll close the bar." },
+    ],
+    done: 'Lou is coming. The Dead Mic will be shut for the first time in eleven years.',
+  },
+  {
     id: 'hvac', title: 'Climate Control', reward: 400, who: 'board',
     mail: { from: 'Mrs. Pennington-Voss', subj: 'The house is too cold. Also too warm.' },
     ask: 'The house is too cold. It is also too warm. The board would like it to be neither. There is a machine on the roof, I am told.',

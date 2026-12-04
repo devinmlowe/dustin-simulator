@@ -21,8 +21,14 @@ import { begin, closeDialog, dustinThen, npcThen, openBeat } from './dialogue.js
 //   flags  metSat     a production meeting sat through to the end (dialogue.js)
 //          report     good | neutral | bad: what page 94 said when he read it
 //          margeGap   she has mentioned the gap he left in it
+//
+// Lou: has never seen a show. A line in the morning, a line in the afternoon,
+// and in the evening an errand (`comp` in missions.js): a ticket from the box
+// office. Lou says thank you after the show, so it is only in the ending.
+//   flags  louM, louA   the morning and afternoon lines have been said
+//          louWear      and the one about what to wear
 
-const K = THREADS.kyle, M = THREADS.marge;
+const K = THREADS.kyle, M = THREADS.marge, LOU = THREADS.lou;
 const who = (id) => G.npcs.find((n) => n.id === id);
 
 export const threads = {
@@ -158,6 +164,16 @@ export const threads = {
       G.after(3, () => G.errands.note(K.hintNote));
       return K.hint;
     }
+    if (npc.id === 'lou') {
+      const comp = G.errands.state('comp').st;
+      if (story.act === 0 && !story.has('louM') && !story.has('louA')) { story.set('louM'); return LOU.morning; }
+      if (story.act >= 1 && !story.has('louA')) {
+        story.set('louA');
+        G.after(3, () => G.errands.note(LOU.note));
+        return LOU.afternoon;
+      }
+      if (comp === 2 && !story.has('louWear')) { story.set('louWear'); return LOU.wear; }
+    }
     if (npc.id === 'marge' && story.has('walkout') && !story.has('metSat') && !story.has('margeGap')) {
       story.set('margeGap');
       return M.gap;
@@ -206,6 +222,19 @@ export const threads = {
       const n = who('kyle');
       out.push({ id: 'kyle', title: K.title, text: S.tell, target: n && !n.gone ? { x: n.pos.x, y: n.pos.y + 2.3, z: n.pos.z, label: 'KYLE' } : null });
     }
+    // Lou
+    const comp = G.errands.state('comp').st, lou = who('lou');
+    const atLou = lou && !lou.gone ? { x: lou.pos.x, y: lou.pos.y + 2.3, z: lou.pos.z, label: 'LOU' } : null;
+    if (story.thanked('lou')) out.push({ id: 'lou', title: LOU.title, text: LOU.steps.done, done: true });
+    else if (story.has('louA')) {
+      // from here it is the errand's to tell; until that turns up, this
+      const f = this.fixtures.find((x) => x.id === 'comps');
+      if (!comp && story.act >= 2) out.push({ id: 'lou', title: LOU.title, text: LOU.steps.comps, target: { x: f.x, y: f.y + 0.9, z: f.z, label: 'HERE' } });
+      else if (!comp) out.push({ id: 'lou', title: LOU.title, text: LOU.steps.never, target: null, quiet: true });
+    } else if (story.has('louM')) {
+      if (story.act >= 1) out.push({ id: 'lou', title: LOU.title, text: LOU.steps.again, target: atLou });
+      else out.push({ id: 'lou', title: LOU.title, text: LOU.steps.back, target: null, quiet: true });
+    }
     return out;
   },
 
@@ -230,6 +259,8 @@ export const threads = {
     this.t -= dt;
     if (this.t > 0 || G.mode !== 'play') return;
     this.t = 0.5;
+    // Lou has the ticket: the thank-you is for after the show
+    if (G.errands.state('comp').st === 2) story.thank('lou');
     for (const s of this.steps()) {
       if (this.last[s.id] === s.text) continue;
       this.last[s.id] = s.text;
