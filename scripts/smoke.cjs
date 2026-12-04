@@ -53,6 +53,21 @@ async function open(browser, opts = {}, settings = { llmMode: 'off' }) {
 
 // Raulk and the dogs get their own page and their own save, so the long office
 // saga cannot disturb (or be disturbed by) the main run above.
+// Clears the way for an E press at (x, z). n.cool only stops people starting a conversation:
+// somebody already in one (talking, waiting, walking up) keeps at it, and findTarget() gives
+// them a bonus that outbids what the crosshair is on. So anyone the test has not pinned
+// ('scripted') is let go, and anyone within reach of the spot is sent off to the car park.
+async function clearAround(E, x, z) {
+  await E(([x, z]) => {
+    const g = window.__dustin;
+    for (const n of g.npcs) {
+      if (n.rag || n.gone || n.state === 'scripted' || n.def.hr || n.def.entourage || n.def.statue) continue;
+      if (n.busy) n.release(999);
+      if (Math.hypot(n.pos.x - x, n.pos.z - z) < 6) n.pos.set(30 + Math.random() * 4, 0.05, -38);
+    }
+  }, [x, z]);
+}
+
 async function straysAndRaulk(browser) {
   const page = await open(browser);
   const E = (fn, a) => page.evaluate(fn, a);
@@ -117,17 +132,11 @@ async function straysAndRaulk(browser) {
   section('dogs');
   const face = async (id, d = 1.7) => { const p = await E((id) => { const dg = window.__dustin.dogs.byId(id); return { x: dg.pos.x, y: dg.pos.y, z: dg.pos.z }; }, id); await tp(p.x, p.y + 0.15, p.z + d, 0, -0.62);
     // dogs already at heel wait behind Dustin, and the crosshair goes dead centre on the dog asked for
-    // (it may have taken a step since), so neither a follower nor an owner standing by takes the conversation.
-    // Nor a passer-by: n.cool only stops people starting a conversation, and somebody already
-    // in one (talking, waiting, walking up) keeps at it and outbids a dog for E. Anyone the test
-    // has not pinned ('scripted') is let go, and anyone within reach is sent off to the car park.
+    // (it may have taken a step since), so neither a follower nor an owner standing by takes the conversation,
+    // and nor does a passer-by (clearAround)
+    await clearAround(E, p.x, p.z + d);
     await E((id) => {
       const g = window.__dustin, pl = g.player.pos, dg = g.dogs.byId(id);
-      for (const n of g.npcs) {
-        if (n.rag || n.gone || n.state === 'scripted' || n.def.hr || n.def.entourage || n.def.statue || n.id === 'diva') continue;
-        if (n.busy) n.release(999);
-        if (Math.hypot(n.pos.x - pl.x, n.pos.z - pl.z) < 6) n.pos.set(30 + Math.random() * 4, 0.05, -38);
-      }
       g.dogs.list.filter((x) => x.state === 'follow' && x.id !== id).forEach((x, i) => x.pos.set(pl.x + (i % 3 - 1) * 0.5, x.pos.y, pl.z + 1.2 + ((i / 3) | 0) * 0.4));
       const dx = dg.pos.x - pl.x, dz = dg.pos.z - pl.z, dy = dg.pos.y + dg.height * 0.8 - (pl.y + 1.93);
       g.player.yaw = Math.atan2(-dx, -dz); g.player.pitch = Math.atan2(dy, Math.hypot(dx, dz));
@@ -1113,6 +1122,8 @@ async function straysAndRaulk(browser) {
   check(!/say good night/.test(notYet) && /say good night/.test(night), 'in the evening it asks to be said good night to', notYet + ' | ' + night);
   // (it may have been walked into since: go to wherever it is now)
   const gp2 = await E(() => { const t = window.__dustin.props.list.find((x) => x.id === 'ghostlight').body.translation(); return [t.x, t.y, t.z]; });
+  // and the headliner performs centre stage, right where it stands: clear the way first
+  await clearAround(E, gp2[0] + 1.6, gp2[2]);
   await tp(gp2[0] + 1.6, gp2[1] + 0.3, gp2[2], Math.PI / 2, -0.15);
   check(/Say good night/.test(await E(() => document.querySelector('#prompt').textContent)), 'the light itself can be spoken to', await E(() => document.querySelector('#prompt').textContent));
   await page.keyboard.press('KeyE');
