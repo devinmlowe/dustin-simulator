@@ -1007,7 +1007,8 @@ async function straysAndRaulk(browser) {
   check(/ending: Professional/.test(await E(() => document.getElementById('ending-text').textContent)), 'a clean HR file earns the good ending', await E(() => window.__dustin.endingTier));
   await page.click('#btn-ending');
   check((await until(() => window.__dustin.mode === 'play', null, 5000)) && (await E(() => window.__dustin.save.endings)) === 1, 'the ending returns to the sandbox as new game plus');
-  const again = await E(() => { const g = window.__dustin; return { jobs: Object.keys(g.save.tasks).length, act: g.story.act, n: g.hooks.taskList().length, card: document.getElementById('wake').textContent, pigeons: g.pigeonsOut }; });
+  const again = await E(() => { const g = window.__dustin; return { jobs: ['coffee', 'gaff', 'pigeons', 'actors', 'break', 'arcade', 'diva'].filter((id) => g.save.tasks[id]).length, act: g.story.act, n: g.hooks.taskList().length, card: document.getElementById('wake').textContent, pigeons: g.pigeonsOut }; });
+  // (a job whose thing is still where he left it, like the ghost light on its mark, is quietly done again at once)
   check(again.jobs === 0 && again.act === 0 && again.n === 5 && /9:00 AM\. LOAD-IN\./.test(again.card) && again.pigeons === 0, 'and it is the morning again, with a clear list', JSON.stringify(again));
   await page.context().close();
 
