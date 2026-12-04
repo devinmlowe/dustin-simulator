@@ -6,7 +6,9 @@ name: Wiki sync
 # GITHUB_TOKEN cannot push to it; a fine-grained PAT with Contents: Read and
 # write on this repository lives in the WIKI_PAT secret (never in code).
 # The mirror is exact: pages removed from docs/wiki/ are removed from the
-# wiki, so docs/wiki/ is the single source of truth.
+# wiki, so docs/wiki/ is the single source of truth. Internal wiki links are
+# standardized to [[wikilinks]] during publishing (see the python step):
+# [Label](Page.md) and [Label](Page) become [[Page|Label]].
 
 on:
   push:
@@ -42,7 +44,24 @@ jobs:
           git clone "https://x-access-token:${GH_TOKEN}@github.com/devinmlowe/dustin-simulator.wiki.git" /tmp/wiki
           # exact mirror: drop pages that no longer exist in docs/wiki/
           find /tmp/wiki -maxdepth 1 -name '*.md' -type f -not -name 'Home.md' -delete
-          cp -v docs/wiki/*.md /tmp/wiki/
+          # publish with internal links standardized to [[wikilinks]];
+          # external links (http/https/#) are left untouched
+          python3 - <<'PY'
+          import re, glob, os
+          EXTERNAL = ('http://', 'https://', '#', 'mailto:')
+          for src in sorted(glob.glob('docs/wiki/*.md')):
+              text = open(src).read()
+              def repl(m):
+                  label, target = m.group(1), m.group(2)
+                  if target.startswith(EXTERNAL): return m.group(0)
+                  page = target.rstrip('/').split('/')[-1]
+                  page = re.sub(r'\.md$', '', page)
+                  return f'[[{page}|{label}]]' if label != page else f'[[{page}]]'
+              text = re.sub(r'\[([^\]]+)\]\(([^)]+)\)', repl, text)
+              out = '/tmp/wiki/' + os.path.basename(src)
+              open(out, 'w').write(text)
+              print('published', out)
+          PY
           cd /tmp/wiki
           if git diff --quiet && [ -z "$(git status --porcelain)" ]; then
             echo "Wiki is already up to date."
