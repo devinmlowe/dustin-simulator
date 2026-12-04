@@ -9,7 +9,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "smoke": "node scripts/smoke.cjs",
-    "smoke:fast": "node scripts/smoke.cjs --fast"
+    "smoke:fast": "node scripts/smoke.cjs --fast",
+    "wiki:links": "node scripts/wiki-links.mjs",
+    "wiki:check": "node scripts/wiki-links.mjs --check"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

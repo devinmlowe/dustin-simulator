@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Checks the wiki in docs/wiki and keeps its backlinks up to date.
 //
-//   node scripts/wiki-links.mjs           check, then rewrite every page's "Linked from" section
-//   node scripts/wiki-links.mjs --check   check only; also fails if a "Linked from" section is out of date
+//   node scripts/wiki-links.mjs           check, then rewrite every page's "Linked from" section (npm run wiki:links)
+//   node scripts/wiki-links.mjs --check   check only; also fails if a "Linked from" section is out of date (npm run wiki:check)
 //   node scripts/wiki-links.mjs --depth   also print how many hops each page is from Home
 //
 // The wiki is published from docs/wiki to the GitHub wiki by a workflow that

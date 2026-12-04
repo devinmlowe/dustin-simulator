@@ -36,13 +36,13 @@ Apple juice. See [What Kyle Did](Story/Storylines/What-Kyle-Did.md).
 
 ## The link checker
 
-`scripts/wiki-links.mjs` (run with `node scripts/wiki-links.mjs` from the repository root):
+`scripts/wiki-links.mjs`, run from the repository root with `npm run wiki:links`:
 
 - fails if a link to a `.md` file points at a page that does not exist, or if two files share a name;
 - fails if any page is more than 5 hops from [Home](Home.md), or cannot be reached at all;
 - rewrites the **Linked from** section at the bottom of every page.
 
-Run it after adding or renaming a page, and commit what it changes.
+Run it after adding, renaming or relinking a page, and commit what it changes. `npm run wiki:check` runs the same checks without changing anything, and also fails if a **Linked from** section is out of date.
 
 <!-- backlinks:start -->
 ## Linked from
