@@ -5,6 +5,7 @@ import { llm } from './llm.js';
 import { addScore, addRage, achieve, completeTask, dustinSays } from './rules.js';
 import { errands } from './errands.js';
 import { story } from './story.js';
+import { threads } from './threads.js';
 
 // Talking back. Mostly futile.
 //
@@ -77,10 +78,29 @@ export function npcThen(npc, line, fn, opts) {
   });
 }
 
+/**
+ * A scene from somebody's thread: they say `beat.say`, Dustin picks one of
+ * `beat.opts` ([what he says, what they answer]), they answer, and `done(i)`
+ * takes it from there (it closes the dialog). Written lines only: nothing here
+ * is improvised, and nothing can be typed.
+ */
+export function openBeat(npc, beat, done) {
+  begin(npc);
+  npcThen(npc, { t: beat.say, s: beat.s ?? 6 }, () => {
+    show(beat.say, beat.opts.map((o) => ({ label: o[0] })).concat([{ label: 'Walk away.', leave: true }]), (i) => {
+      if (i >= beat.opts.length) return closeDialog();
+      const [say, answer] = beat.opts[i];
+      npc.remember(`Dustin said: "${say}"`);
+      dustinThen(say, () => npcThen(npc, { t: answer, s: 0 }, () => done(i)));
+    }, null);
+  });
+}
+
 // --------------------------------------------------------- ordinary NPCs ---
 
 export function openReply(npc) {
   if (npc.def.id === 'diva' && !save.tasks.diva) return openDiva(npc);
+  if (threads.talk(npc)) return;
   begin(npc);
   const ask = errands.opener(npc.id);
   // answer what they just said, if they only just said it. Otherwise he started it, and they will finish it.

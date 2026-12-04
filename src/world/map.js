@@ -386,6 +386,12 @@ export function buildWorld(scene, phys, assets) {
   B.box(M.shelf, -14.5, F, -29.85, -12.4, 2.6, -29.3);
   B.box(M.case, -18.4, F, -24, -17.2, 0.9, -22.8);
   B.box(M.wood, -16.2, F, -29, -15.2, 0.7, -28, { tint: 0.5 });
+  // the fog machine, on the crate. Somebody has given it something to drink.
+  B.box(M.black, -16.05, 0.7, -28.8, -15.35, 1.02, -28.25, { ghost: true });
+  B.box(M.metal, -15.35, 0.8, -28.6, -15.18, 0.92, -28.45, { ghost: true, tint: 0.7 }); // the nozzle
+  B.box(M.metal, -15.95, 1.02, -28.7, -15.75, 1.1, -28.5, { ghost: true, tint: 1.2 }); // the filler cap, off
+  B.box(M.white, -15.6, 1.02, -28.72, -15.47, 1.24, -28.6, { ghost: true, tint: [0.75, 0.85, 0.3] }); // a juice box
+  fixtures.push({ id: 'fog', x: -15.7, y: 1.05, z: -28.2, label: 'Look at the fog machine', r: 1.8, quiet: true });
 
   // box office / admin
   B.box(M.wood, 13.2, F, 5, 15.4, 0.8, 6.2, { tint: 0.6 });

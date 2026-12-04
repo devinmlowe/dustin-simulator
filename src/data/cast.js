@@ -1262,6 +1262,81 @@ export const PACK = {
   },
 };
 
+// -------------------------------------------------------------- THREADS ---
+// The people with a story of their own that runs through the day: a beat in
+// each act, and a thank-you at the end if Dustin saw it through. What moves
+// them along is src/game/threads.js; every word of them is here.
+//
+//   title    the name of it in the notebook and at the top of the screen
+//   steps    the line under the title at each stage
+//   beat     a scene: what they say, then three things Dustin can say, each
+//            with their answer
+//   after    what they say next, by how things stand
+export const THREADS = {
+  // under the name of whoever said it, across the screen
+  thanked: 'Somebody noticed.',
+
+  // Kyle gave the fog machine apple juice, and has not said.
+  kyle: {
+    title: 'What Kyle Did',
+    // goes ahead of his other lines, once, in the morning
+    hint: L('If something was making a noise, and it was a thing I knew about, would you want to know? Or would you want a nice day?', 10,
+      ['I would want to know. What is making a noise.', "Nothing! It's a quiet noise. It's more of a smell."],
+      ['I have never had a nice day. Tell me.', "Then I don't want to ruin your first one!"]),
+    hintNote: 'Kyle knows about a noise. It is also a smell.',
+    // one more for the ghost light, until something is done about it
+    ghost: 'The fog machine is in prop storage. It is purring. Machines should not purr.',
+    steps: {
+      find: 'Find out what Kyle did',
+      machine: 'Do something about the fog machine (prop storage)',
+      wait: 'Kyle has not said anything. He will.',
+      tell: 'Kyle has something to say',
+      later: 'Kyle is going to tell you during the show. Quietly. On headset.',
+      done: {
+        fixed: 'The fog machine is fixed. Kyle said thank you.',
+        covered: 'The fog machine is under a sign. Kyle said thank you.',
+        left: 'The fog machine purrs. Kyle is sure it is fine.',
+      },
+    },
+    machine: {
+      who: 'Fog Machine', role: 'Purring',
+      say: 'Apple juice. With pulp. It is caramelising.',
+      fix: 'Drain it. Flush it. Tape the hose. Twenty minutes I do not have.',
+      noTools: '(you would need your wrench, and real tape)',
+      noToolsSay: 'Not with my bare hands. I need my wrench. And tape. Real tape.',
+      cover: 'Unplug it. Put a sign on it.',
+      leave: 'Not my juice. Not my problem.',
+      fixed: ['The fog machine is fixed.', 'It still smells like breakfast. That will pass by Thursday.'],
+      covered: ['OUT OF ORDER', 'Underneath, smaller: "artistic choice".'],
+      left: ['Dustin leaves it.', 'It purrs.'],
+      gaveUp: ['Half fixed.', 'Which is the same as not fixed. It purrs.'],
+      done: 'It has been dealt with. It still smells like breakfast.',
+    },
+    // the minigame: what Kyle has to say over Dustin's shoulder
+    game: {
+      stages: ['DRAIN IT', 'FLUSH IT', 'TAPE THE HOSE'],
+      how: ['HOLD TO POUR. LET GO BEFORE THE BUCKET IS FULL.', 'PRESS WHEN THE NEEDLE IS IN THE GREEN.', 'GET TO THE LEAK. TAPE IT.'],
+      kyle: ['IS IT SUPPOSED TO BE BROWN?', 'I CAN GET MORE JUICE', 'IT SMELLS LIKE BREAKFAST', 'SHOULD I BLOW IN IT?', 'MY DAD USES DUCT TAPE'],
+      good: ['CLEAN.', 'THAT IS WHAT A VALVE IS FOR.', 'GAFF TAPE. PEELS CLEAN.'],
+      win: 'IT RUNS. IT STILL SMELLS LIKE BREAKFAST.',
+    },
+    // the evening: he owns up. The third answer puts him off (and he says nothing more today).
+    beat: {
+      say: "Dustin. I have to tell you something, and I need you to be the height you are when you're not mad.",
+      opts: [
+        ['Is it the fog machine.', "You KNEW? You knew and you didn't yell. I had a whole apology. It rhymes."],
+        ['I am always this height.', "It's the fog machine. I gave it juice. Apple. I've been carrying it around all day. Not the machine. The secret. The machine is too heavy."],
+        ['Not now, Kyle.', "Okay. I'll tell you during the show. Quietly. On headset.", 'later'],
+      ],
+    },
+    after: {
+      fixed: 'You fixed it? Before I even said? ... Thank you. I\'m writing that down. It\'s the first thing on the page that isn\'t "no".',
+      covered: "You put a sign on it. For me. So nobody would know. ... Thank you, Dustin. I'm going to stand next to the sign.",
+      left: "It's probably fine! It only does it when it's warm. Is it warm on stage?",
+    },
+  },
+};
+
 // ----------------------------------------------------------------- ACTS ---
 // The day has a morning, an afternoon and an evening, and only the to-do list
 // knows: each job in rules.js belongs to one of them, and an act opens when
@@ -1291,8 +1366,9 @@ export const ACT_NOT_YET = ['Not yet.', 'Marge does not call places at two in th
 //          d.inbox     unread email
 //   keep   always shown when it applies. The rest compete: at most
 //          ENDING.most of them make it, highest `pri` first (things that went
-//          wrong are worth more than things that went right), and they are
-//          shown in the order written here.
+//          wrong are worth more than things that went right, and how somebody's
+//          story came out is worth most), and they are shown in the order
+//          written here.
 //
 // `after` come once HR has had its say (TIERS, by how full the file is), and
 // before the thank-yous: THANKS[who] for everybody in the day's story.thanks.
@@ -1312,6 +1388,7 @@ export const ENDING = {
     { t: 'Nobody put the ghost light out.\nSomething in the dark had the stage to itself.', secs: 4.4, pri: 3, when: (d) => !d.job('ghost') },
     { t: 'Three pigeons watched from the catwalk.\nOne of them left a review.', secs: 4.2, pri: 3, when: (d) => !d.job('pigeons') },
     { t: 'A follow-up meeting has been scheduled about the meeting Dustin left.\nHe is marked as tentative.', secs: 4.6, pri: 3, when: (d) => d.flag('walkout') },
+    { t: 'In the second act the fog machine went off by itself.\nThe house smelled of warm apple. Three people cried. Bartholomew called it his idea.', secs: 5.2, pri: 4, when: (d) => d.flag('fog') === 'left' || (d.flag('kyleHint') && !d.flag('fog')) },
     { t: 'The cast found the stage on the first try,\nhaving been thrown off it that afternoon.', secs: 4.4, pri: 2, when: (d) => d.job('actors') },
     { t: 'Dustin had fifteen seconds to himself today.\nHe is still thinking about them.', secs: 4.2, pri: 2, when: (d) => d.job('break') },
     { t: 'Every errand was handled.\nThree more arrived during the bows.', secs: 4.2, pri: 2, when: (d) => d.errands },
@@ -1338,7 +1415,11 @@ export const TIERS = {
 };
 
 // Who said thank you, and how. Filled in as each of them gets a story.
-export const THANKS = {};
+export const THANKS = {
+  kyle: { t: (d) => (d.flag('fog') === 'fixed'
+    ? 'Kyle said thank you.\nOut loud, on headset, during a quiet scene.\nIt was the best cue of the night.'
+    : 'The fog machine sat the show out under a sign.\nKyle said thank you. The sign got a mention in the review.'), secs: 5.4 },
+};
 
 // ------------------------------------------------------------------- HR ---
 // What everybody else thinks of Dustin (src/game/wanted.js). Trouble fills a

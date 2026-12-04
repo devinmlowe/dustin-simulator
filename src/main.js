@@ -25,6 +25,7 @@ import { MiniHost } from './game/minigames.js';
 import { llm } from './game/llm.js';
 import { CAST, DIVA, DUSTIN, POOLS, GHOST_LIGHT, ENDING, TIERS, THANKS, ACT_NOT_YET } from './data/cast.js';
 import { story } from './game/story.js';
+import { threads } from './game/threads.js';
 import { ui } from './ui.js';
 import {
   ACH, TASKS_FOR_ENDING, canCallPlaces, actCard, initRules, updateRules, addScore, addRage, achieve, completeTask, tasksDone, taskList, refreshTasks, dustinSays, sighAt,
@@ -162,6 +163,10 @@ async function boot() {
   G.errands = errands;
   G.llm = llm; // so the smoke run can watch how many lines were asked for and answered
   errands.init();
+  threads.init();
+  G.threads = threads;
+  G.hooks.storyLine = (npc) => threads.lineFor(npc);
+  G.hooks.openMini = (kind, done) => openMini(kind, done);
   G.hooks.refreshTasks = refreshTasks;
   G.hooks.journal = () => errands.journal();
 
@@ -212,7 +217,7 @@ function wireUi() {
       sound.applyVolume();
       if (key === 'llmKey' || key === 'llmModel') llm.fails = 0;
     },
-    onReset: () => { resetSave(); ui.setScore(0); refreshTasks(); dogs.spawn(); errands.init(); office.init(gfx.scene); wanted.init(gfx.scene); },
+    onReset: () => { resetSave(); ui.setScore(0); refreshTasks(); dogs.spawn(); errands.init(); threads.init(); office.init(gfx.scene); wanted.init(gfx.scene); },
     llmStatus: () => 'Status: ' + llm.describe(),
   });
 }
@@ -425,7 +430,8 @@ function updateGhostLight(dt) {
   const p = player.pos;
   if (ghostT > 0 || !inRect([-9, -19, 9, -8], p.x, p.z) || G.talkers > 0) return;
   ghostT = rand(22, 40);
-  voice.say({ who: 'Ghost Light', text: pick(GHOST_LIGHT), pitch: 0.1, rate: 0.65, color: '#fff2b0', seed: 11 });
+  const noticed = threads.ghostLine(); // it sees more than it lets on
+  voice.say({ who: 'Ghost Light', text: noticed && Math.random() < 0.5 ? noticed : pick(GHOST_LIGHT), pitch: 0.1, rate: 0.65, color: '#fff2b0', seed: 11 });
 }
 
 // ------------------------------------------------------------------ input ---
@@ -561,6 +567,8 @@ function useFixture(f) {
       const d = G.npcs.find((n) => n.id === 'director');
       if (d && !d.rag) G.after(1, () => d.say({ t: 'I liked it better before. Before what? Before.', s: 12 }));
     });
+  } else if (threads.useFixture(f)) {
+    /* somebody's story */
   } else if (f.id === 'cable') {
     openMini('cable', ({ ok }) => ok && completeTask('cable'));
   } else if (f.id === 'meeting') {
@@ -817,6 +825,7 @@ function endEnding() {
   save.wanted = 0; // a new day, a clean file
   wanted.reset();
   newDay();
+  threads.init();
   saveGame();
   ui.show(null);
   ui.hud(true);

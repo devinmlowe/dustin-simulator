@@ -79,6 +79,9 @@ export class NPC {
   }
 
   nextLine() {
+    // the story has a line for them that will not wait
+    const sl = G.hooks.storyLine && G.hooks.storyLine(this);
+    if (sl) return norm(sl);
     if (this.fresh) {
       const t = this.fresh;
       this.fresh = null;
