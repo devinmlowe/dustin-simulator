@@ -8,6 +8,7 @@ How this wiki is written, published and checked.
 
 - The source is `docs/wiki/` in the repository. A workflow publishes it to the GitHub wiki, so **edit the files in the repository** through a pull request. Edits made in the wiki's web editor will be overwritten.
 - Folders (`How-to-Play/`, `Mechanics/`, `Story/`) are only for tidiness in the repository. The wiki finds a page by its file name wherever it is, so **every file name must be unique** across all folders.
+- Mechanics that are designed but not built yet live in [Design Notes](Mechanics/Design-Notes/Design-Notes.md). The GitHub issue for each piece is the source of truth.
 - A wiki-only pull request should be titled `docs: ...` so it does not cut a game release (see [Build CI and Releases](Mechanics/Build-CI-and-Releases.md)).
 
 ## Conventions

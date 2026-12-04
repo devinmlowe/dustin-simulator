@@ -1,3 +1,5 @@
+[Home](../../Home.md) › [Mechanics](../Mechanics.md) › [Design Notes](Design-Notes.md) › [Email and HR](Email-and-HR.md)
+
 # The economy: rage, the file, the record
 
 **In one paragraph.** Three quantities move: **rage** (now), the **HR file**
@@ -120,3 +122,10 @@ guard should say what replaces it.
 | HR drip | +1/s, +0.4/s per slide | #57 |
 | Quiz window | about 4 s | #57 |
 | Sitting's email | +12 per slide | #58 |
+
+<!-- backlinks:start -->
+## Linked from
+
+- [Design Notes](Design-Notes.md)
+- [HR File System](../HR-File-System.md)
+<!-- backlinks:end -->

@@ -1,3 +1,5 @@
+[Home](../../Home.md) › [Mechanics](../Mechanics.md) › [Design Notes](Design-Notes.md) › [Email and HR](Email-and-HR.md)
+
 # HR as a boss: the file and the record
 
 **In one paragraph.** HR is the day's recurring boss. Trouble fills the **file**
@@ -109,3 +111,12 @@ flowchart TD
 | Owning up to a complaint | +1 mark | #73 |
 | The HR pre-read, read | quiz answers starred next visit | #62 |
 | Sitting through it | costs email and a fuse notch | #58 |
+
+<!-- backlinks:start -->
+## Linked from
+
+- [Design Notes](Design-Notes.md)
+- [Email and HR: overview](Email-and-HR.md)
+- [HR File System](../HR-File-System.md)
+- [The HR File](../../Story/Storylines/The-HR-File.md)
+<!-- backlinks:end -->

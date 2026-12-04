@@ -1,3 +1,5 @@
+[Home](../../Home.md) › [Mechanics](../Mechanics.md) › [Design Notes](Design-Notes.md) › [Email and HR](Email-and-HR.md)
+
 # Sending email
 
 **In one paragraph.** At the office computer, E reads and F sends. Compose
@@ -158,3 +160,11 @@ visit, mediation does, and the performance review cannot be diverted.
 | Forward everything in the evening (no next act) | From the 3rd forward he sends it back, a step further along. |
 | Complain every time HR comes | From the 3rd, mediation: HR comes anyway, with the victim beside him. |
 | Make every meeting an email | Once a day, and it never sets `metSat`, so Marge's story stays closed. |
+
+<!-- backlinks:start -->
+## Linked from
+
+- [Design Notes](Design-Notes.md)
+- [Email and HR: overview](Email-and-HR.md)
+- [The Inbox](../../Story/Storylines/The-Inbox.md)
+<!-- backlinks:end -->

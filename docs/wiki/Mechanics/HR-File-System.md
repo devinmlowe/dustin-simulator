@@ -18,6 +18,7 @@ src/game/wanted.js: the wanted level, decay, the presentation and the escape sce
 
 - [The HR File](../Story/Storylines/The-HR-File.md)
 - [Endings](../Story/Endings.md)
+- [HR as a boss](Design-Notes/Email-and-HR-HR-Boss.md) and [the economy](Design-Notes/Email-and-HR-Economy.md): the agreed redesign, not built yet
 
 <!-- backlinks:start -->
 ## Linked from

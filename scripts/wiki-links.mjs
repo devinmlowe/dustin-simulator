@@ -10,7 +10,7 @@
 // ordinary relative Markdown links to the .md file, e.g.
 // [What Kyle Did](Storylines/What-Kyle-Did.md), so they also work when browsing
 // the repository. The GitHub wiki finds a page by its file name whatever folder
-// it is in, so file names must be unique. Rules (see docs/wiki/About-This-Wiki.md):
+// it is in, so file names must be unique, ignoring case. Rules (see docs/wiki/About-This-Wiki.md):
 //   - every link to a .md file points at a page that exists;
 //   - every page is reachable from Home in at most MAX_HOPS links, following page
 //     bodies only: not the sidebar or footer, and not the generated backlinks.
@@ -65,13 +65,14 @@ function links(text, from) {
 const titleOf = (text, path) => (text.match(/^# (.+)$/m) || [, nameOf(path).replace(/-/g, ' ')])[1].trim();
 
 const pages = new Map(); // absolute path -> { text, title, out, refs }
-const names = new Map(); // file name -> path, for the wiki's flat namespace
+const names = new Map(); // lower-cased file name -> path, for the wiki's flat namespace
 const errors = [];
 
 for (const path of walk(ROOT)) {
-  const name = nameOf(path);
-  if (names.has(name)) errors.push(`two pages are called ${name}: ${show(names.get(name))} and ${show(path)}`);
-  names.set(name, path);
+  // compared without case, so that story.md and Story.md count as the same page
+  const name = nameOf(path), key = name.toLowerCase();
+  if (names.has(key)) errors.push(`two pages are called ${name}: ${show(names.get(key))} and ${show(path)}`);
+  names.set(key, path);
   const text = readFileSync(path, 'utf8');
   const b = body(text), c = crumb(b);
   pages.set(path, { text, title: titleOf(text, path), out: links(b, path), refs: links(c ? b.slice(c.length) : b, path) });

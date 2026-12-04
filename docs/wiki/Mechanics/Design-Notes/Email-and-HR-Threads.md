@@ -1,3 +1,5 @@
+[Home](../../Home.md) › [Mechanics](../Mechanics.md) › [Design Notes](Design-Notes.md) › [Email and HR](Email-and-HR.md)
+
 # Threads and fuses
 
 **In one paragraph.** An important email left unanswered becomes a **thread**
@@ -118,3 +120,11 @@ that round, so each answer to HR has its own price.
 | **Sit through it** | +12 unread per slide change (about 72-96), shown on a badge on the slide, because the monitor is behind his chair | one notch when it ends | goes down |
 | **Escape it** | none: the exit, and the first exit after the scene, are exempt | none | stays as it is |
 | **Out of Office up** | sitting adds no junk | the notch still burns | as above |
+
+<!-- backlinks:start -->
+## Linked from
+
+- [Design Notes](Design-Notes.md)
+- [Email and HR: overview](Email-and-HR.md)
+- [The Inbox](../../Story/Storylines/The-Inbox.md)
+<!-- backlinks:end -->
