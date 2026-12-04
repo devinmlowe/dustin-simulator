@@ -32,6 +32,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The wiki in docs/wiki: every link resolves, every page is within five
+      # links of Home, and the backlinks are up to date (npm run wiki:links).
+      - run: npm run wiki:check
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run smoke:fast
