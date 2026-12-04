@@ -24,6 +24,7 @@ Glitches and slop are features, not bugs.
 | ![The fold-out map and to-do list](docs/screens/map.png) | ![The cop shoves back](docs/screens/shoved-back.png) |
 | ![An errand, handled](docs/screens/errand.png) | ![The notebook page of the map](docs/screens/notebook.png) |
 | ![The office, now with dogs](docs/screens/office.png) | ![An email that wants something](docs/screens/email.png) |
+| ![Main Street at two in the afternoon](docs/screens/afternoon.png) | ![Main Street at half past seven](docs/screens/evening.png) |
 
 ## What is in it
 
