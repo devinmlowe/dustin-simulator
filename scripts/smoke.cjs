@@ -982,6 +982,44 @@ async function straysAndRaulk(browser) {
   check(/What do I wear/.test(wear.t), 'Lou has one more question', wear.t);
   await E(() => { const g = window.__dustin, n = g.npcs.find((x) => x.id === 'lou'), p = window.__lou; n.pos.set(p[0], p[1], p[2]); n.release(30); });
 
+  section('the ghost light');
+  // on its mark it asks for three things, one at a time; the third is for the evening
+  await calm();
+  await E(() => {
+    const g = window.__dustin, f = g.save.story.flags;
+    for (const k of ['ghostFirst', 'ghostAsked', 'ghost']) delete f[k];
+    delete g.save.story.thanks.ghost;
+    g.save.tasks.ghost = 1; g.flags.ghostLit = true; g.ghostSecs = 2; // fifteen seconds, shortened for the run
+    const gl = g.props.list.find((x) => x.id === 'ghostlight');
+    gl.body.setTranslation({ x: 0, y: 1.9, z: -12 }, true); gl.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    g.story.setAct(1); g.threads.init();
+  });
+  const ghostSays = () => E(() => window.__dustin.threads.ghostSay());
+  const ghostAt = () => E(() => window.__dustin.story.get('ghost') || 0);
+  check(/Nobody has put me on my mark/.test(await ghostSays()), 'on its mark, the ghost light has a first line');
+  check(/work lights on in the dimmer room/.test(await ghostSays()), 'then it asks for the work lights to be turned off');
+  check(await until(() => window.__dustin.threads.steps().some((s) => s.id === 'ghost' && /work lights/.test(s.text) && s.target), null, 5000), 'which is tracked, with a marker');
+  check(await until(() => window.__dustin.save.notes.some((n) => /The ghost light: /.test(n)), null, 20000), 'and written down');
+  await tp(17.2, 0.2, -14.8, -Math.PI / 2);
+  check(/Turn off the work lights/.test(await E(() => document.querySelector('#prompt').textContent)), 'the switch is in the dimmer room', await E(() => document.querySelector('#prompt').textContent));
+  await page.keyboard.press('KeyE');
+  check(await until(() => (window.__dustin.story.get('ghost') || 0) === 1, null, 5000), 'the work lights are off');
+  check(/Stand here/.test(await ghostSays()), 'then it asks him to stand with it');
+  const gp = await E(() => { const t = window.__dustin.props.list.find((x) => x.id === 'ghostlight').body.translation(); return [t.x, t.y, t.z]; });
+  await tp(gp[0] + 1.6, gp[1] + 0.3, gp[2], Math.PI / 2);
+  check(await until(() => (window.__dustin.story.get('ghost') || 0) === 2, null, 30000), 'he stands with it', JSON.stringify(gp) + ' ' + await ghostAt());
+  const notYet = await ghostSays();
+  await E(() => window.__dustin.story.setAct(2));
+  const night = await ghostSays();
+  check(!/say good night/.test(notYet) && /say good night/.test(night), 'in the evening it asks to be said good night to', notYet + ' | ' + night);
+  await tp(gp[0] + 1.6, gp[1] + 0.3, gp[2], Math.PI / 2, -0.15);
+  check(/Say good night/.test(await E(() => document.querySelector('#prompt').textContent)), 'the light itself can be spoken to', await E(() => document.querySelector('#prompt').textContent));
+  await page.keyboard.press('KeyE');
+  check(await until(() => (window.__dustin.story.get('ghost') || 0) === 3, null, 5000), 'good night');
+  check(await until(() => window.__dustin.story.thanked('ghost'), null, 30000), 'and the ghost light says thank you');
+  check(/ghost light said thank you/.test(await E(() => window.__dustin.hooks.endingLines('good').join(' | '))), 'which is in the ending');
+  await E(() => { window.__dustin.ghostSecs = 0; });
+
   section('pause');
   await page.keyboard.press('KeyP');
   check(await until(() => window.__dustin.mode === 'paused', null, 5000), 'P pauses');
