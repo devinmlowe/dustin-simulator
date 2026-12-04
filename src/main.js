@@ -23,12 +23,13 @@ import { errands } from './game/errands.js';
 import { office } from './game/office.js';
 import { MiniHost } from './game/minigames.js';
 import { llm } from './game/llm.js';
-import { CAST, DIVA, DUSTIN, POOLS, CASINO, ENDING, TIERS, THANKS, THREADS, ACT_NOT_YET } from './data/cast.js';
+import { CAST, DIVA, DUSTIN, POOLS, CASINO, SEEN, NEW_GAME, STUPID_DAYS, ENDING, TIERS, THANKS, THREADS, ACT_NOT_YET } from './data/cast.js';
 import { story } from './game/story.js';
 import { threads } from './game/threads.js';
 import { ui } from './ui.js';
 import {
   ACH, TASKS_FOR_ENDING, canCallPlaces, actCard, initRules, updateRules, addScore, addRage, achieve, completeTask, tasksDone, taskList, refreshTasks, dustinSays, sighAt,
+  stupidity,
 } from './game/rules.js';
 import { openReply, closeDialog, dialogOpen, startMeeting, updateMeeting, meetingSip, sendDivaToStage, divaGuardLine, divaTwirlLine } from './game/dialogue.js';
 import { startMeltdown, updateMeltdown } from './game/meltdown.js';
@@ -173,6 +174,8 @@ async function boot() {
   casino.init(gfx.scene, world);
   G.hooks.openMini = (kind, done) => openMini(kind, done);
   G.hooks.ghostVoice = ghostVoice;
+  G.hooks.stupidity = stupidity;
+  G.hooks.ending = startEnding; // the curtain call, whatever is or is not done: for the smoke run
   G.hooks.refreshTasks = refreshTasks;
   G.hooks.journal = () => errands.journal();
 
@@ -785,6 +788,8 @@ function dayFacts() {
 
 /** The cards for today, as [text, seconds]: what happened, what HR thinks, who said thank you. */
 function endingLines(tier) {
+  // all five, over however many days: one ending, whatever HR thinks
+  if (story.seenAll()) return SEEN.lines.map((l, i) => [l.t + (i === SEEN.lines.length - 1 ? `\n\nending: ${SEEN.name}` : ''), l.secs]);
   const d = dayFacts();
   const t = TIERS[tier] || TIERS.neutral;
   const on = (l) => !l.when || l.when(d);
@@ -841,6 +846,8 @@ function startEnding() {
 }
 
 function endEnding() {
+  const seen = story.seenAll(); // the ending he has just had was the last one
+  if (seen) story.seenDone();
   save.endings = (save.endings || 0) + 1;
   save.wanted = 0; // a new day, a clean file
   wanted.reset();
@@ -854,7 +861,8 @@ function endEnding() {
   input.requestLock();
   setMode('play');
   achieve('ending');
-  ui.toast('NEW GAME+', 'Everyone is now 25% more stupid.');
+  if (seen) achieve('seen');
+  ui.toast(NEW_GAME.title, NEW_GAME.text.replace('{stupid}', save.endings > STUPID_DAYS ? NEW_GAME.most : NEW_GAME.more));
   player.teleport(SPAWN.x, SPAWN.y, SPAWN.z, SPAWN.yaw);
   actCard();
 }
@@ -862,6 +870,8 @@ function endEnding() {
 /** The same morning again: the list is clear, and whatever the jobs moved is back where it was. */
 function newDay() {
   save.tasks = {};
+  save.errands = {}; // the errands start again; the notebook does not
+  save.track = null;
   story.newDay();
   G.toldPlaces = false;
   G.actT = 0;

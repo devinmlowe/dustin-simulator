@@ -1,6 +1,6 @@
 import { G, save, saveGame, stat, clamp, pick } from '../state.js';
 import { QUIET, AREAS, ZONES, POINTS, inRect } from '../world/map.js';
-import { DUSTIN, ACTS, ACT_GATE, ACT_EARLY } from '../data/cast.js';
+import { DUSTIN, ACTS, ACT_AGAIN, ACT_GATE, ACT_EARLY, STUPID_DAYS } from '../data/cast.js';
 import { story } from './story.js';
 import { BRAND } from '../assets/brand.js';
 import { BILL } from '../data/marquee.js';
@@ -53,6 +53,7 @@ export const ACH = [
   { id: 'cupcake', name: 'Booth Snacks', sub: 'Hit someone with a cupcake.' },
   { id: 'diva', name: 'The House Always Wins', sub: 'Lose an argument about a casino.' },
   { id: 'front', name: 'Front Of House', sub: 'Tell her the truth three times.' },
+  { id: 'seen', name: 'Seen', sub: 'Be thanked by everyone who noticed.', hidden: true },
   { id: 'car', name: 'Right Of Way', sub: 'Get hit by the only car in town.' },
   { id: 'roof', name: 'Because It Was There', sub: 'Stand on the roof.' },
   { id: 'lou', name: 'The Usual', sub: 'Have a quiet one at The Dead Mic.' },
@@ -130,8 +131,13 @@ function toldPlaces() {
 }
 
 /** The time of day, on a card. */
+/** How much more stupid everybody is than on the first day. It stops getting worse. */
+export function stupidity() {
+  return 1 + Math.min(save.endings || 0, STUPID_DAYS) * 0.25;
+}
+
 export function actCard(n = story.act) {
-  const a = ACTS[n];
+  const a = n === 0 && save.endings > 0 ? { ...ACTS[0], ...ACT_AGAIN } : ACTS[n];
   G.ui.card(`${a.time}. ${a.name}.`, a.sub);
 }
 
@@ -221,7 +227,7 @@ export function initRules() {
       addRage(-7);
       return;
     }
-    const mult = (1 + (save.endings || 0) * 0.25) * (d < 5 ? 1 : 0.5);
+    const mult = stupidity() * (d < 5 ? 1 : 0.5);
     addRage(line.rage ?? (line.s ?? 8) * 0.55 * mult); // rage: a fixed amount, for set pieces tuned to one difficulty
     stat('heard');
     if (line.s) addScore(line.s);

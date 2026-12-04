@@ -36,6 +36,7 @@ import { begin, closeDialog, dustinThen, npcThen, openBeat } from './dialogue.js
 //          louWear      and the one about what to wear
 
 const K = THREADS.kyle, M = THREADS.marge, LOU = THREADS.lou, GH = THREADS.ghost, OD = THREADS.other;
+const NUMBERS = [0, 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const STAND = 15; // seconds, standing with the ghost light
 const who = (id) => G.npcs.find((n) => n.id === id);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -53,6 +54,8 @@ export const threads = {
 
   init() {
     this.fixtures = G.world.fixtures;
+    // the notebook carries over: what he wrote down about the fog machine yesterday still points at it
+    if (save.endings > 0 && (save.notes || []).includes(K.hintNote)) story.set('kyleHint');
     this.last = {};
     for (const s of this.steps()) this.last[s.id] = s.text;
   },
@@ -174,6 +177,7 @@ export const threads = {
 
   /** A written line that goes ahead of this person's own, once. Called as they open their mouth. */
   lineFor(npc) {
+    if (save.endings > 0 && THREADS.again[npc.id] && !story.has('again-' + npc.id)) { story.set('again-' + npc.id); return THREADS.again[npc.id]; }
     if (npc.id === 'kyle' && story.act === 0 && !story.has('kyleLine') && !story.get('fog')) {
       story.set('kyleLine');
       story.set('kyleHint');
@@ -239,7 +243,13 @@ export const threads = {
   /** What the ghost light says next: its first line, then whatever it wants, then the rest. */
   ghostSay() {
     const n = story.get('ghost') || 0, asked = story.get('ghostAsked') || 0;
-    if (!story.has('ghostFirst')) { story.set('ghostFirst'); return GH.first; }
+    if (!story.has('ghostFirst')) {
+      story.set('ghostFirst');
+      if (!save.endings) return GH.first;
+      // it is the only one who knows
+      const A = GH.again, l = story.last;
+      return l.stop ? A.stop : save.endings >= 3 ? A.many.replace('{n}', NUMBERS[save.endings + 1] || save.endings + 1) : l.night ? A.night : l.casino === 'house' ? A.casino : l.fog === 'left' ? A.fog : A.any;
+    }
     if (n < 3 && asked <= n && (n < 2 || story.act >= 2)) {
       story.set('ghostAsked', n + 1);
       G.after(3, () => G.errands.note(`The ghost light: "${GH.asks[n].say}"`));

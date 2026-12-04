@@ -68,7 +68,7 @@ export function saveGame() {
 }
 export function resetSave() {
   for (const k of Object.keys(save)) delete save[k];
-  Object.assign(save, { score: 0, tasks: {}, achievements: {}, rats: {}, stats: {}, arcadeHi: 0, endings: 0, dogs: {}, pack: { beat: 0, done: false }, errands: {}, notes: [], inbox: null, mailI: 0, track: null, dogsMet: 0, wanted: 0, hr: { visits: 0, sat: 0, escaped: 0, seen: {} }, been: {}, story: { act: 0, flags: {}, thanks: {}, early: {}, mail: {} } });
+  Object.assign(save, { score: 0, tasks: {}, achievements: {}, rats: {}, stats: {}, arcadeHi: 0, endings: 0, dogs: {}, pack: { beat: 0, done: false }, errands: {}, notes: [], inbox: null, mailI: 0, track: null, dogsMet: 0, wanted: 0, hr: { visits: 0, sat: 0, escaped: 0, seen: {} }, been: {}, story: { act: 0, flags: {}, thanks: {}, early: {}, mail: {}, seen: {}, last: {} } });
   saveGame();
 }
 
