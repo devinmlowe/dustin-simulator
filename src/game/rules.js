@@ -52,6 +52,7 @@ export const ACH = [
   { id: 'duct', name: "It's The Same Thing", sub: 'Throw duct tape at Hank.' },
   { id: 'cupcake', name: 'Booth Snacks', sub: 'Hit someone with a cupcake.' },
   { id: 'diva', name: 'The House Always Wins', sub: 'Lose an argument about a casino.' },
+  { id: 'front', name: 'Front Of House', sub: 'Tell her the truth three times.' },
   { id: 'car', name: 'Right Of Way', sub: 'Get hit by the only car in town.' },
   { id: 'roof', name: 'Because It Was There', sub: 'Stand on the roof.' },
   { id: 'lou', name: 'The Usual', sub: 'Have a quiet one at The Dead Mic.' },
