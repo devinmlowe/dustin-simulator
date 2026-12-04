@@ -1,0 +1,53 @@
+name: Wiki sync
+
+# Mirrors docs/wiki/ in this repository onto the GitHub wiki
+# (devinmlowe/dustin-simulator.wiki.git). Runs only when a merge to main
+# touches docs/wiki/. The wiki is a separate git repository, so the default
+# GITHUB_TOKEN cannot push to it; a fine-grained PAT with Contents: Read and
+# write on this repository lives in the WIKI_PAT secret (never in code).
+# The mirror is exact: pages removed from docs/wiki/ are removed from the
+# wiki, so docs/wiki/ is the single source of truth.
+
+on:
+  push:
+    branches: [main]
+    paths: ['docs/wiki/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wiki-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: sync
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516c6b34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Push docs/wiki to the GitHub wiki
+        env:
+          GH_TOKEN: ${{ secrets.WIKI_PAT }}
+        run: |
+          set -euo pipefail
+          test -d docs/wiki
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git clone "https://x-access-token:${GH_TOKEN}@github.com/devinmlowe/dustin-simulator.wiki.git" /tmp/wiki
+          # exact mirror: drop pages that no longer exist in docs/wiki/
+          find /tmp/wiki -maxdepth 1 -name '*.md' -type f -not -name 'Home.md' -delete
+          cp -v docs/wiki/*.md /tmp/wiki/
+          cd /tmp/wiki
+          if git diff --quiet && [ -z "$(git status --porcelain)" ]; then
+            echo "Wiki is already up to date."
+            exit 0
+          fi
+          git add -A
+          git commit -m "Sync wiki from docs/wiki @ ${GITHUB_SHA:0:7}"
+          git push origin master
