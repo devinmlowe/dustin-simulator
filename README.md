@@ -49,6 +49,11 @@ Glitches and slop are features, not bugs.
   top of the screen with an arrow and a distance, and a pink marker stands over where to go.
   They work from both ends: find a cupcake before you meet the dog who wants one and Dustin
   makes a note of it, and when you meet the dog it falls into place.
+- **Threads.** A few people have a story of their own that runs through the day: something
+  in the morning, something in the afternoon, something in the evening. The notebook keeps
+  track and the arrow at the top of the screen follows whichever has just moved. See one
+  through and that person says thank you, which is rarer here than it should be. The first
+  is Kyle's, and it involves a fog machine and a third piece of real work.
 - **Floating arrows** over anything worth walking up to: gold for a job on the list (it goes
   away when the job is done), green for a game (labelled, with a lit-up screen or a board you
   can see from across the room), pink for an errand, blue for a ladder. Ladders are painted
@@ -156,6 +161,9 @@ Errands, the notebook and the inbox are next to it in
   notebook when somebody says something useful.
 - The entries marked `inJoke: true` (Trent, Aunt Carol, Steve, Other Dustin) are
   **invented placeholders**. Replace them with the real ones.
+- `THREADS` (in `cast.js`) is each person's story across the day: their lines, the scene
+  where it comes to a head, and what they say afterwards. `ENDING` and `THANKS` are the cards
+  after places is called.
 - `DUSTIN` holds his sighs, comebacks and head-bonk noises. `DIVA` is the whole casino
   argument. `MEETING` is the production meeting. `POOLS` are shared one-liners (height,
   hair, getting shoved).

@@ -2,6 +2,7 @@ import { G, save, saveGame, stat } from '../state.js';
 import { ERRANDS, DOG_THREAD, HEARD } from '../data/missions.js';
 import { PACK } from '../data/cast.js';
 import { story } from './story.js';
+import { threads } from './threads.js';
 import { TASKS_FOR_ENDING, addScore, addRage, achieve, dustinSays, tasksDone, canCallPlaces } from './rules.js';
 import { inRect } from '../world/map.js';
 
@@ -278,6 +279,8 @@ export const errands = {
   /** The one thing on screen: { title, text, target }. */
   tracker() {
     const e = this.tracked(), d = this.dogThread();
+    const th = threads.tracked();
+    if (th) return th;
     if (e) return { title: e.title, text: this.text(e), target: this.target(e), also: d && d.urgent ? 'Also: ' + d.text : '', alsoTarget: d && d.urgent ? d.target : null };
     if (d && (save.track === 'dogs' || d.target || d.urgent)) return d;
     const done = tasksDone();
@@ -300,6 +303,7 @@ export const errands = {
       if (!w || w.gone || w.rag || w.distTo(pp) > 45) continue;
       out.push({ key: 'ask-' + e.id, x: w.pos.x, y: w.pos.y + (w.height ? w.height + 0.9 : 2.3), z: w.pos.z, label: '?' });
     }
+    for (const t of threads.targets()) if (!out.some((o) => Math.hypot(o.x - t.x, o.z - t.z) < 0.5)) out.push(t);
     if (G.dogs && !save.pack.done) {
       for (const d of G.dogs.list) {
         if (d.collected || d.distTo(pp) > 28 || out.some((o) => o.key.startsWith('ask-') && Math.hypot(o.x - d.pos.x, o.z - d.pos.z) < 0.5)) continue;
@@ -313,9 +317,12 @@ export const errands = {
   journal() {
     const out = [];
     for (const e of ERRANDS) if (S(e.id).st === 1) out.push({ title: e.title, text: this.text(e), on: e.id === save.track });
+    const ths = threads.steps();
+    for (const t of ths) if (!t.done) out.push({ title: t.title, text: t.text, on: save.track === 't:' + t.id });
     const d = this.dogThread();
     if (d) out.push({ title: d.title, text: d.text, on: save.track === 'dogs' });
     for (const n of save.notes.slice(-7).reverse()) out.push({ note: n });
+    for (const t of ths) if (t.done) out.push({ title: t.title, text: t.text, done: true });
     for (const e of ERRANDS) if (S(e.id).st === 2) out.push({ title: e.title, text: e.done, done: true });
     return { entries: out, done: this.doneCount(), total: ERRANDS.length };
   },
@@ -338,6 +345,7 @@ export const errands = {
 
   update(dt) {
     this.t -= dt;
+    threads.update(dt);
     const p = G.player.pos;
     if (this.t <= 0) {
       this.t = 0.2;

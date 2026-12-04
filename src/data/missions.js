@@ -182,6 +182,7 @@ export const INBOX = { start: 247, more: [20, 150] };
 //   flag  something for the story to remember (src/game/story.js)
 export const STORY_MAIL = [
   { id: 'five0', act: 0, from: 'Marge', subj: 'Places in five (sent 9:02 AM)' },
+  { id: 'unsend', act: 0, from: 'Kyle', subj: 'how do i unsend the fog machine', s: 8, note: 'Kyle wants to "unsend" the fog machine.', flag: 'kyleHint' },
   { id: 'thought2', act: 0, from: 'Bartholomew', subj: 'a thought I had (2 of 31): what if the set were further away', s: 7 },
   { id: 'five1', act: 1, from: 'Marge', subj: 'Places in five (sent 2:02 PM) (supersedes all previous fives)' },
   { id: 'tech', act: 1, from: 'Mrs. Pennington-Voss', subj: 'I am told there is a "tech". How much is it and can we return it', s: 7 },
@@ -200,7 +201,6 @@ export const EMAILS = [
   { from: 'Sven', subj: '(no subject) (no body) (attachment: a feeling)', s: 5 },
   { from: 'Kyle', subj: 'is this your email??', s: 4 },
   { from: 'Kyle', subj: 'ok it is. hi!!', s: 4 },
-  { from: 'Kyle', subj: 'how do i unsend the fog machine', s: 8 },
   { from: 'Fabrizio', subj: 'The dress is done. Do not ask which dress.', s: 5 },
   { from: 'Deb', subj: 'FW: FW: FW: 45 cupcake recipes (I made 14)', s: 4 },
   { from: 'Other Dustin', subj: 'Re: your budget (approved it for you!)', s: 7 },

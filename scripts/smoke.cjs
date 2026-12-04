@@ -497,6 +497,8 @@ async function straysAndRaulk(browser) {
     }
     return false;
   };
+  // an ordinary chat with Kyle: in the afternoon, when his own story has nothing to say (in the evening it does)
+  await E(() => window.__dustin.story.setAct(1));
   check(await talkTo('kyle'), 'E opens the reply box');
   await gsleep(0.5);
   await shot('08-dialogue');
@@ -514,7 +516,7 @@ async function straysAndRaulk(browser) {
     await E(() => { const b = document.querySelector('#dialog .leave'); if (b) b.click(); });
   }
   check(await until(() => window.__dustin.mode === 'play', null, 5000), 'walking away closes the reply box');
-  await E(() => { const g = window.__dustin; g.npcs.find((x) => x.id === 'kyle').pos.set(30, 0.1, -38); });
+  await E(() => { const g = window.__dustin; g.npcs.find((x) => x.id === 'kyle').pos.set(30, 0.1, -38); g.story.setAct(2); });
 
   section('errands');
   // somebody asks: the director wants a coffee
@@ -577,6 +579,71 @@ async function straysAndRaulk(browser) {
   const both = await line(14);
   check(/LOAD-IN! \(green room or the bar\)$/.test(both), 'a job in two places names both, once he knows both', both);
   await foldMap();
+
+  section('kyle and the fog machine');
+  // Kyle's thread, a beat in each act. The acts are set through the story's own setAct.
+  await calm();
+  const kyleNow = () => E(() => { const g = window.__dustin, s = g.threads.steps().find((x) => x.id === 'kyle'); return { step: g.threads.kyleStep(), text: s ? s.text : '', target: s && s.target ? [Math.round(s.target.x), Math.round(s.target.z)] : null, fog: g.story.get('fog'), notes: g.save.notes.join(' | '), track: g.save.track, thanks: g.story.thanks().join(' ') }; });
+  await E(() => { const g = window.__dustin; window.__tasks1 = { ...g.save.tasks }; delete g.save.tasks.wrench; delete g.save.tasks.gaff; const f = g.save.story.flags; for (const k of ['kyleLine', 'kyleHint', 'fog', 'kyleTold']) delete f[k]; delete g.save.story.thanks.kyle; g.save.notes = g.save.notes.filter((n) => !/Kyle/.test(n)); g.story.setAct(0); g.threads.init(); });
+  const hint = await E(() => { const g = window.__dustin, k = g.npcs.find((n) => n.id === 'kyle'); const l = k.nextLine(); return { t: l.t, r: (l.r || []).length, again: k.nextLine().t }; });
+  check(/would you want to know/.test(hint.t) && hint.r === 2 && !/would you want to know/.test(hint.again), 'in the morning Kyle has a line about a noise, once', JSON.stringify(hint));
+  check(await until(() => window.__dustin.save.notes.some((n) => /Kyle knows about a noise/.test(n)), null, 20000), 'and it goes in the notebook');
+  let ky = await kyleNow();
+  check(ky.step === 'find' && ky.text === 'Find out what Kyle did', 'the thread starts: find out what Kyle did', JSON.stringify(ky));
+  await E(() => window.__dustin.story.setAct(1));
+  check(await until(() => window.__dustin.save.track === 't:kyle', null, 10000), 'in the afternoon it moves on, and goes to the top of the screen');
+  ky = await kyleNow();
+  check(ky.step === 'machine' && /fog machine \(prop storage\)/.test(ky.text) && ky.target && ky.target[0] === -16 && ky.target[1] === -28, 'and points at the fog machine in prop storage', JSON.stringify(ky));
+  check(await E(() => window.__dustin.errands.tracker().title === 'What Kyle Did'), 'the tracker is following it');
+  await tp(-15.7, 0.2, -26.6, 0, -0.35);
+  check(/Look at the fog machine/.test(await E(() => document.querySelector('#prompt').textContent)), 'the fog machine can be looked at', await E(() => document.querySelector('#prompt').textContent));
+  await page.keyboard.press('KeyE');
+  check(await until(() => { const d = window.__dustin.ui._dlg; return !!d && d.options.length === 4; }, null, 30000), 'looking at it gives three things to do about it');
+  const noTools = await E(() => window.__dustin.ui._dlg.options.map((o) => o.label));
+  check(/you would need your wrench/.test(noTools[0]) && /sign/.test(noTools[1]) && /Not my juice/.test(noTools[2]), 'fixing it needs the wrench and the tape', noTools.join(' | '));
+  await page.keyboard.press('Digit2');
+  check(await until(() => window.__dustin.story.get('fog') === 'covered' && window.__dustin.mode === 'play', null, 30000), 'it can be unplugged and given a sign');
+  ky = await kyleNow();
+  check(ky.step === 'wait', 'after which there is nothing to do but wait for Kyle', JSON.stringify(ky));
+  // with the tools: the third piece of real work
+  await E(() => { const g = window.__dustin; g.save.tasks.wrench = 1; g.save.tasks.gaff = 1; });
+  await gsleep(0.5);
+  await page.keyboard.press('KeyE');
+  await until(() => { const d = window.__dustin.ui._dlg; return !!d && d.options.length === 4; }, null, 30000);
+  await page.keyboard.press('Digit1');
+  check(await until(() => window.__dustin.mode === 'minigame' && !!window.__dustin.mini.game && window.__dustin.mini.game.stage === 0, null, 10000), 'with them, fixing it is a job to do by hand');
+  await E(() => {
+    const g = window.__dustin;
+    g.__bot = setInterval(() => {
+      const m = g.mini.game, i = g.mini.input;
+      if (!m || m.stage === undefined) return clearInterval(g.__bot);
+      if (m.endT > 0) { i.action = i.left = i.right = false; return; }
+      if (m.stage === 0) i.action = m.bucket < 0.8;
+      else if (m.stage === 1) i.action = !i.action && m.needle >= m.zone + 0.03 && m.needle <= m.zone + 0.13;
+      else { const d = m.leak - m.x; i.left = d < -4; i.right = d > 4; i.action = !i.action && Math.abs(d) <= 4; }
+    }, 30);
+  });
+  await until(() => { const m = window.__dustin.mini.game; return !m || m.stage >= 1; }, null, 60000); await shot('55-fog');
+  check(await until(() => window.__dustin.story.get('fog') === 'fixed' && window.__dustin.mode === 'play', null, 180000), 'drained, flushed and taped: the fog machine is fixed');
+  await E(() => clearInterval(window.__dustin.__bot));
+  // the evening: Kyle owns up
+  await E(() => window.__dustin.story.setAct(2));
+  check(await until(() => window.__dustin.threads.kyleStep() === 'tell', null, 5000), 'in the evening Kyle has something to say');
+  check(await talkTo('kyle'), 'and talking to him is that scene');
+  check(await until(() => { const d = window.__dustin.ui._dlg; return !!d && /height you are/.test(d.text) && d.options.length === 4; }, null, 60000), 'with three things Dustin can say', await E(() => (window.__dustin.ui._dlg || {}).text));
+  await page.keyboard.press('Digit1');
+  check(await until(() => window.__dustin.story.thanked('kyle') && window.__dustin.mode === 'play', null, 120000), 'he is told, and says thank you');
+  const kEnd = await E(() => {
+    const g = window.__dustin, f = g.save.story.flags, read = () => g.hooks.endingLines('good').join(' | ');
+    const fixed = read();
+    f.fog = 'covered'; const covered = read();
+    f.fog = 'left'; delete g.save.story.thanks.kyle; const left = read();
+    f.fog = 'fixed'; g.save.story.thanks.kyle = 1;
+    return { fixed, covered, left, journal: g.errands.journal().entries.filter((e) => e.done).map((e) => e.title).join(' | ') };
+  });
+  check(/best cue of the night/.test(kEnd.fixed) && /under a sign/.test(kEnd.covered) && /warm apple/.test(kEnd.left) && !/Kyle said thank you/.test(kEnd.left), 'and the ending says which way it went', JSON.stringify(kEnd).slice(0, 200));
+  check(/What Kyle Did/.test(kEnd.journal), 'the notebook has it down as done', kEnd.journal);
+  await E(() => { const g = window.__dustin, t = g.save.tasks; for (const k of Object.keys(t)) delete t[k]; Object.assign(t, window.__tasks1); g.npcs.find((x) => x.id === 'kyle').pos.set(30, 0.1, -38); });
 
   section('the HR file');
   await calm();
@@ -809,7 +876,7 @@ async function straysAndRaulk(browser) {
     await until((n) => window.__dustin.save.mailI > n, n, 5000);
   }
   const mail = await E(() => { const g = window.__dustin; return { order: Object.keys(g.story.mail).join(' '), form: (g.save.errands.form || {}).st, read: g.save.mailI, inbox: g.save.inbox }; });
-  check(mail.order === 'five0 thought2 five1 tech five2 thought31', 'the story\'s email arrives in order', mail.order);
+  check(mail.order === 'five0 unsend thought2 five1 tech five2 thought31', 'the story\'s email arrives in order', mail.order);
   check(mail.form === 1, 'and after it, an email is an errand', JSON.stringify(mail));
   check(mail.inbox === in0 - mail.read, 'and every one of them counts as read', JSON.stringify(mail));
   await gsleep(0.5); await shot('53-email');

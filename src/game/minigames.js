@@ -1,9 +1,11 @@
 import { ArcadeGame } from './arcade.js';
 import { RaulkGame } from './raulk.js';
 import { save, saveGame, pick } from '../state.js';
+import { THREADS } from '../data/cast.js';
 
 // Hosts the 2D overlay games: the LOAD-IN! arcade cabinet, plus two bits of
-// actual work (focusing a light, coiling a cable) rendered as tiny 2D games.
+// actual work (focusing a light, coiling a cable, fixing the fog machine)
+// rendered as tiny 2D games.
 
 const W = 256, H = 224;
 
@@ -114,6 +116,9 @@ export class MiniHost {
     } else if (kind === 'focus') {
       this.game = new FocusGame(this.canvas, this.sound, (ok) => this.close({ ok }));
       this.ui.el['mini-hint'].textContent = 'Aim: A / D or arrows   ·   Hold the light on the actor   ·   Give up: Esc';
+    } else if (kind === 'fog') {
+      this.game = new FogGame(this.canvas, this.sound, (ok) => this.close({ ok }));
+      this.ui.el['mini-hint'].textContent = 'Move: A / D or arrows   ·   Pour, press, tape: Space   ·   Give up: Esc';
     } else {
       this.game = new CableGame(this.canvas, this.sound, (ok) => this.close({ ok }));
       this.ui.el['mini-hint'].textContent = 'OVER: A or ←   ·   UNDER: D or →   ·   Give up: Esc';
@@ -308,5 +313,148 @@ class CableGame {
     text(c, '< OVER', 70, 185, over ? '#000' : '#888');
     text(c, 'UNDER >', 186, 185, !over ? '#000' : '#888');
     text(c, `${this.loops}/${this.need}`, 128, 208, '#aab');
+  }
+}
+
+// ------------------------------------------------------ fix the fog machine ---
+// Apple juice, with pulp. Three jobs, in the order Dustin said them: drain the
+// tank a bucket at a time, flush the line when the pressure is right, and tape
+// the hose where it leaks. Kyle watches. The words are THREADS.kyle.game.
+
+const FG = THREADS.kyle.game;
+
+class FogGame {
+  constructor(canvas, sound, done) {
+    this.c = canvas.getContext('2d');
+    this.c.imageSmoothingEnabled = false;
+    this.sound = sound;
+    this.done = done;
+    this.stage = 0; // 0 drain, 1 flush, 2 tape
+    this.count = 0; // done in this stage, of three
+    this.msg = FG.how[0];
+    this.t = 0;
+    this.shake = 0;
+    this.endT = 0;
+    this.prev = { action: true, exit: true };
+    this.bucket = 0; // 0..1
+    this.needle = 0; // 0..1, sweeping
+    this.zone = 0.62; // where the green starts (it is 0.16 wide)
+    this.x = 128; // Dustin's hand along the hose
+    this.leak = 60;
+  }
+  /** Where the tape goes next: for whoever is watching, and the smoke run. */
+  get want() { return this.stage === 2 ? this.leak : null; }
+  miss() {
+    this.shake = 0.4;
+    this.msg = 'KYLE: ' + pick(FG.kyle);
+    this.sound.sfx('error');
+  }
+  hit() {
+    this.count++;
+    this.sound.sfx('blip');
+    this.msg = pick(FG.good);
+    if (this.count < 3) return;
+    this.count = 0;
+    this.stage++;
+    if (this.stage > 2) {
+      this.stage = 2;
+      this.count = 3;
+      this.endT = 2.2;
+      this.msg = FG.win;
+      this.sound.sfx('task');
+    } else {
+      this.msg = FG.how[this.stage];
+      this.sound.sfx('select');
+    }
+  }
+  update(dt) {
+    this.t += dt;
+    this.shake = Math.max(0, this.shake - dt);
+    const inp = this.input, press = inp.action && !this.prev.action, let_go = !inp.action && this.prev.action;
+    if (inp.exit && !this.prev.exit) return this.done(false);
+    this.prev.exit = inp.exit;
+    this.prev.action = inp.action;
+    if (this.endT > 0) {
+      this.endT -= dt;
+      if (this.endT <= 0) this.done(true);
+      return;
+    }
+    if (this.stage === 0) {
+      // hold to pour; a bucket is good between 70% and full, and over the top is the floor
+      if (inp.action) {
+        this.bucket += dt * 0.55;
+        if (this.bucket > 1) { this.bucket = 0; this.miss(); }
+      } else if (let_go) {
+        if (this.bucket >= 0.7) this.hit();
+        else if (this.bucket > 0.05) this.msg = 'MORE THAN THAT.';
+        if (this.bucket >= 0.7) this.bucket = 0;
+      }
+    } else if (this.stage === 1) {
+      this.needle = 0.5 + 0.5 * Math.sin(this.t * 2.1);
+      if (press) {
+        if (this.needle >= this.zone && this.needle <= this.zone + 0.16) { this.hit(); this.zone = 0.15 + Math.random() * 0.6; }
+        else this.miss();
+      }
+    } else {
+      const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
+      this.x = Math.max(30, Math.min(226, this.x + dir * 90 * dt));
+      if (press) {
+        if (Math.abs(this.x - this.leak) < 10) { this.hit(); this.leak = 40 + Math.random() * 176; }
+        else this.miss();
+      }
+    }
+  }
+  render() {
+    const c = this.c;
+    const sx = this.shake > 0 ? Math.round(Math.sin(this.t * 80) * 3) : 0;
+    c.fillStyle = '#15151b'; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#2b2620'; c.fillRect(0, 160, W, 64);
+    c.save(); c.translate(sx, 0);
+    // the machine
+    c.fillStyle = '#0c0c10'; c.fillRect(70, 88, 96, 56);
+    c.fillStyle = '#2c2c34'; c.fillRect(70, 88, 96, 5);
+    c.fillStyle = '#555'; c.fillRect(166, 108, 22, 10);
+    c.fillStyle = '#c8d848'; c.fillRect(82, 70, 12, 18); // the juice box, still in it
+    c.fillStyle = '#fff'; c.fillRect(84, 73, 8, 4);
+    if (this.stage === 0) {
+      // the tank, and what is left in it
+      const left = 1 - this.count / 3 - (this.bucket * 0.9) / 3;
+      c.fillStyle = '#333'; c.fillRect(100, 98, 54, 36);
+      c.fillStyle = '#9a6a1e'; c.fillRect(100, 98 + 36 * (1 - Math.max(0, left)), 54, 36 * Math.max(0, left));
+      // the bucket
+      c.fillStyle = '#566'; c.fillRect(196, 120, 34, 40);
+      c.fillStyle = '#9a6a1e'; c.fillRect(198, 158 - 36 * this.bucket, 30, 36 * this.bucket);
+      c.fillStyle = '#40f0a0'; c.fillRect(232, 158 - 36, 3, 36 * 0.3); // good from here up
+      if (this.input && this.input.action) { c.fillStyle = '#9a6a1e'; c.fillRect(186, 116, 3, 44 - 36 * this.bucket); c.fillRect(186, 116, 14, 3); }
+    } else if (this.stage === 1) {
+      // the pressure gauge
+      c.fillStyle = '#222'; c.fillRect(48, 176, 160, 12);
+      c.fillStyle = '#40f0a0'; c.fillRect(48 + 160 * this.zone, 176, 160 * 0.16, 12);
+      c.fillStyle = '#fff'; c.fillRect(48 + 160 * this.needle - 1, 172, 3, 20);
+      // what comes out
+      c.fillStyle = 'rgba(200,170,90,0.5)';
+      for (let i = 0; i < this.count * 3; i++) c.fillRect(190 + ((i * 13 + this.t * 30) % 50), 100 + ((i * 7) % 20), 5, 3);
+    } else {
+      // the hose, and where it is leaking
+      c.strokeStyle = '#3a3a44'; c.lineWidth = 6; c.beginPath(); c.moveTo(20, 176);
+      for (let x = 20; x <= 236; x += 12) c.lineTo(x, 176 + Math.sin(x * 0.08) * 5);
+      c.stroke();
+      if (this.endT <= 0) {
+        c.fillStyle = 'rgba(200,170,90,0.8)';
+        for (let i = 0; i < 5; i++) c.fillRect(this.leak - 4 + ((i * 5 + this.t * 40) % 9), 168 - ((i * 9 + this.t * 50) % 22), 2, 3);
+      }
+      // his hand, and a roll of the right tape
+      c.fillStyle = '#e9b995'; c.fillRect(this.x - 5, 186, 10, 9);
+      c.fillStyle = '#111'; c.fillRect(this.x - 6, 196, 12, 8); c.fillStyle = '#444'; c.fillRect(this.x - 2, 198, 4, 4);
+    }
+    c.restore();
+    // Kyle, watching
+    c.fillStyle = '#3fb7e8'; c.fillRect(14, 120, 18, 30);
+    c.fillStyle = '#f2c9a4'; c.fillRect(16, 104, 14, 14);
+    c.fillStyle = '#e8d27a'; c.fillRect(15, 100, 16, 6);
+    text(c, 'FIX THE FOG MACHINE', 128, 8, '#ffd84a');
+    text(c, this.msg, 128, 22, '#fff');
+    text(c, `${FG.stages[this.stage]}  ${Math.min(3, this.count)}/3`, 128, 208, '#aab');
+    for (let i = 0; i < 3; i++) { c.fillStyle = i < this.stage || this.endT > 0 ? '#40f0a0' : i === this.stage ? '#ffd84a' : '#333'; c.fillRect(104 + i * 18, 40, 12, 4); }
   }
 }
