@@ -1,3 +1,5 @@
+[Home](../../Home.md) › [Mechanics](../Mechanics.md) › [Design Notes](Design-Notes.md) › [Email and HR](Email-and-HR.md)
+
 # The inbox: triage, pre-reads, inbox zero
 
 **In one paragraph.** At the computer, E takes the next email. Story mail,
@@ -148,3 +150,11 @@ flowchart LR
 | Story mail, errand mail, junk | `STORY_MAIL`, `ERRANDS[].mail`, `EMAILS` in `src/data/missions.js` |
 | The choice UI to reuse | `G.ui.dialog` with options (`src/game/dialogue.js`) |
 | The production meeting | `startMeeting`, `MEET`, `MEETING` (`dialogue.js`, `cast.js`) |
+
+<!-- backlinks:start -->
+## Linked from
+
+- [Design Notes](Design-Notes.md)
+- [Email and HR: overview](Email-and-HR.md)
+- [The Inbox](../../Story/Storylines/The-Inbox.md)
+<!-- backlinks:end -->

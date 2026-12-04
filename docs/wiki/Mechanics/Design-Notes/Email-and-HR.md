@@ -1,3 +1,5 @@
+[Home](../../Home.md) › [Mechanics](../Mechanics.md) › [Design Notes](Design-Notes.md)
+
 # Email and HR: overview
 
 **In one paragraph.** Email stops being a rage tax and becomes the day's backlog.
@@ -76,17 +78,17 @@ flowchart LR
 
 | Issue | Title (short) | Kind | Page |
 | --- | --- | --- | --- |
-| #60 | Triage: reply, ignore, or reply all | foundation | [inbox](inbox.md) |
-| #61 | Fuses: follow-up, visit, consequence | foundation | [threads](threads.md) |
-| #62 | Pre-reads: the agenda and the HR pre-read | feature | [inbox](inbox.md) |
-| #63 | Inbox zero, the big red key, Out of Office | feature | [inbox](inbox.md) |
-| #64 | Compose: E reads, F sends, sending begets email | foundation | [sending](sending.md) |
-| #70 | Ask Kyle for a favour | send | [sending](sending.md) |
-| #71 | Can this be an email? (the meeting) | send | [sending](sending.md) |
-| #72 | Forward to Other Dustin (he says YES) | send | [sending](sending.md) |
-| #73 | Complain to HR about someone else | send | [sending](sending.md), [hr](hr.md) |
-| #57 | HR as a boss: the record, the quiz, the review | foundation | [hr](hr.md) |
-| #58 | Escaping HR costs no email; sitting does | fix | [hr](hr.md), [threads](threads.md) |
+| #60 | Triage: reply, ignore, or reply all | foundation | [inbox](Email-and-HR-Inbox.md) |
+| #61 | Fuses: follow-up, visit, consequence | foundation | [threads](Email-and-HR-Threads.md) |
+| #62 | Pre-reads: the agenda and the HR pre-read | feature | [inbox](Email-and-HR-Inbox.md) |
+| #63 | Inbox zero, the big red key, Out of Office | feature | [inbox](Email-and-HR-Inbox.md) |
+| #64 | Compose: E reads, F sends, sending begets email | foundation | [sending](Email-and-HR-Sending.md) |
+| #70 | Ask Kyle for a favour | send | [sending](Email-and-HR-Sending.md) |
+| #71 | Can this be an email? (the meeting) | send | [sending](Email-and-HR-Sending.md) |
+| #72 | Forward to Other Dustin (he says YES) | send | [sending](Email-and-HR-Sending.md) |
+| #73 | Complain to HR about someone else | send | [sending](Email-and-HR-Sending.md), [hr](Email-and-HR-HR-Boss.md) |
+| #57 | HR as a boss: the record, the quiz, the review | foundation | [hr](Email-and-HR-HR-Boss.md) |
+| #58 | Escaping HR costs no email; sitting does | fix | [hr](Email-and-HR-HR-Boss.md), [threads](Email-and-HR-Threads.md) |
 
 ## Build order
 
@@ -135,3 +137,10 @@ flowchart TD
 | **Floor** | A level the file cannot decay below until the act (or day) ends. |
 | **Send** | An email Dustin writes, from Compose (F at the computer). |
 | **Reply thread** | The thread a send plants. It arrives on the next office exit. |
+
+<!-- backlinks:start -->
+## Linked from
+
+- [Design Notes](Design-Notes.md)
+- [Mechanics](../Mechanics.md)
+<!-- backlinks:end -->

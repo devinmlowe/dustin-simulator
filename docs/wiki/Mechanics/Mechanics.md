@@ -16,6 +16,7 @@ How Dustin Simulator is built: a three.js and Rapier game, bundled by Vite into 
 | Online | [AI Improviser](AI-Improviser.md) |
 | Data | [Save Data](Save-Data.md) |
 | Shipping | [Build CI and Releases](Build-CI-and-Releases.md), [Smoke Tests](Smoke-Tests.md) |
+| Designed, not built | [Design Notes](Design-Notes/Design-Notes.md): [Email and HR](Design-Notes/Email-and-HR.md) |
 
 ## See also
 

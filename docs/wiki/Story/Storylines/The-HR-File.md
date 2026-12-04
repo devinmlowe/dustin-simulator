@@ -95,7 +95,7 @@ None in the day's story flags. The file is `save.wanted`; the visits, sittings, 
 
 ## Planned / ideas
 
-*(Empty. Add unbuilt story for this arc here.)*
+Designed, not built: HR becomes the day's recurring boss, and what it writes down decides the ending. See [HR as a boss](../../Mechanics/Design-Notes/Email-and-HR-HR-Boss.md) in the design notes.
 
 ## Open questions
 

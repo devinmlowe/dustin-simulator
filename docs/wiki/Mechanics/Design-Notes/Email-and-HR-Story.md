@@ -1,3 +1,5 @@
+[Home](../../Home.md) › [Mechanics](../Mechanics.md) › [Design Notes](Design-Notes.md) › [Email and HR](Email-and-HR.md)
+
 # Story: lines, flags and ending cards
 
 **In one paragraph.** Every mechanic in the email set says something, remembers
@@ -94,3 +96,10 @@ All are story flags (`story.set` / `story.get`), cleared each day.
 
 Outside the flags, #57 adds `save.hr.record` and `save.hr.writeups`, which
 reset with the day like the visit count.
+
+<!-- backlinks:start -->
+## Linked from
+
+- [Design Notes](Design-Notes.md)
+- [Story Engine](../Story-Engine.md)
+<!-- backlinks:end -->

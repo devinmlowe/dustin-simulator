@@ -64,7 +64,7 @@ The last competing card is always available: "There are {n} unread emails." See 
 
 ## Planned / ideas
 
-*(Empty.)*
+Designed, not built: email becomes the day's backlog. See [the inbox](../../Mechanics/Design-Notes/Email-and-HR-Inbox.md), [threads and fuses](../../Mechanics/Design-Notes/Email-and-HR-Threads.md) and [sending email](../../Mechanics/Design-Notes/Email-and-HR-Sending.md) in the design notes.
 
 <!-- backlinks:start -->
 ## Linked from
