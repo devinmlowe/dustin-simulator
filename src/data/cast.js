@@ -1364,6 +1364,32 @@ export const THREADS = {
       ],
     },
   },
+
+  // Lou has never seen one of his shows. Nobody ever walked into The Dead Mic
+  // with a ticket. The errand is `comp` in missions.js. None of Lou's lines cost
+  // any patience.
+  lou: {
+    title: 'The Quiet One',
+    morning: L('Load-in day. What is it this time.', 0,
+      ['A legend who thinks we are a casino.', 'Could be worse. Could be a casino that thinks it is a theatre. I worked at one.'],
+      ['I do not know yet. Nobody will stop talking long enough to tell me.', "Then come back at two. I'll ask again."]),
+    afternoon: L("Two o'clock. You came back. So it's bad.", 0,
+      ['The lights are right. Nobody will ever know.', "I'd know. If I ever saw one. Nobody's ever walked in here with a ticket."],
+      ['It is fine.', "You said that the way people say it. I wouldn't know. Never seen one of yours. Nobody brings a ticket in here."]),
+    note: 'Lou has never seen a show. Nobody ever brought a ticket.',
+    // once the ticket is in Lou's hand
+    wear: L('What do I wear. Do not say black.', 0,
+      ['Black.', 'Figures.'],
+      ['Whatever you like. You will be sitting in the dark.', "Best seat I've been offered all year."]),
+    steps: {
+      back: 'Lou said to come back at two.',
+      again: 'Look in on Lou again (The Dead Mic)',
+      never: 'Lou has never seen a show. Nobody ever brought a ticket.',
+      comps: 'There is a drawer of comps in the box office (lobby)',
+      done: 'Lou is coming to the show. Row K, on the aisle.',
+    },
+    boxOffice: ['The box office.', 'There is a drawer of comps in there that nobody uses.'],
+  },
 };
 
 // ----------------------------------------------------------------- ACTS ---
@@ -1446,6 +1472,7 @@ export const TIERS = {
 
 // Who said thank you, and how. Filled in as each of them gets a story.
 export const THANKS = {
+  lou: { t: 'Lou closed The Dead Mic for the first time in eleven years\nand sat in row K.\nAfterwards Lou said: "Good lights." Then: "Thank you."\nThen nothing, which was the best part.', secs: 6.2 },
   marge: { t: 'Marge thanked Dustin in writing,\non page 94 of a report nobody else will finish.\nIt is the only page with no action items.', secs: 5.4 },
   kyle: { t: (d) => (d.flag('fog') === 'fixed'
     ? 'Kyle said thank you.\nOut loud, on headset, during a quiet scene.\nIt was the best cue of the night.'
