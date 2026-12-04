@@ -104,6 +104,7 @@ Designed, not built: HR becomes the day's recurring boss, and what it writes dow
 <!-- backlinks:start -->
 ## Linked from
 
+- [Achievements](../../How-to-Play/Achievements.md)
 - [Cast](../Cast/Cast.md)
 - [Dustin](../Cast/Dustin.md)
 - [Endings](../Endings.md)

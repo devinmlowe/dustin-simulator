@@ -24,5 +24,6 @@ src/game/wanted.js: the wanted level, decay, the presentation and the escape sce
 ## Linked from
 
 - [Mechanics](Mechanics.md)
+- [Patience and Meltdowns](../How-to-Play/Patience-and-Meltdowns.md)
 - [The HR File](../Story/Storylines/The-HR-File.md)
 <!-- backlinks:end -->

@@ -64,6 +64,7 @@ The thank-yous from [What Kyle Did](Storylines/What-Kyle-Did.md), [To The End](S
 ## Linked from
 
 - [Endings](Endings.md)
+- [Errands and the Notebook](../How-to-Play/Errands-and-the-Notebook.md)
 - [Ghost Light](Cast/Ghost-Light.md)
 - [Interactions](Interactions.md)
 - [Kyle](Cast/Kyle.md)
@@ -77,6 +78,7 @@ The thank-yous from [What Kyle Did](Storylines/What-Kyle-Did.md), [To The End](S
 - [The Day](The-Day.md)
 - [The Dog Situation](Storylines/The-Dog-Situation.md)
 - [The Quiet One](Storylines/The-Quiet-One.md)
+- [The To-Do List and Map](../How-to-Play/The-To-Do-List-and-Map.md)
 - [Three Small Things](Storylines/Three-Small-Things.md)
 - [Timeline](Timeline.md)
 - [To The End](Storylines/To-The-End.md)

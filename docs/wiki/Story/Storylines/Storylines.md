@@ -39,7 +39,9 @@ The game calls these "threads", and the notebook tracks them.
 <!-- backlinks:start -->
 ## Linked from
 
+- [Errands and the Notebook](../../How-to-Play/Errands-and-the-Notebook.md)
 - [Story](../Story.md)
+- [Talking to People](../../How-to-Play/Talking-to-People.md)
 - [The Day](../The-Day.md)
 - [Timeline](../Timeline.md)
 <!-- backlinks:end -->

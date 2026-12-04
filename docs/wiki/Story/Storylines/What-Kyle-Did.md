@@ -124,6 +124,8 @@ A thread is never an obstacle: nothing else waits on it.
 - [Cast](../Cast/Cast.md)
 - [Endings](../Endings.md)
 - [Errand Catalogue](Errand-Catalogue.md)
+- [Errands and the Notebook](../../How-to-Play/Errands-and-the-Notebook.md)
+- [Games in the Game](../../How-to-Play/Games-in-the-Game.md)
 - [Ghost Light](../Cast/Ghost-Light.md)
 - [Interactions](../Interactions.md)
 - [Kyle](../Cast/Kyle.md)

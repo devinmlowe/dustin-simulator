@@ -23,6 +23,7 @@ src/game/errands.js: how errands become available, advance and finish.
 ## Linked from
 
 - [Errand Catalogue](../Story/Storylines/Errand-Catalogue.md)
+- [Errands and the Notebook](../How-to-Play/Errands-and-the-Notebook.md)
 - [Mechanics](Mechanics.md)
 - [Story Engine](Story-Engine.md)
 <!-- backlinks:end -->

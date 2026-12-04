@@ -19,4 +19,5 @@ Synthesised music and effects, and browser text-to-speech voices.
 ## Linked from
 
 - [Mechanics](Mechanics.md)
+- [Settings and AI Lines](../How-to-Play/Settings-and-AI-Lines.md)
 <!-- backlinks:end -->
