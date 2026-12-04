@@ -38,6 +38,7 @@ import { moodAt, lightAt, NOW, setTimeOfDay } from './world/light.js';
 import { dogs, openDog } from './game/dogs.js';
 import { casino } from './game/casino.js';
 import { show } from './game/show.js';
+import { report } from './game/report.js';
 import { wanted, TROUBLE } from './game/wanted.js';
 
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
@@ -180,6 +181,7 @@ async function boot() {
   G.hooks.ghostVoice = ghostVoice;
   G.hooks.callPlaces = callPlaces;
   G.show = show;
+  G.report = report;
   G.hooks.act.push(timeOfDay);
   G.hooks.lightAt = (...a) => [...lightAt(...a)]; // and what the light is doing, for the smoke run
   G.hooks.now = () => ({ ...NOW });
@@ -225,7 +227,7 @@ function wireUi() {
   on('btn-pause-how', () => { ui.backTo = 'pause'; ui.show('how'); });
   on('btn-resume', resume);
   on('btn-pause-cam', () => { player.setThird(!player.third); sound.sfx('blip'); resume(); });
-  on('btn-ending', endEnding);
+  on('btn-ending', () => report.start(endEnding)); // after the credits, the show report; then the morning
   // any press on the ending moves it along a card
   ui.el['ending-text'].parentElement.addEventListener('pointerdown', (e) => { if (e.target.id !== 'btn-ending' && G.endingSkip) G.endingSkip(); });
   addEventListener('keydown', (e) => { if (G.mode === 'ending' && G.endingSkip && !e.repeat && (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE')) G.endingSkip(); });
@@ -372,6 +374,10 @@ function frame(now) {
     G.time += dt;
     updateWorld(dt, false);
     show.update(dt);
+  } else if (mode === 'report') {
+    G.time += dt;
+    updateWorld(dt, false);
+    report.update(dt);
   } else if (mode === 'minigame') {
     mini.update(dt);
   }

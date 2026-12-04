@@ -1669,6 +1669,53 @@ export function showCard(n) {
   return n >= of ? C.all : n >= of / 2 ? C.most.replace('{n}', n).replace('{of}', of) : C.few;
 }
 
+// --------------------------------------------------------------- REPORT ---
+// After the credits (src/game/report.js): Marge reads the show report to
+// Dustin in his office. most: how many wrong cues she reads before "and others".
+export const REPORT = {
+  title: ['AFTER.', "Dustin's office. Marge has the show report."],
+  skip: 'Skip',
+  most: 4,
+  open: 'Show report. One performance. {of} cues.',
+  wrong: {
+    lights: {
+      early: '{cue} was early. It lit the exit sign. The exit sign got a round.',
+      late: '{cue} was late. It ran itself, onto the exit sign.',
+    },
+    sound: {
+      early: '{cue} was early. It was the car horn. There is no car in this show.',
+      late: '{cue} was late. It was the car horn, after the car had gone. There is no car.',
+    },
+    fly: {
+      early: '{cue} was early. It came in on {diva}. She has taken it as a note.',
+      late: '{cue} was late. It came in on {diva}. She bowed.',
+    },
+  },
+  // [one, more than one]
+  others: ['And one other. It is in the report.', 'And {n} others. They are in the report.'],
+  his: ['One cue went on Other Dustin\'s "go". He has been thanked for it.', '{n} cues went on Other Dustin\'s "go". He has been thanked for them.'],
+  fogKilled: 'The fog machine went off. Nobody called it. You stopped it. Nobody called that either.',
+  fogLeft: 'The fog machine went off. Nobody called it. It stopped by itself. Row B has not been seen.',
+  held: 'She dealt a hand to row A. I held the cue. Row A lost.',
+  // a clean show, and then the thing she finds anyway: never his
+  clean: 'Every cue was on time. I have nowhere to put that, so I have put it at the top.',
+  found: [
+    'However. During the quiet scene a man in row C unwrapped a sweet. It took him the whole scene. It is in the report.',
+    'However. The blackout was eleven seconds. It is meant to be ten. That was me. It is in the report.',
+    'However. Somebody on headset was breathing. I am not saying who. It is in the report.',
+  ],
+  // he went straight to the bows: the show she called herself
+  openSkipped: 'Show report. You were at the bows, so I called it. I also pressed it.',
+  skipped: [
+    'Every cue was on time. I would like that noted. I have noted it.',
+    'Other Dustin said "go" three times. I do not take cues from Other Dustin.',
+    'You were missed. That is not in the report.',
+  ],
+  pat: 'I also took notes. Mine have slides.',
+  dogs: 'The dogs are not in the report. They have asked to be.',
+  close: 'That is the report. You have a copy. You will not read it. Good night, Dustin.',
+};
+
 // the first card of a later day
 export const ACT_AGAIN = { name: 'LOAD-IN. AGAIN', sub: 'The truck is here. It was here yesterday. It is the same truck.' };
 // after an ending: [title, text, the middle sentence once nobody can get any more stupid]

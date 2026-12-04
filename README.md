@@ -67,6 +67,9 @@ cues (lights, sound and fly), and he presses GO when the cue light goes green. C
 nobody else. It starts slow and ends fast, it cannot be failed, and whatever the day left behind turns up
 in it. From the second day it can be skipped, and the crawl says so.
 
+After the credits Marge reads the show report to Dustin in his office: what actually went wrong, in
+order. It can be skipped.
+
 The light says what time it is: a low sun in the morning, a high one at two, and by half hour the sun has
 gone, the street lamps and the marquee are on, and the sky is blue going on dark.
 

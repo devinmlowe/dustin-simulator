@@ -1380,7 +1380,32 @@ async function straysAndRaulk(browser) {
   await page.waitForSelector('#btn-ending:not([hidden])', { timeout: 90000 });
   check(/ending: Professional/.test(await E(() => document.getElementById('ending-text').textContent)), 'a clean HR file earns the good ending', await E(() => window.__dustin.endingTier));
   await page.click('#btn-ending');
-  check((await until(() => window.__dustin.mode === 'play', null, 5000)) && (await E(() => window.__dustin.save.endings)) === 1, 'the ending returns to the sandbox as new game plus');
+  // after the credits: Marge reads the show report in his office, and nothing in it is played
+  check(await until(() => window.__dustin.mode === 'report', null, 5000), 'after the credits comes the show report');
+  await E(() => { window.__dustin.report.pace = 3; });
+  const showRep = await E(() => {
+    const g = window.__dustin, r = g.report, m = g.npcs.find((n) => n.id === 'marge'), inOffice = (p) => p.x > -20 && p.x < -12 && p.z > -22 && p.z < -14;
+    return { lines: r.lines.map((l) => l.text), marge: inOffice(m.pos), him: inOffice(g.player.pos), locked: g.player.locked, endings: g.save.endings || 0 };
+  });
+  check(showRep.marge && showRep.him && showRep.locked && showRep.endings === 0, 'in his office, with Marge, before the morning comes', JSON.stringify([showRep.marge, showRep.him, showRep.locked, showRep.endings]));
+  check(/Every cue was on time/.test(showRep.lines.join(' | ')) && showRep.lines.some((l) => /^However\./.test(l)), 'a clean show still has one thing found in it', showRep.lines.join(' | '));
+  check(await until(() => window.__dustin.report.i >= 2, null, 60000), 'she reads it out, a line at a time');
+  await shot('20c-the-report');
+  // what she reads, for other shows
+  const repScripts = await E(() => {
+    const r = window.__dustin.report, t = (d) => r.script(d).map((l) => `${l.who}: ${l.text}`).join(' | ');
+    const w = (n, k, num, how) => ({ n, k, num, how });
+    return {
+      rough: t({ result: { on: 9, total: 16, his: 2, wrong: [w(1, 'lights', 1, 'early'), w(2, 'sound', 1, 'late'), w(3, 'fly', 1, 'early'), w(4, 'lights', 2, 'late'), w(5, 'lights', 3, 'late'), w(6, 'sound', 2, 'early')], fogAsked: true, fogKilled: false, held: true }, pat: true, dogs: true, diva: 'Ms. Test' }),
+      skipped: t({ result: null, skipped: true }),
+    };
+  });
+  check(/Lights 1 was early.*Sound 1 was late.*Fly 1 was early\. It came in on Ms\. Test.*Lights 2 was late.*And 2 others/.test(repScripts.rough) && !/Lights 3/.test(repScripts.rough), 'a rough show is read in order, four cues and then the others', repScripts.rough.slice(0, 500));
+  check(/2 cues went on Other Dustin/.test(repScripts.rough) && /Row B/.test(repScripts.rough) && /Row A lost/.test(repScripts.rough) && /pat: I also took notes/.test(repScripts.rough) && /The dogs are not in the report/.test(repScripts.rough) && !/However/.test(repScripts.rough), 'with Other Dustin, the fog, the hand, Pat and the pack in it', repScripts.rough.slice(-420));
+  check(/so I called it/.test(repScripts.skipped) && /You were missed/.test(repScripts.skipped), 'a skipped show gets the report on the one she called', repScripts.skipped);
+  await page.keyboard.press('KeyE');
+  check((await until(() => window.__dustin.mode === 'play', null, 5000)) && (await E(() => window.__dustin.save.endings)) === 1, 'a press skips it, and the ending returns to the sandbox as new game plus');
+  check(await E(() => { const g = window.__dustin, m = g.npcs.find((n) => n.id === 'marge'); return !g.report.on && !g.player.locked && !(m.pos.x > -20 && m.pos.x < -12 && m.pos.z > -22 && m.pos.z < -14) && m.state !== 'scripted'; }), 'and Marge is back at her desk');
   const again = await E(() => { const g = window.__dustin; const redone = ['coffee', 'gaff', 'pigeons', 'break', 'arcade', 'diva'].filter((id) => g.save.tasks[id]); return { jobs: redone.length, which: redone.join(), held: g.heldName, act: g.story.act, n: g.hooks.taskList().length, card: document.getElementById('wake').textContent, pigeons: g.pigeonsOut }; });
   // (a job whose thing is still where he left it, like the ghost light on its mark or a stage with no actors on it, is quietly done again at once)
   check(again.jobs === 0 && again.act === 0 && again.n === 5 && /9:00 AM\. LOAD-IN\./.test(again.card) && again.pigeons === 0, 'and it is the morning again, with a clear list', JSON.stringify(again));
@@ -1469,7 +1494,10 @@ async function straysAndRaulk(browser) {
   check(/ending: Seen/.test(await E(() => document.getElementById('ending-text').textContent)), 'and that is the crawl he gets', await E(() => document.getElementById('ending-text').textContent));
   await shot('20b-seen');
   await page.click('#btn-ending');
-  await until(() => window.__dustin.mode === 'play', null, 5000);
+  // left alone, the report reads itself to the end
+  await until(() => window.__dustin.mode === 'report', null, 5000);
+  await E(() => { window.__dustin.report.pace = 6; });
+  check(await until(() => window.__dustin.mode === 'play', null, 120000), 'the report, left alone, ends by itself');
   const afterSeen = await E(() => { const g = window.__dustin; return { ach: !!g.save.achievements.seen, days: g.save.endings, end: g.hooks.endingLines('good').join(' | '), ghost: g.threads.ghostSay() }; });
   check(afterSeen.ach && afterSeen.days === 2, 'it earns Seen, and the day comes round again', JSON.stringify([afterSeen.ach, afterSeen.days]));
   check(!/ending: Seen/.test(afterSeen.end) && /ending: Professional/.test(afterSeen.end), 'with the ordinary endings back', afterSeen.end.slice(-80));
