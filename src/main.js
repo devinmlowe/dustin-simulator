@@ -23,6 +23,7 @@ import { errands } from './game/errands.js';
 import { office } from './game/office.js';
 import { MiniHost } from './game/minigames.js';
 import { llm } from './game/llm.js';
+import * as feedback from './game/feedback.js';
 import { CAST, DIVA, DUSTIN, POOLS, CASINO, SHOW, SEEN, NEW_GAME, STUPID_DAYS, ENDING, TIERS, THANKS, THREADS, ACT_NOT_YET } from './data/cast.js';
 import { story } from './game/story.js';
 import { threads } from './game/threads.js';
@@ -225,12 +226,18 @@ function wireUi() {
   on('btn-how', () => { ui.backTo = 'title'; ui.show('how'); });
   on('btn-pause-settings', () => { ui.backTo = 'pause'; ui.show('settings'); });
   on('btn-pause-how', () => { ui.backTo = 'pause'; ui.show('how'); });
+  on('btn-feedback', () => ui.openFeedback('title'));
+  on('btn-pause-feedback', () => ui.openFeedback('pause'));
   on('btn-resume', resume);
   on('btn-pause-cam', () => { player.setThird(!player.third); sound.sfx('blip'); resume(); });
   on('btn-ending', () => report.start(endEnding)); // after the credits, the show report; then the morning
   // any press on the ending moves it along a card
   ui.el['ending-text'].parentElement.addEventListener('pointerdown', (e) => { if (e.target.id !== 'btn-ending' && G.endingSkip) G.endingSkip(); });
   addEventListener('keydown', (e) => { if (G.mode === 'ending' && G.endingSkip && !e.repeat && (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE')) G.endingSkip(); });
+  ui.bindFeedback({
+    facts: (from) => feedback.facts({ from, gl: gfx.renderer.getContext(), third: player.third, jobs: `${tasksDone()} of ${TASKS_FOR_ENDING}`, llm: { relay: 'on, through the relay', key: 'on, with the player\'s own key' }[(llm.config() || {}).kind] || 'off' }),
+    send: feedback.send,
+  });
   ui.bindSettings({
     onChange: (key) => {
       if (key === 'hires') gfx.setHires(settings.hires);
@@ -347,6 +354,8 @@ function frame(now) {
   const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
   last = now;
   G.dt = dt;
+  G.fps = G.fps ? G.fps + (1000 / Math.max(1, now - (frame.at || now - 16)) - G.fps) * 0.05 : 60; // smoothed, for feedback
+  frame.at = now;
 
   if (input.pressed('pause') && now - modeAt > 300) {
     if (G.mode === 'play') pause();

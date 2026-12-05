@@ -1,4 +1,4 @@
-import { settings, saveSettings, save } from './state.js';
+import { settings, saveSettings, save, BUILD } from './state.js';
 import { logoSvg } from './assets/logo.js';
 import { BRAND } from './assets/brand.js';
 import { LOADING_TIPS } from './data/cast.js';
@@ -7,7 +7,7 @@ const $ = (s) => document.querySelector(s);
 
 export const ui = {
   el: {},
-  screens: ['splash', 'title', 'how', 'settings', 'pause', 'ending'],
+  screens: ['splash', 'title', 'how', 'settings', 'feedback', 'pause', 'ending'],
   backTo: 'title',
 
   init() {
@@ -20,6 +20,7 @@ export const ui = {
     $('#splash-logo').innerHTML = logoSvg(BRAND.name, BRAND.accent);
     this.el['splash-sub'].textContent = BRAND.presents;
     document.querySelectorAll('.brand').forEach((n) => (n.textContent = BRAND.name));
+    document.querySelectorAll('.build-version').forEach((n) => (n.textContent = BUILD.version));
     const meta = document.querySelector('meta[name="description"]');
     if (meta) meta.content = meta.content.replace(/A \S+ game\..*$/, `A ${BRAND.name} game.`);
     this.el['title-tip'].textContent = LOADING_TIPS[(Math.random() * LOADING_TIPS.length) | 0];
@@ -283,6 +284,51 @@ export const ui = {
       onReset();
       reset.textContent = 'ERASED';
     });
+  },
+
+  // The feedback form. facts() says what goes with the player's words; send() files it and says how it went.
+  bindFeedback({ facts, send }) {
+    const $id = (id) => document.getElementById(id);
+    const form = $id('fb-form'), text = $id('fb-text'), status = $id('fb-status'), btn = $id('fb-send'), link = $id('fb-link');
+    let info = [], busy = false;
+    this.openFeedback = (from) => {
+      this.backTo = from;
+      info = facts(from);
+      $id('fb-info').replaceChildren(...info.map(([k, v]) => {
+        const tr = document.createElement('tr');
+        for (const t of [k, v]) tr.appendChild(document.createElement('td')).textContent = t;
+        return tr;
+      }));
+      status.textContent = '';
+      link.hidden = true;
+      btn.hidden = false;
+      btn.disabled = false;
+      this.show('feedback');
+    };
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (busy || !text.value.trim()) return;
+      busy = true;
+      btn.disabled = true;
+      status.textContent = 'Sending…';
+      const kind = form.querySelector('input[name="fb-kind"]:checked').value;
+      const r = await send(kind, text.value, info);
+      busy = false;
+      if (r.via === 'relay') {
+        status.textContent = `Sent. It is number ${r.number} on the list. Thank you.`;
+        text.value = '';
+        btn.hidden = true;
+      } else {
+        // a link the player presses: a window opened after waiting on the network would be blocked as a pop-up
+        status.textContent = 'It could not be sent from here. The button opens it on GitHub, filled in: press Submit there (it needs a GitHub account).';
+        link.href = r.url;
+        link.hidden = false;
+        btn.hidden = true;
+      }
+      this.feedbackResult = r; // for the smoke run
+    });
+    // changing the words after a failed send starts again, so the link never carries an older draft
+    text.addEventListener('input', () => { if (!link.hidden) { link.hidden = true; btn.hidden = false; btn.disabled = false; status.textContent = ''; } });
   },
 
   renderAchievements(defs) {
