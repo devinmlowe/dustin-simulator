@@ -67,6 +67,10 @@ cues (lights, sound and fly), and he presses GO when the cue light goes green. C
 nobody else. It starts slow and ends fast, it cannot be failed, and whatever the day left behind turns up
 in it. From the second day it can be skipped, and the crawl says so.
 
+The stage is cleared for it: the headliner's guards stop circling her and stand in front of the stage,
+facing the house, and anybody who is not in the show is sent back to wherever they belong. Kyle, who
+belongs on the stage, stands by the desk. Afterwards the guards pick up where they left off.
+
 After the credits Marge reads the show report to Dustin in his office: what actually went wrong, in
 order. It can be skipped.
 

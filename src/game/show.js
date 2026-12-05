@@ -18,7 +18,8 @@
 // his, not Dustin's).
 
 import * as THREE from 'three';
-import { G, pick } from '../state.js';
+import { G, pick, rand } from '../state.js';
+import { ZONES } from '../world/map.js';
 import { SHOW, DIVA } from '../data/cast.js';
 import { story } from './story.js';
 import { addScore, achieve } from './rules.js';
@@ -29,6 +30,12 @@ const POOLS = [[-5.4, -13.2], [0, -12.4], [5.4, -13.2]];
 const EXIT = [10.6, -9.2]; // where a light ends up when a cue is called wrong
 // the drop: out of sight, in behind her, and where it lands when the cue is wrong
 const DROP = { out: [0, 11.5, -14.4], in: [0, 3.6, -14.4], on: [0, 3.1, -12.2] };
+// the deck the house can see: wing to wing, upstage wall to the lip of the apron
+const STAGE = [-8.5, -20, 8.5, -6.5];
+const CAST = ['chadwick', 'brynleigh', 'gerald']; // on with the headliner; everybody else is off
+const FRONT = [[-2.4, -5.4], [2.4, -5.4]]; // her guards, on the house floor in front of the apron
+const WING = [11.1, -18.2]; // by the desk, behind Dustin: for whoever lives on the stage and is not in the show
+const KENNEL = [10.9, -17.5]; // and for a dog that has followed him on
 const LAMP = { off: 0x1a1a1a, red: 0xff3b30, green: 0x3dff6e };
 
 function fade(to, secs = 0.25) {
@@ -64,6 +71,68 @@ export const show = {
     box.position.copy(this.lamp.position).add(new THREE.Vector3(0, -0.05, 0));
     g.add(this.lamp, box);
     G.gfx.scene.add(g);
+  },
+
+  /** Is that spot on the deck? */
+  onStage(x, y, z) {
+    return x > STAGE[0] && x < STAGE[2] && z > STAGE[1] && z < STAGE[3] && y > 0.4 && y < 5;
+  },
+
+  /** Who is in the show. */
+  cast() {
+    return G.npcs.filter((n) => n === G.diva || CAST.includes(n.id));
+  },
+
+  /**
+   * The stage is for the show. Her guards stand in front of it and face the
+   * house; whoever is not performing is in their own part of the building, or
+   * by the desk if the stage is where they live. Run on places and on every
+   * frame after, so nobody wanders or lands back on.
+   */
+  clear() {
+    const moved = (this.moved = this.moved || new Map());
+    const keep = (n) => { if (!moved.has(n)) moved.set(n, n.baseState); };
+    const where = (n) => (n.rag ? n.rag.bodies.torso.translation() : n.pos);
+    (G.guards || []).forEach((g, i) => {
+      keep(g);
+      g.baseState = 'post';
+      if (g.rag) return; // on the way down; they take the post when they are up
+      if (g.state !== 'getup') g.state = 'post';
+      g.pos.set(FRONT[i][0], 0.05, FRONT[i][1]);
+      g.yaw = 0;
+    });
+    for (const n of G.npcs) {
+      const d = n.def;
+      if (n.gone || d.entourage || d.statue || n === G.diva || CAST.includes(n.id)) continue;
+      const p = where(n), on = this.onStage(p.x, p.y, p.z);
+      if (n.home === ZONES.stage) {
+        keep(n);
+        n.baseState = 'scripted';
+        if (n.rag) { if (!on) continue; n.getUp(); }
+        if (n.state !== 'getup') n.state = 'scripted';
+        n.pos.set(WING[0], 1, WING[1]);
+      } else if (on) {
+        if (n.rag) n.getUp();
+        const r = n.home.r;
+        n.pos.set(rand(r[0], r[2]), n.home.y || 0, rand(r[1], r[3]));
+        n.target = { x: n.pos.x, z: n.pos.z };
+        n.release();
+      }
+    }
+    for (const dog of (G.dogs && G.dogs.list) || []) if (this.onStage(dog.pos.x, dog.pos.y, dog.pos.z)) dog.snapTo(KENNEL[0] + rand(-0.4, 0.4), KENNEL[1] + rand(-0.4, 0.4), 1);
+  },
+
+  /** And back: the guards circle her again, and whoever was by the desk is let go. */
+  unclear() {
+    if (!this.moved) return;
+    for (const [n, base] of this.moved) {
+      n.baseState = base;
+      if (n.state === 'post' || n.state === 'scripted') n.release();
+      // a guard is back at her side at once: the curtain call does not wait for him to walk it
+      const b = n.boss;
+      if (b && !n.rag && !b.rag) n.pos.set(b.pos.x + Math.cos(n.slot) * 1.3, b.pos.y, b.pos.z + Math.sin(n.slot) * 1.3);
+    }
+    this.moved = null;
   },
 
   /** Put a lights cue's look on the stage; a wrong one lights the exit sign instead. */
@@ -103,6 +172,7 @@ export const show = {
 
     G.mode = 'show';
     G.player.locked = true;
+    this.clear();
     G.voice.hush();
     G.ui.setPrompt(null);
     G.ui.toast(S.title[0], S.title[1], 'lead');
@@ -232,6 +302,7 @@ export const show = {
   update(dt) {
     if (!this.on) return;
     const S = SHOW;
+    this.clear();
     this.t += dt * this.pace;
     while (this.ev.length && this.ev[0].t <= this.t) this.ev.shift().fn();
     if (!this.on) return;
@@ -302,6 +373,7 @@ export const show = {
     this.on = false;
     this.ev = []; this.cur = null; this.kill = 0; this.fake = 0; this.light = 'off';
     G.showFog = 0;
+    this.unclear();
     if (this.g) this.g.visible = false;
     wanted.crowd(false);
     if (this.pat) { wanted.seatPat(false); this.pat = false; }
