@@ -26,9 +26,9 @@ Eight emails from named colleagues (`IMPORTANT`), arriving by act. They are the 
 | --- | --- | --- |
 | **Reply** | He opens it (patience pays the read tax, 4 to 9), then answers it (4 back). The email closes, and the sender's answer comes back. | The sender has a line about it the next time Dustin meets them. Counts toward the "answered every email" ending card. |
 | **Ignore** | Free. Nothing is read; the unread count does not move. Walking away from the choice is the same thing. | It is first in line the next time he sits down after leaving the office. |
-| **Reply All** | Without opening it: 20 patience back, the email closes, and 10 to 30 junk emails go with it. "Everyone saw it." | One mark on the [HR file](The-HR-File.md) that cannot wear off until the act changes. The sender's line in person is about the reply all. |
+| **Reply All** | Without opening it: 20 patience back, the email closes, and 10 to 30 junk emails go with it. "Everyone saw it." | One mark on the [HR file](The-HR-File.md) that cannot wear off until the act changes. The sender's line in person is about the reply all. Does **not** count toward the "answered every email" card: the email is closed, not answered. |
 
-The monitor shows, in red under the unread count, how many have arrived and not been answered. Story mail, errand mail and junk are still one press each. Nobody says thank you for a reply: thank-yous stay with the five stories.
+The monitor shows, in red under the unread count, how many want an answer: every one whose act has opened and that is not closed, including email he has **not yet seen**. A Reply takes an email off the count, and so does a Reply All (closed, though not answered). Ignoring one leaves it there. Story mail, errand mail and junk are still one press each. Nobody says thank you for a reply: thank-yous stay with the five stories.
 
 The first Reply All earns the achievement *Reply All*. The numbers are `TRIAGE` in `src/data/missions.js`.
 
@@ -92,7 +92,7 @@ There are 24 junk emails (`EMAILS`), from most of the [Cast](../Cast/Cast.md). A
 
 ## In the ending
 
-The last competing card is always available: "There are {n} unread emails." Two more can be earned: one for answering every email that wanted an answer, and one for replying all. See [Endings](../Endings.md).
+The last competing card is always available: "There are {n} unread emails." Two more can be earned: one for answering every email that wanted an answer, and one for replying all. "Answering" means Reply, on every such email whose act has opened; one Reply All, or one left open, and the card is not earned. See [Endings](../Endings.md).
 
 ## Planned / ideas
 
@@ -101,6 +101,7 @@ Triage (reply, ignore, reply all) is built, as above. The rest is designed, not 
 <!-- backlinks:start -->
 ## Linked from
 
+- [Data Files](../../Mechanics/Data-Files.md)
 - [Endings](../Endings.md)
 - [Errands and the Notebook](../../How-to-Play/Errands-and-the-Notebook.md)
 - [Gets The Credit](Gets-The-Credit.md)

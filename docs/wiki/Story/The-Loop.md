@@ -15,7 +15,7 @@ After the ending cards and Marge's show report: **NEW GAME+.** "The same day. Ev
 | The to-do list | The notebook |
 | Every errand | Who has ever said thank you (`seen`) |
 | The day's story flags and thank-yous | A little of what yesterday was like (`last`): the fog outcome, the casino outcome, whether the ghost light got its good night, and whether that was the *Seen* ending |
-| The HR file (a clean file) | How many days there have been (`save.endings`) |
+| The HR file and the record (a clean file, no record, no write-ups) | How many days there have been (`save.endings`) |
 | The headliner's position and her argument (back to the lobby) | Score and achievements |
 | The catwalk pigeons (back on the rail) | The HR exits already seen |
 | Which story emails have been read (they arrive again) | The unread count on the monitor |
@@ -32,7 +32,7 @@ Every line hurts more on each new day: ×1.25 on day 2, ×1.5 on day 3, ×1.75 f
 <details>
 <summary>Spoiler: the ghost light knows</summary>
 
-The [Ghost Light](Cast/Ghost-Light.md) is the only one who knows the day is repeating. Its first line on a later day depends on yesterday (first match wins): the *Seen* ending → "You can stop, you know. I will leave a light on."; day 4 or later → "You have done this day {n} times. I have done it since nineteen eighty-four."; good night said → "You said good night. Then it was morning. The same one. I am sorry about that."; a casino night → "Last time it was a casino. I liked the carpet less."; the fog machine left → "Last time you left the fog machine. I could smell it from here."; otherwise "You again. Same day. I did not like to say anything." Full table: [Three Small Things](Storylines/Three-Small-Things.md).
+The [Ghost Light](Cast/Ghost-Light.md) is the only one who knows the day is repeating. Its first line on a later day depends on what has gone before (first match wins): the *Seen* ending has been had, yesterday or on any day before → "You can stop, you know. I will leave a light on.", on every later day from then on; failing that, day 4 or later → "You have done this day {n} times. I have done it since nineteen eighty-four."; good night said → "You said good night. Then it was morning. The same one. I am sorry about that."; a casino night → "Last time it was a casino. I liked the carpet less."; the fog machine left → "Last time you left the fog machine. I could smell it from here."; otherwise "You again. Same day. I did not like to say anything." Full table: [Three Small Things](Storylines/Three-Small-Things.md).
 
 </details>
 

@@ -19,8 +19,8 @@ not queue another. Go to step 4.
 Candidates are open issues that:
 
 - are labelled `approved`;
-- are not labelled `tracking`, `needs-info`, `wontfix`, `duplicate` or
-  `spam`;
+- are not labelled `tracking`, `no-pipeline`, `needs-info`, `wontfix`,
+  `duplicate` or `spam`;
 - have no open blocker (`GET .../issues/{n}/dependencies/blocked_by`);
 - have no open pull request that says it closes them.
 

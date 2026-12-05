@@ -23,7 +23,8 @@ import { errands } from './game/errands.js';
 import { office } from './game/office.js';
 import { MiniHost } from './game/minigames.js';
 import { llm } from './game/llm.js';
-import { CAST, DIVA, DUSTIN, POOLS, CASINO, SHOW, SEEN, NEW_GAME, STUPID_DAYS, ENDING, TIERS, THANKS, THREADS, ACT_NOT_YET } from './data/cast.js';
+import * as feedback from './game/feedback.js';
+import { CAST, DIVA, DUSTIN, POOLS, CASINO, SHOW, SEEN, NEW_GAME, STUPID_DAYS, ENDING, TIERS, THANKS, THREADS, ACT_NOT_YET, HR } from './data/cast.js';
 import { story } from './game/story.js';
 import { threads } from './game/threads.js';
 import { ui } from './ui.js';
@@ -199,7 +200,7 @@ async function boot() {
   window.__dustin = G; // debug handle. A real 1998 game would have shipped with this too.
   G.story = story;
   Object.assign(G.hooks, { job: completeTask, taskList, canCallPlaces }); // for the smoke run, with the line below
-  G.hooks.endingLines = (tier) => endingLines(tier).map((l) => l[0]); // the cards the day would get, for the smoke run
+  G.hooks.endingLines = (tier = wanted.endTier()) => endingLines(tier).map((l) => l[0]); // the cards the day would get, for the smoke run
   G.save = save;
   G.catPos = () => ({ x: cat.pos.x, y: cat.pos.y, z: cat.pos.z });
   window.__dustin_stats = () => save.stats;
@@ -225,12 +226,18 @@ function wireUi() {
   on('btn-how', () => { ui.backTo = 'title'; ui.show('how'); });
   on('btn-pause-settings', () => { ui.backTo = 'pause'; ui.show('settings'); });
   on('btn-pause-how', () => { ui.backTo = 'pause'; ui.show('how'); });
+  on('btn-feedback', () => ui.openFeedback('title'));
+  on('btn-pause-feedback', () => ui.openFeedback('pause'));
   on('btn-resume', resume);
   on('btn-pause-cam', () => { player.setThird(!player.third); sound.sfx('blip'); resume(); });
   on('btn-ending', () => report.start(endEnding)); // after the credits, the show report; then the morning
   // any press on the ending moves it along a card
   ui.el['ending-text'].parentElement.addEventListener('pointerdown', (e) => { if (e.target.id !== 'btn-ending' && G.endingSkip) G.endingSkip(); });
   addEventListener('keydown', (e) => { if (G.mode === 'ending' && G.endingSkip && !e.repeat && (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE')) G.endingSkip(); });
+  ui.bindFeedback({
+    facts: (from) => feedback.facts({ from, gl: gfx.renderer.getContext(), third: player.third, jobs: `${tasksDone()} of ${TASKS_FOR_ENDING}`, llm: { relay: 'on, through the relay', key: 'on, with the player\'s own key' }[(llm.config() || {}).kind] || 'off' }),
+    send: feedback.send,
+  });
   ui.bindSettings({
     onChange: (key) => {
       if (key === 'hires') gfx.setHires(settings.hires);
@@ -347,6 +354,8 @@ function frame(now) {
   const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
   last = now;
   G.dt = dt;
+  G.fps = G.fps ? G.fps + (1000 / Math.max(1, now - (frame.at || now - 16)) - G.fps) * 0.05 : 60; // smoothed, for feedback
+  frame.at = now;
 
   if (input.pressed('pause') && now - modeAt > 300) {
     if (G.mode === 'play') pause();
@@ -483,6 +492,11 @@ function timeOfDay(n) {
  * second day he has seen it, and can go straight to the bows.
  */
 function callPlaces() {
+  // a day that was not good gets a performance review first; places is called again when it is over
+  if (wanted.reviewDue()) {
+    if (!wanted.review(callPlaces)) ui.toast(HR.review.busy[0], HR.review.busy[1], 'bad');
+    return;
+  }
   if (!save.endings) return show.start(startEnding);
   const A = SHOW.ask;
   beginDialog(null);
@@ -504,17 +518,24 @@ function ghostVoice(text) {
 
 function findTarget() {
   const eye = player.eye(v1), f = player.forward(v2);
-  let best = null, bestScore = 1e9;
+  // Two rules. If anything is dead centre under the crosshair, only those count and the
+  // nearest of them wins, whatever it is: what is in front of Dustin blocks what is behind it,
+  // and nobody merely talking nearby takes an E press aimed at something else.
+  // When nothing is dead centre, the lowest score wins: nearest, nudged by how far off the
+  // crosshair it is and by each kind's bias, so somebody who has walked up to Dustin can be
+  // answered without aiming at them.
+  let best = null, bestScore = 1e9, centre = null, centreDist = 1e9;
   const consider = (kind, obj, x, y, z, reach, minDot, bias = 0) => {
     v3.set(x - eye.x, y - eye.y, z - eye.z);
     const d = v3.length();
     if (d > reach) return;
     const dot = d > 0.5 ? v3.dot(f) / d : 1;
     if (dot < minDot) return;
-    // nearest wins, but what the crosshair is actually on wins harder:
-    // a dog at your feet beats its owner talking over your shoulder
-    // (and dead centre wins outright against anyone merely talking nearby)
-    const score = d + bias + (1 - dot) * 4 - (dot > 0.97 ? 1.5 : 0);
+    if (dot > 0.97) {
+      if (d < centreDist) { centreDist = d; centre = { kind, obj }; }
+      return;
+    }
+    const score = d + bias + (1 - dot) * 4;
     if (score < bestScore) { bestScore = score; best = { kind, obj }; }
   };
   for (const n of G.npcs) {
@@ -531,18 +552,20 @@ function findTarget() {
     consider('fixture', fxr, fxr.x, fxr.y, fxr.z, fxr.r + 0.7, 0.3, aim ? -2.2 : -0.2);
   }
   // the ghost light, when it has asked to be said good night to
+  // (it is one thing: while it is asking, it is not also something to pick up)
+  let asking = null;
   if (threads.ghostStep() === 'night') {
     const gl = props.list.find((x) => x.id === 'ghostlight');
-    if (gl && !gl.held) { const t = gl.body.translation(); consider('ghost', gl, t.x, t.y + 0.4, t.z, 3.2, 0.3, -2.2); }
+    if (gl && !gl.held) { asking = gl; const t = gl.body.translation(); consider('ghost', gl, t.x, t.y + 0.4, t.z, 3.2, 0.3, -2.2); }
   }
   if (!player.held) {
     const p = props.findCarry(eye, f);
-    if (p) {
+    if (p && p !== asking) {
       const t = p.body.translation();
       consider('prop', p, t.x, t.y, t.z, 2.7, 0.5, 0.3);
     }
   }
-  return best;
+  return centre || best;
 }
 
 function handleInput(dt) {
@@ -877,7 +900,7 @@ function startEnding() {
   const el = ui.el['ending-text'];
   const btn = document.getElementById('btn-ending');
   btn.hidden = true;
-  G.endingTier = wanted.tier();
+  G.endingTier = wanted.endTier();
   const lines = endingLines(G.endingTier);
   let i = 0, timer = 0, shownAt = 0;
   const next = () => {
@@ -905,7 +928,7 @@ function endEnding() {
   const seen = story.seenAll(); // the ending he has just had was the last one
   if (seen) story.seenDone();
   save.endings = (save.endings || 0) + 1;
-  save.wanted = 0; // a new day, a clean file
+  wanted.newDay(); // a new day, a clean file and no record
   wanted.reset();
   newDay();
   threads.init();

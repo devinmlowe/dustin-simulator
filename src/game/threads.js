@@ -127,7 +127,7 @@ export const threads = {
 
   // ---------------------------------------------------------------- marge ---
 
-  /** E on the binder. A press a page; the last page is what HR thinks of him. */
+  /** E on the binder. A press a page; the last page is what HR thinks of him: the band his record is in. */
   readReport() {
     const e = G.errands.list.find((x) => x.id === 'report'), s = G.errands.state('report');
     const tier = G.wanted.tier();
@@ -141,7 +141,7 @@ export const threads = {
       story.set('report', tier);
       G.errands.advance(e);
     } else if (story.get('report')) {
-      // again, later: the last page keeps up with the file
+      // again, later: the last page keeps up with the record
       const was = story.get('report');
       G.sound.sfx('select');
       G.ui.toast(M.last[tier][0], M.last[tier][1], tier !== 'bad' ? 'ach' : '');

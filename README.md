@@ -124,7 +124,21 @@ time of day, and what that person must not give away yet. The story's own scenes
   thirty seconds on professionalism. Sit through it and the file gets lighter. Or shove the
   presenter and make for the door, and find out how many people HR employs (or, later in the
   day, what else can happen: there are four ways out, and the story decides which comes next).
-  How full the file is when he calls places decides which of three endings he gets.
+- **HR is the day's boss.** Whatever goes on the file also goes on Dustin's **record**, and the
+  record does not wear off: only taking in a stray or sitting through a presentation takes
+  anything off it. The record, not the file, decides which of three endings he gets, so keeping
+  his head down for two minutes before calling places no longer changes anything. It is not on
+  the screen. It is on the presentation's first slide, and on page 94 of Marge's report.
+  The presentation fights back: his patience goes while it plays, faster on every slide, and
+  some slides end in a **pop quiz** (1-3, or a tap; about four seconds). The right answer is
+  always the most HR one. Get it right and the next slide goes easier; get it wrong, or say
+  nothing, and there is one more slide. Melt down in front of HR and he is **written up**: the
+  file is full, one mark of it stays for the rest of the day, HR takes one of his coffees out
+  of the production meeting, and it goes on the record. Each visit in a day is longer and
+  faster and takes less off, so sitting through it is a good first answer and a poor third.
+  Call places with a record that is not good and there is a **performance review** first, the
+  hardest presentation there is: get through it and the day ends a band better than it went,
+  get written up and it ends badly, leave and the record stands.
 - **A day in three acts.** 9:00 AM load-in, 2:00 PM tech, 7:30 PM half hour. Only the to-do
   list knows: it shows the morning's five jobs, three of them done opens the afternoon's, and
   so on. Nothing in town is ever locked, and a job done before the list asks for it is ticked
@@ -179,6 +193,7 @@ npm run dev        # http://localhost:5173
 npm run build      # writes dist/index.html, the whole game in one file
 npm run smoke      # end-to-end test of the built file in headless Chromium (about 15 minutes)
 npm run smoke:fast # its first few sections only (about 2 minutes)
+npm run smoke:parallel # the same checks as smoke, its five groups side by side (about 8 minutes on four cores)
 ```
 
 The smoke test needs a Chromium for Playwright: `npx playwright install chromium`, once.
@@ -186,7 +201,7 @@ The smoke test needs a Chromium for Playwright: `npx playwright install chromium
 `dist/index.html` can be opened straight from disk or hosted anywhere. Pushing to `main`
 builds and publishes it to GitHub Pages (`.github/workflows/pages.yml`).
 
-Changes reach `main` through pull requests that merge by themselves once the fast smoke test
+Changes reach `main` through pull requests that merge by themselves once the smoke test
 and an automated review of the diff both pass. [`CLAUDE.md`](CLAUDE.md) has the details.
 
 ## Make it yours: the script
@@ -239,6 +254,30 @@ The game looks for a source in this order and falls back silently:
 The relay URL and model are baked in at build time from the repository variables
 `LLM_PROXY_URL` and `LLM_MODEL`. Players can switch AI off in Settings.
 
+## Feedback from inside the game
+
+**FEEDBACK** on the title screen and the pause screen opens a short form: an idea or a
+problem, in the player's words. It becomes an issue on this repository, marked as coming
+from the game (`<!-- from-game -->` at the top of its body, and the `from-game` label where
+the account filing it may label).
+
+- **With it goes** the build (`git describe` at build time, also on the pause screen), the
+  browser family and major version, the operating system family, the window size, the
+  graphics renderer, the frame rate, and where the game had got to: place, day and act,
+  jobs done, score, the meter, the HR file, the view, and the settings that change how it
+  runs. The form lists every line before anything is sent. The list is `facts()` in
+  [`src/game/feedback.js`](src/game/feedback.js).
+- **Never with it:** the raw user agent, language, time zone, address, the OpenRouter key,
+  or anything typed elsewhere in the game.
+- **How it is filed.** The game asks the relay first (`POST /feedback`). If the relay has a
+  `FEEDBACK_GITHUB_TOKEN`, it files the issue and the player needs no account. Otherwise
+  the form offers a link to GitHub's own new-issue page, filled in, and the player presses
+  Submit there as themselves.
+- **The token is a bot account's, never the owner's.** Issues the owner opens are approved
+  and built by the issue automation; the relay refuses to file with the owner's token, and
+  deep triage never approves a `from-game` issue whoever opened it
+  ([`docs/issue-automation.md`](docs/issue-automation.md)).
+
 ## How it is built
 
 - [three.js](https://threejs.org) renders at 240 lines into a small target and upscales it;
@@ -276,7 +315,7 @@ src/game/            player, NPCs, dogs, props, dialogue, rules, errands, the of
                      meltdown, minigames, arcade (and its attract screens), Raulk (rules,
                      house player and board), AI, floating arrows
 src/engine/          rendering, physics, input, audio, voice
-proxy/               the Cloudflare Worker relay
+proxy/               the Cloudflare Worker relay (AI lines, and filing feedback)
 scripts/smoke.cjs    end-to-end test
 ```
 

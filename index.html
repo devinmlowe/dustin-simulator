@@ -94,6 +94,7 @@
     <button id="btn-start" class="primary">START</button>
     <button id="btn-settings">SETTINGS</button>
     <button id="btn-how">HOW TO PLAY</button>
+    <button id="btn-feedback">FEEDBACK</button>
   </div>
   <p id="title-tip"></p>
   <p class="fine">© <span class="brand">Bonchmate</span>. All glitches reserved. Any resemblance to actual directors is their own fault.</p>
@@ -153,9 +154,34 @@
       <button id="btn-pause-settings">SETTINGS</button>
       <button id="btn-pause-cam">THIRD PERSON</button>
       <button id="btn-pause-how">HOW TO PLAY</button>
+      <button id="btn-pause-feedback">FEEDBACK</button>
     </div>
     <div id="pause-ach"></div>
-    <p class="fine build"><span class="brand">Bonchmate</span> engine v0.5 · NOT FOR RETAIL · build "it's fine"</p>
+    <p class="fine build"><span class="brand">Bonchmate</span> engine v0.5 · NOT FOR RETAIL · build "it's fine" · <span class="build-version"></span></p>
+  </div>
+</div>
+
+<div id="screen-feedback" class="screen" hidden>
+  <div class="panel">
+    <h2>FEEDBACK</h2>
+    <p>An idea, or something that went wrong. It goes on the game's public list of things to do, where anyone can read it, so leave out anything private.</p>
+    <form id="fb-form" autocomplete="off">
+      <div class="fb-kind">
+        <label class="row"><input type="radio" name="fb-kind" value="idea" checked> An idea</label>
+        <label class="row"><input type="radio" name="fb-kind" value="bug"> A problem</label>
+      </div>
+      <textarea id="fb-text" maxlength="2000" rows="5" required placeholder="What should the game have, or what happened?" aria-label="Your feedback"></textarea>
+      <details id="fb-details">
+        <summary>What is sent with it <span class="dim">(about the game, nothing about you)</span></summary>
+        <table class="keys" id="fb-info"></table>
+      </details>
+      <p id="fb-status" aria-live="polite"></p>
+      <div class="menu horiz">
+        <button type="button" class="back">BACK</button>
+        <button type="submit" id="fb-send" class="primary">SEND</button>
+        <a id="fb-link" class="btn primary" target="_blank" rel="noopener noreferrer" hidden>OPEN ON GITHUB</a>
+      </div>
+    </form>
   </div>
 </div>
 

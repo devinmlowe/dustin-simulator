@@ -115,6 +115,9 @@ export const office = {
   check(f) {
     // an errand that ends here; or the dogs; or whatever the day has sent; or it is just email
     let m = null;
+    // Is this the first email he has ever read? Asked here, before any branch
+    // below counts this one (count() moves save.mailI on).
+    const first = save.mailI === 0;
     const D = G.dogs, beat = save.pack ? save.pack.beat : 0;
     if (errands.useFixture(f)) { this.count(); m = { quiet: true }; }
     else if (D && D.showReady() && this.dogMail !== 'show') {
@@ -129,7 +132,7 @@ export const office = {
       G.sound.sfx('bark');
       m = { quiet: true };
     }
-    else if (save.mailI >= 1) {
+    else if (!first) {
       // after the first one, whatever the day has sent comes ahead of the junk:
       // the ones he ignored, once each time he sits down; the story's email in
       // order; the next that wants an answer; then anybody whose errand starts with one
@@ -157,7 +160,7 @@ export const office = {
     }
     if (!m) {
       if (!this.deck.length) this.deck = [...EMAILS].sort(() => Math.random() - 0.5);
-      m = save.mailI === 0 ? EMAILS[0] : this.deck.pop();
+      m = first ? EMAILS[0] : this.deck.pop(); // the first ever is always Marge's "Per my last email"
       G.ui.toast('From: ' + m.from, m.subj + '  ·  ' + this.count(), m.s > 0 ? 'bad' : 'ach');
       G.sound.sfx(m.s > 0 ? 'error' : 'sip');
       addRage(m.s);

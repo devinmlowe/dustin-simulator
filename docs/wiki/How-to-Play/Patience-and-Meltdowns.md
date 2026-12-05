@@ -55,7 +55,7 @@ From the second day, everybody is a quarter more stupid, and their lines cost a 
 | Kicking the air handler on the roof | 6, at most every 20 seconds. It also goes on your HR file. |
 | Seeing an errand through | 10 |
 | Somebody saying thank you | 20 |
-| A sip of coffee between lines in the production meeting | 12 (three sips) |
+| A sip of coffee between lines in the production meeting | 12 (three sips; two on a day HR has written you up) |
 | A few emails | A few points |
 | Answering an email that wants an answer | 4 |
 | Replying all to one | 20. It also goes on your HR file, and stays. |
@@ -77,7 +77,7 @@ For about ten seconds:
 - your shove is about twice as strong, and nobody shoves back;
 - nobody walks over, and the floating arrows go away.
 
-A meltdown ends any conversation. It also ends the production meeting, without counting it. It adds a mark and a half to your HR file.
+A meltdown ends any conversation. It also ends the production meeting, without counting it. It adds a mark and a half to your HR file. A meltdown in the middle of an HR presentation is worse: see below.
 
 Then the screen goes white and Dustin wakes up somewhere, picked at random, with the meter nearly empty:
 
@@ -114,7 +114,7 @@ A row of five marks under the meter: what everybody else thinks of Dustin. The m
 
 - Time. Ten seconds after the last trouble, it starts to wear off, at one mark every 75 seconds.
 - Your office. It wears off three times as fast there.
-- Sitting through HR's presentation (below): three marks off.
+- Sitting through HR's presentation (below): three marks off the first time in a day, two the second, one after that.
 - A new day. Each day starts with a clean file.
 
 ### What the marks mean
@@ -127,9 +127,20 @@ A row of five marks under the meter: what everybody else thinks of Dustin. The m
 | 4 | HR FILE: ON THEIR WAY | HR comes looking for him, in through the front door. "Keep your head down. Your office is a good place for it." If the file drops below three and a half before she finds him, she gives up. |
 | 5 | HR FILE: HERE | HR has found him. |
 
-When HR finds him (or the file reaches five), Dustin is in his office, in a chair, for thirty seconds on professionalism. Trying the door is "part of the presentation". Sit through it and three marks come off the file. HR then leaves him alone for two minutes. HR waits until a production meeting or a meltdown is over, and folds the map and ends any conversation when it arrives.
+When HR finds him (or the file reaches five), Dustin is in his office, in a chair, for thirty seconds on professionalism. Trying the door is "part of the presentation". Sit through it and marks come off the file. HR then leaves him alone for two minutes. HR waits until a production meeting or a meltdown is over, and folds the map and ends any conversation when it arrives.
 
-What happens if you do not sit through it, and what the file does to the end of the day, are spoilers: see [The HR File](../Story/Storylines/The-HR-File.md) and [Endings](../Story/Endings.md).
+### The presentation fights back
+
+- **Your patience goes while it plays**, faster on every slide. Nothing else moves the meter until it is over, so how full the meter is when HR finds you matters.
+- **Pop quizzes.** Some slides end in a question with three answers: press 1, 2 or 3 (or tap one) within about four seconds. The right answer is always the most HR one. Right, and the next slide goes easier on you. Wrong or too slow, and there is one more slide.
+- **A meltdown in front of HR gets you written up.** The file is full, one mark of it will not wear off for the rest of the day, and HR takes one of your coffees out of the production meeting.
+- **Every visit in a day is harder**: more slides, a faster drip, and less off the file for sitting through it.
+
+### Your record
+
+Whatever goes on the file also goes on your record, and the record does not wear off. Only taking in a stray and sitting through a presentation take anything off it. It is not on the screen: HR's first slide says how many incidents it has. The record, not the file, is what the end of the day goes by, so waiting in your office before calling places does not change the ending.
+
+What happens if you do not sit through it, what a bad record means when you call places, and what it does to the end of the day, are spoilers: see [The HR File](../Story/Storylines/The-HR-File.md) and [Endings](../Story/Endings.md).
 
 ## See also
 

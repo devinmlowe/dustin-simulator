@@ -19,7 +19,7 @@ Sources: `ENDING`, `showCard()`, `TIERS`, `THANKS`, `SEEN` and `REPORT` in `src/
    - "At the curtain call the director thanked 'our technical director, Dustin'. A short man in a headset stood up and waved. He got flowers."
    - If *Wrong Dustin* was done: "The flowers were delivered to Dustin's office by mistake. So that is something."
 3. **Competing cards**: of those that apply, the **4** with the highest priority, shown in the order they are written (on a tie, the one written first wins). Things that went wrong outrank things that went right, and how somebody's story came out outranks both.
-4. **The HR tier's cards**: see [The HR File](Storylines/The-HR-File.md).
+4. **The HR tier's cards**: see [The HR File](Storylines/The-HR-File.md). If he left his performance review by a renegade exit, a card about how he left follows them.
 5. **THANKS cards**, one for each person who said thank you today, in the order they said it.
 6. **The credit**: "DUSTIN SIMULATOR, a {publisher} production. Strike is at 9 AM." followed by the ending's name.
 
@@ -58,11 +58,11 @@ Sources: `ENDING`, `showCard()`, `TIERS`, `THANKS`, `SEEN` and `REPORT` in `src/
 
 | Tier | Ending name | From |
 | --- | --- | --- |
-| good | **Professional** | HR file under 1.5 marks |
-| neutral | **Fine.** | 1.5 to under 3.5 |
-| bad | **A File Of Its Own** | 3.5 and over |
+| good | **Professional** | the day's record under 2 |
+| neutral | **Fine.** | 2 to under 5 |
+| bad | **A File Of Its Own** | 5 and over |
 
-A casino night adds " (House Rules)" to the name, e.g. *Fine. (House Rules)*. Card text: [The HR File](Storylines/The-HR-File.md).
+The record is what was written down today, not how full the HR file is when places is called. With a record of 2 or more there is a performance review before the show, which can move the ending a band up, or make it the bad one. A casino night adds " (House Rules)" to the name, e.g. *Fine. (House Rules)*. Card text, the record and the review: [The HR File](Storylines/The-HR-File.md).
 
 </details>
 
@@ -93,7 +93,7 @@ When all five who can notice (Kyle, Marge, Lou, the ghost light, the dogs) have 
 5. "Nobody had heard him say that before. Marge put it in the report."
 6. "DUSTIN SIMULATOR, a {publisher} production. Strike is at 9 AM. This time it is." — *ending: Seen*
 
-It earns the hidden achievement *Seen*. It happens once: afterwards the day goes on repeating and the ordinary endings come back. The ghost light opens the next day with "You can stop, you know. I will leave a light on."
+It earns the hidden achievement *Seen*. It happens once: afterwards the day goes on repeating and the ordinary endings come back. The ghost light opens the next day, and every day after it, with "You can stop, you know. I will leave a light on."
 
 </details>
 

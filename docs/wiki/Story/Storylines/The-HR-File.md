@@ -2,7 +2,7 @@
 
 # The HR File
 
-**Summary (spoiler-free):** A row of marks under the patience meter: what everybody else thinks of Dustin. It fills with trouble and wears off when he keeps his head down. If it fills, Human Resources comes looking. At the end of the day, how full it is decides which ending he gets.
+**Summary (spoiler-free):** A row of marks under the patience meter: what everybody else thinks of Dustin. It fills with trouble and wears off when he keeps his head down. If it fills, Human Resources comes looking, and the presentation that follows can be lost. Behind the file is a record of the day that does not wear off, and at the end of the day the record decides which ending he gets.
 
 | | |
 | --- | --- |
@@ -10,7 +10,7 @@
 | Also involves | The HR reps, Marge, the dogs, the fly crew |
 | Spans | All day |
 | Thank-you | No |
-| Sources | `HR` and `TIERS` in `src/data/cast.js`; `WANTED`, `TROUBLE` and the scenarios in `src/game/wanted.js`. System details: [HR File System](../../Mechanics/HR-File-System.md) |
+| Sources | `HR` and `TIERS` in `src/data/cast.js`; `WANTED`, `RECORD`, `BOSS`, `TROUBLE` and the scenarios in `src/game/wanted.js`. System details: [HR File System](../../Mechanics/HR-File-System.md) |
 
 ## What fills it, and what empties it
 
@@ -28,7 +28,13 @@
 
 It starts wearing off 10 seconds after the last trouble, at one mark every 75 seconds, three times faster in Dustin's office. A new day starts with a clean file.
 
-A mark from replying all to an email (see [The Inbox](The-Inbox.md)) does not wear off: everyone saw it. Each one raises a floor under the file by a mark, and nothing takes the file below the floor until the act changes. Two in one act keep him two marks closer to HR for the rest of it. The floor stops at three marks, one short of HR coming to look, so held marks alone never bring her.
+A mark from replying all to an email (see [The Inbox](The-Inbox.md)) does not wear off: everyone saw it. Each one raises a floor under the file by a mark, and nothing takes the file below the floor until the act changes. Two in one act keep him two marks closer to HR for the rest of it. The floor stops at three marks, one short of HR coming to look, so held marks alone never bring her. A write-up (below) holds a mark too, for the rest of the day, and the three are counted together.
+
+## The record
+
+Everything in the table above that adds to the file adds the same to the **record** (`save.hr.record`), and the stray takes the same off it. The record never wears off. Besides the stray, only sitting through a presentation takes anything off it. It is not on the HUD: it is on the presentation's first slide ("YOUR RECORD: 3 INCIDENTS TODAY"), on the performance review's title slide, on page 94 of Marge's report and in the ending. The first time anything goes on it each day there is a toast: "That has been added to your record. You have a record now." A new day starts with none.
+
+The file decides when HR comes. The record decides the ending, and whether there is a performance review.
 
 | Marks | Label | What happens |
 | --- | --- | --- |
@@ -43,10 +49,34 @@ A mark from replying all to an email (see [The Inbox](The-Inbox.md)) does not we
 <details>
 <summary>Spoiler: the presentation</summary>
 
-Pat From HR: "Hi Dustin. Have a seat. This will only take thirty seconds. That is a lie. It will feel much longer." Six slides: PROFESSIONALISM, HANDS, FEELINGS, THE STAGE, QUIZ, THANK YOU. Trying a door is "part of the presentation".
+Pat From HR: "Hi Dustin. Have a seat. This will only take thirty seconds. That is a lie. It will feel much longer." A title slide with his record, then six slides: PROFESSIONALISM, HANDS, FEELINGS, THE STAGE, QUIZ, THANK YOU. Trying a door is "part of the presentation".
 
-- **Sit through it**: three marks come off the file. Achievement *Thank You For Your Attention*.
-- **Shove the presenter**, and leave before she is back up: the *renegade exit*. The file is set to 3 marks afterwards, and HR does not come back for two minutes. Achievement *Renegade Exit*.
+- **The drip.** While it plays his patience goes: nothing on the title slide, 1 a second on the first slide and 0.3 a second more on each slide after it. The meter's ordinary rise and fall is off until it is over.
+- **The pop quiz.** Some slides end in one (the QUIZ slide always does): a question and three answers in the dialogue box, keys 1 to 3 or a tap, four seconds. The drip waits while it is up. The right answer is always the most HR one ("Which of these is a hostile gesture?" "Both, and also eye contact"). Right: the drip on the next slide is a fifth of what it would be. Wrong, or no answer: one more slide (REMEDIAL, "because of that answer"). There are ten questions in `HR.quiz`.
+- **Sit through it**: marks come off the file and the record (table below). Achievement *Thank You For Your Attention*.
+- **Melt down in front of HR**: *written up*. The file goes to 5, and one mark of it for each write-up cannot wear off for the rest of the day (at most three). HR takes a coffee: two sips in the production meeting, not three. The record gets +2 on top of the meltdown's own +1.5. The presentation is over, and HR does not come back for two minutes. Achievement *See Me After*.
+- **Shove the presenter**, and leave before she is back up: the *renegade exit*. The file is set to 3 marks afterwards, the record stays as it is, and HR does not come back for two minutes. Achievement *Renegade Exit*.
+
+Each visit in the same day is harder:
+
+| Visit today | Off the file | Off the record | Slides | Quizzes | Drip |
+| --- | --- | --- | --- | --- | --- |
+| 1st | −3 | −1.5 | 6 | 1 | ×1 |
+| 2nd | −2 | −1 | 7 | 2 | ×1.2 |
+| 3rd and later | −1 | −0.5 | 8 | 2 | ×1.4 |
+
+</details>
+
+<details>
+<summary>Spoiler: the performance review</summary>
+
+When places is called with a record of 2 or more, HR holds a performance review first, in his office: "Dustin. Before you call places. Your performance review." Its title slide says which band the record is in (SATISFACTORY, CONCERNING, EXTENSIVE). It is the third visit's presentation with three quizzes, and nothing comes off the file or the record for sitting through it. There is one a day. When it is over, places goes ahead by itself (after a write-up, once he has woken up). Places cannot be called while HR already has him.
+
+| How it goes | The ending |
+| --- | --- |
+| He sits through it | one band better than the record says |
+| He is written up | bad |
+| He escapes | the band the record says, and a card for the way he left: through "five people from Human Resources", "on stage, in front of a full house", "chaired by a dog", or "flown out ... on line twelve" |
 
 </details>
 
@@ -69,13 +99,13 @@ Which exit happens depends on how far the story has got. Of those unlocked, the 
 <details>
 <summary>Spoiler: the three ending tiers</summary>
 
-When places is called, the file decides the tier:
+When places is called, the record decides the tier, unless a performance review moves it (above):
 
-| File | Tier | Ending name | Cards |
+| Record | Tier | Ending name | Cards |
 | --- | --- | --- | --- |
-| under 1.5 marks | good | **Professional** | "Human Resources sent a card. It says 'Thank you for your professionalism.' Somebody has underlined 'your'." · "Dustin said: 'Fine.' He meant it." |
-| 1.5 to under 3.5 | neutral | **Fine.** | "Dustin was asked how it went. Dustin said: 'Fine.'" |
-| 3.5 and over | bad | **A File Of Its Own** | "Human Resources has opened a file. It is the thickest file in the building. It has its own file." · "Dustin was asked how it went. Nobody asked twice." |
+| under 2 | good | **Professional** | "Human Resources sent a card. It says 'Thank you for your professionalism.' Somebody has underlined 'your'." · "Dustin said: 'Fine.' He meant it." |
+| 2 to under 5 | neutral | **Fine.** | "Dustin was asked how it went. Dustin said: 'Fine.'" |
+| 5 and over | bad | **A File Of Its Own** | "Human Resources has opened a file. It is the thickest file in the building. It has its own file." · "Dustin was asked how it went. Nobody asked twice." |
 
 The *Seen* ending ignores the tier. See [Endings](../Endings.md).
 
@@ -86,19 +116,20 @@ The *Seen* ending ignores the tier. See [Endings](../Endings.md).
 <details>
 <summary>Spoiler: what this storyline touches</summary>
 
-- **[To The End](To-The-End.md)**: page 94 of Marge's report reads the tier when Dustin reads it, and can be revised later if the file improves.
-- **[The Dog Situation](The-Dog-Situation.md)**: strays lower the file, stolen dogs raise it; a finished pack unlocks the dogs exit.
-- **[Endings](../Endings.md)**: the tier and the ending's name.
+- **[To The End](To-The-End.md)**: page 94 of Marge's report reads the record's tier when Dustin reads it, and can be revised later if the record improves.
+- **[The Dog Situation](The-Dog-Situation.md)**: strays lower the file and the record, stolen dogs raise them; a finished pack unlocks the dogs exit.
+- **[The Production Meeting](The-Production-Meeting.md)**: a write-up costs a sip of coffee.
+- **[Endings](../Endings.md)**: the tier and the ending's name. With a bad ending Pat From HR is in row A for the show.
 
 </details>
 
 ## Flags
 
-None in the day's story flags. The file is `save.wanted`; the visits, sittings, escapes and exits seen are in `save.hr`. See [Story Flags](../Story-Flags.md) and [Save Data](../../Mechanics/Save-Data.md).
+`recorded` (the first-time toast has been shown), `review` (how the performance review went: `sat`, `writeup`, or the exit he left by) and `verdict` (the ending tier the review settled on). The file is `save.wanted`; the visits, sittings, escapes and exits seen are in `save.hr`, with the day's `record`, `writeups` and `today` (visits today). See [Story Flags](../Story-Flags.md) and [Save Data](../../Mechanics/Save-Data.md).
 
 ## Planned / ideas
 
-Designed, not built: HR becomes the day's recurring boss, and what it writes down decides the ending. See [HR as a boss](../../Mechanics/Design-Notes/Email-and-HR-HR-Boss.md) in the design notes.
+The design this was built from, and what is still to come around it (the inbox, complaints, the pre-read): [HR as a boss](../../Mechanics/Design-Notes/Email-and-HR-HR-Boss.md) in the design notes.
 
 ## Open questions
 
@@ -112,6 +143,7 @@ Designed, not built: HR becomes the day's recurring boss, and what it writes dow
 - [Dustin](../Cast/Dustin.md)
 - [Endings](../Endings.md)
 - [Errands and the Notebook](../../How-to-Play/Errands-and-the-Notebook.md)
+- [HR as a boss: the file and the record](../../Mechanics/Design-Notes/Email-and-HR-HR-Boss.md)
 - [HR File System](../../Mechanics/HR-File-System.md)
 - [Interactions](../Interactions.md)
 - [Marge](../Cast/Marge.md)
@@ -121,5 +153,6 @@ Designed, not built: HR becomes the day's recurring boss, and what it writes dow
 - [The Day](../The-Day.md)
 - [The Dog Situation](The-Dog-Situation.md)
 - [The Inbox](The-Inbox.md)
+- [The Production Meeting](The-Production-Meeting.md)
 - [To The End](To-The-End.md)
 <!-- backlinks:end -->

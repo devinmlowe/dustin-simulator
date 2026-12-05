@@ -68,6 +68,7 @@ export const ACH = [
   { id: 'hoops', name: 'Nothing But Dumpster', sub: 'From the roof. Into the dumpster.' },
   { id: 'hrsat', name: 'Thank You For Your Attention', sub: 'Sit through a whole HR presentation.' },
   { id: 'hresc', name: 'Renegade Exit', sub: 'Leave an HR presentation early.' },
+  { id: 'writeup', name: 'See Me After', sub: 'Get written up.' },
   // hidden: these do not appear in the list, or in its count, until earned
   { id: 'dogs', name: 'Pack Leader', sub: 'Collect six dogs.', hidden: true },
   { id: 'steal', name: 'Technically A Felony', sub: "Take somebody else's dog.", hidden: true },
@@ -278,7 +279,8 @@ export function updateRules(dt) {
     if (n.talking && !n.def.calming && n.distTo(p) < 5 && Math.abs(n.pos.y - p.y) < 3) nearTalk = true;
   }
   G.talkers = talkers;
-  if (G.meltdown <= 0 && G.mode !== 'minigame') {
+  // (not in the middle of an HR presentation: there the meter is HR's, see wanted.js)
+  if (G.meltdown <= 0 && G.mode !== 'minigame' && !(G.wanted && G.wanted.dripping)) {
     const quiet = inQuiet(p);
     if (nearTalk) addRage(1.1 * dt);
     else addRage(-(quiet ? 6 : 1.5) * dt - (G.coffee > 0 ? 0.8 * dt : 0));

@@ -16,7 +16,10 @@ Everything the game records about the day's story, for checking a page against t
 | `metSat` | 1 | the production meeting, sat through | A meeting sat through to the end | `report` errand |
 | `walkout` | 1 (cleared by `metSat`) | the production meeting, walked out of | Dustin walked out | Marge's gap line, ending |
 | `margeGap` | 1 | `threads.lineFor` | Marge has mentioned the gap | `threads.lineFor` |
-| `report` | `good` \| `neutral` \| `bad` | reading page 94 | What page 94 said; can be revised upwards | Marge's thank-you, ending, BRIEF |
+| `recorded` | 1 | `wanted.note` | Something has gone on the record today, and the toast has said so | `wanted.note` |
+| `review` | `sat` \| `writeup` \| `conga` \| `blackout` \| `dogs` \| `swat` | the performance review, however it ended | There has been a review today, and how it went | `wanted.reviewDue`, ending (the card for how he left) |
+| `verdict` | `good` \| `neutral` \| `bad` | the performance review | The ending tier the review settled on | `wanted.endTier` (ending, Pat in row A) |
+| `report` | `good` \| `neutral` \| `bad` | reading page 94 | What page 94 said (the record's tier); can be revised upwards | Marge's thank-you, ending, BRIEF |
 | `louM`, `louA` | 1 | `threads.lineFor` | Lou's morning and afternoon lines said | Lou's thread; `comp` errand needs `louA` |
 | `louWear` | 1 | `threads.lineFor` | Lou's "what do I wear" line said | `threads.lineFor` |
 | `ghostFirst` | 1 | `threads.ghostSay` | The ghost light has said its first line | `ghostSay` |
@@ -31,7 +34,7 @@ Everything the game records about the day's story, for checking a page against t
 | `again-{id}` | 1 | `threads.lineFor` | That person's "again" line said today (Lou, Marge, Kyle) | `threads.lineFor` |
 | `imp:{id}` | `open`, `replied`, `all` | `office.triage` | An email that wants an answer: seen (and ignored), replied to, or replied all | `office.check` (the queue), the monitor, `office.lineFor`, `BRIEF`, ending |
 | `said:{id}` | 1 | `office.lineFor` | Its sender has mentioned it in person | `office.lineFor` |
-| `allFloor` | a number (cleared when the act changes) | `wanted.hold` (Reply All) | Marks held on the HR file: it cannot go below this, up to 3 | `wanted.level` |
+| `allFloor` | a number (cleared when the act changes) | `wanted.hold` (Reply All) | Marks held on the HR file: it cannot go below this, up to 3 counted together with the day's write-ups | `wanted.level` |
 
 </details>
 
@@ -51,7 +54,7 @@ Everything the game records about the day's story, for checking a page against t
 | `save.notes` | The notebook |
 | `save.errands` | Each errand's state (`st`: 0 not started, 1 under way, 2 done; `step`) |
 | `save.dogs`, `save.pack`, `save.dogsMet` | The dogs collected; the pack's chapter (`beat`), `done`, `roles` |
-| `save.wanted`, `save.hr` | The HR file; visits, sittings, escapes, and `seen` exits |
+| `save.wanted`, `save.hr` | The HR file; visits, sittings, escapes, and `seen` exits; the day's `record`, `writeups` and `today` (visits today) |
 | `save.stats.talk_marge` | Times Dustin has talked to Marge (unlocks the blackout exit) |
 
 See [Save Data](../Mechanics/Save-Data.md).
@@ -61,6 +64,7 @@ See [Save Data](../Mechanics/Save-Data.md).
 <!-- backlinks:start -->
 ## Linked from
 
+- [Data Files](../Mechanics/Data-Files.md)
 - [Gets The Credit](Storylines/Gets-The-Credit.md)
 - [Mechanics](../Mechanics/Mechanics.md)
 - [Story](Story.md)

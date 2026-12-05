@@ -1,5 +1,5 @@
 import { G, save, saveGame, pick, stat, rand } from '../state.js';
-import { DUSTIN, POOLS, DIVA, MEETING, MEETING_CALLOUT } from '../data/cast.js';
+import { DUSTIN, POOLS, DIVA, MEETING, MEETING_CALLOUT, MEETING_COFFEE } from '../data/cast.js';
 import { POINTS, ZONES, inRect } from '../world/map.js';
 import { llm } from './llm.js';
 import { addScore, addRage, achieve, completeTask, dustinSays } from './rules.js';
@@ -406,8 +406,9 @@ export function startMeeting() {
     n.state = 'scripted';
     people.push(n);
   });
-  G.meeting = { i: 0, t: 1.2, people, sips: MEET.sips, lock: 0, gap: true, callout: false };
-  G.ui.toast('Production meeting.', 'Stay in the green room until it ends. Or do not.');
+  const taken = G.wanted ? G.wanted.coffee : 0; // a write-up costs him a coffee (src/game/wanted.js)
+  G.meeting = { i: 0, t: 1.2, people, sips: Math.max(0, MEET.sips - taken), lock: 0, gap: true, callout: false };
+  G.ui.toast('Production meeting.', taken ? MEETING_COFFEE : 'Stay in the green room until it ends. Or do not.');
 }
 
 // nobody at the table is talking: the only safe moment for coffee

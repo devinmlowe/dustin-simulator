@@ -71,8 +71,8 @@ Read across: the row storyline **affects** the column storyline. A blank cell me
 
 ### The HR file
 
-- **H1 → Marge.** Page 94 reads the tier at the moment it is read; it can be revised later.
-- **H2 → endings.** Picks the tier (Professional / Fine. / A File Of Its Own). Ignored by *Seen*.
+- **H1 → Marge.** Page 94 reads the record's tier at the moment it is read; it can be revised later.
+- **H2 → endings.** The record picks the tier (Professional / Fine. / A File Of Its Own), and a performance review can move it. Ignored by *Seen*.
 
 ### Errands
 

@@ -73,7 +73,9 @@ Ladders are painted yellow and have a blue arrow over them. There is no ladder k
 
 - **Esc** or **P** (**II** on a phone) pauses. Press Esc or P again, or **BACK TO WORK**, to carry on.
 - On a desktop the game also pauses whenever it loses the mouse.
-- The pause screen has **BACK TO WORK**, **SETTINGS**, **THIRD PERSON** and **HOW TO PLAY**, and the list of achievements so far. Hidden achievements are not listed until you earn them.
+- The pause screen has **BACK TO WORK**, **SETTINGS**, **THIRD PERSON**, **HOW TO PLAY** and **FEEDBACK**, and the list of achievements so far. Hidden achievements are not listed until you earn them.
+- **FEEDBACK**, there and on the title screen, is a short form for an idea or a problem. It goes on the game's public issue list, with a few facts about the game and the machine (the form lists them) and nothing about you. If it cannot be sent from the game, the form gives a link that opens it on GitHub, filled in.
+- The small print at the bottom of the pause screen ends with the build the game was made from.
 
 ## Other moments
 

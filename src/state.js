@@ -22,6 +22,8 @@ function write(key, value) {
 const env = (typeof import.meta !== 'undefined' && import.meta.env) || {};
 
 export const BUILD = {
+  // what `git describe` said when this was built (vite.config.js): a release tag, or a tag, the commits since and a commit
+  version: typeof __BUILD_VERSION__ !== 'undefined' ? __BUILD_VERSION__ : 'dev',
   proxyUrl: (env.VITE_LLM_PROXY_URL || 'https://dustin-sim-llm.devinmlowe.workers.dev').replace(/\/+$/, ''),
   model: env.VITE_LLM_MODEL || 'mistralai/mistral-small-24b-instruct-2501',
 };
@@ -60,7 +62,7 @@ export const save = read(SAVE_KEY, {
   dogsMet: 0,
   been: {}, // areas Dustin has walked into: the to-do list says where once he knows the place
   wanted: 0, // the HR file: 0..5 marks (src/game/wanted.js)
-  hr: { visits: 0, sat: 0, escaped: 0, seen: {} }, // seen: renegade exits, by scenario
+  hr: { visits: 0, sat: 0, escaped: 0, seen: {}, record: 0, writeups: 0, today: 0 }, // seen: renegade exits, by scenario. record, writeups, today: the day's (src/game/wanted.js)
   story: { act: 0, flags: {}, thanks: {}, early: {}, mail: {} }, // what the day remembers (src/game/story.js)
 });
 export function saveGame() {
@@ -68,7 +70,7 @@ export function saveGame() {
 }
 export function resetSave() {
   for (const k of Object.keys(save)) delete save[k];
-  Object.assign(save, { score: 0, tasks: {}, achievements: {}, rats: {}, stats: {}, arcadeHi: 0, endings: 0, dogs: {}, pack: { beat: 0, done: false }, errands: {}, notes: [], inbox: null, mailI: 0, track: null, dogsMet: 0, wanted: 0, hr: { visits: 0, sat: 0, escaped: 0, seen: {} }, been: {}, story: { act: 0, flags: {}, thanks: {}, early: {}, mail: {}, seen: {}, last: {} } });
+  Object.assign(save, { score: 0, tasks: {}, achievements: {}, rats: {}, stats: {}, arcadeHi: 0, endings: 0, dogs: {}, pack: { beat: 0, done: false }, errands: {}, notes: [], inbox: null, mailI: 0, track: null, dogsMet: 0, wanted: 0, hr: { visits: 0, sat: 0, escaped: 0, seen: {}, record: 0, writeups: 0, today: 0 }, been: {}, story: { act: 0, flags: {}, thanks: {}, early: {}, mail: {}, seen: {}, last: {} } });
   saveGame();
 }
 

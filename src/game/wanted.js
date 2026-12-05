@@ -4,7 +4,7 @@ import { inRect } from '../world/map.js';
 import { HR } from '../data/cast.js';
 import { NPC } from './npc.js';
 import { makeHumanoid, poseHumanoid } from './models.js';
-import { achieve, addScore } from './rules.js';
+import { achieve, addScore, addRage } from './rules.js';
 import { closeDialog } from './dialogue.js';
 import { story } from './story.js';
 
@@ -33,13 +33,34 @@ import { story } from './story.js';
 // The one he has seen least goes next, so nothing repeats while there is
 // something he has not seen (save.hr.seen counts them).
 //
-// Some marks do not wear off. A mark put on with hold() also raises a floor
-// under the file, and nothing takes the file below the floor until the act
-// changes: replying all to an email is one ("everyone saw it"). The floor is
-// kept in the day's flags (`allFloor`), and by itself never reaches the level
-// at which HR comes looking.
+// HR is the day's boss, so there are two numbers. The file (save.wanted) is
+// the heat he is under now: it wears off, and it decides when HR comes. The
+// record (save.hr.record) is what was written down today: everything that goes
+// on the file goes on the record, and nothing takes it off but rescuing a
+// stray or sitting through a presentation. It never wears off, and at the end
+// of the day it, not the file, picks the ending: good, neutral or bad.
 //
-// The level at the end of the day picks the ending: good, neutral or bad.
+// The presentation fights back. While it plays his rage rises, faster on every
+// slide (the ordinary rise and fall of the meter is off until it is over).
+// Some slides end in a pop quiz: three answers, a few seconds, and the right
+// one is always the most HR one. Right, and the next slide goes easier on him;
+// wrong or too slow, and there is one more slide. A meltdown in front of HR
+// gets him written up: the file is full, one mark of it stays for the rest of
+// the day (the floor), HR takes one of his coffees out of the production
+// meeting, and it goes on the record. Each visit in a day is longer and faster
+// and takes less off (BOSS, by visit).
+//
+// The performance review is the last of them. Calling places with a record
+// that is not good gets one first: the hardest presentation, with nothing off
+// for sitting through it. Get through it and the ending is one band better
+// than the record says; get written up and it is the bad one; escape and the
+// record stands, with a card about how he left.
+//
+// The floor has a second source. A mark put on with hold() raises it too, and
+// nothing takes the file below it until the act changes: replying all to an
+// email is one ("everyone saw it"). Those are kept in the day's flags
+// (`allFloor`). Write-ups and held marks together stop at WANTED.floorMax, so
+// the floor by itself never reaches the level at which HR comes looking.
 
 export const WANTED = {
   max: 5,
@@ -49,11 +70,34 @@ export const WANTED = {
   decay: 1 / 75, // marks a second, keeping his head down
   officeDecay: 3, // times faster in his office
   quietAfter: 10, // seconds after trouble before it starts to wear off
-  sat: 3, // marks off the file for sitting through it
+  sat: [3, 2, 1], // marks off the file for sitting through it: the day's first visit, its second, any after
   escaped: 3, // where the file is after a renegade exit
   cooldown: 120, // seconds before HR comes back after either
   quiet: 3, // from here up, nobody walks over to talk to him
-  floorMax: 3, // the most that held marks can keep on the file: one short of HR coming to look
+  floorMax: 3, // the most that write-ups and held marks can keep on the file: one short of HR coming to look
+};
+
+// The record: what was written down today.
+export const RECORD = {
+  good: 2, // below this the day was good
+  bad: 5, // from here up it was bad
+  sat: [1.5, 1, 0.5], // off the record for sitting through it, by visit
+  writeup: 2, // on the record for a write-up, on top of the meltdown's own
+};
+
+// The presentation as a boss. The lists are by visit in the day: first, second, third and later.
+// The review is the third at its worst, with one more quiz.
+export const BOSS = {
+  slides: [6, 7, 8],
+  drip: 1, // rage a second on the first slide
+  step: 0.3, // and this much more on each slide after it
+  mult: [1, 1.2, 1.4], // the whole drip, by visit
+  quizzes: [1, 2, 2],
+  reviewQuizzes: 3,
+  quizT: 4, // seconds to answer
+  slow: 0.2, // the drip on the slide after a right answer
+  intro: 2.5, // seconds on the title slide
+  gap: 1.5, // seconds for what HR says about the answer
 };
 
 // Trouble, and what it is worth. Negative helps.
@@ -79,24 +123,36 @@ export const wanted = {
 
   get level() { return save.wanted || 0; },
   set level(v) { save.wanted = clamp(v, this.floor, WANTED.max); },
-  /** Marks that cannot come off until the act changes. */
-  get floor() { return Math.min(WANTED.floorMax, story.get('allFloor') || 0); },
+  /** Marks that cannot come off: one for each write-up (for the day), and the held ones (until the act changes). */
+  get floor() { return Math.min(WANTED.floorMax, ((save.hr && save.hr.writeups) || 0) + (story.get('allFloor') || 0)); },
+  /** What was written down today. Nothing wears it off. */
+  get record() { return (save.hr && save.hr.record) || 0; },
+  set record(v) { save.hr.record = Math.max(0, v); },
+  /** Sips HR has taken out of the production meeting: one, on a day with a write-up. */
+  get coffee() { return save.hr && save.hr.writeups ? 1 : 0; },
+  /** The presentation is playing: the meter is HR's until it is over. */
+  get dripping() { return !!this.scene && this.scene.phase === 'talk'; },
+  /** Seconds a slide is up. */
+  get per() { return this.len / HR.slides.length; },
   get marks() { return Math.floor(this.level + 1e-6); },
   get busy() { return !!this.scene; },
   get quietMarks() { return WANTED.quiet; },
   trouble: TROUBLE,
 
-  /** 'good' | 'neutral' | 'bad': which ending the day has earned. */
+  /** 'good' | 'neutral' | 'bad': the band the record is in. */
   tier() {
-    const l = this.level;
-    return l < 1.5 ? 'good' : l < 3.5 ? 'neutral' : 'bad';
+    const r = this.record;
+    return r < RECORD.good ? 'good' : r < RECORD.bad ? 'neutral' : 'bad';
   },
+  /** Which ending the day has earned: what the review made of the record, if there was one. */
+  endTier() { return story.get('verdict') || this.tier(); },
 
   init(scene) {
     if (typeof save.wanted !== 'number') save.wanted = 0;
     if (!save.hr) save.hr = { visits: 0, sat: 0, escaped: 0, seen: {} };
     // held marks last as long as the act does
     if (!this.hooked) { this.hooked = true; (G.hooks.act || (G.hooks.act = [])).push(() => story.clear('allFloor')); }
+    for (const k of ['record', 'writeups', 'today']) if (typeof save.hr[k] !== 'number') save.hr[k] = 0; // a save from before there was a record
     if (this.reps) return this.reset();
     const ctx = { scene, phys: G.phys, voice: G.voice, player: G.player, sound: G.sound };
     this.reps = HR.reps.map((r, i) => {
@@ -125,12 +181,23 @@ export const wanted = {
     if (this.board) this.board.visible = false;
     this.scene = null;
     this.seek = null;
+    this.after = null;
     this.quietT = this.coolT = 0;
     this.shown = -1;
   },
 
-  /** Something Dustin did. Somebody saw. */
-  add(n, why) {
+  /** The same morning again: a clean file, no record, and the coffee back. */
+  newDay() {
+    save.wanted = 0;
+    Object.assign(save.hr, { record: 0, writeups: 0, today: 0 });
+  },
+
+  /**
+   * Something Dustin did. Somebody saw. What goes on the file goes on the
+   * record; what comes off the file comes off the record only when `rec` says
+   * so (a rescued stray does).
+   */
+  add(n, why, rec = n > 0) {
     if (this.scene || !n) return;
     const before = this.marks;
     this.level = this.level + n;
@@ -138,19 +205,42 @@ export const wanted = {
     const now = this.marks;
     if (now > before && HR.notice[now]) G.ui.toast(HR.notice[now][0], HR.notice[now][1], 'bad');
     if (why) this.last = why;
-    if (now !== before) saveGame();
+    if (rec) this.note(n);
+    else if (now !== before) saveGame();
+  },
+
+  /** On the record (or off it). The first thing written down each day is announced. */
+  note(n) {
+    this.record = this.record + n;
+    if (n > 0 && !story.get('recorded')) {
+      story.set('recorded');
+      G.ui.toast(HR.recorded[0], HR.recorded[1], 'bad');
+    }
+    saveGame();
+  },
+
+  /** A meltdown. In front of HR, mid-presentation, it is a write-up; anywhere else it is trouble. */
+  melted() {
+    if (this.dripping) return this.writeUp();
+    this.add(TROUBLE.meltdown, 'meltdown');
   },
 
   /** Trouble that sticks: `n` marks that cannot wear off until the act changes. */
   hold(n, why) {
     story.set('allFloor', (story.get('allFloor') || 0) + n);
     if (!this.scene) return this.add(n, why);
-    this.level = this.level + n; // in the middle of a presentation: it goes on the file all the same
-    saveGame();
+    this.level = this.level + n; // in the middle of a presentation: it goes on the file, and the record, all the same
+    this.note(n);
   },
 
   update(dt) {
     this.coolT = Math.max(0, this.coolT - dt);
+    // the review is over, and he is on his feet: places, as he asked
+    if (this.after && !this.scene && G.meltdown <= 0 && G.mode === 'play') {
+      const f = this.after;
+      this.after = null;
+      if (story.get('review')) f();
+    }
     if (this.scene) this.updateScene(dt);
     else {
       const p = G.player.pos, inOffice = inRect(ROOM, p.x, p.z) && p.y < 4;
@@ -224,10 +314,35 @@ export const wanted = {
     this.begin();
   },
 
-  begin() {
+  /** Places has been called with a record that is not good, and there has been no review yet today. */
+  reviewDue() { return this.record >= RECORD.good && !story.get('review'); },
+
+  /** The performance review, then `after` (places, again). False if HR already has him. */
+  review(after) {
+    if (this.scene) return false;
+    this.begin(true);
+    this.after = after;
+    return true;
+  },
+
+  /** The slides for this visit: the usual six, more of them on later visits, and which ones end in a quiz. */
+  deck(v, review) {
+    const base = HR.slides, extra = BOSS.slides[v] - base.length;
+    const more = shuffle(HR.more).slice(0, extra);
+    const d = [...base.slice(0, 4), ...more, ...base.slice(4)].map((sl) => ({ ...sl }));
+    // the slide that says there is a quiz always has one; the others come earlier
+    const at = [d.length - 2, 1, 3].slice(0, review ? BOSS.reviewQuizzes : BOSS.quizzes[v]);
+    const qs = shuffle(HR.quiz);
+    at.forEach((i, k) => { d[i].quiz = qs[k]; });
+    return d;
+  },
+
+  begin(review = false) {
     const pl = G.player;
     this.seek = null;
     save.hr.visits = (save.hr.visits || 0) + 1;
+    if (!review) save.hr.today = (save.hr.today || 0) + 1;
+    const v = review ? BOSS.slides.length - 1 : clamp(save.hr.today, 1, BOSS.slides.length) - 1;
     saveGame();
     G.voice.hush();
     if (pl.held) { const held = pl.held; pl.held = null; G.props.release(held, { x: pl.pos.x, y: pl.pos.y + 1, z: pl.pos.z }, { x: 0, y: 0, z: 0 }, false); }
@@ -242,12 +357,21 @@ export const wanted = {
     this.board.position.set(-12.17, 1.85, -17.6);
     this.board.rotation.y = -Math.PI / 2;
     this.board.visible = true;
-    this.scene = { phase: 'talk', t: 0, slide: -1, blocks: 0, blockCd: false, spawned: 1, spawnCd: 0, scenario: this.pickScenario(), door: null };
+    const s = (this.scene = {
+      phase: 'talk', t: 0, blocks: 0, blockCd: false, spawned: 1, spawnCd: 0, scenario: this.pickScenario(), door: null,
+      review, v, deck: this.deck(v, review), slide: -1, slideT: Math.min(BOSS.intro, this.per), quiz: null, slow: false, slowNext: false, right: 0, wrong: 0,
+    });
     G.hrBusy = true;
-    G.ui.toast('Human Resources would like a word.', 'Thirty seconds on professionalism. Sit through it, or do not.', 'bad');
+    const call = review ? HR.review.call : HR.call;
+    G.ui.toast(call[0], call[1], 'bad');
     G.sound.sfx('error');
-    this.drawSlide({ title: 'WELCOME', sub: 'please silence your phone' });
-    G.after(0.6, () => { if (this.scene && this.scene.phase === 'talk' && !r.rag) r.say({ t: HR.open, s: 0 }, { stupid: false }); });
+    // the title slide: where the record is kept
+    const n = Math.ceil(this.record - 1e-6);
+    s.title = review
+      ? { title: HR.review.title, sub: HR.review.sub.replace('{band}', HR.review.band[this.tier()]) }
+      : { title: HR.record.title, sub: (n === 1 ? HR.record.one : HR.record.sub).replace('{n}', n) };
+    this.drawSlide(s.title);
+    G.after(0.6, () => { if (this.scene === s && s.phase === 'talk' && !r.rag) r.say({ t: review ? HR.review.open : HR.open, s: 0 }, { stupid: false }); });
   },
 
   /** Which renegade exits the story has unlocked, best first. */
@@ -273,6 +397,7 @@ export const wanted = {
 
   startScenario() {
     const s = this.scene;
+    this.clearQuiz();
     this.reps[0].remember('Dustin shoved you in the middle of a presentation.');
     G.voice.hush(); // she was mid-sentence
     if (s.scenario === 'blackout') return this.blackoutStart();
@@ -292,13 +417,10 @@ export const wanted = {
 
     if (s.phase === 'talk') {
       s.t += dt;
-      const per = this.len / HR.slides.length, i = Math.min(HR.slides.length - 1, Math.floor(s.t / per));
-      if (i !== s.slide && s.t > 1.2) {
-        s.slide = i;
-        this.drawSlide(HR.slides[i]);
-        if (!r0.rag) r0.say({ t: HR.slides[i].say, s: 0 }, { stupid: false });
-      }
       if (r0.rag) return this.startScenario(); // the renegade exit
+      // the boss's attack: a slow burn that keeps building, from the first slide on (not the title).
+      // It waits while a quiz is up.
+      if (!s.quiz && s.slide >= 0) addRage(this.dripRate() * dt);
       if ((!inside || door) && !s.blockCd) {
         // the door is part of the presentation
         s.blocks++;
@@ -311,7 +433,11 @@ export const wanted = {
         r0.say({ t: HR.block[(s.blocks - 1) % HR.block.length], s: 0 }, { stupid: false });
         return;
       }
-      if (s.t >= this.len) this.sat();
+      if (s.quiz) return this.updateQuiz(dt);
+      if ((s.slideT -= dt) > 0) return;
+      const cur = s.deck[s.slide];
+      if (cur && cur.quiz && !cur.asked) { cur.asked = true; return this.ask(cur.quiz); }
+      this.nextSlide();
       return;
     }
 
@@ -381,6 +507,100 @@ export const wanted = {
     }
   },
 
+  /** Rage a second, on this slide of this visit. */
+  dripRate() {
+    const s = this.scene;
+    return (BOSS.drip + BOSS.step * Math.max(0, s.slide)) * BOSS.mult[s.v] * (s.slow ? BOSS.slow : 1);
+  },
+
+  nextSlide() {
+    const s = this.scene, r0 = this.reps[0];
+    if (++s.slide >= s.deck.length) return this.sat();
+    s.slow = s.slowNext;
+    s.slowNext = false;
+    s.slideT = this.per;
+    this.drawSlide(s.deck[s.slide]);
+    if (!r0.rag) r0.say({ t: s.deck[s.slide].say, s: 0 }, { stupid: false });
+  },
+
+  // ------------------------------------------------------- the pop quiz ---
+  // Three answers in the dialogue box, keys 1 to 3 or a tap. He is not held
+  // in place for it: the presenter can still be shoved.
+
+  ask(q) {
+    const s = this.scene, r0 = this.reps[0];
+    if (G.mode === 'dialogue') closeDialog(); // HR does not wait for the dog to finish either
+    const dlg = { who: r0.name, role: HR.quizRole.replace('{n}', BOSS.quizT), text: q.q, options: q.a.map((label) => ({ label })), onPick: (i) => this.answer(i), onType: null };
+    s.quiz = { q, t: BOSS.quizT, shown: BOSS.quizT, dlg };
+    G.ui.dialog(dlg);
+    G.sound.sfx('select');
+    if (!r0.rag) r0.say({ t: q.q, s: 0 }, { stupid: false });
+  },
+
+  updateQuiz(dt) {
+    const z = this.scene.quiz, mine = G.ui._dlg === z.dlg;
+    if (mine) for (let i = 0; i < z.q.a.length; i++) if (G.input.pressed('opt' + (i + 1))) return this.answer(i);
+    if ((z.t -= dt) <= 0) return this.answer(-1);
+    const n = Math.ceil(z.t);
+    if (mine && n !== z.shown) { z.shown = n; G.ui.dialogRole(HR.quizRole.replace('{n}', n)); }
+  },
+
+  /** His answer, or -1 for none in time. Right slows the drip for a slide; anything else adds one. */
+  answer(i) {
+    const s = this.scene, z = s && s.quiz, r0 = this.reps[0];
+    if (!z) return;
+    this.clearQuiz();
+    const right = i === z.q.right, R = HR.quizRight, W = i < 0 ? HR.quizSlow : HR.quizWrong;
+    if (right) {
+      s.right++;
+      s.slowNext = true;
+      G.sound.sfx('task');
+      G.ui.toast(R.toast[0], R.toast[1], 'ach');
+    } else {
+      s.wrong++;
+      s.deck.splice(s.slide + 1, 0, { ...HR.remedial[(s.wrong - 1) % HR.remedial.length] });
+      G.sound.sfx('error');
+      G.ui.toast(W.toast[0], W.toast[1], 'bad');
+    }
+    if (!r0.rag) r0.say({ t: pick((right ? R : W).say), s: 0 }, { stupid: false });
+    s.slideT = BOSS.gap;
+  },
+
+  clearQuiz() {
+    const s = this.scene;
+    if (!s || !s.quiz) return;
+    if (G.ui._dlg === s.quiz.dlg) G.ui.dialog(null);
+    s.quiz = null;
+  },
+
+  /**
+   * A meltdown in front of HR. The file is full and one mark of it stays for
+   * the day, a coffee is gone from the production meeting, and it is on the
+   * record. The presentation is over: he is about to wake up somewhere else.
+   */
+  writeUp() {
+    const review = this.scene.review;
+    this.clearQuiz();
+    save.hr.writeups = (save.hr.writeups || 0) + 1;
+    this.end(); // before the meltdown throws everybody across the room: HR is not there to be thrown
+    this.level = WANTED.max;
+    this.note(TROUBLE.meltdown + RECORD.writeup);
+    if (review) this.verdict('writeup');
+    const t = review ? HR.review.writeup : HR.writeup;
+    G.ui.toast(t[0], t[1], 'bad');
+    achieve('writeup');
+    saveGame();
+  },
+
+  /** How the review came out, and the ending that makes of the record. */
+  verdict(how) {
+    const band = this.tier(), better = { bad: 'neutral', neutral: 'good', good: 'good' };
+    story.set('review', how);
+    if (how === 'writeup') story.set('verdict', 'bad');
+    else if (how === 'sat') story.set('verdict', better[band]);
+    else story.set('verdict', band); // he left: the record stands
+  },
+
   formConga(d) {
     const s = this.scene;
     s.phase = 'conga';
@@ -400,11 +620,16 @@ export const wanted = {
     const s = this.scene, r0 = this.reps[0];
     s.phase = 'leaving';
     s.t = 0;
-    r0.say({ t: pick(HR.done), s: 0 }, { stupid: false });
-    this.level = this.level - WANTED.sat;
+    r0.say({ t: s.review ? HR.review.done : pick(HR.done), s: 0 }, { stupid: false });
+    if (s.review) this.verdict('sat'); // nothing comes off for this one: it is the ending that moves
+    else {
+      this.level = this.level - WANTED.sat[s.v];
+      this.record = this.record - RECORD.sat[s.v];
+    }
     save.hr.sat = (save.hr.sat || 0) + 1;
     saveGame();
-    G.ui.toast(HR.sat[0], HR.sat[1], 'ach');
+    const t = s.review ? HR.review.sat : HR.sat;
+    G.ui.toast(t[0], t[1], 'ach');
     achieve('hrsat');
     addScore(150);
   },
@@ -415,8 +640,10 @@ export const wanted = {
     save.hr.seen = save.hr.seen || {};
     save.hr.seen[s.scenario] = (save.hr.seen[s.scenario] || 0) + 1;
     this.level = WANTED.escaped;
+    if (s.review) this.verdict(s.scenario); // the record stands, and the ending says how he left
     saveGame();
-    G.ui.toast(HR.free[0], HR.free[1], 'bad');
+    const t = s.review ? HR.review.free : HR.free;
+    G.ui.toast(t[0], t[1], 'bad');
     achieve('hresc');
     addScore(300);
     s.phase = 'leaving';
@@ -425,6 +652,7 @@ export const wanted = {
 
   end() {
     const s = this.scene;
+    this.clearQuiz();
     if (s && s.dogs) for (const [d, st] of s.dogs) { d.state = st.state; d.nextState = st.next; }
     if (s && s.scenario === 'swat') G.player.locked = false;
     if (this.squeak) this.squeak.visible = false;
@@ -715,6 +943,12 @@ export const wanted = {
     this.slideTex.needsUpdate = true;
   },
 };
+
+function shuffle(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
 
 /** Put the pieces back without anyone saying "ow" from inside a wall. */
 function standUp(n) {

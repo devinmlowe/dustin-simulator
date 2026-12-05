@@ -63,10 +63,11 @@ flowchart LR
 would always win if the email were already open. Charging the read on Reply
 makes answering cost a little now, against Ignore's unknown cost later.
 
-**Why Reply All's mark is held.** The HR file wears off at 1 mark per 75
-seconds, three times faster in his office, where every Reply All happens. A
-plain mark would be gone in about 25 seconds. #60 builds the floor; #57 reuses
-it for write-ups.
+**Why Reply All's mark is held.** The HR file starts to wear off 10 seconds
+after the last trouble, at 1 mark per 75 seconds, three times faster in his
+office, where every Reply All happens. A plain mark would be gone in about 35
+seconds: the 10 before it starts, then 25. #60 builds the floor; #57 reuses it
+for write-ups.
 
 **Who sends important email.** About 2-3 per act from named colleagues: Marge,
 Bartholomew, Mrs. Pennington-Voss, Steve (Rentals), Chadwick, Kyle. Each entry

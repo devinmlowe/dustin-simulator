@@ -21,7 +21,7 @@ export function startMeltdown() {
   achieve('melt');
   stat('meltdowns');
   addScore(200);
-  if (G.wanted) G.wanted.add(G.wanted.trouble.meltdown, 'meltdown');
+  if (G.wanted) G.wanted.melted(); // trouble, or in front of HR a write-up
   G.sound.sfx('glitch');
   G.voice.hush();
   G.ui.toast('STUPIDITY OVERFLOW', 'Reality will resume shortly.', 'bad');

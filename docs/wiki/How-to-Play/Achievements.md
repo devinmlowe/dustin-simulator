@@ -2,11 +2,11 @@
 
 # Achievements
 
-Every achievement in the game, and how to get it. There are 30 you can see from the start and 5 hidden ones. The hidden ones are named at the bottom, behind a spoiler; how to get them is left to the Story pages.
+Every achievement in the game, and how to get it. There are 31 you can see from the start and 5 hidden ones. The hidden ones are named at the bottom, behind a spoiler; how to get them is left to the Story pages.
 
 ## Where to see them
 
-Pause the game (Esc, or II on a phone). The pause screen lists your achievements under **ACHIEVEMENTS**, with a count such as "ACHIEVEMENTS 12/30".
+Pause the game (Esc, or II on a phone). The pause screen lists your achievements under **ACHIEVEMENTS**, with a count such as "ACHIEVEMENTS 12/31".
 
 - One you have earned shows its name. On a desktop, point at the name to see what it was for.
 - One you have not earned shows as **???**.
@@ -86,6 +86,7 @@ The casino argument is in [The Casino](../Story/Storylines/The-Casino.md) (spoil
 | --- | --- | --- |
 | Thank You For Your Attention | Sit through a whole HR presentation. | At five marks on the HR file, Dustin is put in his office for a presentation on professionalism. Stay to the end. |
 | Renegade Exit | Leave an HR presentation early. | Get out before it is over. |
+| See Me After | Get written up. | Have a meltdown in the middle of an HR presentation. |
 
 How the HR file fills up is on [Patience and Meltdowns](Patience-and-Meltdowns.md). What happens when you leave early is in [The HR File](../Story/Storylines/The-HR-File.md) (spoilers).
 

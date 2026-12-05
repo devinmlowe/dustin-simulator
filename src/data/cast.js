@@ -1007,6 +1007,9 @@ export const MEETING = [
 ];
 
 // for a sip of coffee taken while somebody is talking
+// said when the meeting starts on a day he has been written up (src/game/wanted.js): one sip fewer
+export const MEETING_COFFEE = 'HR has one of your coffees. Stay in the green room until it ends. Or do not.';
+
 export const MEETING_CALLOUT = [
   'Dustin, are you with us?',
   'Sorry, is the coffee more interesting than the budget? Do not answer that.',
@@ -1501,6 +1504,7 @@ export const THREADS = {
     done: 'The ghost light said good night back.',
     // It is the only one who knows the day is repeating. Its first line on a
     // later day, by what the day before was like: the first of these that fits.
+    // `stop` is the exception: once that ending has been had, it fits every day after.
     again: {
       stop: 'You can stop, you know. I will leave a light on.',
       many: 'You have done this day {n} times. I have done it since nineteen eighty-four.',
@@ -1816,7 +1820,7 @@ export const ACT_NOT_YET = ['Not yet.', 'Marge does not call places at two in th
 //          story came out is worth most), and they are shown in the order
 //          written here.
 //
-// `after` come once HR has had its say (TIERS, by how full the file is), and
+// `after` come once HR has had its say (TIERS, by the day's record), and
 // before the thank-yous: THANKS[who] for everybody in the day's story.thanks.
 export const ENDING = {
   most: 4,
@@ -1849,11 +1853,18 @@ export const ENDING = {
     { t: 'Dustin replied all.\nIt has been printed and put up in the green room.', secs: 4.2, pri: 3, when: (d) => d.mail.all > 0 },
     { t: (d) => `There are ${d.inbox} unread emails.`, secs: 3.2, pri: 0 },
   ],
-  after: [],
+  after: [
+    // how he left his performance review, if he left it (src/game/wanted.js)
+    { t: 'Dustin left his performance review through five people from Human Resources.\nThe review has been marked "incomplete". So have they.', secs: 5, when: (d) => d.flag('review') === 'conga' },
+    { t: "Dustin's performance review was held on stage, in front of a full house.\nIt got better notices than the show.", secs: 4.8, when: (d) => d.flag('review') === 'blackout' },
+    { t: 'The performance review was chaired by a dog.\nThe minutes are in the file. They are mostly about the Squeaky.', secs: 4.8, when: (d) => d.flag('review') === 'dogs' },
+    { t: 'Dustin was flown out of his performance review on line twelve.\nHuman Resources has asked for the line to be taken out of service.\nThe crew has asked which line.', secs: 5.4, when: (d) => d.flag('review') === 'swat' },
+  ],
   credit: { t: `DUSTIN SIMULATOR\n\na ${BRAND.name} production\n\nStrike is at 9 AM.`, secs: 5 },
 };
 
-// The HR file at the end of the day (src/game/wanted.js) picks how it ends.
+// The record at the end of the day (src/game/wanted.js) picks how it ends: what was
+// written down, not how full the file happens to be. A performance review can move it a band.
 export const TIERS = {
   good: { name: 'Professional', lines: [
     { t: 'Human Resources sent a card.\nIt says "Thank you for your professionalism."\nSomebody has underlined "your".', secs: 5 },
@@ -1902,7 +1913,12 @@ export const HR = {
     null,
   ],
   coming: ['Dustin? Do you have a minute?', 'Dustin. A word. Several words, actually. There are slides.', 'There you are. I have booked your office.'],
+  call: ['Human Resources would like a word.', 'Thirty seconds on professionalism. Sit through it, or do not.'],
   open: 'Hi Dustin. Have a seat. This will only take thirty seconds. That is a lie. It will feel much longer.',
+  // the title slide: the record is kept where people would keep it
+  record: { title: 'YOUR RECORD', sub: '{n} INCIDENTS TODAY', one: '{n} INCIDENT TODAY' },
+  // the first time anything is written down, each day
+  recorded: ['That has been added to your record.', 'You have a record now.'],
   slides: [
     { title: 'PROFESSIONALISM', sub: 'in the workplace', say: 'Professionalism. In the workplace. The workplace is here. You are in it.' },
     { title: 'HANDS', sub: 'are for working', say: 'Hands are for working. Not for moving colleagues across the room.' },
@@ -1911,6 +1927,51 @@ export const HR = {
     { title: 'QUIZ', sub: 'there is a quiz', say: 'There is a quiz. You will not be graded. You will be remembered.' },
     { title: 'THANK YOU', sub: 'questions?', say: 'Thank you for your attention. Do you have any questions? Good.' },
   ],
+  // later visits in a day are longer: these go in before the quiz
+  more: [
+    { title: 'TONE', sub: 'yours, specifically', say: 'Tone. Everybody has one. Yours has been described to me. At length.' },
+    { title: 'LISTENING', sub: 'with your whole face', say: 'Active listening. You do it with your whole face. Yours is doing something else.' },
+    { title: 'THE SIGH', sub: 'we can hear it', say: 'The sigh. We can hear it. We have always been able to hear it.' },
+    { title: 'DOORS', sub: 'are for staying', say: 'A door is an opportunity to remain in the room.' },
+  ],
+  // a wrong answer adds a slide: one of these, straight after the quiz
+  remedial: [
+    { title: 'REMEDIAL', sub: 'because of that answer', say: 'That answer has added a slide. This is the slide.' },
+    { title: 'LET US REVISIT', sub: 'slide two, slowly', say: 'Let us revisit. Hands. Are for. Working. I will wait.' },
+    { title: 'ONE MORE', sub: 'there is always one more', say: 'One more slide. There is always one more slide. I make them at night.' },
+  ],
+  // The pop quiz: three answers, and the right one (`right`, counted from 0) is always the most HR one.
+  quiz: [
+    { q: 'Which of these is a hostile gesture?', a: ['A shove', 'A sigh', 'Both, and also eye contact'], right: 2 },
+    { q: 'A colleague asks you something you answered this morning. You:', a: ['Say it again, slower', 'Thank them for asking, and book a meeting about it', 'Sigh'], right: 1 },
+    { q: 'What is the roof?', a: ['A shortcut', 'Not a place', 'Where the lunch went'], right: 1 },
+    { q: 'When is it appropriate to raise your voice?', a: ['During a fire', 'During a cue', 'Never. Submit form 12-B and wait'], right: 2 },
+    { q: 'Props are:', a: ['Projectiles', 'Not projectiles', 'Not projectiles, and neither are people'], right: 2 },
+    { q: 'How long is a thirty-second presentation?', a: ['Thirty seconds', 'As long as it needs to be', 'Too long'], right: 1 },
+    { q: 'Who is responsible for how Dustin feels?', a: ['Kyle', 'Dustin, in writing, by Friday', 'The headliner'], right: 1 },
+    { q: 'The door is:', a: ['Part of the presentation', 'An exit', 'Right there'], right: 0 },
+    { q: 'Feedback is:', a: ['A gift', 'A noise the speakers make', 'Something Kyle did to the monitors'], right: 0 },
+    { q: 'You are frustrated. You should use:', a: ['Your hands', 'Your words', 'Your words. Not those words'], right: 2 },
+  ],
+  quizRole: 'Pop quiz. {n}',
+  quizRight: { toast: ['Correct.', 'HR goes easier on the next slide.'], say: ['Correct. I am as surprised as you are.', 'Yes. That is the HR answer. Well done.', 'Correct. That will be noted. Favourably.'] },
+  quizWrong: { toast: ['Incorrect.', 'That answer has added a slide.'], say: ['No. I have a slide for that.', 'Incorrect. Let us go back over it.', 'That is not the HR answer. There is now another slide.'] },
+  quizSlow: { toast: ['Too slow.', 'Silence has added a slide.'], say: ['No answer is also an answer. It is the wrong one.', 'I will take that silence as a request for another slide.'] },
+  // a meltdown in front of HR
+  writeup: ['Dustin has been written up.', 'The file is full, one mark is staying, and HR has taken a coffee.'],
+  // the last one: places called on a day whose record is not good
+  review: {
+    call: ['Performance review.', 'Before places. Get through it and the day ends a little better than it went.'],
+    title: 'PERFORMANCE REVIEW',
+    sub: 'RECORD: {band}',
+    band: { good: 'SATISFACTORY', neutral: 'CONCERNING', bad: 'EXTENSIVE' },
+    open: 'Dustin. Before you call places. Your performance review. I have already heard about your complaints.',
+    done: 'That concludes your review. You met expectations. I have lowered them specially.',
+    sat: ['Review complete.', 'Meets expectations. The day ends a band better than the record says.'],
+    writeup: ['Written up, in his own performance review.', 'The ending for that is the bad one.'],
+    free: ['Dustin has left his own performance review.', 'The record stands. So does HR, eventually.'],
+    busy: ['Human Resources is not finished with you.', 'Places can wait. Places is going to have to.'],
+  },
   block: ['We are not finished.', 'Sit down, please. There is a quiz.', 'The door is part of the presentation.', 'Leaving is also a choice. Not one you have.', 'I can do this all day. I am salaried.'],
   done: ['That is everything. Your file has been updated. Favourably. Mostly.', 'And that concludes the session. Please do not be like this again.'],
   shoved: 'Ow. That is going in the file.',
@@ -1951,5 +2012,5 @@ export const HR = {
     land: ['In. And dead on his mark.', 'Nice landing. Somebody spike that.'],
     free: ['Dustin has been flown out of his own meeting.', 'The crew does not ask why. The crew never asks why.'],
   },
-  sat: ['Training complete.', 'Your HR file is a little lighter.'],
+  sat: ['Training complete.', 'Your HR file is a little lighter. So is your record.'],
 };
