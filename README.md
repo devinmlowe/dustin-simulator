@@ -102,7 +102,13 @@ time of day, and what that person must not give away yet. The story's own scenes
   get on at, holding forward takes you to the other one, where it puts you down a step clear
   and leaves you alone until you let go.
 - **Email.** The monitor in Dustin's office shows how many are unread. Reading one takes the
-  number down by one. Leaving the room puts it up by twenty to a hundred and fifty.
+  number down by one. Leaving the room puts it up by twenty to a hundred and fifty. Most of
+  it is one press. A few each act want an answer, and the monitor counts those in red: they
+  come up as a sender and a subject, with three things to do before opening them. **Reply**
+  costs what reading it costs, gives a little back, and the sender has something to say about
+  it next time you meet. **Ignore** is free, and it is first in line the next time you sit
+  down. **Reply All** gives a lot back and takes a batch of junk with it, and everyone saw
+  it: a mark on the HR file that will not wear off until the act changes.
 - **The roof** (the ladder up the outside of the east wall): an air handler to kick,
   somebody's lunch, a way up onto the shop roof, and a dumpster a long way below.
 - Tall-guy problems: Dustin hits his head on every door unless you duck, and now and then
@@ -198,7 +204,7 @@ Errands, the notebook and the inbox are next to it in
 - `ERRANDS` (in `missions.js`) are the small jobs: who asks (`who`), whether it also turns up
   as an email (`mail`), and the `steps` (bring a thing to someone, say something to someone,
   use a fixture). An errand can wait for another (`after`), for an act (`act`) or for the
-  story (`needs`). `STORY_MAIL` is the email that arrives in order as the day goes on. `EMAILS` is the junk in the inbox. `HEARD` is what gets written in the
+  story (`needs`). `STORY_MAIL` is the email that arrives in order as the day goes on. `IMPORTANT` is the email that wants an answer (reply, ignore or reply all), and `TRIAGE` is what each choice is worth. `EMAILS` is the junk in the inbox. `HEARD` is what gets written in the
   notebook when somebody says something useful.
 - The entries marked `inJoke: true` (Trent, Aunt Carol, Steve, Other Dustin) are
   **invented placeholders**. Replace them with the real ones.

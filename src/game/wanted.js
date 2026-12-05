@@ -6,6 +6,7 @@ import { NPC } from './npc.js';
 import { makeHumanoid, poseHumanoid } from './models.js';
 import { achieve, addScore } from './rules.js';
 import { closeDialog } from './dialogue.js';
+import { story } from './story.js';
 
 // The wanted level: what everybody else thinks of Dustin. Rage is what he
 // feels; this is the file Human Resources keeps on him. Trouble fills a row of
@@ -32,6 +33,12 @@ import { closeDialog } from './dialogue.js';
 // The one he has seen least goes next, so nothing repeats while there is
 // something he has not seen (save.hr.seen counts them).
 //
+// Some marks do not wear off. A mark put on with hold() also raises a floor
+// under the file, and nothing takes the file below the floor until the act
+// changes: replying all to an email is one ("everyone saw it"). The floor is
+// kept in the day's flags (`allFloor`), and by itself never reaches the level
+// at which HR comes looking.
+//
 // The level at the end of the day picks the ending: good, neutral or bad.
 
 export const WANTED = {
@@ -46,6 +53,7 @@ export const WANTED = {
   escaped: 3, // where the file is after a renegade exit
   cooldown: 120, // seconds before HR comes back after either
   quiet: 3, // from here up, nobody walks over to talk to him
+  floorMax: 3, // the most that held marks can keep on the file: one short of HR coming to look
 };
 
 // Trouble, and what it is worth. Negative helps.
@@ -70,7 +78,9 @@ export const wanted = {
   shown: -1,
 
   get level() { return save.wanted || 0; },
-  set level(v) { save.wanted = clamp(v, 0, WANTED.max); },
+  set level(v) { save.wanted = clamp(v, this.floor, WANTED.max); },
+  /** Marks that cannot come off until the act changes. */
+  get floor() { return Math.min(WANTED.floorMax, story.get('allFloor') || 0); },
   get marks() { return Math.floor(this.level + 1e-6); },
   get busy() { return !!this.scene; },
   get quietMarks() { return WANTED.quiet; },
@@ -85,6 +95,8 @@ export const wanted = {
   init(scene) {
     if (typeof save.wanted !== 'number') save.wanted = 0;
     if (!save.hr) save.hr = { visits: 0, sat: 0, escaped: 0, seen: {} };
+    // held marks last as long as the act does
+    if (!this.hooked) { this.hooked = true; (G.hooks.act || (G.hooks.act = [])).push(() => story.clear('allFloor')); }
     if (this.reps) return this.reset();
     const ctx = { scene, phys: G.phys, voice: G.voice, player: G.player, sound: G.sound };
     this.reps = HR.reps.map((r, i) => {
@@ -127,6 +139,14 @@ export const wanted = {
     if (now > before && HR.notice[now]) G.ui.toast(HR.notice[now][0], HR.notice[now][1], 'bad');
     if (why) this.last = why;
     if (now !== before) saveGame();
+  },
+
+  /** Trouble that sticks: `n` marks that cannot wear off until the act changes. */
+  hold(n, why) {
+    story.set('allFloor', (story.get('allFloor') || 0) + n);
+    if (!this.scene) return this.add(n, why);
+    this.level = this.level + n; // in the middle of a presentation: it goes on the file all the same
+    saveGame();
   },
 
   update(dt) {

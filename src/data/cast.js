@@ -1557,6 +1557,8 @@ export const THREADS = {
 // that nobody gives away what a beat is for, or forgets what one settled.
 // Each: [who (an id, 'all', 'dogs' or 'others': everybody but the headliner), when(d), what they are told].
 // d: { act, flag(id), thanked(id), town }.
+// An email of theirs that Dustin answered (`imp:<id>` in the day's flags: IMPORTANT in missions.js).
+const mailed = (how, ...ids) => (d) => ids.some((id) => d.flag('imp:' + id) === how);
 export const BRIEF = [
   ['all', (d) => d.act === 0, 'It is nine in the morning on load-in day. The show opens tonight.'],
   ['all', (d) => d.act === 1, 'It is the afternoon, in the middle of technical rehearsal. The show opens tonight.'],
@@ -1570,6 +1572,18 @@ export const BRIEF = [
   ['lou', (d) => d.thanked('lou'), 'You are closing the bar tonight to see the show. You are not making a fuss about it.'],
   ['otherdustin', (d) => d.act >= 2, 'Somebody has given you a headset and people think you are the technical director. You are delighted and understand none of it.'],
   ['dogs', (d) => d.thanked('dogs'), 'You are going to the show tonight. You have been told about sitting.'],
+  ['steve', mailed('replied', 'truck'), 'Dustin answered your email about signing for the truck. Nobody ever does.'],
+  ['steve', mailed('all', 'truck'), 'Dustin replied all to your email about the truck. Head office saw it.'],
+  ['director', mailed('replied', 'favour', 'change'), 'Dustin answered an email of yours today. You did not read the answer and assume it was yes.'],
+  ['director', mailed('all', 'favour', 'change'), 'Dustin replied all to an email of yours today. Everyone saw it. You took it as a performance.'],
+  ['marge', mailed('replied', 'avail', 'house'), 'Dustin replied to an email of yours today. You have it in writing and it is logged.'],
+  ['marge', mailed('all', 'avail', 'house'), 'Dustin replied all to an email of yours today. You logged every recipient.'],
+  ['board', mailed('replied', 'lights'), 'Dustin answered your email asking him to justify the lights. You initialled his reply.'],
+  ['board', mailed('all', 'lights'), 'Dustin replied all to your email about the lights. The whole board and the donors saw it.'],
+  ['chadwick', mailed('replied', 'mylight'), 'Dustin answered your email asking for more light. You read it aloud to the cast.'],
+  ['chadwick', mailed('all', 'mylight'), 'Dustin replied all to your email about your light. Now everybody wants more light.'],
+  ['kyle', mailed('replied', 'ladder'), 'Dustin answered your email asking to borrow the big ladder. You printed it out.'],
+  ['kyle', mailed('all', 'ladder'), 'Dustin replied all to your email about the ladder. Everybody knows you asked first.'],
 ];
 
 // ----------------------------------------------------------------- ACTS ---
@@ -1794,6 +1808,8 @@ export const ACT_NOT_YET = ['Not yet.', 'Marge does not call places at two in th
 //          d.errands   every errand seen through
 //          d.pack      the dogs in the office have been through all of it
 //          d.inbox     unread email
+//          d.mail      the email that wanted an answer: { answered: every one
+//                      that arrived got a reply, all: how many went to everybody }
 //   keep   always shown when it applies. The rest compete: at most
 //          ENDING.most of them make it, highest `pri` first (things that went
 //          wrong are worth more than things that went right, and how somebody's
@@ -1829,6 +1845,8 @@ export const ENDING = {
     { t: 'Dustin had fifteen seconds to himself today.\nHe is still thinking about them.', secs: 4.2, pri: 2, when: (d) => d.job('break') },
     { t: 'Every errand was handled.\nThree more arrived during the bows.', secs: 4.2, pri: 2, when: (d) => d.errands },
     { t: "Four dogs live in the technical director's office now.\nNobody has asked. Nobody is going to.", secs: 4.6, pri: 2, when: (d) => d.pack && !d.thanked('dogs') },
+    { t: 'Dustin answered every email that needed an answer.\nNobody noticed. That is how you know.', secs: 4.4, pri: 2, when: (d) => d.mail.answered },
+    { t: 'Dustin replied all.\nIt has been printed and put up in the green room.', secs: 4.2, pri: 3, when: (d) => d.mail.all > 0 },
     { t: (d) => `There are ${d.inbox} unread emails.`, secs: 3.2, pri: 0 },
   ],
   after: [],
