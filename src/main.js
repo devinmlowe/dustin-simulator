@@ -504,17 +504,24 @@ function ghostVoice(text) {
 
 function findTarget() {
   const eye = player.eye(v1), f = player.forward(v2);
-  let best = null, bestScore = 1e9;
+  // Two rules. If anything is dead centre under the crosshair, only those count and the
+  // nearest of them wins, whatever it is: what is in front of Dustin blocks what is behind it,
+  // and nobody merely talking nearby takes an E press aimed at something else.
+  // When nothing is dead centre, the lowest score wins: nearest, nudged by how far off the
+  // crosshair it is and by each kind's bias, so somebody who has walked up to Dustin can be
+  // answered without aiming at them.
+  let best = null, bestScore = 1e9, centre = null, centreDist = 1e9;
   const consider = (kind, obj, x, y, z, reach, minDot, bias = 0) => {
     v3.set(x - eye.x, y - eye.y, z - eye.z);
     const d = v3.length();
     if (d > reach) return;
     const dot = d > 0.5 ? v3.dot(f) / d : 1;
     if (dot < minDot) return;
-    // nearest wins, but what the crosshair is actually on wins harder:
-    // a dog at your feet beats its owner talking over your shoulder
-    // (and dead centre wins outright against anyone merely talking nearby)
-    const score = d + bias + (1 - dot) * 4 - (dot > 0.97 ? 1.5 : 0);
+    if (dot > 0.97) {
+      if (d < centreDist) { centreDist = d; centre = { kind, obj }; }
+      return;
+    }
+    const score = d + bias + (1 - dot) * 4;
     if (score < bestScore) { bestScore = score; best = { kind, obj }; }
   };
   for (const n of G.npcs) {
@@ -531,18 +538,20 @@ function findTarget() {
     consider('fixture', fxr, fxr.x, fxr.y, fxr.z, fxr.r + 0.7, 0.3, aim ? -2.2 : -0.2);
   }
   // the ghost light, when it has asked to be said good night to
+  // (it is one thing: while it is asking, it is not also something to pick up)
+  let asking = null;
   if (threads.ghostStep() === 'night') {
     const gl = props.list.find((x) => x.id === 'ghostlight');
-    if (gl && !gl.held) { const t = gl.body.translation(); consider('ghost', gl, t.x, t.y + 0.4, t.z, 3.2, 0.3, -2.2); }
+    if (gl && !gl.held) { asking = gl; const t = gl.body.translation(); consider('ghost', gl, t.x, t.y + 0.4, t.z, 3.2, 0.3, -2.2); }
   }
   if (!player.held) {
     const p = props.findCarry(eye, f);
-    if (p) {
+    if (p && p !== asking) {
       const t = p.body.translation();
       consider('prop', p, t.x, t.y, t.z, 2.7, 0.5, 0.3);
     }
   }
-  return best;
+  return centre || best;
 }
 
 function handleInput(dt) {

@@ -53,21 +53,6 @@ async function open(browser, opts = {}, settings = { llmMode: 'off' }) {
 
 // Raulk and the dogs get their own page and their own save, so the long office
 // saga cannot disturb (or be disturbed by) the main run above.
-// Clears the way for an E press at (x, z). n.cool only stops people starting a conversation:
-// somebody already in one (talking, waiting, walking up) keeps at it, and findTarget() gives
-// them a bonus that outbids what the crosshair is on. So anyone the test has not pinned
-// ('scripted') is let go, and anyone within reach of the spot is sent off to the car park.
-async function clearAround(E, x, z) {
-  await E(([x, z]) => {
-    const g = window.__dustin;
-    for (const n of g.npcs) {
-      if (n.rag || n.gone || n.state === 'scripted' || n.def.hr || n.def.entourage || n.def.statue) continue;
-      if (n.busy) n.release(999);
-      if (Math.hypot(n.pos.x - x, n.pos.z - z) < 6) n.pos.set(30 + Math.random() * 4, 0.05, -38);
-    }
-  }, [x, z]);
-}
-
 async function straysAndRaulk(browser) {
   const page = await open(browser);
   const E = (fn, a) => page.evaluate(fn, a);
@@ -130,25 +115,64 @@ async function straysAndRaulk(browser) {
   await until(() => window.__dustin.mode === 'play', null, 5000);
 
   section('dogs');
-  const face = async (id, d = 1.7) => { const p = await E((id) => { const dg = window.__dustin.dogs.byId(id); return { x: dg.pos.x, y: dg.pos.y, z: dg.pos.z }; }, id); await tp(p.x, p.y + 0.15, p.z + d, 0, -0.62);
-    // dogs already at heel wait behind Dustin, and the crosshair goes dead centre on the dog asked for
-    // (it may have taken a step since), so neither a follower nor an owner standing by takes the conversation,
-    // and nor does a passer-by (clearAround)
-    await clearAround(E, p.x, p.z + d);
-    await E((id) => {
+  // Stand d metres from a dog with the crosshair on it, and wait until E would reach it: the prompt says so, and the dog has stopped.
+  // Dead centre wins outright, so nobody standing by takes the conversation, whatever they are in the middle
+  // of, and passers-by are left where they are. But a dog can walk off, and somebody can be standing in the
+  // way, between Dustin and the dog. So the crosshair follows the dog, and if the prompt does not come,
+  // Dustin goes to where the dog is now and stands on another side of it.
+  // any: any dog under the crosshair will do (the pack speaks as one). From further off than E reaches, he only looks.
+  const face = async (id, d = 1.7, any = false) => {
+    const aim = ([id, any]) => {
       const g = window.__dustin, pl = g.player.pos, dg = g.dogs.byId(id);
-      g.dogs.list.filter((x) => x.state === 'follow' && x.id !== id).forEach((x, i) => x.pos.set(pl.x + (i % 3 - 1) * 0.5, x.pos.y, pl.z + 1.2 + ((i / 3) | 0) * 0.4));
       const dx = dg.pos.x - pl.x, dz = dg.pos.z - pl.z, dy = dg.pos.y + dg.height * 0.8 - (pl.y + 1.93);
       g.player.yaw = Math.atan2(-dx, -dz); g.player.pitch = Math.atan2(dy, Math.hypot(dx, dz));
-    }, id); };
+      // and the dog is standing still: one on its way somewhere is out of reach by the time E is pressed
+      const at = id + ' ' + dg.pos.x.toFixed(2) + ' ' + dg.pos.z.toFixed(2), still = window.__dogAt === at;
+      window.__dogAt = at;
+      const prompt = document.querySelector('#prompt').textContent;
+      return still && (any ? /Talk to /.test(prompt) : prompt.includes('Talk to ' + dg.name));
+    };
+    for (const [sx, sz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+      const p = await E((id) => { const dg = window.__dustin.dogs.byId(id); return { x: dg.pos.x, y: dg.pos.y, z: dg.pos.z }; }, id);
+      await tp(p.x + sx * d, p.y + 0.15, p.z + sz * d, 0, -0.62);
+      // dogs already at heel wait behind Dustin
+      await E(([id, sx, sz]) => {
+        const g = window.__dustin, pl = g.player.pos;
+        g.dogs.list.filter((x) => x.state === 'follow' && x.id !== id).forEach((x, i) => { const back = 1.2 + ((i / 3) | 0) * 0.4, side = (i % 3 - 1) * 0.5; x.pos.set(pl.x + sx * back + sz * side, x.pos.y, pl.z + sz * back + sx * side); });
+      }, [id, sx, sz]);
+      if (d > 3) { await E(aim, [id, any]); return; }
+      if (await until(aim, [id, any], 5000)) return;
+    }
+  };
   const pickLabel = async (re) => { const i = await E((src) => { const o = window.__dustin.ui._dlg.options; return o.findIndex((x) => new RegExp(src).test(x.label)); }, re); await page.keyboard.press('Digit' + (i + 1)); return i; };
   const info = () => E(() => window.__dustin.dogs.list.map((d) => `${d.id}:${d.state}@${d.pos.x.toFixed(0)},${d.pos.y.toFixed(1)},${d.pos.z.toFixed(0)}`).join(' '));
   console.log('  ' + await info());
+  // what the crosshair is on wins outright. Trent is in the middle of a conversation with Dustin and
+  // stands nearer than the dog, a little off the crosshair, which is dead centre on the dog: E is the dog's
   await face('biscuit');
-  await gsleep(0.5);
+  await E(() => {
+    const g = window.__dustin, pl = g.player.pos, dg = g.dogs.byId('biscuit'), t = g.npcs.find((n) => n.id === 'trent');
+    const dx = dg.pos.x - pl.x, dz = dg.pos.z - pl.z, l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l;
+    // 0.8 m toward the dog and 0.45 m to one side, waiting on Dustin's answer for as long as it takes
+    t.pos.set(pl.x + ux * 0.8 - uz * 0.45, pl.y, pl.z + uz * 0.8 + ux * 0.45);
+    t.state = 'wait'; t.stateT = 1e6;
+    // where the two of them are from Dustin's eye, as findTarget() sees them, and whether that is still the arrangement
+    window.__aim = () => {
+      const f = g.player.forward(), eye = { x: pl.x, y: pl.y + 1.93, z: pl.z };
+      const to = (x, y, z) => { const v = [x - eye.x, y - eye.y, z - eye.z], d = Math.hypot(...v); return { d: +d.toFixed(2), dot: +((v[0] * f.x + v[1] * f.y + v[2] * f.z) / d).toFixed(3) }; };
+      const a = { dog: to(dg.pos.x, dg.pos.y + dg.height * 0.8, dg.pos.z), npc: to(t.pos.x, t.pos.y + 1.35, t.pos.z), busy: t.busy, barking: dg.talkT > 0, prompt: document.querySelector('#prompt').textContent };
+      a.holds = a.busy && a.dog.dot > 0.97 && a.npc.dot < 0.97 && a.npc.dot > 0.55 && a.npc.d < a.dog.d;
+      return a;
+    };
+  });
+  check((await E(() => window.__aim())).holds, 'somebody busy stands nearer than the dog, off the crosshair', JSON.stringify(await E(() => window.__aim())));
+  // the prompt is the dog's while they stand like that and the dog has nothing to say for itself:
+  // a dog in the middle of a line was always louder than the person next to it, so that would show nothing
+  check(await until(() => { const a = window.__aim(); return a.holds && !a.barking && /Talk to Biscuit/.test(a.prompt); }, null, 20000), 'the prompt is for the dog under the crosshair', JSON.stringify(await E(() => window.__aim())));
   await shot('40-dog');
   await page.keyboard.press('KeyE');
-  check(await until(() => window.__dustin.mode === 'dialogue' && window.__dustin.ui._dlg && window.__dustin.ui._dlg.who === 'Biscuit', null, 5000), 'E starts a conversation with a dog');
+  check(await until(() => window.__dustin.mode === 'dialogue' && window.__dustin.ui._dlg && window.__dustin.ui._dlg.who === 'Biscuit', null, 5000), 'E starts a conversation with the dog, not with whoever is talking nearby', await E(() => window.__dustin.mode + ' ' + ((window.__dustin.ui._dlg || {}).who || '')));
+  await E(() => { const t = window.__dustin.npcs.find((n) => n.id === 'trent'); t.pos.set(21, 0.1, 44); t.state = 'scripted'; delete window.__aim; });
   await gsleep(0.6); await shot('41-dog-talk');
   await E(() => { window.__seen = window.__dustin.ui._dlg; });
   await pickLabel('good dog');
@@ -175,7 +199,7 @@ async function straysAndRaulk(browser) {
   await page.keyboard.press('KeyE');
   await until(() => window.__dustin.mode === 'dialogue', null, 5000);
   const lbl = await E(() => window.__dustin.ui._dlg.options.map((o) => o.label).join(' | '));
-  check(/Steal this dog/.test(lbl), 'an owned dog offers stealing', lbl);
+  check(/Steal this dog/.test(lbl), 'an owned dog offers stealing', await E(() => window.__dustin.ui._dlg.who) + ': ' + lbl);
   await pickLabel('Steal');
   check(await until(() => window.__dustin.dogs.byId('pretzel').collected && !!window.__dustin.save.achievements.steal, null, 40000), 'stealing collects it and earns the hidden achievement');
   await E(() => { const g = window.__dustin, j = g.npcs.find((n) => n.id === 'jogger'); if (j && j.state === 'scripted') j.release(3); });
@@ -245,7 +269,7 @@ async function straysAndRaulk(browser) {
   for (let b = 0; b < 6; b++) {
     await E(() => { const g = window.__dustin; g.dogs.lastBeatAt = -999; g.rage = 0; });
     const who = await E(() => { const g = window.__dustin; const d = g.dogs.pack().find((x) => !(g.dogs.mood() === 'circle' && g.dogs.circles(x))) || g.dogs.pack()[0]; return d.id; });
-    await face(who);
+    await face(who, 1.7, true);
     await E(() => { window.__seen = window.__dustin.ui._dlg; });
     await page.keyboard.press('KeyE');
     const got = await until(() => { const d = window.__dustin.ui._dlg; return d && d !== window.__seen && d.options.length >= 3; }, null, 60000);
@@ -284,7 +308,7 @@ async function straysAndRaulk(browser) {
   for (const pickN of [2, 1]) {
     await E(() => { window.__dustin.rage = 0; });
     const who = await E(() => { const g = window.__dustin, p = g.player.pos; return g.dogs.pack().slice().sort((a, b) => a.distTo(p) - b.distTo(p))[0].id; });
-    await face(who);
+    await face(who, 1.7, true);
     await E(() => { window.__seen = window.__dustin.ui._dlg; });
     await page.keyboard.press('KeyE');
     const got = await until(() => { const d = window.__dustin.ui._dlg; return d && d !== window.__seen && d.options.length >= 3 && /come\. Back row/.test(d.options[0].label); }, null, 60000);
@@ -1122,10 +1146,20 @@ async function straysAndRaulk(browser) {
   check(!/say good night/.test(notYet) && /say good night/.test(night), 'in the evening it asks to be said good night to', notYet + ' | ' + night);
   // (it may have been walked into since: go to wherever it is now)
   const gp2 = await E(() => { const t = window.__dustin.props.list.find((x) => x.id === 'ghostlight').body.translation(); return [t.x, t.y, t.z]; });
-  // and the headliner performs centre stage, right where it stands: clear the way first
-  await clearAround(E, gp2[0] + 1.6, gp2[2]);
-  await tp(gp2[0] + 1.6, gp2[1] + 0.3, gp2[2], Math.PI / 2, -0.15);
-  check(/Say good night/.test(await E(() => document.querySelector('#prompt').textContent)), 'the light itself can be spoken to', await E(() => document.querySelector('#prompt').textContent));
+  // the headliner performs centre stage, right where it stands, and nobody is moved out of the way.
+  // Dead centre wins outright, so Dustin looks down at the light itself, from whichever side of it
+  // has nobody standing in between: she would be in the way there, and he would step round her
+  const side = await E(([x, z]) => {
+    const near = (sx) => Math.min(...window.__dustin.npcs.filter((n) => !n.rag && !n.gone).map((n) => Math.hypot(n.pos.x - sx, n.pos.z - z)));
+    return near(x + 1.1) >= near(x - 1.1) ? 1 : -1;
+  }, [gp2[0], gp2[2]]);
+  await tp(gp2[0] + side * 1.6, gp2[1] + 0.3, gp2[2], side * Math.PI / 2);
+  await E(() => {
+    const g = window.__dustin, pl = g.player.pos, t = g.props.list.find((x) => x.id === 'ghostlight').body.translation();
+    const dx = t.x - pl.x, dz = t.z - pl.z, dy = t.y + 0.4 - (pl.y + 1.93);
+    g.player.yaw = Math.atan2(-dx, -dz); g.player.pitch = Math.atan2(dy, Math.hypot(dx, dz));
+  });
+  check(await until(() => /Say good night/.test(document.querySelector('#prompt').textContent), null, 5000), 'the light itself can be spoken to', await E(() => document.querySelector('#prompt').textContent));
   await page.keyboard.press('KeyE');
   check(await until(() => (window.__dustin.story.get('ghost') || 0) === 3, null, 5000), 'good night');
   check(await until(() => window.__dustin.story.thanked('ghost'), null, 30000), 'and the ghost light says thank you');
