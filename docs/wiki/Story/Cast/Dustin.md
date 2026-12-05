@@ -30,8 +30,6 @@ The headliner calls him the pit boss. The board thinks he is the janitor. The do
 
 ## See also
 
-- [Lore](../../Lore.md): the canon around him, from the origin myth to the catchphrases
-
 ## Planned / ideas
 
 *(Empty.)*
