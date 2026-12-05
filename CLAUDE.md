@@ -18,13 +18,15 @@ itself once three required checks pass.
 - `pr-title` (`.github/workflows/pr-title.yml`): the pull request's title is
   a Conventional Commit (`fix: ...`, `feat(map): ...`, `feat!: ...`).
 
-`smoke (full)` also runs, takes 33 to 41 minutes on CI, and is not
-required. Look at it anyway.
+The whole smoke run also happens, as four jobs side by side, one for each
+group of `scripts/smoke.cjs`: `smoke (first)`, `smoke (house)`,
+`smoke (ending)` and `smoke (others,strays)`. The longest takes about 13
+minutes on CI. They are not required. Look at them anyway.
 
 ## A merge can also cut a release
 
 The pull request's title becomes the squash commit on `main`, and once `test`
-and `smoke (full)` pass on that push, the `release` job in `ci.yml` reads the
+and every `smoke (...)` job pass on that push, the `release` job in `ci.yml` reads the
 Conventional Commits since the last `v*` tag with git-cliff (`cliff.toml`):
 `fix` makes a patch release, `feat` a minor one, and a `!` after the type
 (`feat!: ...`, `fix(save)!: ...`) a major one. The squash commit carries the
