@@ -150,16 +150,10 @@ async function straysAndRaulk(browser) {
   // the prompt is the dog's while they stand like that and the dog has nothing to say for itself:
   // a dog in the middle of a line was always louder than the person next to it, so that would show nothing
   check(await until(() => { const a = window.__aim(); return a.holds && !a.barking && /Talk to Biscuit/.test(a.prompt); }, null, 20000), 'the prompt is for the dog under the crosshair', JSON.stringify(await E(() => window.__aim())));
-  await page.keyboard.press('KeyE');
-  check(await until(() => window.__dustin.mode === 'dialogue' && window.__dustin.ui._dlg && window.__dustin.ui._dlg.who === 'Biscuit', null, 5000), 'and E reaches the dog, not whoever is talking nearby', await E(() => window.__dustin.mode + ' ' + ((window.__dustin.ui._dlg || {}).who || '')));
-  await E(() => { const b = document.querySelector('#dialog .leave'); if (b) b.click(); });
-  await until(() => window.__dustin.mode === 'play', null, 20000);
-  await E(() => { const t = window.__dustin.npcs.find((n) => n.id === 'trent'); t.pos.set(21, 0.1, 44); t.state = 'scripted'; });
-  await face('biscuit');
-  await gsleep(0.5);
   await shot('40-dog');
   await page.keyboard.press('KeyE');
-  check(await until(() => window.__dustin.mode === 'dialogue' && window.__dustin.ui._dlg && window.__dustin.ui._dlg.who === 'Biscuit', null, 5000), 'E starts a conversation with a dog');
+  check(await until(() => window.__dustin.mode === 'dialogue' && window.__dustin.ui._dlg && window.__dustin.ui._dlg.who === 'Biscuit', null, 5000), 'E starts a conversation with the dog, not with whoever is talking nearby', await E(() => window.__dustin.mode + ' ' + ((window.__dustin.ui._dlg || {}).who || '')));
+  await E(() => { const t = window.__dustin.npcs.find((n) => n.id === 'trent'); t.pos.set(21, 0.1, 44); t.state = 'scripted'; delete window.__aim; });
   await gsleep(0.6); await shot('41-dog-talk');
   await E(() => { window.__seen = window.__dustin.ui._dlg; });
   await pickLabel('good dog');
