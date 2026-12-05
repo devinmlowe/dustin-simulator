@@ -23,7 +23,7 @@ import { errands } from './game/errands.js';
 import { office } from './game/office.js';
 import { MiniHost } from './game/minigames.js';
 import { llm } from './game/llm.js';
-import { CAST, DIVA, DUSTIN, POOLS, CASINO, SHOW, SEEN, NEW_GAME, STUPID_DAYS, ENDING, TIERS, THANKS, THREADS, ACT_NOT_YET } from './data/cast.js';
+import { CAST, DIVA, DUSTIN, POOLS, CASINO, SHOW, SEEN, NEW_GAME, STUPID_DAYS, ENDING, TIERS, THANKS, THREADS, ACT_NOT_YET, HR } from './data/cast.js';
 import { story } from './game/story.js';
 import { threads } from './game/threads.js';
 import { ui } from './ui.js';
@@ -199,7 +199,7 @@ async function boot() {
   window.__dustin = G; // debug handle. A real 1998 game would have shipped with this too.
   G.story = story;
   Object.assign(G.hooks, { job: completeTask, taskList, canCallPlaces }); // for the smoke run, with the line below
-  G.hooks.endingLines = (tier) => endingLines(tier).map((l) => l[0]); // the cards the day would get, for the smoke run
+  G.hooks.endingLines = (tier = wanted.endTier()) => endingLines(tier).map((l) => l[0]); // the cards the day would get, for the smoke run
   G.save = save;
   G.catPos = () => ({ x: cat.pos.x, y: cat.pos.y, z: cat.pos.z });
   window.__dustin_stats = () => save.stats;
@@ -483,6 +483,11 @@ function timeOfDay(n) {
  * second day he has seen it, and can go straight to the bows.
  */
 function callPlaces() {
+  // a day that was not good gets a performance review first; places is called again when it is over
+  if (wanted.reviewDue()) {
+    if (!wanted.review(callPlaces)) ui.toast(HR.review.busy[0], HR.review.busy[1], 'bad');
+    return;
+  }
   if (!save.endings) return show.start(startEnding);
   const A = SHOW.ask;
   beginDialog(null);
@@ -885,7 +890,7 @@ function startEnding() {
   const el = ui.el['ending-text'];
   const btn = document.getElementById('btn-ending');
   btn.hidden = true;
-  G.endingTier = wanted.tier();
+  G.endingTier = wanted.endTier();
   const lines = endingLines(G.endingTier);
   let i = 0, timer = 0, shownAt = 0;
   const next = () => {
@@ -913,7 +918,7 @@ function endEnding() {
   const seen = story.seenAll(); // the ending he has just had was the last one
   if (seen) story.seenDone();
   save.endings = (save.endings || 0) + 1;
-  save.wanted = 0; // a new day, a clean file
+  wanted.newDay(); // a new day, a clean file and no record
   wanted.reset();
   newDay();
   threads.init();

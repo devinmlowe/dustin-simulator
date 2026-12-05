@@ -439,7 +439,7 @@ export const dogs = {
       o.remember(`Dustin took your dog, ${dog.name}.`);
       if (line && !o.rag && o.distTo(G.player.pos) < 16) G.after(1.6, () => { if (!o.rag) o.say({ t: line, s: 6 }); });
     }
-    else if (G.wanted) G.wanted.add(G.wanted.trouble.rescueDog, 'rescued a dog'); // a stray, off the street: that one counts for him
+    else if (G.wanted) G.wanted.add(G.wanted.trouble.rescueDog, 'rescued a dog', true); // a stray, off the street: that one counts for him, on the record too
     dog.owner = null;
     dog.slot = this.list.filter((d) => d.state === 'follow' || d.nextState === 'follow').length;
     dog.followT = 0;

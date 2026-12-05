@@ -70,7 +70,7 @@ async function straysAndRaulk(browser) {
   await page.click('#btn-start');
   await until(() => window.__dustin.mode === 'play');
   // keep Dustin level-headed and unbothered: this run is about the board and the dogs
-  await E(() => { const g = window.__dustin; g.showTasks = false; setInterval(() => { g.rage = Math.min(g.rage, 30); g.save.wanted = 0; for (const n of g.npcs) n.cool = 999; }, 200); });
+  await E(() => { const g = window.__dustin; g.showTasks = false; setInterval(() => { g.rage = Math.min(g.rage, 30); g.save.wanted = 0; g.save.hr.record = 0; for (const n of g.npcs) n.cool = 999; }, 200); });
   // (and only then take two seconds to measure the machine: left to themselves, somebody starts a conversation)
   await pace(E);
 
@@ -386,8 +386,8 @@ function kit(page) {
     for (const k of keys) await page.keyboard.up(k);
     return ok;
   };
-  // calm, and a clean HR file: only the HR section wants Human Resources to turn up
-  const calm = () => E(() => { const g = window.__dustin; g.rage = 0; g.save.wanted = 0; for (const n of g.npcs) n.cool = 999; });
+  // calm, a clean HR file and nothing on the record: only the HR sections want Human Resources to turn up
+  const calm = () => E(() => { const g = window.__dustin; g.rage = 0; g.save.wanted = 0; g.save.hr.record = 0; for (const n of g.npcs) n.cool = 999; });
   const tp = async (x, y, z, yaw, pitch = 0) => {
     await E(([x, y, z, yaw, pitch]) => { const g = window.__dustin; g.player.teleport(x, y, z, yaw); g.player.pitch = pitch; }, [x, y, z, yaw, pitch]);
     await gsleep(0.3);
@@ -768,8 +768,14 @@ async function first(browser) {
   await tp(0, 1.1, -14.2, Math.PI);
   await page.keyboard.press('KeyF');
   check(await until(() => window.__dustin.save.wanted > 0.25 && !document.getElementById('wanted').hidden, null, 5000), 'a shove goes on the HR file, and a mark shows under the meter', await W(() => window.__dustin.save.wanted.toFixed(2)));
+  const noted = await W(() => { const g = window.__dustin; return { file: g.save.wanted, record: g.save.hr.record, told: !!g.story.get('recorded') }; });
+  check(noted.record > 0.25 && noted.record >= noted.file && noted.told, 'and on the record, which he is told about the first time', JSON.stringify(noted));
+  // keeping his head down wears the file off. Not the record.
+  await W(() => { const g = window.__dustin; g.save.wanted = 3; g.save.hr.record = 3; g.wanted.quietT = 0; });
+  check(await until(() => window.__dustin.save.wanted < 2.97, null, 30000), 'the file wears off', await W(() => window.__dustin.save.wanted.toFixed(3)));
+  check(await W(() => window.__dustin.save.hr.record) === 3, 'the record does not');
   // a full row of marks keeps people away (Kyle excepted)
-  const noticed = await W(() => {
+  const seen = await W(() => {
     const g = window.__dustin, n = g.npcs.find((x) => x.id === 'marge'), p = g.player.pos;
     n.pos.set(p.x, p.y - 1.05, p.z + 3); n.cool = 0;
     g.save.wanted = 0; const before = n.canNotice(p, 3);
@@ -777,21 +783,25 @@ async function first(browser) {
     g.save.wanted = 0.3; n.cool = 999; n.release(999);
     return { before, after };
   });
-  check(noticed.before && !noticed.after, 'with three marks, nobody walks over to talk to him', JSON.stringify(noticed));
+  check(seen.before && !seen.after, 'with three marks, nobody walks over to talk to him', JSON.stringify(seen));
   // four marks: somebody comes looking. Five: his office, now.
-  await W(() => { const g = window.__dustin; g.wanted.len = 8; g.save.wanted = 4.2; });
+  await W(() => { const g = window.__dustin; g.wanted.len = 8; g.save.wanted = 4.2; g.save.hr.record = 3; g.save.hr.today = 0; g.rage = 0; });
   check(await until(() => { const r = window.__dustin.wanted.reps[0]; return !!window.__dustin.wanted.seek && !r.gone && r.group.visible; }, null, 5000), 'at four marks HR comes looking');
   await W(() => { window.__dustin.save.wanted = 5; });
   check(await until(() => window.__dustin.wanted.busy && window.__dustin.areaName === "Dustin's Office", null, 10000), 'at five he is in his office for a presentation', await W(() => { const g = window.__dustin; return `${g.areaName}; mode ${g.mode}, map ${!!g.showTasks}, meeting ${!!g.meeting}, meltdown ${g.meltdown > 0}`; }));
   await gsleep(2); await shot('21-hr-presentation');
   check(await W(() => window.__dustin.wanted.board.visible && window.__dustin.hrBusy), 'there are slides');
+  const first = await W(() => { const s = window.__dustin.wanted.scene; return { ...s.title, slides: s.deck.length, quizzes: s.deck.filter((x) => x.quiz).length }; });
+  check(first.title === 'YOUR RECORD' && first.sub === '3 INCIDENTS TODAY' && first.slides === 6 && first.quizzes === 1, 'the first of them is his record; the first visit of the day is six slides and one quiz', JSON.stringify(first));
+  check(await until(() => window.__dustin.rage > 1.5, null, 20000), 'and his patience goes while it plays, in his own quiet office', await W(() => window.__dustin.rage.toFixed(1)));
   await tp(-16.4, 0.1, -14.6, Math.PI);
   check(await until(() => window.__dustin.wanted.scene && window.__dustin.wanted.scene.blocks >= 1, null, 5000), 'making for the door: HR is in the doorway first');
   await gsleep(0.8);
   check(await W(() => { const p = window.__dustin.player.pos; return p.z < -14.2 && p.z > -22; }), 'and he is still in his office', await pos());
   check(await until(() => !window.__dustin.wanted.busy, null, 60000), 'sitting through it ends it');
-  const satThrough = await W(() => { const g = window.__dustin; return { file: +g.save.wanted.toFixed(2), sat: g.save.hr.sat, ach: !!g.save.achievements.hrsat }; });
+  const satThrough = await W(() => { const g = window.__dustin; return { file: +g.save.wanted.toFixed(2), record: g.save.hr.record, sat: g.save.hr.sat, ach: !!g.save.achievements.hrsat }; });
   check(satThrough.file <= 2.05 && satThrough.sat === 1 && satThrough.ach, 'and takes three marks off the file', JSON.stringify(satThrough));
+  check(satThrough.record === 1.5, 'and one and a half off the record', JSON.stringify(satThrough));
   // again, and this time the renegade exit: shove the presenter, make for the door
   await W(() => { const g = window.__dustin; g.wanted.coolT = 0; g.save.wanted = 5; });
   check(await until(() => window.__dustin.wanted.busy, null, 10000), 'HR again');
@@ -815,7 +825,9 @@ async function first(browser) {
   const esc = await W(() => { const g = window.__dustin; return { file: +g.save.wanted.toFixed(2), escaped: g.save.hr.escaped, conga: g.save.hr.seen.conga }; });
   check(esc.file === 3 && esc.escaped === 1 && esc.conga === 1, 'which the file remembers', JSON.stringify(esc));
   check(await until(() => !window.__dustin.wanted.busy && window.__dustin.wanted.reps.every((r) => r.gone), null, 20000), 'and HR leaves');
-  check(await W(() => { const g = window.__dustin, t = []; for (const l of [0, 1.4, 1.6, 3.4, 3.6, 5]) { g.save.wanted = l; t.push(g.wanted.tier()); } g.save.wanted = 0; return t.join(' '); }) === 'good good neutral neutral bad bad', 'the file decides the ending: good, neutral or bad');
+  check(await W(() => { const g = window.__dustin, t = []; for (const l of [0, 1.9, 2, 4.9, 5, 9]) { g.save.wanted = 5 - Math.min(5, l); g.save.hr.record = l; t.push(g.wanted.tier()); } g.save.wanted = 0; g.save.hr.record = 0; return t.join(' '); }) === 'good good neutral neutral bad bad', 'the record decides the ending, whatever the file says: good, neutral or bad');
+  const byRecord = await W(() => { const g = window.__dustin, read = () => g.hooks.endingLines().join(' | ').slice(-40); g.save.wanted = 5; g.save.hr.record = 0; const clean = read(); g.save.wanted = 0; g.save.hr.record = 5; const thick = read(); g.save.hr.record = 0; return { clean, thick }; });
+  check(/ending: Professional/.test(byRecord.clean) && /ending: A File Of Its Own/.test(byRecord.thick), 'and the cards read it from there: a full file with a clean record is a good day', JSON.stringify(byRecord));
   // which renegade exit comes next: the story unlocks them, and the least seen goes first
   const picks = await W(() => {
     const g = window.__dustin, S = g.save, keep = { seen: { ...S.hr.seen }, marge: S.stats.talk_marge, done: S.pack.done };
@@ -887,6 +899,104 @@ async function first(browser) {
   const landed = await W(() => ({ area: window.__dustin.areaName, locked: window.__dustin.player.locked }));
   check(landed.area === 'Stage' && !landed.locked, 'onto his mark on stage, free to go', JSON.stringify(landed));
   check(await until(() => !window.__dustin.wanted.busy, null, 20000), 'and the crew goes back up');
+
+  section('HR, the boss');
+  // The presentation fights back: the drip, the quiz, the write-up, shorter relief on later visits, and the review.
+  // Each visit is set up from scratch: the file, the record and how many visits the day has had.
+  const visit = async (today, record, rage = 0) => {
+    await until(() => window.__dustin.meltdown <= 0 && !window.__dustin.wanted.busy && window.__dustin.mode === 'play', null, 120000);
+    await W(([today, record, rage]) => { const g = window.__dustin, h = g.save.hr; g.wanted.len = 8; g.wanted.coolT = 0; h.today = today; h.record = record; h.writeups = 0; g.rage = rage; g.save.wanted = 5; }, [today, record, rage]);
+    return until(() => window.__dustin.wanted.dripping, null, 10000);
+  };
+  // answer the quiz that is up: the right answer, or the first wrong one. Keys 1 to 3, as the box says.
+  const answer = async (right, pic) => {
+    if (!(await until(() => { const s = window.__dustin.wanted.scene; return !s || !!s.quiz; }, null, 60000))) return null;
+    const q = await W(() => { const g = window.__dustin, s = g.wanted.scene; return s && s.quiz ? { right: s.quiz.q.right, opts: (g.ui._dlg || { options: [] }).options.length, text: (g.ui._dlg || {}).text, n: s.right + s.wrong, slides: s.deck.length } : null; });
+    if (!q) return null;
+    if (pic) await shot(pic);
+    await page.keyboard.press('Digit' + ((right ? q.right : (q.right + 1) % 3) + 1));
+    await until((n) => { const s = window.__dustin.wanted.scene; return !s || s.right + s.wrong > n; }, q.n, 5000);
+    return { ...q, ...(await W(() => { const s = window.__dustin.wanted.scene; return s ? { rightN: s.right, wrongN: s.wrong, after: s.deck.length, slowNext: s.slowNext, open: !!window.__dustin.ui._dlg } : {}; })) };
+  };
+  // the second visit of the day: seven slides, two quizzes, and less off for sitting through it
+  check(await visit(1, 3), 'HR, for the second time today');
+  const second = await W(() => { const s = window.__dustin.wanted.scene; return { v: s.v, slides: s.deck.length, quizzes: s.deck.filter((x) => x.quiz).length }; });
+  check(second.v === 1 && second.slides === 7 && second.quizzes === 2, 'is seven slides and two quizzes', JSON.stringify(second));
+  const q1 = await answer(true, '26-hr-quiz');
+  check(!!q1 && q1.opts === 3 && q1.text.length > 5, 'a slide ends in a pop quiz: a question and three answers', JSON.stringify(q1));
+  check(!!q1 && q1.rightN === 1 && q1.after === q1.slides && !q1.open, 'the HR answer is the right one, and adds nothing', JSON.stringify(q1));
+  const slowed = await until(() => { const g = window.__dustin, s = g.wanted.scene; return s && s.slow; }, null, 10000) && await W(() => { const w = window.__dustin.wanted, s = w.scene, was = w.dripRate(); s.slow = false; const full = w.dripRate(); s.slow = true; return { was, full }; });
+  check(!!slowed && slowed.was > 0 && slowed.was < slowed.full * 0.5, 'and the drip is slower on the slide after it', JSON.stringify(slowed));
+  const later = await W(() => { const w = window.__dustin.wanted, s = w.scene, at = (i) => { const k = s.slide, sl = s.slow; s.slide = i; s.slow = false; const r = w.dripRate(); s.slide = k; s.slow = sl; return r; }; return [at(0), at(1), at(5)]; });
+  check(later[0] < later[1] && later[1] < later[2], 'which is faster on every slide', JSON.stringify(later));
+  const q2 = await answer(false);
+  check(!!q2 && q2.wrongN === 1 && q2.after === q2.slides + 1, 'a wrong answer adds a slide', JSON.stringify(q2));
+  check(await until(() => !window.__dustin.wanted.busy, null, 90000), 'and it still ends');
+  const sat2 = await W(() => { const g = window.__dustin; return { file: +g.save.wanted.toFixed(2), record: g.save.hr.record, today: g.save.hr.today }; });
+  check(sat2.file === 3 && sat2.record === 2 && sat2.today === 2, 'the second time, two marks off the file and one off the record', JSON.stringify(sat2));
+  // a meltdown in front of HR: written up
+  check(await visit(0, 1, 99.4), 'HR, with his patience already gone');
+  check(await until(() => window.__dustin.save.hr.writeups === 1, null, 20000), 'a meltdown in the middle of it gets him written up');
+  const wu = await W(() => { const g = window.__dustin, w = g.wanted; return { file: g.save.wanted, record: g.save.hr.record, floor: w.floor, coffee: w.coffee, busy: w.busy, ach: !!g.save.achievements.writeup, melt: g.meltdown > 0, reps: w.reps.every((r) => r.gone) }; });
+  check(wu.file === 5 && wu.record === 4.5 && wu.ach && wu.melt, 'the file is full, and the write-up is on the record on top of the meltdown', JSON.stringify(wu));
+  check(!wu.busy && wu.reps, 'and the presentation is over', JSON.stringify(wu));
+  await until(() => window.__dustin.meltdown <= 0, null, 120000);
+  await W(() => { const g = window.__dustin; g.save.wanted = 1.02; g.wanted.quietT = 0; g.wanted.coolT = 999; });
+  check(await until(() => window.__dustin.save.wanted === 1, null, 30000), 'one mark of it stays: the file wears off as far as the floor', await W(() => window.__dustin.save.wanted));
+  await gsleep(1.5);
+  const held = await W(() => { const g = window.__dustin; return { file: g.save.wanted, record: g.save.hr.record }; });
+  check(held.file === 1 && held.record === 4.5, 'and no further', JSON.stringify(held));
+  await W(() => { const g = window.__dustin; g.rage = 0; for (const n of g.npcs) n.cool = 999; });
+  await tp(-15.7, 0.2, 4.3, 0, -0.4);
+  await page.keyboard.press('KeyE');
+  check(await until(() => !!window.__dustin.meeting, null, 5000) && await W(() => window.__dustin.meeting.sips) === 2, 'HR has one of his coffees: two sips in the production meeting, not three', await W(() => window.__dustin.meeting && window.__dustin.meeting.sips));
+  await tp(1.4, 0.2, -28.6, Math.PI);
+  await until(() => !window.__dustin.meeting, null, 10000);
+  // the performance review: places, called on a day that was not good
+  const places = async (record, rage = 0) => {
+    await until(() => window.__dustin.meltdown <= 0 && !window.__dustin.wanted.busy && window.__dustin.mode === 'play', null, 120000);
+    await W(([record, rage]) => { const g = window.__dustin, h = g.save.hr; g.wanted.len = 8; g.wanted.coolT = 999; g.story.clear('review'); g.story.clear('verdict'); h.record = record; h.writeups = 0; g.save.wanted = 0; g.rage = rage; g.hooks.callPlaces(); }, [record, rage]);
+  };
+  // the show that follows it is not this section's business: once it has started, put it away
+  const showOn = async () => {
+    const ok = await until(() => window.__dustin.mode === 'show', null, 120000);
+    await W(() => { const g = window.__dustin; g.show.tidy(); g.mode = 'play'; g.player.locked = false; });
+    return ok;
+  };
+  const outcome = () => W(() => { const g = window.__dustin; return { review: g.story.get('review'), verdict: g.story.get('verdict'), tier: g.wanted.tier(), end: g.wanted.endTier(), record: g.save.hr.record, file: g.save.wanted, last: g.hooks.endingLines().join(' | ').slice(-40) }; });
+  await places(1.9);
+  check(await W(() => !window.__dustin.wanted.busy) && await showOn(), 'with a good record, places is places: no review');
+  await places(3);
+  check(await until(() => { const s = window.__dustin.wanted.scene; return s && s.review && s.phase === 'talk' && window.__dustin.areaName === "Dustin's Office"; }, null, 10000), 'with a record of two or more, HR holds a performance review first, in his office');
+  const rv = await W(() => { const s = window.__dustin.wanted.scene; return { ...s.title, slides: s.deck.length, quizzes: s.deck.filter((x) => x.quiz).length, mode: window.__dustin.mode }; });
+  check(rv.title === 'PERFORMANCE REVIEW' && rv.sub === 'RECORD: CONCERNING' && rv.slides === 8 && rv.quizzes === 3 && rv.mode === 'play', 'which says what band the record is in, and is the longest there is', JSON.stringify(rv));
+  await gsleep(1); await shot('27-hr-review');
+  for (let i = 0; i < 3; i++) await answer(true);
+  check(await until(() => !!window.__dustin.story.get('review'), null, 90000), 'sitting through it ends it');
+  let oc = await outcome();
+  check(oc.review === 'sat' && oc.tier === 'neutral' && oc.end === 'good' && oc.record === 3 && /ending: Professional/.test(oc.last), 'nothing comes off the record, and the ending is one band better than it says', JSON.stringify(oc));
+  check(await showOn(), 'and then places goes ahead');
+  await W(() => window.__dustin.hooks.callPlaces());
+  check(await W(() => !window.__dustin.wanted.busy) && await showOn(), 'there is one review a day: calling places again is places');
+  // written up in the review: the bad ending, whatever the record said
+  await places(2, 99.4);
+  check(await until(() => window.__dustin.story.get('review') === 'writeup', null, 30000), 'a meltdown in the review is a write-up');
+  oc = await outcome();
+  check(oc.end === 'bad' && /ending: A File Of Its Own/.test(oc.last), 'and the bad ending', JSON.stringify(oc));
+  check(await showOn(), 'and places goes ahead when he has woken up');
+  // leaving the review: the record stands, and the ending says how he left
+  await places(5.5);
+  await until(() => window.__dustin.wanted.dripping, null, 10000);
+  await W(() => { const g = window.__dustin; g.wanted.scene.scenario = 'swat'; });
+  await gsleep(0.5);
+  await tp(-14.9, 0.1, -16.4, -Math.PI / 2);
+  await page.keyboard.press('KeyF');
+  check(await until(() => window.__dustin.story.get('review') === 'swat', null, 40000), 'a renegade exit from the review is still an exit');
+  oc = await outcome();
+  check(oc.end === 'bad' && oc.tier === 'bad' && /flown out of his performance review/.test(await W(() => window.__dustin.hooks.endingLines().join(' | '))), 'the record stands, and there is a card for how he left', JSON.stringify(oc));
+  check(await showOn() && await W(() => !window.__dustin.wanted.busy && !window.__dustin.hrBusy && !window.__dustin.ui._dlg), 'and nothing of it is left behind');
+  await W(() => { const g = window.__dustin; g.story.clear('review'); g.story.clear('verdict'); g.wanted.newDay(); });
+  check(await W(() => { const g = window.__dustin, h = g.save.hr; return g.save.wanted === 0 && h.record === 0 && h.writeups === 0 && h.today === 0 && g.wanted.floor === 0 && g.wanted.coffee === 0; }), 'a new day: a clean file, no record, no floor, and the coffee back');
   await calm();
   await page.context().close();
 }
@@ -1113,24 +1223,24 @@ async function house(browser) {
   await E(() => { const g = window.__dustin; g.story.clear('walkout'); g.story.set('metSat'); });
   rp = await rep();
   check(rp.ok && /two hundred and thirteen/.test(rp.opener || ''), 'with the meeting sat through, Marge has a report for him', JSON.stringify(rp));
-  await E(() => { const g = window.__dustin; g.errands.start(g.errands.list.find((x) => x.id === 'report')); g.save.wanted = 4; });
+  await E(() => { const g = window.__dustin; g.errands.start(g.errands.list.find((x) => x.id === 'report')); g.save.hr.record = 5; });
   await tp(8.6, 1.1, -17.7, 0, -0.25);
   check(/Read the report/.test(await E(() => document.querySelector('#prompt').textContent)), 'the lectern by her desk offers to read it', await E(() => document.querySelector('#prompt').textContent));
   for (let i = 0; i < 3; i++) { await page.keyboard.press('KeyE'); await gsleep(0.4); }
   rp = await rep();
-  check(rp.step === 1 && rp.page === 'bad', 'three presses reach page 94, which is what HR thinks: on a full file, no thank-you yet', JSON.stringify(rp));
+  check(rp.step === 1 && rp.page === 'bad', 'three presses reach page 94, which is what HR thinks: on a bad record, no thank-you yet', JSON.stringify(rp));
   check(await talkTo('marge'), 'telling Marge he read it is a scene');
   check(await until(() => { const d = window.__dustin.ui._dlg; return !!d && /To the end/.test(d.text) && d.options.length === 4; }, null, 60000), 'with three things to say', await E(() => (window.__dustin.ui._dlg || {}).text));
   await page.keyboard.press('Digit3');
   check(await until(() => window.__dustin.errands.state('report').st === 2 && window.__dustin.mode === 'play', null, 120000), 'and the errand is handled');
   await gsleep(6);
   rp = await rep();
-  check(!rp.thanks && /The end was about him/.test(await E(() => window.__dustin.hooks.endingLines('bad').join(' | '))), 'on a bad file she has not thanked him, and the ending says he read it', JSON.stringify(rp));
-  // head down until the file is lighter, then read page 94 again
-  await E(() => { window.__dustin.save.wanted = 0; });
+  check(!rp.thanks && /The end was about him/.test(await E(() => window.__dustin.hooks.endingLines('bad').join(' | '))), 'on a bad record she has not thanked him, and the ending says he read it', JSON.stringify(rp));
+  // the record lighter (a presentation sat through, a stray rescued), then read page 94 again
+  await E(() => { window.__dustin.save.hr.record = 0; });
   await tp(8.6, 1.1, -17.7, 0, -0.25);
   await page.keyboard.press('KeyE');
-  check(await until(() => window.__dustin.story.thanked('marge'), null, 60000), 'with the file lighter, page 94 has been revised: thank you, in writing');
+  check(await until(() => window.__dustin.story.thanked('marge'), null, 60000), 'with the record lighter, page 94 has been revised: thank you, in writing');
   check(/on page 94 of a report nobody else will finish/.test(await E(() => window.__dustin.hooks.endingLines('good').join(' | '))), 'and that is in the ending');
   await E(() => { const g = window.__dustin; g.npcs.find((x) => x.id === 'marge').release(30); });
 
@@ -1426,7 +1536,7 @@ async function ending(browser) {
   check(woke.act === 2 && woke.sky === 0xffffff, 'and he wakes up at the time of day he melted down in', JSON.stringify(woke));
 
   section('ending');
-  await E(() => { const g = window.__dustin; for (const id of ['coffee', 'wrench', 'gaff', 'ghost', 'pigeons', 'actors', 'break', 'arcade']) g.save.tasks[id] = 1; g.rage = 0; g.save.wanted = 0; });
+  await E(() => { const g = window.__dustin; for (const id of ['coffee', 'wrench', 'gaff', 'ghost', 'pigeons', 'actors', 'break', 'arcade']) g.save.tasks[id] = 1; g.rage = 0; g.save.wanted = 0; g.save.hr.record = 0; });
   // Nobody at the console: USE goes to whoever is nearest, and after a meltdown Marge is often right there.
   // (they are held there until the show is over, and let go at the curtain call below)
   await E(() => { const g = window.__dustin; window.__held = []; for (const n of g.npcs) { n.cool = 999; if (Math.hypot(n.pos.x - 10.6, n.pos.z + 17.2) < 8) { n.pos.set(1.4, 0.05, -26.5); n.state = 'scripted'; window.__held.push(n.id); } } });
@@ -1619,7 +1729,7 @@ async function ending(browser) {
   // the card would stay up four seconds by itself: this wait is on the press, so it is short and not stretched
   check(await page.waitForFunction((c) => window.__dustin.endingCard > c, card, { timeout: 1500 }).then(() => true).catch(() => false), 'a press moves the ending on to the next card', `card ${card}`);
   await page.waitForSelector('#btn-ending:not([hidden])', { timeout: 90000 });
-  check(/ending: Professional/.test(await E(() => document.getElementById('ending-text').textContent)), 'a clean HR file earns the good ending', await E(() => window.__dustin.endingTier));
+  check(/ending: Professional/.test(await E(() => document.getElementById('ending-text').textContent)), 'a clean record earns the good ending', await E(() => window.__dustin.endingTier));
   await page.click('#btn-ending');
   // after the credits: Marge reads the show report in his office, and nothing in it is played
   check(await until(() => window.__dustin.mode === 'report', null, 5000), 'after the credits comes the show report');
@@ -1703,17 +1813,17 @@ async function ending(browser) {
   await E(() => { const g = window.__dustin; g.show.tidy(); g.mode = 'play'; });
   check(midShow.guards.every((q) => q.state === 'post') && midShow.kyle === 'scripted' && await backToHer() && (await stagePicture()).kyle !== 'scripted', 'a show cut short puts her guards and Kyle back as well', JSON.stringify([midShow, await stagePicture()]));
   check(await E(() => window.__dustin.show.cast().every((q) => q.state !== 'mark' && q.baseState !== 'mark' && !q.mark)), 'and lets the cast go');
-  // with a full file, Pat From HR is in row A and writes down what goes wrong
+  // with a bad record, Pat From HR is in row A and writes down what goes wrong
   const pat = await E(() => {
-    const g = window.__dustin, w = g.wanted, was = w.level;
-    w.level = 4;
+    const g = window.__dustin, w = g.wanted, was = w.record;
+    w.record = 5;
     g.show.start(() => {});
     g.show.window = 4; g.show.pace = 2.5;
     const r0 = w.reps[0], seated = !r0.gone && r0.group.visible && r0.pos.z > -6.5;
-    w.level = was;
+    w.record = was;
     return seated;
   });
-  check(pat, 'with a full file Pat From HR is in the front row');
+  check(pat, 'with a bad record Pat From HR is in the front row');
   // two cues pressed on their standby: the first lights cue, and a sound cue once the cast is back in a picture
   const third = await playShow({ early: [1, 6] });
   const noted = await E(() => { const g = window.__dustin; return { notes: g.showResult.notes, gone: g.wanted.reps[0].gone, wrong: g.showResult.wrong }; });

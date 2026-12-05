@@ -15,7 +15,7 @@ After the ending cards and Marge's show report: **NEW GAME+.** "The same day. Ev
 | The to-do list | The notebook |
 | Every errand | Who has ever said thank you (`seen`) |
 | The day's story flags and thank-yous | A little of what yesterday was like (`last`): the fog outcome, the casino outcome, whether the ghost light got its good night, and whether that was the *Seen* ending |
-| The HR file (a clean file) | How many days there have been (`save.endings`) |
+| The HR file and the record (a clean file, no record, no write-ups) | How many days there have been (`save.endings`) |
 | The headliner's position and her argument (back to the lobby) | Score and achievements |
 | The catwalk pigeons (back on the rail) | The HR exits already seen |
 | Which story emails have been read (they arrive again) | The unread count on the monitor |
