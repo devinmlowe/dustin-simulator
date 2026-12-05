@@ -258,6 +258,16 @@ body.touch #mini-touch { display: flex; }
 .panel input[type=range] { width: 100%; accent-color: var(--red); }
 .panel input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--red); }
 .panel input[type=text], .panel input[type=password] { width: 100%; padding: 8px; border: 2px solid #000; border-radius: 6px; font: 14px monospace; background: #fff; -webkit-user-select: text; user-select: text; }
+.panel textarea { width: 100%; padding: 8px; border: 2px solid #000; border-radius: 6px; font: 15px var(--body-font); background: #fff; resize: vertical; -webkit-user-select: text; user-select: text; }
+.fb-kind { display: flex; gap: 18px; }
+.fb-kind label { margin: 4px 0 8px; }
+.panel input[type=radio] { width: 20px; height: 20px; accent-color: var(--red); }
+#fb-details { margin: 8px 0; font-size: 14px; }
+#fb-details summary { cursor: pointer; font-weight: 700; }
+#fb-info { font-size: 12px; -webkit-user-select: text; user-select: text; }
+#fb-status { min-height: 1.4em; font-weight: 700; }
+.screen a.btn { font-family: var(--hud-font); font-size: 20px; letter-spacing: 1px; color: #000; background: var(--gold); border: 3px solid #000; border-radius: 8px; padding: 9px 26px; box-shadow: 4px 4px 0 #000; text-decoration: none; }
+.screen a.btn[hidden] { display: none; }
 .dim { opacity: .65; font-weight: 400; font-size: 13px; }
 .keys { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
 .keys td { padding: 4px 6px; border-bottom: 1px dashed #0003; }

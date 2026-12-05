@@ -58,6 +58,8 @@ const section = (name) => console.log(`${name}  (+${Math.round((Date.now() - T0)
 let SLOW = 1;
 const ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'];
 
+const relay = { feedback: null };
+
 async function finish(browser) {
   await Promise.all(witnessed);
   await browser.close();
@@ -76,6 +78,12 @@ async function open(browser, opts = {}, settings = { llmMode: 'off' }) {
   await page.addInitScript((s) => {
     try { if (!localStorage.getItem('__seeded')) { localStorage.setItem('dustinsim.settings.v1', JSON.stringify(s)); localStorage.setItem('__seeded', '1'); } } catch {}
   }, settings);
+  // The feedback form posts to the game relay. No run of this ever reaches the real one: what the relay
+  // says is whatever relay.feedback says, and until a section sets it, that is "not configured".
+  await page.route('**/feedback', async (route) => {
+    const r = relay.feedback ? relay.feedback(JSON.parse(route.request().postData() || '{}')) : { status: 200, body: { number: null, error: 'feedback is not configured' } };
+    await route.fulfill({ status: r.status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(r.body) });
+  });
   if (opts.route) await opts.route(page);
   await page.goto(file + (opts.query || ''));
   await page.waitForSelector('#screen-title:not([hidden])', { timeout: 60000 });
@@ -472,6 +480,53 @@ async function first(browser) {
   const bill = await E(() => { const g = window.__dustin, d = g.npcs.find((n) => n.id === 'diva'); return { ...g.bill, diva: d.name, persona: d.def.persona.slice(0, 40) }; });
   check([`NOW LOADING IN: ${bill.show}!`, `${bill.show}!`].includes(bill.lines[0]) && bill.lines[1] === `ONE NIGHT ONLY: ${bill.star.toUpperCase()}`, 'the marquee has tonight\'s show and headliner on it', bill.lines.join(' / '));
   check(bill.diva === bill.star && bill.persona.startsWith(bill.star + ','), 'and the star in the lobby is whoever the marquee says she is', bill.diva);
+
+  section('feedback');
+  // a key in Settings, to be sure it never leaves with the feedback; AI lines are off on this page, so nothing uses it
+  await page.click('#btn-settings');
+  await page.fill('#set-key', 'sk-or-SMOKE-SECRET');
+  await page.dispatchEvent('#set-key', 'change');
+  await page.click('#screen-settings .back');
+  await page.click('#btn-feedback');
+  const fbInfo = () => E(() => Object.fromEntries([...document.querySelectorAll('#fb-info tr')].map((tr) => [tr.cells[0].textContent, tr.cells[1].textContent])));
+  let info = await fbInfo();
+  check(await E(() => !document.querySelector('#screen-feedback').hidden) && /^(v\d+\.\d+\.\d+|[0-9a-f]{7,})/.test(info.Version), 'FEEDBACK on the title screen opens the form, and the form knows which build it is', info.Version);
+  check(info['Sent from'] === 'the title screen' && /^\d+x\d+ at /.test(info.Window) && /^Chrome \d+$/.test(info.Browser) && info.System !== 'unknown' && info.Graphics !== 'unknown' && /^1, act 1$/.test(info.Day), 'it lists what goes with the words: the machine in outline, and where the game had got to', `${info.Browser} on ${info.System}, ${info.Window}, ${info.Graphics}`);
+  const ua = await E(() => navigator.userAgent);
+  const leaks = (str) => ['SMOKE-SECRET', ua, 'sk-or-'].filter((x) => str.includes(x));
+  await page.click('#fb-send');
+  check(await E(() => !window.__dustin.ui.feedbackResult), 'an empty form sends nothing');
+  await page.fill('#fb-text', 'Kyle should have a hat.\nA tall one, @everyone <b>agrees</b>.');
+  await page.click('#fb-send');
+  await until(() => !!window.__dustin.ui.feedbackResult);
+  const fell = await E(() => ({ via: window.__dustin.ui.feedbackResult.via, href: document.querySelector('#fb-link').href, shown: !document.querySelector('#fb-link').hidden, status: document.querySelector('#fb-status').textContent }));
+  const link = new URL(fell.href || 'https://x.invalid/');
+  check(fell.via === 'github' && fell.shown && link.origin + link.pathname === 'https://github.com/devinmlowe/dustin-simulator/issues/new', 'with no relay to take it, the form offers GitHub\'s own new-issue page instead', fell.status);
+  const lb = link.searchParams.get('body') || '';
+  check(link.searchParams.get('labels') === 'from-game,enhancement' && link.searchParams.get('title') === 'From the game: Kyle should have a hat.' && lb.startsWith('<!-- from-game -->') && lb.includes('A tall one') && lb.includes(`| Version | ${info.Version} |`), 'filled in: labelled as from the game, marked in the body, with the words and the build', link.searchParams.get('title'));
+  check(leaks(fell.href).length === 0 && leaks(decodeURIComponent(fell.href)).length === 0, 'and the link carries no key and no user agent');
+  // the relay is there this time
+  let posted = null;
+  relay.feedback = (body) => { posted = body; return { status: 200, body: { number: 7 } }; };
+  await E(() => { window.__dustin.ui.feedbackResult = null; });
+  await page.fill('#fb-text', 'The ladder goes through the floor.');
+  check(await E(() => document.querySelector('#fb-link').hidden && !document.querySelector('#fb-send').hidden), 'changing the words puts SEND back, so the link never carries an old draft');
+  await page.check('input[name="fb-kind"][value="bug"]');
+  await page.click('#fb-send');
+  await until(() => !!window.__dustin.ui.feedbackResult);
+  const sent = await E(() => ({ via: window.__dustin.ui.feedbackResult.via, status: document.querySelector('#fb-status').textContent, text: document.querySelector('#fb-text').value }));
+  check(sent.via === 'relay' && /number 7/.test(sent.status) && sent.text === '', 'with the relay there, SEND files it and says which number it is', sent.status);
+  check(posted && posted.kind === 'bug' && posted.text === 'The ladder goes through the floor.' && Array.isArray(posted.info) && posted.info.every((f) => Array.isArray(f) && f.length === 2 && f.every((x) => typeof x === 'string' && x.length <= 120)) && Object.keys(posted).sort().join() === 'info,kind,text', 'what goes to the relay is the kind, the words and the listed facts, and nothing else', posted && Object.keys(posted).join());
+  check(posted && leaks(JSON.stringify(posted)).length === 0 && JSON.stringify(posted.info) === JSON.stringify(Object.entries(info)), 'no key, no user agent: exactly the facts the form showed');
+  relay.feedback = null;
+  await shot('01b-feedback');
+  await page.click('#screen-feedback .back');
+  check(await E(() => !document.querySelector('#screen-title').hidden), 'BACK returns to the title screen');
+  await page.click('#btn-settings');
+  await page.fill('#set-key', '');
+  await page.dispatchEvent('#set-key', 'change');
+  await page.click('#screen-settings .back');
+
   await page.click('#btn-start');
   await until(() => window.__dustin.mode === 'play');
   check((await mode()) === 'play', 'starts in play mode');
@@ -1419,6 +1474,12 @@ async function house(browser) {
   check(await until(() => window.__dustin.mode === 'paused', null, 5000), 'P pauses');
   await sleep(300);
   await shot('15-pause');
+  await page.click('#btn-pause-feedback');
+  const info = await E(() => Object.fromEntries([...document.querySelectorAll('#fb-info tr')].map((tr) => [tr.cells[0].textContent, tr.cells[1].textContent])));
+  const here = await E(() => window.__dustin.areaName);
+  check(info['Sent from'] === 'the pause screen' && info.Where === here.replace(/[^\w .,:;()/+%#'-]/g, ' ').replace(/\s+/g, ' ').trim() && / fps$/.test(info['Frame rate']), 'FEEDBACK on the pause screen says where Dustin was standing', `${info.Where}, ${info['Jobs done']} jobs, ${info['Frame rate']}`);
+  await page.click('#screen-feedback .back');
+  check(await E(() => !document.querySelector('#screen-pause').hidden && window.__dustin.mode === 'paused'), 'and BACK returns to the pause screen, still paused');
   await page.click('#btn-resume');
   check(await until(() => window.__dustin.mode === 'play', null, 5000), 'resume returns to play');
 

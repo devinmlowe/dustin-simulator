@@ -248,6 +248,30 @@ The game looks for a source in this order and falls back silently:
 The relay URL and model are baked in at build time from the repository variables
 `LLM_PROXY_URL` and `LLM_MODEL`. Players can switch AI off in Settings.
 
+## Feedback from inside the game
+
+**FEEDBACK** on the title screen and the pause screen opens a short form: an idea or a
+problem, in the player's words. It becomes an issue on this repository, marked as coming
+from the game (`<!-- from-game -->` at the top of its body, and the `from-game` label where
+the account filing it may label).
+
+- **With it goes** the build (`git describe` at build time, also on the pause screen), the
+  browser family and major version, the operating system family, the window size, the
+  graphics renderer, the frame rate, and where the game had got to: place, day and act,
+  jobs done, score, the meter, the HR file, the view, and the settings that change how it
+  runs. The form lists every line before anything is sent. The list is `facts()` in
+  [`src/game/feedback.js`](src/game/feedback.js).
+- **Never with it:** the raw user agent, language, time zone, address, the OpenRouter key,
+  or anything typed elsewhere in the game.
+- **How it is filed.** The game asks the relay first (`POST /feedback`). If the relay has a
+  `FEEDBACK_GITHUB_TOKEN`, it files the issue and the player needs no account. Otherwise
+  the form offers a link to GitHub's own new-issue page, filled in, and the player presses
+  Submit there as themselves.
+- **The token is a bot account's, never the owner's.** Issues the owner opens are approved
+  and built by the issue automation; the relay refuses to file with the owner's token, and
+  deep triage never approves a `from-game` issue whoever opened it
+  ([`docs/issue-automation.md`](docs/issue-automation.md)).
+
 ## How it is built
 
 - [three.js](https://threejs.org) renders at 240 lines into a small target and upscales it;
@@ -285,7 +309,7 @@ src/game/            player, NPCs, dogs, props, dialogue, rules, errands, the of
                      meltdown, minigames, arcade (and its attract screens), Raulk (rules,
                      house player and board), AI, floating arrows
 src/engine/          rendering, physics, input, audio, voice
-proxy/               the Cloudflare Worker relay
+proxy/               the Cloudflare Worker relay (AI lines, and filing feedback)
 scripts/smoke.cjs    end-to-end test
 ```
 
