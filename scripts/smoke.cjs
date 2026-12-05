@@ -1,6 +1,10 @@
 // End-to-end check of the built single-file game in headless Chromium.
 //   npm run build && npm run smoke [outDir]
 //   npm run build && npm run smoke:fast [outDir]   the first few sections only; CI's required check
+//   npm run smoke -- --only=house,ending           some of the groups (first, house, ending, others, strays)
+// The run is in groups. Each opens its own page and starts its own day, so a
+// group passes or fails the same alone, in any order, or beside the others in
+// another process: nothing a group needs is left behind by the one before it.
 // Drives the real page (keyboard, touch and a debug handle), asserts on game
 // state, saves screenshots, and exits non-zero on any failure or page error.
 // Software WebGL is slow, and the game slows down below 20 fps rather than
@@ -12,6 +16,7 @@ const { chromium, devices } = require('playwright');
 const argv = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 // --fast: boot, movement, the roof, props, shoving, dialogue and errands, then stop. A couple of minutes instead of a quarter of an hour.
 const FAST = process.argv.includes('--fast');
+const ONLY = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
 const out = path.resolve(argv[0] || 'shots');
 const file = 'file://' + path.resolve(__dirname, '..', 'dist', 'index.html');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -319,14 +324,12 @@ async function straysAndRaulk(browser) {
   await page2.context().close();
 }
 
-(async () => {
-  fs.mkdirSync(out, { recursive: true });
-  // Full Chromium, not the headless shell: on macOS the shell refuses the pointer lock, and the lock check below needs it held.
-  const browser = await chromium.launch({ args: ARGS, channel: 'chromium' });
-  const page = await open(browser);
+const untilOn = (pg) => (fn, arg = null, timeout = 30000) => pg.waitForFunction(fn, arg, { timeout: timeout * SLOW }).then(() => true).catch(() => false);
+
+// What the groups of the main run drive their page with.
+function kit(page) {
   const shot = (name) => page.screenshot({ path: path.join(out, name + '.png') });
   const E = (fn, arg) => page.evaluate(fn, arg);
-  const untilOn = (pg) => (fn, arg = null, timeout = 30000) => pg.waitForFunction(fn, arg, { timeout: timeout * SLOW }).then(() => true).catch(() => false);
   const until = untilOn(page);
   /** wait for game time (not wall time) to pass */
   const gsleep = async (sec) => {
@@ -349,6 +352,45 @@ async function straysAndRaulk(browser) {
   const mode = () => E(() => window.__dustin.mode);
   const stats = () => E(() => ({ ...window.__dustin.save.stats }));
   const task = (id) => E((id) => !!window.__dustin.save.tasks[id], id);
+  const day = () => E(() => { const g = window.__dustin, l = g.hooks.taskList(); return { act: g.story.act, n: l.length, later: l.later, ids: l.map((t) => t.id).join(' '), score: g.save.score, early: Object.keys(g.story.early).join(' '), places: g.hooks.canCallPlaces(), card: document.getElementById('wake').hidden ? '' : document.getElementById('wake').textContent, focusArrow: g.beacons.list.some((x) => x.task === 'focus' && x.g.visible) }; });
+  const marks = () => E(() => { const b = window.__dustin.beacons.list, vis = (x) => x.g.visible; return { focus: b.some((x) => x.task === 'focus' && vis(x)), games: b.filter((x) => x.kind === 'game' && vis(x)).length, up: b.filter((x) => x.ladder && !x.ladder.top && vis(x)).length, down: b.filter((x) => x.ladder && x.ladder.top && vis(x)).length }; });
+  // a conversation with one person, where nobody else can join it
+  const talkTo = async (id) => {
+    // a quiet corner of the park: nobody else within reach, no props lying about, and the crosshair on their chest
+    // (and on their feet: Kyle follows Dustin about, and tends to be standing where things get thrown)
+    await until((id) => !window.__dustin.npcs.find((x) => x.id === id).rag, id, 120000);
+    await E((id) => { const g = window.__dustin; for (const n of [...g.npcs, ...g.dogs.list]) if (n.id !== id && Math.hypot(n.pos.x + 30, n.pos.z - 4) < 5) n.pos.set(30 + Math.random() * 4, n.pos.y, -38); const n = g.npcs.find((x) => x.id === id); n.pos.set(-30, 0.05, 4); n.state = 'scripted'; }, id);
+    await tp(-30, 0.2, 5.9, 0, -0.1);
+    for (let i = 0; i < 2; i++) {
+      await page.keyboard.press('KeyE');
+      if (await until(() => window.__dustin.mode === 'dialogue' && !!window.__dustin.ui._dlg, null, 6000)) return true;
+      console.log('    (no conversation: prompt "' + await E(() => document.querySelector('#prompt').textContent) + '", mode ' + await mode() + ')');
+      await gsleep(1);
+    }
+    return false;
+  };
+  const line = (n) => E((n) => { const li = document.querySelectorAll('#tasks li')[n - 1]; return li ? li.textContent : ''; }, n);
+  return { shot, E, until, gsleep, walkUntil, calm, tp, pos, mode, stats, task, day, marks, talkTo, line };
+}
+
+const measure = (E) => E(() => new Promise((res) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else res(Math.round(n / 2)); }; requestAnimationFrame(f); }));
+
+// A group after the first starts its own day the way the first does, without the checks on the way:
+// press Start, measure the machine, calm everybody down, and stand at the spawn point facing the stage.
+async function begin(page, { E, until, gsleep, calm, tp }) {
+  await page.click('#btn-start');
+  await until(() => window.__dustin.mode === 'play');
+  const fps = await measure(E);
+  SLOW = Math.min(12, Math.max(1, (20 / Math.max(fps, 1)) * 1.5));
+  console.log(`  (headless software rendering: ${fps} fps; waits stretched ${SLOW.toFixed(1)}x)`);
+  await gsleep(0.8);
+  await calm();
+  await tp(1.4, 0.2, -28.6, Math.PI, 0);
+}
+
+async function first(browser) {
+  const page = await open(browser);
+  const { shot, E, until, gsleep, walkUntil, calm, tp, pos, mode, stats, task, day, marks, talkTo, line } = kit(page);
 
   section('boot + title');
   await sleep(600);
@@ -364,7 +406,7 @@ async function straysAndRaulk(browser) {
   check((await mode()) === 'play', 'starts in play mode');
   // The tracker is filled on the game's own tick, a few frames after play begins.
   check(await until(() => /Today: 0\/10 jobs/i.test(document.querySelector('#tracker').innerText), null, 30000), 'the goal is on screen from the start', await E(() => document.querySelector('#tracker').innerText.replace(/\n/g, ' / ')));
-  const fps = await E(() => new Promise((res) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else res(Math.round(n / 2)); }; requestAnimationFrame(f); }));
+  const fps = await measure(E);
   SLOW = Math.min(12, Math.max(1, (20 / Math.max(fps, 1)) * 1.5));
   console.log(`  (headless software rendering: ${fps} fps; waits stretched ${SLOW.toFixed(1)}x)`);
   await gsleep(0.8);
@@ -431,7 +473,6 @@ async function straysAndRaulk(browser) {
   // The day comes in three acts, and only the list knows. Jobs are done here through the
   // game's own completeTask; afterwards the list is put back and left in the evening, so
   // every section below sees all fifteen.
-  const day = () => E(() => { const g = window.__dustin, l = g.hooks.taskList(); return { act: g.story.act, n: l.length, later: l.later, ids: l.map((t) => t.id).join(' '), score: g.save.score, early: Object.keys(g.story.early).join(' '), places: g.hooks.canCallPlaces(), card: document.getElementById('wake').hidden ? '' : document.getElementById('wake').textContent, focusArrow: g.beacons.list.some((x) => x.task === 'focus' && x.g.visible) }; });
   await E(() => { const g = window.__dustin; window.__tasks0 = { ...g.save.tasks }; });
   let d0 = await day();
   check(d0.act === 0 && d0.n === 5 && d0.later === 10 && d0.ids === 'coffee wrench gaff email pigeons', 'the morning list has the five morning jobs and a count of the rest', JSON.stringify(d0));
@@ -473,7 +514,6 @@ async function straysAndRaulk(browser) {
   check(await E(() => window.__dustin.player.pos.y > 5.9), 'and stays up there with forward still held', await pos());
   await page.keyboard.up('KeyW');
   // markers: a job arrow over the light to focus, and the ladder arrow that points down from up here
-  const marks = () => E(() => { const b = window.__dustin.beacons.list, vis = (x) => x.g.visible; return { focus: b.some((x) => x.task === 'focus' && vis(x)), games: b.filter((x) => x.kind === 'game' && vis(x)).length, up: b.filter((x) => x.ladder && !x.ladder.top && vis(x)).length, down: b.filter((x) => x.ladder && x.ladder.top && vis(x)).length }; });
   let mk = await marks();
   check(mk.focus && mk.games >= 3, 'the focus job and the games have arrows floating over them', JSON.stringify(mk));
   check(mk.down === 2 && mk.up === 0, 'from the catwalk the ladders are marked with down arrows', JSON.stringify(mk));
@@ -526,20 +566,6 @@ async function straysAndRaulk(browser) {
   section('dialogue');
   await calm();
   // Kyle: every reply on offer was written for the line he said, and gets the answer written for it
-  const talkTo = async (id) => {
-    // a quiet corner of the park: nobody else within reach, no props lying about, and the crosshair on their chest
-    // (and on their feet: Kyle follows Dustin about, and tends to be standing where things get thrown)
-    await until((id) => !window.__dustin.npcs.find((x) => x.id === id).rag, id, 120000);
-    await E((id) => { const g = window.__dustin; for (const n of [...g.npcs, ...g.dogs.list]) if (n.id !== id && Math.hypot(n.pos.x + 30, n.pos.z - 4) < 5) n.pos.set(30 + Math.random() * 4, n.pos.y, -38); const n = g.npcs.find((x) => x.id === id); n.pos.set(-30, 0.05, 4); n.state = 'scripted'; }, id);
-    await tp(-30, 0.2, 5.9, 0, -0.1);
-    for (let i = 0; i < 2; i++) {
-      await page.keyboard.press('KeyE');
-      if (await until(() => window.__dustin.mode === 'dialogue' && !!window.__dustin.ui._dlg, null, 6000)) return true;
-      console.log('    (no conversation: prompt "' + await E(() => document.querySelector('#prompt').textContent) + '", mode ' + await mode() + ')');
-      await gsleep(1);
-    }
-    return false;
-  };
   // an ordinary chat with Kyle: in the afternoon, when his own story has nothing to say (in the evening it does)
   await E(() => (window.__dustin.actT = 1e6, window.__dustin.story.setAct(1)));
   check(await talkTo('kyle'), 'E opens the reply box');
@@ -600,7 +626,6 @@ async function straysAndRaulk(browser) {
     if (!(await E(() => document.getElementById('map').hidden))) await page.keyboard.press('KeyM');
     check(await until(() => document.getElementById('map').hidden && !window.__dustin.showTasks, null, 5000), 'the map folds away');
   };
-  const line = (n) => E((n) => { const li = document.querySelectorAll('#tasks li')[n - 1]; return li ? li.textContent : ''; }, n);
   await E(() => { const g = window.__dustin; g.save.been = { ...g.save.been }; delete g.save.been['Green Room']; delete g.save.been['The Dead Mic']; });
   await page.keyboard.press('KeyM');
   check(await until(() => !document.getElementById('map').hidden && document.querySelectorAll('#tasks li').length === 15, null, 5000), 'the map opens on the list');
@@ -818,6 +843,13 @@ async function straysAndRaulk(browser) {
   check(landed.area === 'Stage' && !landed.locked, 'onto his mark on stage, free to go', JSON.stringify(landed));
   check(await until(() => !window.__dustin.wanted.busy, null, 20000), 'and the crew goes back up');
   await calm();
+  await page.context().close();
+}
+
+async function house(browser) {
+  const page = await open(browser);
+  const { shot, E, until, gsleep, walkUntil, calm, tp, pos, mode, stats, task, day, marks, talkTo, line } = kit(page);
+  await begin(page, kit(page));
 
   section('diva');
   await calm();
@@ -1273,6 +1305,15 @@ async function straysAndRaulk(browser) {
   await tp(-6, 0.2, 4.3, 0);
   check(await until(() => !window.__dustin.meeting && !!window.__dustin.save.achievements.walkout, null, 5000), 'walking out still ends it, and still counts');
   await E((n) => { window.__dustin.save.endings = n; }, endingsBefore);
+  await page.context().close();
+}
+
+async function ending(browser) {
+  const page = await open(browser);
+  const { shot, E, until, gsleep, walkUntil, calm, tp, pos, mode, stats, task, day, marks, talkTo, line } = kit(page);
+  await begin(page, kit(page));
+  // the evening with the day's jobs done, which is where the groups before this one used to leave it
+  await E(() => { const g = window.__dustin; (g.actT = 1e6, g.story.setAct(2)); for (const t of g.hooks.taskList()) g.save.tasks[t.id] = 1; });
 
   section('rage + meltdown');
   await calm();
@@ -1630,6 +1671,13 @@ async function straysAndRaulk(browser) {
   check(!/ending: Seen/.test(afterSeen.end) && /ending: Professional/.test(afterSeen.end), 'with the ordinary endings back', afterSeen.end.slice(-80));
   check(/You can stop, you know/.test(afterSeen.ghost), 'and the ghost light will leave a light on', afterSeen.ghost);
   await page.context().close();
+}
+
+async function others(browser) {
+  // what an ordinary load calls the publisher, to set beside a pinned one below
+  const plain = await open(browser);
+  const brand = { name: await plain.evaluate(() => window.__dustin.brand.name) };
+  await plain.context().close();
 
   section('AI NPCs (relay mocked)');
   let calls = 0, lastBody = null;
@@ -1788,8 +1836,16 @@ async function straysAndRaulk(browser) {
   await page3.tap('#mini-touch [data-m="exit"]');
   check(await wait3(() => window.__dustin.mode === 'play'), 'QUIT leaves the board');
   await page3.context().close();
+}
 
-  await straysAndRaulk(browser);
+const GROUPS = { first, house, ending, others, strays: straysAndRaulk };
 
+(async () => {
+  const unknown = ONLY.filter((g) => !GROUPS[g]);
+  if (unknown.length) { console.error(`no such group: ${unknown.join(', ')} (there are: ${Object.keys(GROUPS).join(', ')})`); process.exit(2); }
+  fs.mkdirSync(out, { recursive: true });
+  // Full Chromium, not the headless shell: on macOS the shell refuses the pointer lock, and the lock check below needs it held.
+  const browser = await chromium.launch({ args: ARGS, channel: 'chromium' });
+  for (const [name, run] of Object.entries(GROUPS)) if (FAST ? name === 'first' : !ONLY.length || ONLY.includes(name)) await run(browser);
   await finish(browser);
 })().catch((e) => { console.error(e); process.exit(2); });
