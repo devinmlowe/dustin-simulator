@@ -1191,23 +1191,42 @@ async function house(browser) {
   await page.keyboard.press('KeyE');
   check(await until(() => (window.__dustin.story.get('ghost') || 0) === 1, null, 5000), 'the work lights are off');
   check(/Stand here/.test(await ghostSays()), 'then it asks him to stand with it');
-  const gp = await E(() => { const t = window.__dustin.props.list.find((x) => x.id === 'ghostlight').body.translation(); return [t.x, t.y, t.z]; });
-  await tp(gp[0] + 1.6, gp[1] + 0.3, gp[2], Math.PI / 2);
-  check(await until(() => (window.__dustin.story.get('ghost') || 0) === 2, null, 30000), 'he stands with it', JSON.stringify(gp) + ' ' + await ghostAt());
+  // the cast is on stage with it, and they walk into it: it rolls off its mark, and can roll out of his reach
+  // before the two seconds are up. So he stands by wherever it is now, on whichever side of it has nobody
+  // standing there, and goes to it again each time it is knocked away from him
+  const lightAt = () => E(() => { const t = window.__dustin.props.list.find((x) => x.id === 'ghostlight').body.translation(); return [t.x, t.y, t.z]; });
+  const standByLight = async () => {
+    const at = await lightAt();
+    const side = await E(([x, z]) => {
+      const near = (sx) => Math.min(...window.__dustin.npcs.filter((n) => !n.rag && !n.gone).map((n) => Math.hypot(n.pos.x - sx, n.pos.z - z)));
+      return near(x + 1.1) >= near(x - 1.1) ? 1 : -1;
+    }, [at[0], at[2]]);
+    await tp(at[0] + side * 1.6, at[1] + 0.3, at[2], side * Math.PI / 2);
+  };
+  const lightIs = () => E(() => {
+    const g = window.__dustin, t = g.props.list.find((x) => x.id === 'ghostlight').body.translation(), p = g.player.pos;
+    return `light ${[t.x, t.y, t.z].map((v) => v.toFixed(1)).join(', ')}; ${Math.hypot(p.x - t.x, p.z - t.z).toFixed(1)} m from him; done ${g.story.get('ghost') || 0}`;
+  });
+  let stood = false;
+  for (let go = 0; go < 10 && !stood; go++) {
+    await standByLight();
+    // either he has stood with it, or it has been knocked most of the way out of his reach (3 m) and he goes after it
+    const moved = await until(() => {
+      const g = window.__dustin, t = g.props.list.find((x) => x.id === 'ghostlight').body.translation(), p = g.player.pos;
+      return (g.story.get('ghost') || 0) === 2 || Math.hypot(p.x - t.x, p.z - t.z) > 2.4;
+    }, null, 30000);
+    stood = (await ghostAt()) === 2;
+    if (!moved) break;
+  }
+  check(stood, 'he stands with it', await lightIs());
   const notYet = await ghostSays();
   await E(() => window.__dustin.story.setAct(2));
   const night = await ghostSays();
   check(!/say good night/.test(notYet) && /say good night/.test(night), 'in the evening it asks to be said good night to', notYet + ' | ' + night);
-  // (it may have been walked into since: go to wherever it is now)
-  const gp2 = await E(() => { const t = window.__dustin.props.list.find((x) => x.id === 'ghostlight').body.translation(); return [t.x, t.y, t.z]; });
   // the headliner performs centre stage, right where it stands, and nobody is moved out of the way.
-  // Dead centre wins outright, so Dustin looks down at the light itself, from whichever side of it
-  // has nobody standing in between: she would be in the way there, and he would step round her
-  const side = await E(([x, z]) => {
-    const near = (sx) => Math.min(...window.__dustin.npcs.filter((n) => !n.rag && !n.gone).map((n) => Math.hypot(n.pos.x - sx, n.pos.z - z)));
-    return near(x + 1.1) >= near(x - 1.1) ? 1 : -1;
-  }, [gp2[0], gp2[2]]);
-  await tp(gp2[0] + side * 1.6, gp2[1] + 0.3, gp2[2], side * Math.PI / 2);
+  // Dead centre wins outright, so Dustin looks down at the light itself, from the side of it with
+  // nobody standing in between: she would be in the way there, and he would step round her
+  await standByLight();
   await E(() => {
     const g = window.__dustin, pl = g.player.pos, t = g.props.list.find((x) => x.id === 'ghostlight').body.translation();
     const dx = t.x - pl.x, dz = t.z - pl.z, dy = t.y + 0.4 - (pl.y + 1.93);
