@@ -8,7 +8,8 @@ change gets to `main`.
 
 `main` deploys to GitHub Pages on every push. Nothing is pushed to `main`
 directly: a change goes through a pull request, and the pull request merges by
-itself once three required checks pass.
+itself once its required checks pass: these three, and the four jobs of the
+whole smoke run.
 
 - `test` (`.github/workflows/ci.yml`): `npm ci`, `npm run build`,
   `npm run smoke:fast`.
@@ -18,10 +19,24 @@ itself once three required checks pass.
 - `pr-title` (`.github/workflows/pr-title.yml`): the pull request's title is
   a Conventional Commit (`fix: ...`, `feat(map): ...`, `feat!: ...`).
 
-The whole smoke run also happens, as four jobs side by side, one for each
-group of `scripts/smoke.cjs`: `smoke (first)`, `smoke (house)`,
-`smoke (ending)` and `smoke (others,strays)`. The longest takes about 13
-minutes on CI. They are not required. Look at them anyway.
+- `smoke (first)`, `smoke (house)`, `smoke (ending)` and
+  `smoke (others,strays)` (`ci.yml`): the whole smoke run, as four jobs side
+  by side, one for each group of `scripts/smoke.cjs`. The longest takes about
+  12 minutes. CI is where the whole run happens: nobody has to run all of it
+  on their own machine first.
+
+On CI a smoke run that fails is made once more, from the start
+(`--retry`). If the second attempt passes, the job passes, with a warning on
+the job and a paragraph in its summary naming the checks that failed the first
+time, and the first attempt's screenshots in its artifact. That keeps a check
+that fails some of the time from holding up a change that did not cause it. It
+does not make the check sound: a pass on a second attempt is a bug to file.
+Every failed check is followed by a line saying what the game was doing, and a
+screenshot, `fail-N.png`.
+
+The rules match a required check by its job's name. A change to the matrix in
+`ci.yml` that renames a smoke job, or adds or drops one, needs the same change
+in the rules in the same sitting, or nothing merges.
 
 ## A merge can also cut a release
 
@@ -58,16 +73,23 @@ merges what the agent reviewer will not pass.
 npm ci
 npm run build
 npm run smoke:fast   # about two minutes
-npm run smoke        # the whole thing, when the change touches anything past the first few sections
-npm run smoke:parallel   # the same checks, its five groups side by side: about a third of the time
+npm run smoke -- --only=house   # the group or groups the change touches, when it reaches past the first few sections
 npm run wiki:links   # when the change touches docs/wiki: checks the links, rewrites the backlinks
+```
+
+The whole run is CI's job, on the pull request. To have it here anyway:
+
+```sh
+npm run smoke:parallel   # every group side by side, about eight minutes on four cores
+npm run smoke            # the same checks, one group after another
 ```
 
 A change to how the game behaves comes with a change to `scripts/smoke.cjs`.
 Checks there wait on game state, never on the clock. The script runs in five
 groups (`first`, `house`, `ending`, `others`, `strays`), each on its own page
 with its own day: a group sets up the state it needs and relies on nothing an
-earlier group left behind. `npm run smoke -- --only=house` runs one.
+earlier group left behind. A section belongs to the group whose function it
+is written in (`first`, `house`, `ending`, `others`, `straysAndRaulk`).
 
 ## Opening the pull request
 

@@ -1,8 +1,10 @@
 name: CI
 
-# `test` is a required check on main: a pull request cannot merge until it
-# passes. No `paths:` filter, because a required check that never reports
-# blocks the merge forever.
+# `test` and the four `smoke (...)` jobs are required checks on main: a pull
+# request cannot merge until they pass. No `paths:` filter, because a required
+# check that never reports blocks the merge forever. The rules name each job,
+# so a change to the smoke matrix below needs the same change in the rules
+# (Settings, Rules; .github/rulesets/main.json is the copy).
 on:
   pull_request:
   push:
@@ -37,8 +39,11 @@ jobs:
       - run: npm run wiki:check
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run smoke:fast
-      - if: failure()
+      # --retry: a run that fails is made once more, and a pass on the second
+      # attempt says so in a warning on the job and in its summary.
+      - id: smoke
+        run: npm run smoke:fast -- --retry
+      - if: failure() || steps.smoke.outputs.second_attempt
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: smoke-fast-screenshots
@@ -48,12 +53,13 @@ jobs:
   # The whole end-to-end run, its groups side by side: each group of
   # scripts/smoke.cjs opens its own page and starts its own day, so each can
   # have a runner to itself. Slow under software WebGL (the longest group is
-  # about twelve minutes), so they report but are not required checks. One
-  # group failing does not stop the others: every group says what it found.
+  # about twelve minutes). Each is a required check. One group failing does
+  # not stop the others: every group says what it found.
   smoke-full:
     name: smoke (${{ matrix.group }})
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # room for a second attempt at the group that failed
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -70,10 +76,11 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run smoke -- --only="$GROUP"
+      - id: smoke
+        run: npm run smoke -- --only="$GROUP" --retry
         env:
           GROUP: ${{ matrix.group }}
-      - if: failure()
+      - if: failure() || steps.smoke.outputs.second_attempt
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: smoke-${{ matrix.group }}-screenshots

@@ -2,6 +2,7 @@
 //   npm run build && npm run smoke [outDir]
 //   npm run build && npm run smoke:fast [outDir]   the first few sections only; CI's required check
 //   npm run smoke -- --only=house,ending           some of the groups (first, house, ending, others, strays)
+//   npm run smoke -- --retry                       a group that fails is run once more, and a pass on the second attempt says so
 //   npm run smoke:parallel [outDir]                every group at once, a process each: the same checks in a third of the time
 // The run is in groups. Each opens its own page and starts its own day, so a
 // group passes or fails the same alone, in any order, or beside the others in
@@ -18,6 +19,7 @@ const argv = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 // --fast: boot, movement, the roof, props, shoving, dialogue and errands, then stop. A couple of minutes instead of a quarter of an hour.
 const FAST = process.argv.includes('--fast');
 const PARALLEL = process.argv.includes('--parallel');
+const RETRY = process.argv.includes('--retry');
 const ONLY = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
 const out = path.resolve(argv[0] || 'shots');
 const file = 'file://' + path.resolve(__dirname, '..', 'dist', 'index.html');
@@ -26,8 +28,28 @@ const fails = [];
 const errors = [];
 const check = (ok, msg, extra = '') => {
   console.log((ok ? '  ok   ' : '  FAIL ') + msg + (extra !== '' ? '  [' + extra + ']' : ''));
-  if (!ok) fails.push(msg);
+  if (!ok) { fails.push(msg); witness(msg, fails.length); }
 };
+// A check that fails some of the time has to explain itself the one time it does. So a failure is followed
+// by a line saying what the game was doing (mode, place, prompt, who was near and in what state) and a
+// screenshot, fail-N.png. Both are taken a moment after the check, from the page opened last.
+let current = null;
+const witnessed = [];
+function witness(msg, n) {
+  const page = current;
+  if (!page) return;
+  witnessed.push((async () => {
+    const at = await page.evaluate(() => {
+      const g = window.__dustin;
+      if (!g || !g.player) return 'no game on the page';
+      const p = g.player.pos, prompt = document.querySelector('#prompt');
+      const near = g.npcs.filter((n) => !n.gone && Math.hypot(n.pos.x - p.x, n.pos.z - p.z) < 8).map((n) => `${n.id} ${n.state}${n.busy ? ' busy' : ''}${n.rag ? ' down' : ''}`);
+      return `mode ${g.mode}, ${g.areaName || 'nowhere'} (${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}), act ${g.story ? g.story.act : '?'}, prompt "${prompt ? prompt.textContent : ''}", near: ${near.join(', ') || 'nobody'}`;
+    }).catch((e) => 'the page could not be asked (' + String(e.message).split('\n')[0] + ')');
+    await page.screenshot({ path: path.join(out, `fail-${n}.png`) }).catch(() => {});
+    console.log(`    (when "${msg}" failed: ${at}; fail-${n}.png)`);
+  })());
+}
 const T0 = Date.now();
 const section = (name) => console.log(`${name}  (+${Math.round((Date.now() - T0) / 1000)} s)`);
 // Below 20 fps the game runs slower than the clock rather than skipping time, so
@@ -37,6 +59,7 @@ let SLOW = 1;
 const ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'];
 
 async function finish(browser) {
+  await Promise.all(witnessed);
   await browser.close();
   console.log('');
   console.log(errors.length ? 'PAGE ERRORS:\n' + [...new Set(errors)].join('\n') : 'no page errors');
@@ -47,6 +70,7 @@ async function finish(browser) {
 async function open(browser, opts = {}, settings = { llmMode: 'off' }) {
   const ctx = await browser.newContext(opts.device || { viewport: { width: 800, height: 500 }, deviceScaleFactor: Number(process.env.DSF || 1) });
   const page = await ctx.newPage();
+  current = page;
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   await page.addInitScript((s) => {
@@ -2046,7 +2070,7 @@ async function besideEachOther(names) {
   const { spawn } = require('child_process');
   const done = await Promise.all(names.map((name) => new Promise((res) => {
     const log = path.join(out, `smoke-${name}.log`), fd = fs.openSync(log, 'w');
-    spawn(process.execPath, [__filename, out, `--only=${name}`], { stdio: ['ignore', fd, fd] }).on('exit', (code) => {
+    spawn(process.execPath, [__filename, out, `--only=${name}`, ...(RETRY ? ['--retry'] : [])], { stdio: ['ignore', fd, fd] }).on('exit', (code) => {
       fs.closeSync(fd);
       console.log(`${code ? 'FAIL' : 'ok  '} ${name}  (+${Math.round((Date.now() - T0) / 1000)} s)  ${log}`);
       res({ name, code, log });
@@ -2058,6 +2082,41 @@ async function besideEachOther(names) {
   process.exit(failed.length ? 1 : 0);
 }
 
+// --retry: each group in a process of its own, and a group that fails is run once more, from the start, on a
+// fresh page. If the second attempt passes, the run passes, and says so where it will be seen: a line at the
+// end, and on GitHub a warning on the job and a paragraph in its summary, with the checks that failed the first
+// time. A check that fails some of the time is a bug, in the check or in the game, and still has to be found:
+// the second attempt keeps one from holding up a change that did not cause it. Nothing is retried inside a run.
+async function withASecondAttempt(names) {
+  const { spawn } = require('child_process');
+  const attempt = (name, dir) => new Promise((res) => {
+    let text = '';
+    const child = spawn(process.execPath, [__filename, dir, FAST ? '--fast' : `--only=${name}`], { stdio: ['ignore', 'pipe', 'pipe'] });
+    for (const s of [child.stdout, child.stderr]) s.on('data', (d) => { text += d; process.stdout.write(d); });
+    child.on('exit', (code) => res({ code, text }));
+  });
+  const second = [], failed = [];
+  for (const name of names) {
+    const a = await attempt(name, out);
+    if (!a.code) continue;
+    const why = a.text.split('\n').filter((l) => l.startsWith('  FAIL ')).map((l) => l.slice(7).replace(/  \[.*$/, ''));
+    if (!why.length) why.push(`it stopped before the end (exit ${a.code})`);
+    console.log(`\n===== ${name} failed: a second attempt, from the start =====\n`);
+    const b = await attempt(name, path.join(out, 'second-attempt'));
+    (b.code ? failed : second).push({ name, why });
+  }
+  console.log('');
+  for (const r of second) {
+    const title = `smoke: ${r.name} passed on a second attempt`, text = `The first attempt failed ${r.why.length} check${r.why.length > 1 ? 's' : ''}: ${r.why.join('; ')}. A check that fails some of the time is a bug in the check or in the game.`;
+    console.log(`NOTE ${title}. ${text}`);
+    if (process.env.GITHUB_ACTIONS) console.log(`::warning title=${title}::${text.replace(/%/g, '%25').replace(/\r?\n/g, ' ')}`);
+    if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${title}\n\nThe first attempt failed:\n\n${r.why.map((w) => '- ' + w).join('\n')}\n\nIts log is above the second attempt's in this job, and its screenshots are in the job's artifact. A check that fails some of the time is a bug in the check or in the game.\n\n`);
+  }
+  if (second.length && process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, 'second_attempt=true\n');
+  console.log(failed.length ? `FAILED twice: ${failed.map((r) => r.name).join(', ')}` : `all groups passed${second.length ? `, ${second.map((r) => r.name).join(', ')} on a second attempt` : ''}  (${Math.round((Date.now() - T0) / 1000)} s)`);
+  process.exit(failed.length ? 1 : 0);
+}
+
 const GROUPS = { first, house, ending, others, strays: straysAndRaulk };
 
 (async () => {
@@ -2065,6 +2124,7 @@ const GROUPS = { first, house, ending, others, strays: straysAndRaulk };
   if (unknown.length) { console.error(`no such group: ${unknown.join(', ')} (there are: ${Object.keys(GROUPS).join(', ')})`); process.exit(2); }
   fs.mkdirSync(out, { recursive: true });
   if (PARALLEL) return besideEachOther(ONLY.length ? ONLY : Object.keys(GROUPS));
+  if (RETRY) return withASecondAttempt(FAST ? ['first'] : ONLY.length ? ONLY : Object.keys(GROUPS));
   // Full Chromium, not the headless shell: on macOS the shell refuses the pointer lock, and the lock check below needs it held.
   const browser = await chromium.launch({ args: ARGS, channel: 'chromium' });
   if (FAST) console.log('(--fast: the first group only, as far as the HR file)');
