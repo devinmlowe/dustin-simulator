@@ -6,7 +6,7 @@ one file in this folder, read from `main`.
 
 | Task | Started by | Follows | Moves the issue to |
 |---|---|---|---|
-| Deep triage | issue opened; daily sweep | `docs/issue-triage-deep.md` | `approved`, or `needs-info` |
+| Deep triage | issue opened; sweep every 6 hours | `docs/issue-triage-deep.md` | `approved`, or `needs-info` |
 | Dispatch | issue closed; every 6 hours | `docs/issue-dispatch.md` | `agent-ready` (one at a time) |
 | Work | `agent-ready` added | `docs/issue-agent.md` | a pull request that auto-merges, which closes the issue |
 
@@ -38,13 +38,17 @@ connectors. The instructions for each are one line:
 
 | Task | Triggers |
 |---|---|
-| Deep triage | GitHub event: Issues, `opened`; Schedule: daily |
+| Deep triage | GitHub event: Issues, `opened`; Schedule: cron `CRON_TZ=America/Chicago 53 */6 * * *` |
 | Dispatch | GitHub event: Issues, `closed`; Schedule: cron `23 */6 * * *` |
 | Work | GitHub event: Issues, `labeled`, label filter `agent-ready` |
 
 A task takes one GitHub event trigger, plus a schedule. So:
 
-- A reopened issue is read by the next daily sweep, not at once.
+- A reopened issue is read by the next sweep, not at once.
+- An issue filed by a Claude session (through the Claude GitHub App) did
+  not start deep triage when it was opened (#90), though a label added the
+  same way does start the work task. The sweep every 6 hours picks such
+  issues up; most issues here are filed that way, from design sessions.
 - An issue approved while nothing is being built waits for the next
   dispatch run, at most 6 hours. When something is being built, the merge
   that closes it starts dispatch straight away.
