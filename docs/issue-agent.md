@@ -114,7 +114,7 @@ unresolved, for the owner.
   Do not reword the diff or the description to talk it round.
 - If `test` fails, fix the cause and push. If it fails for something outside
   the change, comment and leave it to the owner.
-- Look at `smoke (full)` too, though it is not required.
+- Look at the `smoke (...)` jobs too, though they are not required.
 
 **Advisory notes.** Most of what `agent-review` says does not fail the
 check: concerns and nits in its comment. Check each one against the code and

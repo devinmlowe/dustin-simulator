@@ -45,12 +45,20 @@ jobs:
           path: shots
           retention-days: 7
 
-  # The whole end-to-end run. Slow under software WebGL, so it reports but is
-  # not a required check.
+  # The whole end-to-end run, its groups side by side: each group of
+  # scripts/smoke.cjs opens its own page and starts its own day, so each can
+  # have a runner to itself. Slow under software WebGL (the longest group is
+  # about twelve minutes), so they report but are not required checks. One
+  # group failing does not stop the others: every group says what it found.
   smoke-full:
-    name: smoke (full)
+    name: smoke (${{ matrix.group }})
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        # others and strays are short enough to share a runner
+        group: [first, house, ending, 'others,strays']
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -62,15 +70,17 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run smoke
+      - run: npm run smoke -- --only="$GROUP"
+        env:
+          GROUP: ${{ matrix.group }}
       - if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: smoke-full-screenshots
+          name: smoke-${{ matrix.group }}-screenshots
           path: shots
           retention-days: 7
 
-  # The last stage on main: once both test jobs pass on a push to main, work
+  # The last stage on main: once test and every smoke group pass on a push to main, work
   # out the next version from the Conventional Commits since the last tag and
   # publish a GitHub Release with notes from cliff.toml. Nothing is committed
   # back; the changelog lives on the Releases page. A push with nothing
