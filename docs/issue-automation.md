@@ -22,6 +22,9 @@ still runs on every new issue, before deep triage looks at it.
   (or the owner, by hand, to jump the queue).
 - `needs-info`: a question is open. It takes the issue out of the queue until
   the owner edits the issue and deep triage reads it again.
+- `review-followup`: filed by a work session from an `agent-review` note
+  that was real but outside its issue. Deep triage reads it but never
+  approves it; the owner adds `approved` to the ones worth building.
 - `tracking`: collects sub-issues; never built. The dispatcher closes it when
   every sub-issue is closed.
 
