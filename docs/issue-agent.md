@@ -5,31 +5,11 @@ an issue in this repository is labelled. This file is what that session does.
 `CLAUDE.md` still holds for everything here: how to build, test, title and
 merge a change.
 
-## The trigger
+## Where it fits
 
-Set up in claude.ai (claude.ai/code/routines), not in this repository:
-
-- **Repository:** `devinmlowe/dustin-simulator`.
-- **Cloud environment:** `dustin-sim`.
-- **Trigger:** GitHub event, Issues, `labeled`. If the form offers a label
-  filter, set it to `agent-ready`. Without one the trigger also fires on the
-  triage bot's labels, and those sessions stop at step 1.
-- **Connectors:** none. The session needs only GitHub, which the repository
-  gives it.
-- **Instructions:**
-
-  > An issue in devinmlowe/dustin-simulator was just labelled. Read
-  > `docs/issue-agent.md` on `main` and follow it.
-
-## The owner's side
-
-- `agent-ready` is the owner's to apply, one issue at a time. The session
-  never applies it, and works nothing that lacks it.
-- Label an issue only when its design is settled and nothing open blocks it.
-  The session checks both again and stops if either fails.
-- The next issue is labelled once the previous one has merged. Two sessions
-  at once would collide: the email issues are one chain, and #57 and #60 both
-  touch HR.
+This is the work task in `docs/issue-automation.md`, which also covers how
+to set it up. Deep triage approves issues, the dispatcher adds `agent-ready`
+to one approved issue at a time, and this session builds it.
 
 ## What the session does
 
@@ -43,15 +23,17 @@ have an open pull request. If there is none, stop.
 
 Stop, without commenting, unless every one of these holds:
 
-- The issue is open and labelled `agent-ready`. When the event names the
-  label it added, that label is `agent-ready`.
-- The owner (`devinmlowe`) added that label. Check the issue's timeline
-  (`GET /repos/{owner}/{repo}/issues/{n}/timeline`, the latest `labeled` event
-  for `agent-ready`), not the event alone.
+- The issue is open and labelled both `agent-ready` and `approved`. When
+  the event names the label it added, that label is `agent-ready`.
+- `devinmlowe` added both labels: the owner, or a dispatch or triage session
+  acting as the owner. Check the issue's timeline
+  (`GET /repos/{owner}/{repo}/issues/{n}/timeline`, the latest `labeled`
+  event for each), not the event alone.
 - The issue is not labelled `tracking`, `needs-info`, `wontfix`, `duplicate`
   or `spam`.
 
-Stop with a short comment on the issue when:
+Stop with a short comment on the issue, and remove `agent-ready` so the
+dispatcher can queue something else, when:
 
 - An open issue blocks it (`GET .../issues/{n}/dependencies/blocked_by`).
   Name the blocker.
@@ -76,7 +58,8 @@ If the issue leaves a choice open that changes what a player sees (it says
 contradicts what the issue assumes:
 
 - Comment on the issue with the specific questions.
-- Remove `agent-ready` and add `needs-info`.
+- Remove `agent-ready` and `approved`, and add `needs-info`. Deep triage
+  reads it again once the owner has answered.
 - Stop. Do not guess and build.
 
 Small engineering choices the issue does not care about (names, where a
@@ -132,6 +115,5 @@ unresolved, for the owner.
 
 ### 8. After the merge
 
-The pull request closes the issue. Comment on the issue only if issues it
-blocked are now free to start, and name them. Do not label them: the owner
-picks what is next.
+The pull request closes the issue, and closing it starts the dispatcher,
+which queues the next one. Do not label any other issue yourself.

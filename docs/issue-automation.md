@@ -1,0 +1,68 @@
+# Issue automation
+
+Three Claude Code scheduled tasks take an issue from opened to merged. Each
+is a cloud session started by a GitHub event or a schedule, and each follows
+one file in this folder, read from `main`.
+
+| Task | Started by | Follows | Moves the issue to |
+|---|---|---|---|
+| Deep triage | issue opened or reopened; daily sweep | `docs/issue-triage-deep.md` | `approved`, or `needs-info` |
+| Dispatch | issue closed; `approved` added; every 6 hours | `docs/issue-dispatch.md` | `agent-ready` (one at a time) |
+| Work | `agent-ready` added | `docs/issue-agent.md` | a pull request that auto-merges, which closes the issue |
+
+The first read by `.github/workflows/issue-triage.yml` (kind and area labels)
+still runs on every new issue, before deep triage looks at it.
+
+## Labels
+
+- `approved`: cleared for autonomous work. Deep triage adds it to the owner's
+  own issues when it finds no open questions; the owner adds it by hand to
+  anyone else's. Nothing without it is ever built.
+- `agent-ready`: the one issue being built now. Only the dispatcher adds it
+  (or the owner, by hand, to jump the queue).
+- `needs-info`: a question is open. It takes the issue out of the queue until
+  the owner edits the issue and deep triage reads it again.
+- `tracking`: collects sub-issues; never built. The dispatcher closes it when
+  every sub-issue is closed.
+
+Order lives in GitHub's sub-issues: a parent's sub-issue list is the build
+order, and "blocked by" links say what must close first.
+
+## Setting up the tasks
+
+All three, at claude.ai/code/routines: repository
+`devinmlowe/dustin-simulator`, cloud environment `dustin-sim`, no
+connectors. The instructions for each are one line:
+
+> Read `docs/<file>` on `main` in devinmlowe/dustin-simulator and follow it.
+
+| Task | Triggers |
+|---|---|
+| Deep triage | GitHub event: Issues, `opened`; GitHub event: Issues, `reopened`; Schedule: daily |
+| Dispatch | GitHub event: Issues, `closed`; GitHub event: Issues, `labeled`, label filter `approved`; Schedule: every 6 hours |
+| Work | GitHub event: Issues, `labeled`, label filter `agent-ready` |
+
+**Run now** on deep triage sweeps every open issue; on dispatch it queues the
+next issue if nothing is being built.
+
+## The owner's side
+
+- Write issues as before. An issue of yours with its design settled is
+  approved and queued without anything more from you.
+- To answer a `needs-info` question: edit the issue body, then remove
+  `needs-info`. The next deep-triage sweep reads it again, or press **Run
+  now** on deep triage to have it read straight away.
+- To stop everything: disable the dispatch task. Work in progress finishes;
+  nothing new starts.
+- To put an issue first: add `agent-ready` to it yourself while nothing else
+  carries it.
+
+## What this cannot enforce
+
+Every session acts on GitHub as the owner, so a label cannot prove whether
+the owner or a session added it. The rules on labels hold because these
+files say so. The hard limits are elsewhere: the required checks, the agent
+reviewer, and `.github/` changes waiting for the owner to merge by hand.
+
+A merge is a release, and approved work reaches Pages with only the agent
+reviewer having read it.
