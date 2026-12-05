@@ -1,14 +1,16 @@
 # Issue automation
 
-Three Claude Code scheduled tasks take an issue from opened to merged. Each
-is a cloud session started by a GitHub event or a schedule, and each follows
-one file in this folder, read from `main`.
+Three Claude Code scheduled tasks take an issue from opened to merged, and a
+fourth keeps the documentation in step with the code. Each is a cloud
+session started by a GitHub event or a schedule, and each follows one file
+in this folder, read from `main`.
 
 | Task | Started by | Follows | Moves the issue to |
 |---|---|---|---|
 | Deep triage | issue opened; sweep every 6 hours | `docs/issue-triage-deep.md` | `approved`, or `needs-info` |
 | Dispatch | issue closed; every 6 hours | `docs/issue-dispatch.md` | `agent-ready` (one at a time) |
 | Work | `agent-ready` added | `docs/issue-agent.md` | a pull request that auto-merges, which closes the issue |
+| Docs audit | weekly | `docs/docs-audit.md` | a `docs:` pull request fixing what drifted; `docs-audit` issues for what it cannot settle |
 
 The first read by `.github/workflows/issue-triage.yml` (kind and area labels)
 still runs on every new issue, before deep triage looks at it.
@@ -25,6 +27,9 @@ still runs on every new issue, before deep triage looks at it.
 - `review-followup`: filed by a work session from an `agent-review` note
   that was real but outside its issue. Deep triage reads it but never
   approves it; the owner adds `approved` to the ones worth building.
+- `docs-audit`: on the weekly docs pull request, and on issues the audit
+  files when a page and the code disagree and it cannot tell which is right.
+  Deep triage never approves those issues; the owner decides.
 - `tracking`: collects sub-issues; never built. The dispatcher closes it when
   every sub-issue is closed.
 
@@ -33,7 +38,7 @@ order, and "blocked by" links say what must close first.
 
 ## Setting up the tasks
 
-All three, at claude.ai/code/routines: repository
+All four, at claude.ai/code/routines: repository
 `devinmlowe/dustin-simulator`, cloud environment `dustin-sim`, no
 connectors. The instructions for each are one line:
 
@@ -44,6 +49,7 @@ connectors. The instructions for each are one line:
 | Deep triage | GitHub event: Issues, `opened`; Schedule: cron `CRON_TZ=America/Chicago 53 */6 * * *` |
 | Dispatch | GitHub event: Issues, `closed`; Schedule: cron `23 */6 * * *` |
 | Work | GitHub event: Issues, `labeled`, label filter `agent-ready` |
+| Docs audit | Schedule: cron `CRON_TZ=America/Chicago 37 21 * * 0` (Sundays, 9:37 PM) |
 
 A task takes one GitHub event trigger, plus a schedule. So:
 
