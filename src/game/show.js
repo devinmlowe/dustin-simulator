@@ -128,6 +128,9 @@ export const show = {
     for (const [n, base] of this.moved) {
       n.baseState = base;
       if (n.state === 'post' || n.state === 'scripted') n.release();
+      // a guard is back at her side at once: the curtain call does not wait for him to walk it
+      const b = n.boss;
+      if (b && !n.rag && !b.rag) n.pos.set(b.pos.x + Math.cos(n.slot) * 1.3, b.pos.y, b.pos.z + Math.sin(n.slot) * 1.3);
     }
     this.moved = null;
   },
