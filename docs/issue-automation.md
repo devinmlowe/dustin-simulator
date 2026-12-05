@@ -8,8 +8,8 @@ in this folder, read from `main`.
 | Task | Started by | Follows | Moves the issue to |
 |---|---|---|---|
 | Deep triage | issue opened; sweep every 6 hours | `docs/issue-triage-deep.md` | `approved`, or `needs-info` |
-| Dispatch | issue closed; every 6 hours | `docs/issue-dispatch.md` | `agent-ready` (one at a time) |
-| Work | `agent-ready` added | `docs/issue-agent.md` | a pull request that auto-merges, which closes the issue |
+| Dispatch | issue closed; every 6 hours | `docs/issue-dispatch.md` | `agent-ready` (one at a time); `needs-owner` for work gone quiet |
+| Work | `agent-ready` added | `docs/issue-agent.md` | a pull request that auto-merges, which closes the issue; or `needs-owner` |
 | Docs audit | weekly | `docs/docs-audit.md` | a `docs:` pull request fixing what drifted; `docs-audit` issues for what it cannot settle |
 
 The first read by `.github/workflows/issue-triage.yml` (kind and area labels)
@@ -20,8 +20,17 @@ still runs on every new issue, before deep triage looks at it.
 - `approved`: cleared for autonomous work. Deep triage adds it to the owner's
   own issues when it finds no open questions; the owner adds it by hand to
   anyone else's. Nothing without it is ever built.
-- `agent-ready`: the one issue being built now. Only the dispatcher adds it
-  (or the owner, by hand, to jump the queue).
+- `agent-ready`: the one issue a session is building now. Only the
+  dispatcher adds it (or the owner, by hand, to jump the queue). The work
+  session gives it up when it hands its pull request to the owner, and the
+  dispatcher takes it off work that has gone quiet, so the label never holds
+  the queue for work nobody is doing.
+- `needs-owner`: parked. A work session could not finish it cleanly (the
+  reviewer blocked on something it thinks is wrong, a check fails for a
+  reason outside the change), or the dispatcher found it quiet for 6 hours.
+  Its pull request stays open for the owner, and the queue moves on to the
+  next issue. It comes back when that pull request merges, or when the owner
+  removes the label. Only the owner removes it.
 - `needs-info`: a question is open. It takes the issue out of the queue until
   the owner edits the issue and deep triage reads it again.
 - `review-followup`: filed by a work session from an `agent-review` note
@@ -68,6 +77,11 @@ A task takes one GitHub event trigger, plus a schedule. So:
 - An issue approved while nothing is being built waits for the next
   dispatch run, at most 6 hours. When something is being built, the merge
   that closes it starts dispatch straight away.
+- When a work session parks its issue (`needs-owner`), nothing closes, so
+  the next issue is queued by the next dispatch run, at most 6 hours later.
+- A work session that never starts, or ends without a word, is noticed by a
+  dispatch run once the label is 6 hours old. Dispatch starts it once more;
+  if that fails too, it parks the issue and queues the next.
 
 **Run now** on deep triage sweeps every open issue; on dispatch it queues the
 next issue if nothing is being built.
@@ -83,6 +97,10 @@ next issue if nothing is being built.
   nothing new starts.
 - To put an issue first: add `agent-ready` to it yourself while nothing else
   carries it.
+- A `needs-owner` issue is waiting for you: its pull request says what is
+  unresolved. Merge it, or fix and merge it, and the issue closes. To have a
+  session build it again from the start instead, close the pull request and
+  remove `needs-owner`.
 
 ## What this cannot enforce
 

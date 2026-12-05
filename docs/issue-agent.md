@@ -30,7 +30,7 @@ Stop, without commenting, unless every one of these holds:
   (`GET /repos/{owner}/{repo}/issues/{n}/timeline`, the latest `labeled`
   event for each), not the event alone.
 - The issue is not labelled `tracking`, `no-pipeline`, `needs-info`,
-  `wontfix`, `duplicate` or `spam`.
+  `needs-owner`, `wontfix`, `duplicate` or `spam`.
 
 Stop with a short comment on the issue, and remove `agent-ready` so the
 dispatcher can queue something else, when:
@@ -105,16 +105,35 @@ Clean means all of these:
 
 Then mark it ready for review and turn on auto-merge with the squash method.
 
-If any of these fails, leave the draft and comment on it with what is
-unresolved, for the owner.
+If any of these fails, hand it to the owner (below).
+
+### Handing it to the owner
+
+`agent-ready` means a session is working the issue now, and the dispatcher
+queues nothing else while an open issue carries it. So the moment this
+session stops driving its pull request, for any of the reasons in steps 6
+and 7, it gives the slot up:
+
+- Leave the pull request as it is (a draft stays a draft) and comment on it
+  with what is unresolved and what the owner needs to decide.
+- On the issue: remove `agent-ready`, add `needs-owner`, keep `approved`.
+- Stop. Do not push to the pull request again unless the owner asks in a
+  comment on it.
+
+The issue is parked, not dropped. The dispatcher skips it while its pull
+request is open, and queues the next issue on its next run. When the owner
+merges the pull request, the issue closes as it would have.
+
+Waiting is not handing over. While checks are running, or a fix is on its
+way, the session keeps `agent-ready`.
 
 ### 7. Review and CI
 
 - If `agent-review` blocks, read its comment and fix what is real. If the
-  finding is wrong, say why in a comment and leave the merge to the owner.
+  finding is wrong, say why in a comment and hand it to the owner (above).
   Do not reword the diff or the description to talk it round.
 - If `test` or a `smoke (...)` job fails, fix the cause and push. If it fails
-  for something outside the change, comment and leave it to the owner.
+  for something outside the change, comment and hand it to the owner (above).
 - If one of them passed on a second attempt (a warning on the job, and a
   paragraph in its summary), read the first attempt's failure and the line
   under it that says what the game was doing. If the change caused it, fix
