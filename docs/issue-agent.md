@@ -29,8 +29,8 @@ Stop, without commenting, unless every one of these holds:
   acting as the owner. Check the issue's timeline
   (`GET /repos/{owner}/{repo}/issues/{n}/timeline`, the latest `labeled`
   event for each), not the event alone.
-- The issue is not labelled `tracking`, `needs-info`, `wontfix`, `duplicate`
-  or `spam`.
+- The issue is not labelled `tracking`, `no-pipeline`, `needs-info`,
+  `wontfix`, `duplicate` or `spam`.
 
 Stop with a short comment on the issue, and remove `agent-ready` so the
 dispatcher can queue something else, when:

@@ -36,6 +36,9 @@ still runs on every new issue, before deep triage looks at it.
   whoever opened it; the owner adds `approved` to the ones worth building.
 - `tracking`: collects sub-issues; never built. The dispatcher closes it when
   every sub-issue is closed.
+- `no-pipeline`: the owner handles it by hand, usually because the change is
+  under `.github/`, which work sessions never touch. Deep triage, dispatch
+  and the work task all leave it alone. The owner adds it.
 
 Order lives in GitHub's sub-issues: a parent's sub-issue list is the build
 order, and "blocked by" links say what must close first.
