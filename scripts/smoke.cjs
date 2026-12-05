@@ -1390,11 +1390,29 @@ async function straysAndRaulk(browser) {
   check(await until(castThere, [0, pictures[0]], 8000), 'at places the cast is on its marks in the dark', await castNow());
   await gsleep(1.5); await shot('20a-the-show');
   // Plays a show: GO on every green light, and the fog machine killed. `fakes` is how many of Other
-  // Dustin's "go"s to fall for; `early` is a cue to press on while it is only on standby.
-  // It also keeps what the cue light was doing whenever somebody else said "go" or Marge said "hold".
+  // Dustin's "go"s to fall for; `early` is a cue, or a list of them, to press on while it is only on standby.
+  // It also keeps what the cue light was doing whenever somebody else said "go" or Marge said "hold",
+  // and for a cue that ran wrong, who the cast's reaction says it hit (`reacted`).
+  // Who a wrong cue of kind `k` should hit, from the picture the cast is standing in: [who, where they end up, pose].
+  const NEAR = { lights: [10.6, -9.2], fly: [0, -12.2] }, LIPZ = -7.6;
+  const hitBy = (k, pic) => {
+    if (k === 'sound') { const m = pic.find((o) => o[0] === 'gerald'); return ['gerald', m[1], LIPZ, 'look']; }
+    const [x, z] = NEAR[k], m = pic.reduce((a, o) => (Math.hypot(o[1] - x, o[2] - z) < Math.hypot(a[1] - x, a[2] - z) ? o : a));
+    return k === 'lights' ? [m[0], x, z, 'present'] : [m[0], m[1], m[2], 'duck'];
+  };
+  // Has the cast reacted to cue `n` running wrong? Run in the page; `hit` is hitBy's answer and `pic` the picture they were in.
+  const castReacted = ([n, k, hit, pic]) => {
+    const g = window.__dustin, s = g.show, npc = (who) => (who === 'star' ? g.diva : g.npcs.find((o) => o.id === who));
+    const w = s.wrong.find((o) => o.n === n), q = npc(hit[0]);
+    const at = (o, x, z, pose) => !o.rag && Math.hypot(o.pos.x - x, o.pos.z - z) < 0.1 && o.pose === pose && Math.cos(o.yaw) > 0.95;
+    // the rest of them are where the picture had them: in the dark and still for a lights cue, as they were for the others
+    const rest = pic.filter((m) => m[0] !== hit[0]).every((m) => at(npc(m[0]), m[1], m[2], k === 'lights' ? 'still' : m[3]));
+    return !!w && w.who === q.name && at(q, hit[1], hit[2], hit[3]) && rest;
+  };
   const playShow = async ({ fakes = 0, early = 0 } = {}) => {
-    let his = fakes, pressedEarly = false;
-    const seen = { fake: [], hold: [], there: [], missed: [], stayed: [] };
+    let his = fakes;
+    const toPress = [].concat(early || []);
+    const seen = { fake: [], hold: [], there: [], missed: [], stayed: [], reacted: [], unmoved: [] };
     for (let i = 0; i < 80; i++) {
       const st = await page.waitForFunction(([his, early]) => {
         const g = window.__dustin, s = g.show;
@@ -1403,15 +1421,17 @@ async function straysAndRaulk(browser) {
         if (s.fake) { (s._seenFake = s._seenFake || []).push(s.light); if (his > 0) return 'fake'; }
         const held = s.cues.find((c) => c.hold);
         if (held) (s._seenHold = s._seenHold || []).push(s.light);
-        if (early && s.cues[early - 1].state === 'standby' && !s.cur) return 'early:' + early;
+        const e = early.find((n) => s.cues[n - 1].state === 'standby');
+        if (e && !s.cur) return 'early:' + e;
         return s.light === 'green' ? 'go:' + s.cur.n : false;
-      }, [his, pressedEarly ? 0 : early], { timeout: 180000 * SLOW }).then((h) => h.jsonValue()).catch(() => 'timeout');
+      }, [his, toPress], { timeout: 180000 * SLOW }).then((h) => h.jsonValue()).catch(() => 'timeout');
       if (st === 'over' || st === 'timeout') {
         Object.assign(seen, await E(() => { const s = window.__dustin.show, r = { fake: s._seenFake || [], hold: s._seenHold || [] }; s._seenFake = s._seenHold = null; return r; }));
         return { st, ...seen };
       }
       if (st === 'fake') his--;
-      if (st.startsWith('early')) pressedEarly = true;
+      if (st.startsWith('early')) toPress.splice(toPress.indexOf(+st.slice(6)), 1);
+      const picWas = await E(() => window.__dustin.show.pic);
       await page.keyboard.press('KeyE');
       await page.waitForFunction((st) => {
         const s = window.__dustin.show;
@@ -1421,14 +1441,22 @@ async function straysAndRaulk(browser) {
         if (st.startsWith('early')) return s.cues[+st.slice(6) - 1].state !== 'standby';
         return !(s.cur && 'go:' + s.cur.n === st);
       }, st, { timeout: 20000 * SLOW }).catch(() => {});
-      // the cast goes to the cue's picture when it ran right, and stays where it was when it did not
+      // the cast goes to the cue's picture when it ran right, and reacts from the one it was in when it did not
       const n = st.startsWith('go:') ? +st.slice(3) : st.startsWith('early:') ? +st.slice(6) : 0;
       if (n && st.startsWith('go:')) {
         // (the wait ends on the picture, or on the show having moved on without it)
         await page.waitForFunction(([n, pic, there]) => { const s = window.__dustin.show; return !s.on || s.pic !== n || new Function('return ' + there)()([n, pic]); }, [n, pictures[n], castThere.toString()], { timeout: 20000 * SLOW }).catch(() => {});
         if (await E(castThere, [n, pictures[n]])) seen.there.push(n);
         else seen.missed.push(`${n}: ${await castNow()}`);
-      } else if (n) seen.stayed.push([n, await E(() => window.__dustin.show.pic)]);
+      } else if (n) {
+        seen.stayed.push([n, await E(() => window.__dustin.show.pic)]);
+        const k = SHOWDATA.cues[n - 1].k, arg = [n, k, hitBy(k, pictures[picWas]), pictures[picWas]];
+        // (the wait ends on the reaction, or on the show having moved on without it)
+        await page.waitForFunction(([arg, was, reacted]) => { const s = window.__dustin.show; return !s.on || s.pic !== was || new Function('return ' + reacted)()(arg); }, [arg, picWas, castReacted.toString()], { timeout: 20000 * SLOW }).catch(() => {});
+        const who = await E((n) => (window.__dustin.show.wrong.find((o) => o.n === n) || {}).who, n);
+        if (await E(castReacted, arg)) seen.reacted.push([n, k, arg[2][0], who]);
+        else seen.unmoved.push(`${n} (${k}, ${arg[2].join(' ')}; hit ${who}): ${await castNow()}`);
+      }
     }
     return { st: 'too many', ...seen };
   };
@@ -1473,13 +1501,14 @@ async function straysAndRaulk(browser) {
   // what she reads, for other shows
   const repScripts = await E(() => {
     const r = window.__dustin.report, t = (d) => r.script(d).map((l) => `${l.who}: ${l.text}`).join(' | ');
-    const w = (n, k, num, how) => ({ n, k, num, how });
+    const w = (n, k, num, how, who) => ({ n, k, num, how, who });
     return {
-      rough: t({ result: { on: 9, total: 16, his: 2, wrong: [w(1, 'lights', 1, 'early'), w(2, 'sound', 1, 'late'), w(3, 'fly', 1, 'early'), w(4, 'lights', 2, 'late'), w(5, 'lights', 3, 'late'), w(6, 'sound', 2, 'early')], fogAsked: true, fogKilled: false, held: true }, pat: true, dogs: true, diva: 'Ms. Test' }),
+      rough: t({ result: { on: 9, total: 16, his: 2, wrong: [w(1, 'lights', 1, 'early', 'Chadwick'), w(2, 'sound', 1, 'late', 'Gerald'), w(3, 'fly', 1, 'early', 'Ms. Test'), w(4, 'lights', 2, 'late', 'Brynleigh'), w(5, 'lights', 3, 'late', 'Gerald'), w(6, 'sound', 2, 'early', 'Gerald')], fogAsked: true, fogKilled: false, held: true }, pat: true, dogs: true }),
       skipped: t({ result: null, skipped: true }),
     };
   });
   check(/Lights 1 was early.*Sound 1 was late.*Fly 1 was early\. It came in on Ms\. Test.*Lights 2 was late.*And 2 others/.test(repScripts.rough) && !/Lights 3/.test(repScripts.rough), 'a rough show is read in order, four cues and then the others', repScripts.rough.slice(0, 500));
+  check(/Lights 1 was early[^|]*Chadwick went and stood in it/.test(repScripts.rough) && /Sound 1 was late[^|]*Gerald is still looking/.test(repScripts.rough) && /Lights 2 was late[^|]*Brynleigh followed it/.test(repScripts.rough), 'and each wrong cue is read with the name of who it hit', repScripts.rough.slice(0, 600));
   check(/2 cues went on Other Dustin/.test(repScripts.rough) && /Row B/.test(repScripts.rough) && /Row A lost/.test(repScripts.rough) && /pat: I also took notes/.test(repScripts.rough) && /The dogs are not in the report/.test(repScripts.rough) && !/However/.test(repScripts.rough), 'with Other Dustin, the fog, the hand, Pat and the pack in it', repScripts.rough.slice(-420));
   check(/so I called it/.test(repScripts.skipped) && /You were missed/.test(repScripts.skipped), 'a skipped show gets the report on the one she called', repScripts.skipped);
   await page.keyboard.press('KeyE');
@@ -1526,7 +1555,11 @@ async function straysAndRaulk(browser) {
   const rough = await E(() => { const g = window.__dustin; return { ...g.showResult, mode: g.mode, end: g.hooks.endingLines('good').join(' | ') }; });
   check(rough.his === 1 && rough.early === 1 && rough.on === 14, 'a press on Other Dustin\'s "go" makes the next cue his, and a press on a standby runs the cue early', JSON.stringify(rough));
   check(rough.wrong.length === 1 && rough.wrong[0].k === 'fly' && rough.wrong[0].how === 'early', 'the show keeps what went wrong, for the report', JSON.stringify(rough.wrong));
-  check(second.stayed.length === 1 && second.stayed[0][0] === 8 && second.stayed[0][1] === 7 && second.there.length === 15 && second.missed.length === 0, 'the cast moves on a cue that runs right, Other Dustin\'s included, and stays in the picture before when one runs wrong', JSON.stringify([second.stayed, second.there, second.missed]));
+  check(second.stayed.length === 1 && second.stayed[0][0] === 8 && second.stayed[0][1] === 7 && second.there.length === 15 && second.missed.length === 0, 'the cast moves on a cue that runs right, Other Dustin\'s included, and is left in the picture before when one runs wrong', JSON.stringify([second.stayed, second.there, second.missed]));
+  // the drop came in on whoever was under it, and after cue 7 that is Chadwick, not the headliner
+  const repOf = () => E(() => { const g = window.__dustin; return g.report.script({ result: g.showResult }).map((l) => l.text).join(' | '); });
+  check(second.unmoved.length === 0 && JSON.stringify(second.reacted) === JSON.stringify([[8, 'fly', 'chadwick', 'Chadwick']]) && rough.wrong[0].who === 'Chadwick', 'a fly cue that runs wrong lands the drop on whoever is on that mark, who ducks, and the show keeps who', JSON.stringify([second.reacted, second.unmoved, rough.wrong]));
+  check(/Fly 2 was early\. It came in on Chadwick/.test(await repOf()), 'and the report says who it came in on', await repOf());
   check(rough.fogAsked && rough.fogKilled, 'the fog machine goes off and has to be killed', JSON.stringify([rough.fogAsked, rough.fogKilled]));
   check(rough.held && second.hold.length > 0 && second.hold.every((l) => l === 'red'), 'while she is dealing Marge holds the cue, and the light stays red', JSON.stringify([rough.held, second.hold.slice(0, 8)]));
   check(rough.mode === 'play' && /Dustin called 14 of 16 cues/.test(rough.end), 'the crawl has the count', rough.end.slice(0, 400));
@@ -1547,9 +1580,13 @@ async function straysAndRaulk(browser) {
     return seated;
   });
   check(pat, 'with a full file Pat From HR is in the front row');
-  const third = await playShow({ early: 1 });
-  const noted = await E(() => { const g = window.__dustin; return { notes: g.showResult.notes, gone: g.wanted.reps[0].gone }; });
-  check(third.st === 'over' && noted.notes === 1 && noted.gone, 'and makes a note of a cue that runs wrong, and leaves with the house', JSON.stringify([third.st, noted]));
+  // two cues pressed on their standby: the first lights cue, and a sound cue once the cast is back in a picture
+  const third = await playShow({ early: [1, 6] });
+  const noted = await E(() => { const g = window.__dustin; return { notes: g.showResult.notes, gone: g.wanted.reps[0].gone, wrong: g.showResult.wrong }; });
+  check(third.st === 'over' && noted.notes === 2 && noted.gone, 'and makes a note of each cue that runs wrong, and leaves with the house', JSON.stringify([third.st, noted]));
+  check(third.unmoved.length === 0 && JSON.stringify(third.reacted) === JSON.stringify([[1, 'lights', 'chadwick', 'Chadwick'], [6, 'sound', 'gerald', 'Gerald']]), 'a lights cue that runs wrong leaves the cast still in the dark while whoever is nearest walks to the exit sign to be lit, and the car horn has Gerald at the lip of the stage looking for the car', JSON.stringify([third.reacted, third.unmoved]));
+  check(third.there.length === 14 && third.missed.length === 0, 'and the next cue that runs right has them all back in its picture', JSON.stringify([third.there, third.missed]));
+  check(noted.wrong.map((o) => o.who).join() === 'Chadwick,Gerald' && /Lights 1 was early[^|]*Chadwick went and stood in it/.test(await repOf()) && /Sound 2 was early[^|]*Gerald went to look for the car/.test(await repOf()), 'the show keeps who each one hit, and the report names them', await repOf());
   await E(() => window.__dustin.hooks.callPlaces());
   const placesAsk = await E(() => (window.__dustin.ui._dlg || { options: [] }).options.map((o) => o.label).join(' | '));
   check(/Run the show/.test(placesAsk) && /Straight to the bows/.test(placesAsk), 'from the second day, places offers the show or the bows', placesAsk);

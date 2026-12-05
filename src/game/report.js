@@ -4,7 +4,8 @@
 // pack sits in if it was invited, and Pat From HR if the file was full.
 //
 // The report is what actually happened in the show (G.showResult), in order,
-// up to REPORT.most of the cues that went wrong and then "and others". A clean
+// up to REPORT.most of the cues that went wrong and then "and others", each
+// with the name of whoever on stage it hit. A clean
 // show still gets one thing found; a skipped show gets the one she called.
 
 import { G, pick } from '../state.js';
@@ -31,9 +32,9 @@ export const report = {
 
   /**
    * What is read out, as [{ who: 'marge' | 'pat', text }].
-   * @param {object} d  result: the show's result, or null; skipped; pat; dogs; diva: her name
+   * @param {object} d  result: the show's result, or null; skipped; pat; dogs
    */
-  script({ result, skipped = false, pat = false, dogs = false, diva = 'the headliner' }) {
+  script({ result, skipped = false, pat = false, dogs = false }) {
     const R = REPORT, out = [], say = (text, who = 'marge') => out.push({ who, text });
     const n = (pair, k) => (k === 1 ? pair[0] : pair[1].replace('{n}', k));
     if (skipped || !result) {
@@ -42,7 +43,7 @@ export const report = {
     } else {
       say(R.open.replace('{of}', result.total));
       const wrong = result.wrong || [];
-      wrong.slice(0, R.most).forEach((w) => say(R.wrong[w.k][w.how].replace('{cue}', cueName(w.k, w.num)).replace('{diva}', diva)));
+      wrong.slice(0, R.most).forEach((w) => say(R.wrong[w.k][w.how].replace('{cue}', cueName(w.k, w.num)).replace('{who}', w.who || SHOW.react.nobody)));
       if (wrong.length > R.most) say(n(R.others, wrong.length - R.most));
       if (result.his) say(n(R.his, result.his));
       if (result.fogAsked) say(result.fogKilled ? R.fogKilled : R.fogLeft);
@@ -59,11 +60,11 @@ export const report = {
   /** The credits are over. done() is the next morning. */
   start(done) {
     if (this.on) return;
-    const d = G.diva, pl = G.player;
+    const pl = G.player;
     this.on = true; this.done = done;
     this.t = 0; this.i = 0; this.nextAt = 1.6;
     const pat = G.endingTier === 'bad', pack = story.thanked('dogs') ? G.dogs.list.filter((x) => x.collected).slice(0, DOGS.length) : [];
-    this.lines = this.script({ result: G.showResult, skipped: story.get('show') === 'skipped', pat, dogs: pack.length > 0, diva: d ? d.name : undefined });
+    this.lines = this.script({ result: G.showResult, skipped: story.get('show') === 'skipped', pat, dogs: pack.length > 0 });
 
     G.mode = 'report';
     G.voice.hush();
