@@ -27,7 +27,8 @@ When an errand starts, a "New errand" message names it and says what to do first
 The monitor in Dustin's office shows how many emails are unread. Walk up to it and press E to read the next one.
 
 - The very first email you read is junk.
-- After that, the day's own email comes first, in order, then any email that starts an errand, then junk again.
+- After that, the day's own email comes first, in order, then email that wants an answer, then any email that starts an errand, then junk again.
+- Email that wants an answer shows its sender and subject and asks what to do, before it is opened (keys 1 to 3, or tap). **Reply** costs what reading it costs, then gives a little patience back. **Ignore** costs nothing, and the email is first in line the next time you sit down after leaving the office. **Reply All** gives a lot of patience back and clears 10 to 30 junk emails, and puts a mark on the [HR file](../Story/Storylines/The-HR-File.md) that stays until the act changes. The monitor shows in red how many still want an answer.
 - Reading one takes the count down by one. Leaving the office puts it up by 20 to 150.
 - Some story emails also write a line in the notebook.
 

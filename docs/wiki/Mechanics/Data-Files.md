@@ -12,7 +12,7 @@ The script files a writer edits: cast.js, missions.js, marquee.js.
 - CAST, POOLS, DUSTIN, DIVA, CASINO, MEETING
 - THREADS, BRIEF, ENDING, TIERS, THANKS, SEEN, HR
 - DOGS, DOG_POOLS, PACK
-- ERRANDS, STORY_MAIL, EMAILS, HEARD
+- ERRANDS, STORY_MAIL, IMPORTANT, TRIAGE, EMAILS, HEARD
 - Replacing the in-joke placeholders
 
 ## See also

@@ -64,7 +64,7 @@ The casino argument is in [The Casino](../Story/Storylines/The-Casino.md) (spoil
 | Achievement | What it says | How |
 | --- | --- | --- |
 | Inbox Two Hundred Forty-Seven | Check your email. | Read one email at the computer in Dustin's office. |
-| Reply All | Read ten emails without leaving the room. | Read ten in a row without leaving the office. |
+| Reply All | Reply all to an email. | Pick Reply All on an email that wants an answer. |
 
 ### Errands
 

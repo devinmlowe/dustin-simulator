@@ -977,12 +977,48 @@ async function straysAndRaulk(browser) {
   await page.keyboard.press('KeyE');
   check(await until(() => Object.keys(window.__dustin.story.mail).join(' ') === 'five0', null, 5000), 'the second email is the first of the day\'s own', await E(() => Object.keys(window.__dustin.story.mail).join(' ')));
   // keep reading: the story's email runs out, and then it is somebody wanting something: form 12-B
-  for (let i = 0; i < 18 && !(await E(() => window.__dustin.save.errands.form && window.__dustin.save.errands.form.st === 1)); i++) {
+  // in between come the ones that want an answer: a sender, a subject and three things to do about it
+  const tri = [];
+  await E(() => { window.__dustin.rage = 20; });
+  for (let i = 0; i < 32 && !(await E(() => window.__dustin.save.errands.form && window.__dustin.save.errands.form.st === 1)); i++) {
     const n = await E(() => window.__dustin.save.mailI);
     await gsleep(0.25);
     await page.keyboard.press('KeyE');
-    await until((n) => window.__dustin.save.mailI > n, n, 5000);
+    await until((n) => { const g = window.__dustin; return g.save.mailI > n || (g.mode === 'dialogue' && !!g.ui._dlg && g.ui._dlg.options.length === 3); }, n, 5000);
+    const t = await E(() => {
+      const g = window.__dustin, d = g.ui._dlg;
+      if (g.mode !== 'dialogue' || !d) return null;
+      return { who: d.who, role: d.role, text: d.text, opts: d.options.map((o) => o.label), inbox: g.save.inbox, read: g.save.mailI, story: Object.keys(g.story.mail).length, open: g.office.open().length };
+    });
+    if (!t) continue;
+    tri.push(t);
+    if (tri.length === 1) await shot('53a-triage');
+    if (tri.length === 2) {
+      // the second is ignored, with the button a phone would use
+      await page.click('#dialog .dlg-opts button:nth-child(2)');
+      await until(() => window.__dustin.mode === 'play' && window.__dustin.office.last && window.__dustin.office.last.pick === 'ignore', null, 5000);
+      t.after = await E(() => { const g = window.__dustin; return { inbox: g.save.inbox, read: g.save.mailI, flag: g.story.get('imp:favour'), last: g.office.last }; });
+    } else {
+      // the rest are answered, by key
+      await page.keyboard.press('Digit1');
+      await until((n) => window.__dustin.mode === 'play' && window.__dustin.save.mailI > n && window.__dustin.office.last && window.__dustin.office.last.pick === 'reply', n, 10000);
+      t.after = await E(() => { const g = window.__dustin; return { inbox: g.save.inbox, read: g.save.mailI, flag: g.story.get('imp:truck'), last: g.office.last }; });
+    }
   }
+  check(tri.length === 8 && tri[0].story === 11, 'email that wants an answer comes after the story\'s, and there are eight of them by the evening', `${tri.length}, after ${tri[0] && tri[0].story} of the story's`);
+  check(!!tri[0] && tri[0].who === 'From: Steve (Rentals)' && /sign for the truck/.test(tri[0].text) && tri[0].opts.length === 3 && /^Reply\./.test(tri[0].opts[0]) && /^Ignore\./.test(tri[0].opts[1]) && /^Reply All\./.test(tri[0].opts[2]), 'it shows its sender and subject, and offers Reply, Ignore and Reply All', JSON.stringify(tri[0]));
+  const tRep = tri[0] && tri[0].after;
+  check(!!tRep && tRep.flag === 'replied' && tRep.last.id === 'truck' && tRep.last.rose === 5 && tRep.last.fell === 4, 'Reply opens it (patience pays the read tax), then answers it (and gets 4 back)', JSON.stringify(tRep));
+  check(!!tRep && tRep.inbox === tri[0].inbox - 1 && tRep.read === tri[0].read + 1 && tri[0].open === 8, 'and it counts as read; until then it was one of the eight on the monitor', JSON.stringify(tri[0]));
+  const tIgn = tri[1] && tri[1].after;
+  check(!!tIgn && tIgn.flag === 'open' && tIgn.inbox === tri[1].inbox && tIgn.read === tri[1].read && tIgn.last.rose === 0 && tIgn.last.fell === 0, 'Ignore is free: nothing is read and nothing is felt', JSON.stringify(tIgn));
+  check(!!tri[2] && /Your availability/.test(tri[2].text), 'and an ignored email is not offered again while he sits there', tri[2] && tri[2].text);
+  const tSaid = await E(() => {
+    const g = window.__dustin, n = g.npcs.find((x) => x.id === 'steve'), l = g.hooks.storyLine(n), again = g.hooks.storyLine(n);
+    return { first: l && l.t, again: again && again.t, open: g.office.open().map((x) => x.id).join(' '), brief: g.story.brief(n) };
+  });
+  check(/You answered the truck email/.test(tSaid.first || '') && !/truck email/.test(tSaid.again || '') && /answered your email/.test(tSaid.brief), 'whoever was answered says so in person, once, and knows it when improvising', JSON.stringify(tSaid));
+  check(tSaid.open === 'favour', 'the monitor counts the one left unanswered', tSaid.open);
   const mail = await E(() => { const g = window.__dustin; return { order: Object.keys(g.story.mail).join(' '), form: (g.save.errands.form || {}).st, read: g.save.mailI, inbox: g.save.inbox }; });
   check(mail.order === 'five0 unsend loadin thought2 five1 technotes tech halfhour five2 headset thought31', 'the story\'s email arrives in order', mail.order);
   check(mail.form === 1, 'and after it, an email is an errand', JSON.stringify(mail));
@@ -1015,6 +1051,42 @@ async function straysAndRaulk(browser) {
   await gsleep(0.5);
   const in2 = await E(() => window.__dustin.save.inbox);
   check(in2 - in1 >= 20 && in2 - in1 <= 150, 'leaving the office puts the number up by 20 to 150', `${in1} -> ${in2}`);
+  // back at the desk, the email he ignored is first in line. This time everybody gets the answer.
+  await calm();
+  await tp(-18.1, 0.2, -16.6, 0, -0.4);
+  await until(() => window.__dustin.office.inside, null, 5000);
+  await E(() => { window.__dustin.rage = 50; });
+  await page.keyboard.press('KeyE');
+  await until(() => { const g = window.__dustin; return g.mode === 'dialogue' && !!g.ui._dlg && g.ui._dlg.options.length === 3; }, null, 5000);
+  const tBack = await E(() => { const g = window.__dustin, d = g.ui._dlg || {}; return { who: d.who, text: d.text, inbox: g.save.inbox, file: g.save.wanted, act: g.story.act }; });
+  check(tBack.who === 'From: Bartholomew' && /A quick favour/.test(tBack.text || ''), 'an ignored email is the first one offered after leaving the office and coming back', JSON.stringify(tBack));
+  await page.keyboard.press('Digit3');
+  await until(() => window.__dustin.mode === 'play' && window.__dustin.office.last && window.__dustin.office.last.pick === 'all', null, 5000);
+  const tAll = await E(() => {
+    const g = window.__dustin, w = g.wanted, n = g.npcs.find((x) => x.id === 'director');
+    const out = { inbox: g.save.inbox, file: g.save.wanted, flag: g.story.get('imp:favour'), last: g.office.last, ach: !!g.save.achievements.triage, open: g.office.open().length };
+    // a long quiet spell in his office, where the file wears off fastest
+    w.quietT = 0; w.update(600);
+    out.quiet = g.save.wanted;
+    out.cards = g.hooks.endingLines('good').join(' | ');
+    out.line = (g.hooks.storyLine(n) || {}).t;
+    return out;
+  });
+  check(tAll.flag === 'all' && tAll.last.fell === 20 && tBack.inbox - tAll.inbox >= 11 && tBack.inbox - tAll.inbox <= 31 && tAll.open === 0, 'Reply All closes it unopened, gives 20 back, and takes 10 to 30 of the junk with it', JSON.stringify({ ...tAll, cards: undefined }));
+  check(tAll.file === tBack.file + 1 && tAll.quiet === tBack.file + 1, 'and puts a mark on the HR file that does not wear off while the act lasts', `${tBack.file} -> ${tAll.file}, after a quiet spell ${tAll.quiet}`);
+  check(tAll.ach && /Dustin replied all/.test(tAll.cards) && !/answered every email/.test(tAll.cards) && /You replied to all of us/.test(tAll.line || ''), 'Reply All is the achievement, a card in the ending, and what its sender brings up', `${tAll.ach} | ${tAll.line} | ${tAll.cards}`);
+  const tLater = await E(() => {
+    const g = window.__dustin, w = g.wanted, a = g.story.act, f = g.save.story.flags;
+    (g.actT = 1e6, g.story.setAct(a ? a - 1 : 1)); g.story.setAct(a);
+    w.quietT = 0; w.update(600);
+    // the same day with every one of them answered
+    f['imp:favour'] = 'replied';
+    const cards = g.hooks.endingLines('good').join(' | ');
+    f['imp:favour'] = 'all';
+    return { file: g.save.wanted, cards };
+  });
+  check(tLater.file < 1, 'once the act changes the mark can wear off like any other', String(tLater.file));
+  check(/answered every email that needed an answer/.test(tLater.cards) && !/Dustin replied all/.test(tLater.cards), 'answering every one of them is a card in the ending too', tLater.cards);
   const cat = await E(() => window.__dustin.catPos());
   await tp(cat.x, cat.y, cat.z + 1.3, 0, -0.6);
   await page.keyboard.press('KeyE');
