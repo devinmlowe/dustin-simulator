@@ -1593,6 +1593,13 @@ export const ACT_GATE = 3;
 //     from the one before it, and while the drop is in nobody is up, because
 //     up is behind it.
 //   places: the picture they hold in the dark, before the first cue.
+//   react: what they do when a cue runs wrong, by kind, from wherever they are
+//     standing. lights: whoever is nearest the exit sign walks to it and takes
+//     `pose` there, and the others hold `rest` in the dark. sound: `who` goes
+//     to the lip of the stage in `pose`. fly: whoever the drop lands on takes
+//     `pose`. walk is the show seconds they have to get there; nobody is who
+//     it hit when there was nobody on the stage. They stay like that until a
+//     cue runs right.
 //   walk: show seconds the cast has to get to a picture, by part.
 //   tempo: seconds. lead is standby to "go"; gap is "go" to the next standby;
 //     step is "go" to "go" in the run.
@@ -1634,6 +1641,7 @@ export const SHOW = {
       pic: { star: 'centre down: bow', chadwick: 'left in: bow', brynleigh: 'right in: bow', gerald: 'centre: bow' } },
   ],
   places: { star: 'centre: still', chadwick: 'left: still', brynleigh: 'right: still', gerald: 'centre up: still' },
+  react: { lights: { pose: 'present', rest: 'still' }, sound: { who: 'gerald', pose: 'look' }, fly: { pose: 'duck' }, walk: 1.4, nobody: 'nobody' },
   walk: { slow: 2.2, mid: 1.6, fast: 0.9, last: 1.2 },
   tempo: { first: 5, slow: { lead: 3, gap: 3.6 }, mid: { lead: 2.4, gap: 2.6 }, fast: { lead: 3.4, step: 2.2 }, last: { pause: 3.6, lead: 3 } },
   at: { fake: [2, 8, 13], kyle: 4, fog: 7, hr: 9, diva: 10, pack: 11 },
@@ -1671,8 +1679,8 @@ export const SHOW = {
     his: ['{cue}.', 'That one went on his "go". It does not count as yours.'],
     fake: ['That was Other Dustin.', 'He has a headset. The next cue is his now.'],
   },
-  // where a cue ends up when it is called wrong, by kind
-  wrong: { lights: 'It is on the exit sign.', sound: 'That was the car horn from the second act.', fly: 'It came in on {diva}.' },
+  // where a cue ends up when it is called wrong, by kind, and who it hit
+  wrong: { lights: 'It is on the exit sign. So is {who}.', sound: 'That was the car horn from the second act. {who} is looking for the car.', fly: 'It came in on {who}.' },
   fog: ['The fog machine has gone off.', 'Nobody called that. The house smells of apple.'],
   fogKilled: ['Fog off.', 'The front row can see each other again.'],
   lou: ['Row K, on the aisle.', 'One figure is still clapping.'],
@@ -1699,6 +1707,7 @@ export function showCard(n) {
 // --------------------------------------------------------------- REPORT ---
 // After the credits (src/game/report.js): Marge reads the show report to
 // Dustin in his office. most: how many wrong cues she reads before "and others".
+// {who} in a wrong cue's line is whoever on stage it hit.
 export const REPORT = {
   title: ['AFTER.', "Dustin's office. Marge has the show report."],
   skip: 'Skip',
@@ -1706,16 +1715,16 @@ export const REPORT = {
   open: 'Show report. One performance. {of} cues.',
   wrong: {
     lights: {
-      early: '{cue} was early. It lit the exit sign. The exit sign got a round.',
-      late: '{cue} was late. It ran itself, onto the exit sign.',
+      early: '{cue} was early. It lit the exit sign. {who} went and stood in it. They got a round.',
+      late: '{cue} was late. It ran itself, onto the exit sign. {who} followed it.',
     },
     sound: {
-      early: '{cue} was early. It was the car horn. There is no car in this show.',
-      late: '{cue} was late. It was the car horn, after the car had gone. There is no car.',
+      early: '{cue} was early. It was the car horn. {who} went to look for the car. There is no car in this show.',
+      late: '{cue} was late. It was the car horn, after the car had gone. {who} is still looking. There is no car.',
     },
     fly: {
-      early: '{cue} was early. It came in on {diva}. She has taken it as a note.',
-      late: '{cue} was late. It came in on {diva}. She bowed.',
+      early: '{cue} was early. It came in on {who}, who has taken it as a note.',
+      late: '{cue} was late. It came in on {who}, who bowed.',
     },
   },
   // [one, more than one]

@@ -284,10 +284,10 @@ export function setLayer(obj, layer) {
   obj.traverse((o) => o.layers.set(layer));
 }
 
-/** The poses a stage picture can ask for (SHOW.cues in src/data/cast.js). */
-export const POSES = ['still', 'talk', 'sad', 'jazz', 'reach', 'present', 'bow'];
+/** The poses a stage picture can ask for (SHOW.cues in src/data/cast.js), and the two a wrong cue gets (SHOW.react). */
+export const POSES = ['still', 'talk', 'sad', 'jazz', 'reach', 'present', 'bow', 'look', 'duck'];
 
-/** Pose the limbs. mode: 'idle' | 'walk' | 'talk' | 'tpose' | 'sad' | 'jazz' | 'still' | 'reach' | 'present' | 'bow' */
+/** Pose the limbs. mode: 'idle' | 'walk' | 'talk' | 'tpose' | 'sad' | 'jazz' | 'still' | 'reach' | 'present' | 'bow' | 'look' | 'duck' */
 export function poseHumanoid(h, mode, t, amt = 1) {
   const P = h.parts;
   const s = Math.sin(t), c = Math.cos(t);
@@ -342,6 +342,22 @@ export function poseHumanoid(h, mode, t, amt = 1) {
     P.legR.rotation.set(0, 0, 0.1);
     P.armL.rotation.set(-0.25, 0, -1.05 + Math.sin(t * 0.8) * 0.05);
     P.armR.rotation.set(-0.25, 0, 1.05 - Math.sin(t * 0.8) * 0.05);
+  } else if (mode === 'look') {
+    // a hand up to shade the eyes, and a long slow look from one side of the house to the other
+    P.legL.rotation.set(0, 0, -0.1);
+    P.legR.rotation.set(0, 0, 0.1);
+    P.armL.rotation.set(0, 0, -0.06);
+    P.armR.rotation.set(-2.5, 0, -0.45);
+    P.torso.rotation.set(0.18, Math.sin(t * 0.35) * 0.5, 0);
+    P.head.rotation.set(-0.1, Math.sin(t * 0.35) * 0.45, 0);
+  } else if (mode === 'duck') {
+    // under something that has just come in: folded over, with both arms up over the head
+    P.legL.rotation.set(-0.3, 0, -0.12);
+    P.legR.rotation.set(-0.3, 0, 0.12);
+    P.armL.rotation.set(-2.6, 0, 0.35);
+    P.armR.rotation.set(-2.6, 0, -0.35);
+    P.torso.rotation.x = 0.75;
+    P.head.rotation.x = 0.45;
   } else if (mode === 'bow') {
     P.legL.rotation.set(0, 0, 0);
     P.legR.rotation.set(0, 0, 0);

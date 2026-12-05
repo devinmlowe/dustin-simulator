@@ -20,7 +20,11 @@
 // On the stage are the headliner and the three actors who live there. Every
 // cue has a stage picture (`pic` in SHOW.cues): a mark and a pose for each of
 // them, and they walk to it when the cue runs right. A cue that runs wrong
-// leaves them where they were.
+// gets a reaction instead (SHOW.react), from wherever they were standing: a
+// wrong lights cue leaves them in the dark and whoever is nearest walks to the
+// exit sign to be lit; the car horn has Gerald at the lip of the stage looking
+// for the car; the drop lands on whoever is under it. The next cue that runs
+// right puts them back in a picture.
 
 import * as THREE from 'three';
 import { G, pick, rand } from '../state.js';
@@ -42,6 +46,7 @@ const CAST = ['chadwick', 'brynleigh', 'gerald']; // on with the headliner; ever
 const POOL = { right: 0, centre: 1, left: 2 };
 const SPOT = { up: [0, -2.4], down: [0, 1.6], in: [1.7, 0], out: [-1.5, 0] };
 const FRONT = [[-2.4, -5.4], [2.4, -5.4]]; // her guards, on the house floor in front of the apron
+const LIP = -7.6; // how far downstage somebody goes to look for a car
 const WING = [11.1, -18.2]; // by the desk, behind Dustin: for whoever lives on the stage and is not in the show
 const KENNEL = [10.9, -17.5]; // and for a dog that has followed him on
 const LAMP = { off: 0x1a1a1a, red: 0xff3b30, green: 0x3dff6e };
@@ -112,11 +117,43 @@ export const show = {
     for (const m of this.picture(n)) {
       const q = m.npc;
       if (!q) continue;
-      const up = !q.rag && q.state !== 'getup';
-      if (up && !secs) q.pos.set(m.x, 1, m.z);
-      // metres a second of show time; whoever is on the floor walks it at an ordinary pace when they are up
-      q.mark = { x: m.x, z: m.z, pose: m.pose, rate: up && secs ? Math.hypot(m.x - q.pos.x, m.z - q.pos.z) / secs : 3, speed: 0 };
+      if (!secs && !q.rag && q.state !== 'getup') q.pos.set(m.x, 1, m.z);
+      this.send(q, m.x, m.z, m.pose, secs);
     }
+  },
+
+  /** One of the cast, to a spot and a pose, with `secs` of show time to get there. */
+  send(q, x, z, pose, secs) {
+    const up = !q.rag && q.state !== 'getup';
+    // metres a second of show time; whoever is on the floor walks it at an ordinary pace when they are up
+    q.mark = { x, z, pose, rate: up && secs ? Math.hypot(x - q.pos.x, z - q.pos.z) / secs : 3, speed: 0 };
+  },
+
+  /**
+   * A cue has run wrong, and the people on stage have noticed. Who it hit goes
+   * by where they are standing (the mark they are on, or on the way to), and
+   * that is who is returned.
+   */
+  react(c) {
+    const R = SHOW.react, cast = this.cast().filter((q) => q.mark);
+    const nearest = ([x, z]) => cast.reduce((a, q) => (!a || Math.hypot(q.mark.x - x, q.mark.z - z) < Math.hypot(a.mark.x - x, a.mark.z - z) ? q : a), null);
+    let who = null;
+    if (c.k === 'lights') {
+      // in the dark, all of them; and the one nearest the only light there is goes and stands in it
+      who = nearest(EXIT);
+      for (const q of cast) {
+        if (q === who) this.send(q, EXIT[0], EXIT[1], R.lights.pose, R.walk);
+        else q.mark.pose = R.lights.rest;
+      }
+    } else if (c.k === 'sound') {
+      // there is a car in the second act. This is not the second act
+      who = cast.find((q) => q.id === R.sound.who) || null;
+      if (who) this.send(who, who.mark.x, LIP, R.sound.pose, R.walk);
+    } else {
+      who = nearest([DROP.on[0], DROP.on[2]]);
+      if (who) who.mark.pose = R.fly.pose;
+    }
+    return who;
   },
 
   /** The cast is the show's for as long as it runs: on every frame, whoever is on their feet is on the way to their mark or on it. */
@@ -322,7 +359,7 @@ export const show = {
 
   /** A cue has run, one way or another: 'on' | 'early' | 'late'. */
   resolve(c, how) {
-    const S = SHOW, H = S.headset, cue = this.name(c), d = G.diva;
+    const S = SHOW, H = S.headset, cue = this.name(c);
     c.state = how;
     if (this.cur === c) this.cur = null;
     const right = how === 'on', good = right && !c.his;
@@ -331,6 +368,7 @@ export const show = {
     else if (c.k === 'sound') G.sound.sfx(right ? c.def.sfx : S.wrongSfx);
     else if (right) this.fly(c.def.fly);
     else { this.fly('on'); G.sound.sfx('thud'); G.after(3, () => { if (this.on && this.dropTo === 'on') this.fly(c.def.fly); }); }
+    const hit = right ? null : this.react(c);
     if (right) this.block(c.n, S.walk[part]);
     // the blackout is not quite black if somebody was said good night to
     if (last) fade(story.thanked('ghost') ? 0.9 : 1, 1.6);
@@ -339,10 +377,10 @@ export const show = {
     if (good) { addScore(S.points); if (c.k !== 'sound') G.sound.sfx('select'); G.ui.toast(S.toast.on[0].replace('{cue}', cue), `+${S.points}`); }
     else {
       if (c.k === 'lights') G.sound.sfx('error');
-      const tt = right ? S.toast.his : [S.toast[how][0], S.wrong[c.k].replace('{diva}', d ? d.name : 'the headliner')];
+      const tt = right ? S.toast.his : [S.toast[how][0], S.wrong[c.k].replace('{who}', hit ? hit.name : S.react.nobody)];
       G.ui.toast(tt[0].replace('{cue}', cue), tt[1], 'bad');
     }
-    if (!right) { this.wrong.push({ n: c.n, k: c.k, num: c.num, how }); this.note(); }
+    if (!right) { this.wrong.push({ n: c.n, k: c.k, num: c.num, how, who: hit ? hit.name : S.react.nobody }); this.note(); }
     // Marge has one thing to say about each kind, once, when there is room to say it
     const kind = good ? 'on' : right ? 'early' : how;
     if (!this.said[kind] && part !== 'fast' && !last) { this.said[kind] = 1; G.after(0.9, () => { if (this.on) this.head('marge', H[kind]); }); }

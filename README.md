@@ -74,12 +74,17 @@ belongs on the stage, stands by the desk. Afterwards the guards pick up where th
 On it are the headliner and the three actors who live there: Chadwick, Brynleigh and Gerald. Every cue
 has a stage picture, a pool of light and a pose for each of them, and when the cue runs right they walk
 to it: the lights find her, the drop comes in behind them, the three go upstage and leave her alone in
-the middle, the run of four is four pictures in a row, and they bow into the blackout. A cue that runs
-wrong leaves them standing in the picture before. The pictures are `pic` in `SHOW.cues`
-(`src/data/cast.js`).
+the middle, the run of four is four pictures in a row, and they bow into the blackout. The pictures are
+`pic` in `SHOW.cues` (`src/data/cast.js`).
+
+A cue that runs wrong gets a reaction instead, from wherever they were standing. A wrong lights cue
+leaves them still in the dark, and whoever is nearest the exit sign walks over to be lit by it. The car
+horn has Gerald at the lip of the stage with a hand over his eyes, looking for the car. The drop lands
+on whoever is under it, headliner or not, and they duck. They stay like that until a cue runs right
+(`react` in `SHOW`).
 
 After the credits Marge reads the show report to Dustin in his office: what actually went wrong, in
-order. It can be skipped.
+order, and who on stage it hit. It can be skipped.
 
 The light says what time it is: a low sun in the morning, a high one at two, and by half hour the sun has
 gone, the street lamps and the marquee are on, and the sky is blue going on dark.
