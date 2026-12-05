@@ -35,8 +35,9 @@ Set up in claude.ai (claude.ai/code/routines), not in this repository:
 
 ### 1. Check it should start
 
-First find the issue. If the event that started the session names it, use
-that. If not, list the open issues labelled `agent-ready` and take the one
+First find the issue. A run started by the trigger receives a
+`<github-trigger-context>` block naming the event (`issues.labeled`) and the
+issue: use that. Without one (a manual **Run now**), list the open issues labelled `agent-ready` and take the one
 whose `agent-ready` label was added most recently, skipping any that already
 have an open pull request. If there is none, stop.
 
