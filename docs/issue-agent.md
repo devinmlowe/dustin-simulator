@@ -79,7 +79,8 @@ helper lives) are the session's to make.
 - Never skip, loosen or delete a smoke check to get it green.
 
 Before pushing: `npm ci`, `npm run build`, `npm run smoke:fast`, and
-`npm run smoke` when the change reaches past the first few sections.
+`npm run smoke` (or `npm run smoke:parallel`, the same checks in a third of
+the time) when the change reaches past the first few sections.
 `npm run wiki:links` when `docs/wiki` changed.
 
 ### 5. Open the pull request
@@ -94,7 +95,8 @@ Before pushing: `npm ci`, `npm run build`, `npm run smoke:fast`, and
 The owner allows these pull requests to auto-merge when they are clean.
 Clean means all of these:
 
-- `smoke:fast` and the full `smoke` both passed locally on the final commit.
+- `smoke:fast` and the full `smoke` (or `smoke:parallel`) both passed locally
+  on the final commit.
 - The diff stays inside the issue's scope and touches nothing under
   `.github/`.
 - Nothing from step 3 came up during the build.
