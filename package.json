@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "smoke": "node scripts/smoke.cjs",
     "smoke:fast": "node scripts/smoke.cjs --fast",
+    "smoke:parallel": "node scripts/smoke.cjs --parallel",
     "wiki:links": "node scripts/wiki-links.mjs",
     "wiki:check": "node scripts/wiki-links.mjs --check"
   },

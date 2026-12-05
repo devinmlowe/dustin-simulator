@@ -57,11 +57,15 @@ npm ci
 npm run build
 npm run smoke:fast   # about two minutes
 npm run smoke        # the whole thing, when the change touches anything past the first few sections
+npm run smoke:parallel   # the same checks, its five groups side by side: about a third of the time
 npm run wiki:links   # when the change touches docs/wiki: checks the links, rewrites the backlinks
 ```
 
 A change to how the game behaves comes with a change to `scripts/smoke.cjs`.
-Checks there wait on game state, never on the clock.
+Checks there wait on game state, never on the clock. The script runs in five
+groups (`first`, `house`, `ending`, `others`, `strays`), each on its own page
+with its own day: a group sets up the state it needs and relies on nothing an
+earlier group left behind. `npm run smoke -- --only=house` runs one.
 
 ## Opening the pull request
 

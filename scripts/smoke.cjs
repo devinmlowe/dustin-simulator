@@ -2,6 +2,7 @@
 //   npm run build && npm run smoke [outDir]
 //   npm run build && npm run smoke:fast [outDir]   the first few sections only; CI's required check
 //   npm run smoke -- --only=house,ending           some of the groups (first, house, ending, others, strays)
+//   npm run smoke:parallel [outDir]                every group at once, a process each: the same checks in a third of the time
 // The run is in groups. Each opens its own page and starts its own day, so a
 // group passes or fails the same alone, in any order, or beside the others in
 // another process: nothing a group needs is left behind by the one before it.
@@ -16,6 +17,7 @@ const { chromium, devices } = require('playwright');
 const argv = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 // --fast: boot, movement, the roof, props, shoving, dialogue and errands, then stop. A couple of minutes instead of a quarter of an hour.
 const FAST = process.argv.includes('--fast');
+const PARALLEL = process.argv.includes('--parallel');
 const ONLY = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
 const out = path.resolve(argv[0] || 'shots');
 const file = 'file://' + path.resolve(__dirname, '..', 'dist', 'index.html');
@@ -84,6 +86,8 @@ async function straysAndRaulk(browser) {
   await until(() => window.__dustin.mode === 'play');
   // keep Dustin level-headed and unbothered: this run is about the board and the dogs
   await E(() => { const g = window.__dustin; g.showTasks = false; setInterval(() => { g.rage = Math.min(g.rage, 30); g.save.wanted = 0; for (const n of g.npcs) n.cool = 999; }, 200); });
+  // (and only then take two seconds to measure the machine: left to themselves, somebody starts a conversation)
+  await pace(E);
 
   section('raulk');
   await E(() => { const g = window.__dustin; g.showTasks = false; const t = g.npcs.find((n) => n.id === 'trent'); if (t) { t.pos.set(21, 0.1, 44); t.state = 'scripted'; } });
@@ -373,16 +377,19 @@ function kit(page) {
   return { shot, E, until, gsleep, walkUntil, calm, tp, pos, mode, stats, task, day, marks, talkTo, line };
 }
 
-const measure = (E) => E(() => new Promise((res) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else res(Math.round(n / 2)); }; requestAnimationFrame(f); }));
+// How slow this machine is, measured with the game running, and every wait in the group stretched to match.
+async function pace(E) {
+  const fps = await E(() => new Promise((res) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else res(Math.round(n / 2)); }; requestAnimationFrame(f); }));
+  SLOW = Math.min(12, Math.max(1, (20 / Math.max(fps, 1)) * 1.5));
+  console.log(`  (headless software rendering: ${fps} fps; waits stretched ${SLOW.toFixed(1)}x)`);
+}
 
 // A group after the first starts its own day the way the first does, without the checks on the way:
 // press Start, measure the machine, calm everybody down, and stand at the spawn point facing the stage.
 async function begin(page, { E, until, gsleep, calm, tp }) {
   await page.click('#btn-start');
   await until(() => window.__dustin.mode === 'play');
-  const fps = await measure(E);
-  SLOW = Math.min(12, Math.max(1, (20 / Math.max(fps, 1)) * 1.5));
-  console.log(`  (headless software rendering: ${fps} fps; waits stretched ${SLOW.toFixed(1)}x)`);
+  await pace(E);
   await gsleep(0.8);
   await calm();
   await tp(1.4, 0.2, -28.6, Math.PI, 0);
@@ -406,9 +413,7 @@ async function first(browser) {
   check((await mode()) === 'play', 'starts in play mode');
   // The tracker is filled on the game's own tick, a few frames after play begins.
   check(await until(() => /Today: 0\/10 jobs/i.test(document.querySelector('#tracker').innerText), null, 30000), 'the goal is on screen from the start', await E(() => document.querySelector('#tracker').innerText.replace(/\n/g, ' / ')));
-  const fps = await measure(E);
-  SLOW = Math.min(12, Math.max(1, (20 / Math.max(fps, 1)) * 1.5));
-  console.log(`  (headless software rendering: ${fps} fps; waits stretched ${SLOW.toFixed(1)}x)`);
+  await pace(E);
   await gsleep(0.8);
   await shot('02-start');
   await calm();
@@ -848,8 +853,8 @@ async function first(browser) {
 
 async function house(browser) {
   const page = await open(browser);
-  const { shot, E, until, gsleep, walkUntil, calm, tp, pos, mode, stats, task, day, marks, talkTo, line } = kit(page);
-  await begin(page, kit(page));
+  const k = kit(page), { shot, E, until, gsleep, walkUntil, calm, tp, pos, mode, stats, task, day, marks, talkTo, line } = k;
+  await begin(page, k);
 
   section('diva');
   await calm();
@@ -1049,8 +1054,9 @@ async function house(browser) {
   check(in2 - in1 >= 20 && in2 - in1 <= 150, 'leaving the office puts the number up by 20 to 150', `${in1} -> ${in2}`);
   const cat = await E(() => window.__dustin.catPos());
   await tp(cat.x, cat.y, cat.z + 1.3, 0, -0.6);
+  const atCat = await E(() => { const g = window.__dustin; return `prompt "${document.querySelector('#prompt').textContent}", mode ${g.mode}, busy: ${g.npcs.filter((n) => n.busy).map((n) => n.id + ' ' + n.state).join(', ') || 'nobody'}`; });
   await page.keyboard.press('KeyE');
-  check(await until(() => !!window.__dustin.save.tasks.cat, null, 5000), 'petting the cat completes the task');
+  check(await until(() => !!window.__dustin.save.tasks.cat, null, 5000), 'petting the cat completes the task', atCat + ' -> ' + await E(() => `mode ${window.__dustin.mode}, "${document.querySelector('#prompt').textContent}"`));
   const r0 = await E(() => Object.keys(window.__dustin.save.rats).length);
   await tp(-19, 0.2, -29, 0);
   check(await until((n) => Object.keys(window.__dustin.save.rats).length === n + 1, r0, 5000), "walking into one of the publisher's rats collects it");
@@ -1310,10 +1316,26 @@ async function house(browser) {
 
 async function ending(browser) {
   const page = await open(browser);
-  const { shot, E, until, gsleep, walkUntil, calm, tp, pos, mode, stats, task, day, marks, talkTo, line } = kit(page);
-  await begin(page, kit(page));
-  // the evening with the day's jobs done, which is where the groups before this one used to leave it
-  await E(() => { const g = window.__dustin; (g.actT = 1e6, g.story.setAct(2)); for (const t of g.hooks.taskList()) g.save.tasks[t.id] = 1; });
+  const k = kit(page), { shot, E, until, gsleep, walkUntil, calm, tp, pos, mode, stats, task, day, marks, talkTo, line } = k;
+  await begin(page, k);
+  // The day as the sections before this one used to leave it, set here so the group needs none of them:
+  // the evening, eight jobs done, the errands run, the threads with Kyle, Marge, Lou and the ghost light
+  // played out, and what Dustin wrote down along the way.
+  await E(() => {
+    const g = window.__dustin, s = g.save;
+    (g.actT = 1e6, g.story.setAct(2));
+    for (const id of ['diva', 'focus', 'cable', 'email', 'cat', 'ghost', 'actors', 'meeting']) s.tasks[id] = 1;
+    Object.assign(s.story.flags, { kyleLine: 1, kyleHint: 1, fog: 'fixed', kyleTold: 1, divaStage: 3, casino: 'theatre', margeGap: 1, metSat: 1, report: 'good', louM: 1, louA: 1, louWear: 1, ghostFirst: 1, ghostAsked: 3, ghost: 3, od1: 1, od2: 1, walkout: 1 });
+    for (const who of ['kyle', 'marge', 'lou', 'ghost']) s.story.thanks[who] = 1;
+    for (const id of ['five0', 'unsend', 'loadin', 'thought2', 'five1', 'technotes', 'tech', 'halfhour', 'five2', 'headset', 'thought31']) s.story.mail[id] = 1;
+    for (const [id, st, step, have] of [['comp', 2, 2, 0], ['coffee', 2, 1, 1], ['sandwich', 2, 1, 1], ['form', 2, 2, 0], ['report', 2, 2, 0], ['wrongdustin', 2, 0, 0], ['three', 2, 1, 0]]) s.errands[id] = { st, step, have };
+    s.notes.push('Kyle knows about a noise. It is also a smell.', 'Kyle wants to "unsend" the fog machine.', 'Lou has never seen a show. Nobody ever brought a ticket.',
+      'The ghost light: "Somebody left the work lights on in the dimmer room. It was not me this time. Turn them off."',
+      'The ghost light: "Stand here. With me. Fifteen seconds. They put me out and they run. Nobody stands."',
+      'The ghost light: "When you go tonight, say good night. Not to the house. To me."');
+    g.flags.ghostLit = true;
+    g.hooks.taskList();
+  });
 
   section('rage + meltdown');
   await calm();
@@ -1674,9 +1696,12 @@ async function ending(browser) {
 }
 
 async function others(browser) {
-  // what an ordinary load calls the publisher, to set beside a pinned one below
+  // an ordinary load: what it calls the publisher, to set beside a pinned one below, and how slow this machine is
   const plain = await open(browser);
   const brand = { name: await plain.evaluate(() => window.__dustin.brand.name) };
+  await plain.click('#btn-start');
+  await untilOn(plain)(() => window.__dustin.mode === 'play');
+  await pace((fn, a) => plain.evaluate(fn, a));
   await plain.context().close();
 
   section('AI NPCs (relay mocked)');
@@ -1838,14 +1863,34 @@ async function others(browser) {
   await page3.context().close();
 }
 
+// --parallel: a process for each group, all at once. Each writes its own log beside the screenshots; a
+// group that fails has its log printed in full, and the run fails if any group does.
+async function besideEachOther(names) {
+  const { spawn } = require('child_process');
+  const done = await Promise.all(names.map((name) => new Promise((res) => {
+    const log = path.join(out, `smoke-${name}.log`), fd = fs.openSync(log, 'w');
+    spawn(process.execPath, [__filename, out, `--only=${name}`], { stdio: ['ignore', fd, fd] }).on('exit', (code) => {
+      fs.closeSync(fd);
+      console.log(`${code ? 'FAIL' : 'ok  '} ${name}  (+${Math.round((Date.now() - T0) / 1000)} s)  ${log}`);
+      res({ name, code, log });
+    });
+  })));
+  const failed = done.filter((d) => d.code);
+  for (const d of failed) console.log(`\n===== ${d.name} =====\n` + fs.readFileSync(d.log, 'utf8'));
+  console.log(failed.length ? `\n${failed.length} of ${done.length} groups FAILED: ${failed.map((d) => d.name).join(', ')}` : `\nall ${done.length} groups passed  (${Math.round((Date.now() - T0) / 1000)} s)`);
+  process.exit(failed.length ? 1 : 0);
+}
+
 const GROUPS = { first, house, ending, others, strays: straysAndRaulk };
 
 (async () => {
   const unknown = ONLY.filter((g) => !GROUPS[g]);
   if (unknown.length) { console.error(`no such group: ${unknown.join(', ')} (there are: ${Object.keys(GROUPS).join(', ')})`); process.exit(2); }
   fs.mkdirSync(out, { recursive: true });
+  if (PARALLEL) return besideEachOther(ONLY.length ? ONLY : Object.keys(GROUPS));
   // Full Chromium, not the headless shell: on macOS the shell refuses the pointer lock, and the lock check below needs it held.
   const browser = await chromium.launch({ args: ARGS, channel: 'chromium' });
+  if (FAST) console.log('(--fast: the first group only, as far as the HR file)');
   for (const [name, run] of Object.entries(GROUPS)) if (FAST ? name === 'first' : !ONLY.length || ONLY.includes(name)) await run(browser);
   await finish(browser);
 })().catch((e) => { console.error(e); process.exit(2); });
