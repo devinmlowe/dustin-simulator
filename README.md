@@ -118,7 +118,21 @@ time of day, and what that person must not give away yet. The story's own scenes
   thirty seconds on professionalism. Sit through it and the file gets lighter. Or shove the
   presenter and make for the door, and find out how many people HR employs (or, later in the
   day, what else can happen: there are four ways out, and the story decides which comes next).
-  How full the file is when he calls places decides which of three endings he gets.
+- **HR is the day's boss.** Whatever goes on the file also goes on Dustin's **record**, and the
+  record does not wear off: only taking in a stray or sitting through a presentation takes
+  anything off it. The record, not the file, decides which of three endings he gets, so keeping
+  his head down for two minutes before calling places no longer changes anything. It is not on
+  the screen. It is on the presentation's first slide, and on page 94 of Marge's report.
+  The presentation fights back: his patience goes while it plays, faster on every slide, and
+  some slides end in a **pop quiz** (1-3, or a tap; about four seconds). The right answer is
+  always the most HR one. Get it right and the next slide goes easier; get it wrong, or say
+  nothing, and there is one more slide. Melt down in front of HR and he is **written up**: the
+  file is full, one mark of it stays for the rest of the day, HR takes one of his coffees out
+  of the production meeting, and it goes on the record. Each visit in a day is longer and
+  faster and takes less off, so sitting through it is a good first answer and a poor third.
+  Call places with a record that is not good and there is a **performance review** first, the
+  hardest presentation there is: get through it and the day ends a band better than it went,
+  get written up and it ends badly, leave and the record stands.
 - **A day in three acts.** 9:00 AM load-in, 2:00 PM tech, 7:30 PM half hour. Only the to-do
   list knows: it shows the morning's five jobs, three of them done opens the afternoon's, and
   so on. Nothing in town is ever locked, and a job done before the list asks for it is ticked
@@ -173,6 +187,7 @@ npm run dev        # http://localhost:5173
 npm run build      # writes dist/index.html, the whole game in one file
 npm run smoke      # end-to-end test of the built file in headless Chromium (about 15 minutes)
 npm run smoke:fast # its first few sections only (about 2 minutes)
+npm run smoke:parallel # the same checks as smoke, its five groups side by side (about 8 minutes on four cores)
 ```
 
 The smoke test needs a Chromium for Playwright: `npx playwright install chromium`, once.
@@ -180,7 +195,7 @@ The smoke test needs a Chromium for Playwright: `npx playwright install chromium
 `dist/index.html` can be opened straight from disk or hosted anywhere. Pushing to `main`
 builds and publishes it to GitHub Pages (`.github/workflows/pages.yml`).
 
-Changes reach `main` through pull requests that merge by themselves once the fast smoke test
+Changes reach `main` through pull requests that merge by themselves once the smoke test
 and an automated review of the diff both pass. [`CLAUDE.md`](CLAUDE.md) has the details.
 
 ## Make it yours: the script

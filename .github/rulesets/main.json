@@ -31,7 +31,11 @@
         "required_status_checks": [
           { "context": "test", "integration_id": 15368 },
           { "context": "agent-review", "integration_id": 15368 },
-          { "context": "pr-title", "integration_id": 15368 }
+          { "context": "pr-title", "integration_id": 15368 },
+          { "context": "smoke (first)", "integration_id": 15368 },
+          { "context": "smoke (house)", "integration_id": 15368 },
+          { "context": "smoke (ending)", "integration_id": 15368 },
+          { "context": "smoke (others,strays)", "integration_id": 15368 }
         ]
       }
     }

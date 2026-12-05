@@ -234,6 +234,12 @@ export const ui = {
     };
   },
 
+  /** The small line beside the name, changed while the box is open (a countdown). */
+  dialogRole(text) {
+    const s = this.el.dialog.querySelector('.dlg-who small');
+    if (s) s.textContent = text;
+  },
+
   dialogPick(i) {
     const o = this._dlg;
     if (o && o.options && o.options[i] && !o.locked) o.onPick(i);

@@ -1,6 +1,12 @@
 // End-to-end check of the built single-file game in headless Chromium.
 //   npm run build && npm run smoke [outDir]
 //   npm run build && npm run smoke:fast [outDir]   the first few sections only; CI's required check
+//   npm run smoke -- --only=house,ending           some of the groups (first, house, ending, others, strays)
+//   npm run smoke -- --retry                       a group that fails is run once more, and a pass on the second attempt says so
+//   npm run smoke:parallel [outDir]                every group at once, a process each: the same checks in a third of the time
+// The run is in groups. Each opens its own page and starts its own day, so a
+// group passes or fails the same alone, in any order, or beside the others in
+// another process: nothing a group needs is left behind by the one before it.
 // Drives the real page (keyboard, touch and a debug handle), asserts on game
 // state, saves screenshots, and exits non-zero on any failure or page error.
 // Software WebGL is slow, and the game slows down below 20 fps rather than
@@ -12,6 +18,9 @@ const { chromium, devices } = require('playwright');
 const argv = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 // --fast: boot, movement, the roof, props, shoving, dialogue and errands, then stop. A couple of minutes instead of a quarter of an hour.
 const FAST = process.argv.includes('--fast');
+const PARALLEL = process.argv.includes('--parallel');
+const RETRY = process.argv.includes('--retry');
+const ONLY = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
 const out = path.resolve(argv[0] || 'shots');
 const file = 'file://' + path.resolve(__dirname, '..', 'dist', 'index.html');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -19,8 +28,28 @@ const fails = [];
 const errors = [];
 const check = (ok, msg, extra = '') => {
   console.log((ok ? '  ok   ' : '  FAIL ') + msg + (extra !== '' ? '  [' + extra + ']' : ''));
-  if (!ok) fails.push(msg);
+  if (!ok) { fails.push(msg); witness(msg, fails.length); }
 };
+// A check that fails some of the time has to explain itself the one time it does. So a failure is followed
+// by a line saying what the game was doing (mode, place, prompt, who was near and in what state) and a
+// screenshot, fail-N.png. Both are taken a moment after the check, from the page opened last.
+let current = null;
+const witnessed = [];
+function witness(msg, n) {
+  const page = current;
+  if (!page) return;
+  witnessed.push((async () => {
+    const at = await page.evaluate(() => {
+      const g = window.__dustin;
+      if (!g || !g.player) return 'no game on the page';
+      const p = g.player.pos, prompt = document.querySelector('#prompt');
+      const near = g.npcs.filter((n) => !n.gone && Math.hypot(n.pos.x - p.x, n.pos.z - p.z) < 8).map((n) => `${n.id} ${n.state}${n.busy ? ' busy' : ''}${n.rag ? ' down' : ''}`);
+      return `mode ${g.mode}, ${g.areaName || 'nowhere'} (${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}), act ${g.story ? g.story.act : '?'}, prompt "${prompt ? prompt.textContent : ''}", near: ${near.join(', ') || 'nobody'}`;
+    }).catch((e) => 'the page could not be asked (' + String(e.message).split('\n')[0] + ')');
+    await page.screenshot({ path: path.join(out, `fail-${n}.png`) }).catch(() => {});
+    console.log(`    (when "${msg}" failed: ${at}; fail-${n}.png)`);
+  })());
+}
 const T0 = Date.now();
 const section = (name) => console.log(`${name}  (+${Math.round((Date.now() - T0) / 1000)} s)`);
 // Below 20 fps the game runs slower than the clock rather than skipping time, so
@@ -32,6 +61,7 @@ const ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignor
 const relay = { feedback: null };
 
 async function finish(browser) {
+  await Promise.all(witnessed);
   await browser.close();
   console.log('');
   console.log(errors.length ? 'PAGE ERRORS:\n' + [...new Set(errors)].join('\n') : 'no page errors');
@@ -42,6 +72,7 @@ async function finish(browser) {
 async function open(browser, opts = {}, settings = { llmMode: 'off' }) {
   const ctx = await browser.newContext(opts.device || { viewport: { width: 800, height: 500 }, deviceScaleFactor: Number(process.env.DSF || 1) });
   const page = await ctx.newPage();
+  current = page;
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   await page.addInitScript((s) => {
@@ -61,21 +92,6 @@ async function open(browser, opts = {}, settings = { llmMode: 'off' }) {
 
 // Raulk and the dogs get their own page and their own save, so the long office
 // saga cannot disturb (or be disturbed by) the main run above.
-// Clears the way for an E press at (x, z). n.cool only stops people starting a conversation:
-// somebody already in one (talking, waiting, walking up) keeps at it, and findTarget() gives
-// them a bonus that outbids what the crosshair is on. So anyone the test has not pinned
-// ('scripted') is let go, and anyone within reach of the spot is sent off to the car park.
-async function clearAround(E, x, z) {
-  await E(([x, z]) => {
-    const g = window.__dustin;
-    for (const n of g.npcs) {
-      if (n.rag || n.gone || n.state === 'scripted' || n.def.hr || n.def.entourage || n.def.statue) continue;
-      if (n.busy) n.release(999);
-      if (Math.hypot(n.pos.x - x, n.pos.z - z) < 6) n.pos.set(30 + Math.random() * 4, 0.05, -38);
-    }
-  }, [x, z]);
-}
-
 async function straysAndRaulk(browser) {
   const page = await open(browser);
   const E = (fn, a) => page.evaluate(fn, a);
@@ -86,7 +102,9 @@ async function straysAndRaulk(browser) {
   await page.click('#btn-start');
   await until(() => window.__dustin.mode === 'play');
   // keep Dustin level-headed and unbothered: this run is about the board and the dogs
-  await E(() => { const g = window.__dustin; g.showTasks = false; setInterval(() => { g.rage = Math.min(g.rage, 30); g.save.wanted = 0; for (const n of g.npcs) n.cool = 999; }, 200); });
+  await E(() => { const g = window.__dustin; g.showTasks = false; setInterval(() => { g.rage = Math.min(g.rage, 30); g.save.wanted = 0; g.save.hr.record = 0; for (const n of g.npcs) n.cool = 999; }, 200); });
+  // (and only then take two seconds to measure the machine: left to themselves, somebody starts a conversation)
+  await pace(E);
 
   section('raulk');
   await E(() => { const g = window.__dustin; g.showTasks = false; const t = g.npcs.find((n) => n.id === 'trent'); if (t) { t.pos.set(21, 0.1, 44); t.state = 'scripted'; } });
@@ -138,25 +156,80 @@ async function straysAndRaulk(browser) {
   await until(() => window.__dustin.mode === 'play', null, 5000);
 
   section('dogs');
-  const face = async (id, d = 1.7) => { const p = await E((id) => { const dg = window.__dustin.dogs.byId(id); return { x: dg.pos.x, y: dg.pos.y, z: dg.pos.z }; }, id); await tp(p.x, p.y + 0.15, p.z + d, 0, -0.62);
-    // dogs already at heel wait behind Dustin, and the crosshair goes dead centre on the dog asked for
-    // (it may have taken a step since), so neither a follower nor an owner standing by takes the conversation,
-    // and nor does a passer-by (clearAround)
-    await clearAround(E, p.x, p.z + d);
-    await E((id) => {
+  // Stand d metres from a dog with the crosshair on it, and wait until E would reach it: the prompt says so, the dog
+  // has stopped, and it is where it is going. A dog standing still may only be between two walks: a pack dog whose
+  // place has moved (the camps, after beat 3) stands in its old one until its wander timer runs out, up to 9 s, then
+  // leaves at 5 m/s and is out of E's 3.3 m within a third of a second. So face() listens to which region the game
+  // hands the dog's wander(), and waits until the dog is near enough to it that it will not be sent running.
+  // Dead centre wins outright, so nobody standing by takes the conversation, whatever they are in the middle
+  // of, and passers-by are left where they are. But a dog can walk off, and somebody can be standing in the
+  // way, between Dustin and the dog. So the crosshair follows the dog, and if the prompt does not come,
+  // Dustin goes to where the dog is now and stands on another side of it.
+  // any: any dog under the crosshair will do (the pack speaks as one). From further off than E reaches, he only looks.
+  const face = async (id, d = 1.7, any = false) => {
+    const aim = ([id, any]) => {
       const g = window.__dustin, pl = g.player.pos, dg = g.dogs.byId(id);
-      g.dogs.list.filter((x) => x.state === 'follow' && x.id !== id).forEach((x, i) => x.pos.set(pl.x + (i % 3 - 1) * 0.5, x.pos.y, pl.z + 1.2 + ((i / 3) | 0) * 0.4));
       const dx = dg.pos.x - pl.x, dz = dg.pos.z - pl.z, dy = dg.pos.y + dg.height * 0.8 - (pl.y + 1.93);
       g.player.yaw = Math.atan2(-dx, -dz); g.player.pitch = Math.atan2(dy, Math.hypot(dx, dz));
-    }, id); };
+      // the dog E would reach is the one the prompt names. With `any`, that can be another dog than the one Dustin
+      // stands by: one passing through the crosshair, gone again before the key lands. So what follows is asked of it.
+      const prompt = document.querySelector('#prompt').textContent;
+      const td = any ? g.dogs.list.find((x) => prompt.includes('Talk to ' + x.name)) : prompt.includes('Talk to ' + dg.name) ? dg : null;
+      if (!td) { window.__dogAt = ''; return false; }
+      // it is standing still: one on its way somewhere is out of reach by the time E is pressed
+      const at = td.id + ' ' + td.pos.x.toFixed(2) + ' ' + td.pos.z.toFixed(2), still = window.__dogAt === at && !td.walking;
+      window.__dogAt = at;
+      // and it is not about to set off. Only listening: wander() itself is the game's, called as the game calls it.
+      if (!td.__wander) {
+        td.__wander = td.wander; td.__tapAt = g.time;
+        td.wander = function (region, ...rest) { this.__region = region; this.__regionAt = g.time; return this.__wander(region, ...rest); };
+      }
+      // a dog that is not wandering now (a stray looking at Dustin, one at heel) has no region to be away from;
+      // one further than r + 2.5 from its region is run there by wander() (`far`, src/game/dogs.js)
+      const rg = g.time - td.__regionAt < 0.25 ? td.__region : null;
+      return still && g.time > td.__tapAt && (!rg || Math.hypot(td.pos.x - rg.x, td.pos.z - rg.z) <= rg.r + 2.5);
+    };
+    for (const [sx, sz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+      const p = await E((id) => { const dg = window.__dustin.dogs.byId(id); return { x: dg.pos.x, y: dg.pos.y, z: dg.pos.z }; }, id);
+      await tp(p.x + sx * d, p.y + 0.15, p.z + sz * d, 0, -0.62);
+      // dogs already at heel wait behind Dustin
+      await E(([id, sx, sz]) => {
+        const g = window.__dustin, pl = g.player.pos;
+        g.dogs.list.filter((x) => x.state === 'follow' && x.id !== id).forEach((x, i) => { const back = 1.2 + ((i / 3) | 0) * 0.4, side = (i % 3 - 1) * 0.5; x.pos.set(pl.x + sx * back + sz * side, x.pos.y, pl.z + sz * back + sx * side); });
+      }, [id, sx, sz]);
+      if (d > 3) { await E(aim, [id, any]); return; }
+      if (await until(aim, [id, any], 5000)) return;
+    }
+  };
   const pickLabel = async (re) => { const i = await E((src) => { const o = window.__dustin.ui._dlg.options; return o.findIndex((x) => new RegExp(src).test(x.label)); }, re); await page.keyboard.press('Digit' + (i + 1)); return i; };
   const info = () => E(() => window.__dustin.dogs.list.map((d) => `${d.id}:${d.state}@${d.pos.x.toFixed(0)},${d.pos.y.toFixed(1)},${d.pos.z.toFixed(0)}`).join(' '));
   console.log('  ' + await info());
+  // what the crosshair is on wins outright. Trent is in the middle of a conversation with Dustin and
+  // stands nearer than the dog, a little off the crosshair, which is dead centre on the dog: E is the dog's
   await face('biscuit');
-  await gsleep(0.5);
+  await E(() => {
+    const g = window.__dustin, pl = g.player.pos, dg = g.dogs.byId('biscuit'), t = g.npcs.find((n) => n.id === 'trent');
+    const dx = dg.pos.x - pl.x, dz = dg.pos.z - pl.z, l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l;
+    // 0.8 m toward the dog and 0.45 m to one side, waiting on Dustin's answer for as long as it takes
+    t.pos.set(pl.x + ux * 0.8 - uz * 0.45, pl.y, pl.z + uz * 0.8 + ux * 0.45);
+    t.state = 'wait'; t.stateT = 1e6;
+    // where the two of them are from Dustin's eye, as findTarget() sees them, and whether that is still the arrangement
+    window.__aim = () => {
+      const f = g.player.forward(), eye = { x: pl.x, y: pl.y + 1.93, z: pl.z };
+      const to = (x, y, z) => { const v = [x - eye.x, y - eye.y, z - eye.z], d = Math.hypot(...v); return { d: +d.toFixed(2), dot: +((v[0] * f.x + v[1] * f.y + v[2] * f.z) / d).toFixed(3) }; };
+      const a = { dog: to(dg.pos.x, dg.pos.y + dg.height * 0.8, dg.pos.z), npc: to(t.pos.x, t.pos.y + 1.35, t.pos.z), busy: t.busy, barking: dg.talkT > 0, prompt: document.querySelector('#prompt').textContent };
+      a.holds = a.busy && a.dog.dot > 0.97 && a.npc.dot < 0.97 && a.npc.dot > 0.55 && a.npc.d < a.dog.d;
+      return a;
+    };
+  });
+  check((await E(() => window.__aim())).holds, 'somebody busy stands nearer than the dog, off the crosshair', JSON.stringify(await E(() => window.__aim())));
+  // the prompt is the dog's while they stand like that and the dog has nothing to say for itself:
+  // a dog in the middle of a line was always louder than the person next to it, so that would show nothing
+  check(await until(() => { const a = window.__aim(); return a.holds && !a.barking && /Talk to Biscuit/.test(a.prompt); }, null, 20000), 'the prompt is for the dog under the crosshair', JSON.stringify(await E(() => window.__aim())));
   await shot('40-dog');
   await page.keyboard.press('KeyE');
-  check(await until(() => window.__dustin.mode === 'dialogue' && window.__dustin.ui._dlg && window.__dustin.ui._dlg.who === 'Biscuit', null, 5000), 'E starts a conversation with a dog');
+  check(await until(() => window.__dustin.mode === 'dialogue' && window.__dustin.ui._dlg && window.__dustin.ui._dlg.who === 'Biscuit', null, 5000), 'E starts a conversation with the dog, not with whoever is talking nearby', await E(() => window.__dustin.mode + ' ' + ((window.__dustin.ui._dlg || {}).who || '')));
+  await E(() => { const t = window.__dustin.npcs.find((n) => n.id === 'trent'); t.pos.set(21, 0.1, 44); t.state = 'scripted'; delete window.__aim; });
   await gsleep(0.6); await shot('41-dog-talk');
   await E(() => { window.__seen = window.__dustin.ui._dlg; });
   await pickLabel('good dog');
@@ -183,7 +256,7 @@ async function straysAndRaulk(browser) {
   await page.keyboard.press('KeyE');
   await until(() => window.__dustin.mode === 'dialogue', null, 5000);
   const lbl = await E(() => window.__dustin.ui._dlg.options.map((o) => o.label).join(' | '));
-  check(/Steal this dog/.test(lbl), 'an owned dog offers stealing', lbl);
+  check(/Steal this dog/.test(lbl), 'an owned dog offers stealing', await E(() => window.__dustin.ui._dlg.who) + ': ' + lbl);
   await pickLabel('Steal');
   check(await until(() => window.__dustin.dogs.byId('pretzel').collected && !!window.__dustin.save.achievements.steal, null, 40000), 'stealing collects it and earns the hidden achievement');
   await E(() => { const g = window.__dustin, j = g.npcs.find((n) => n.id === 'jogger'); if (j && j.state === 'scripted') j.release(3); });
@@ -253,7 +326,7 @@ async function straysAndRaulk(browser) {
   for (let b = 0; b < 6; b++) {
     await E(() => { const g = window.__dustin; g.dogs.lastBeatAt = -999; g.rage = 0; });
     const who = await E(() => { const g = window.__dustin; const d = g.dogs.pack().find((x) => !(g.dogs.mood() === 'circle' && g.dogs.circles(x))) || g.dogs.pack()[0]; return d.id; });
-    await face(who);
+    await face(who, 1.7, true);
     await E(() => { window.__seen = window.__dustin.ui._dlg; });
     await page.keyboard.press('KeyE');
     const got = await until(() => { const d = window.__dustin.ui._dlg; return d && d !== window.__seen && d.options.length >= 3; }, null, 60000);
@@ -292,7 +365,7 @@ async function straysAndRaulk(browser) {
   for (const pickN of [2, 1]) {
     await E(() => { window.__dustin.rage = 0; });
     const who = await E(() => { const g = window.__dustin, p = g.player.pos; return g.dogs.pack().slice().sort((a, b) => a.distTo(p) - b.distTo(p))[0].id; });
-    await face(who);
+    await face(who, 1.7, true);
     await E(() => { window.__seen = window.__dustin.ui._dlg; });
     await page.keyboard.press('KeyE');
     const got = await until(() => { const d = window.__dustin.ui._dlg; return d && d !== window.__seen && d.options.length >= 3 && /come\. Back row/.test(d.options[0].label); }, null, 60000);
@@ -327,14 +400,12 @@ async function straysAndRaulk(browser) {
   await page2.context().close();
 }
 
-(async () => {
-  fs.mkdirSync(out, { recursive: true });
-  // Full Chromium, not the headless shell: on macOS the shell refuses the pointer lock, and the lock check below needs it held.
-  const browser = await chromium.launch({ args: ARGS, channel: 'chromium' });
-  const page = await open(browser);
+const untilOn = (pg) => (fn, arg = null, timeout = 30000) => pg.waitForFunction(fn, arg, { timeout: timeout * SLOW }).then(() => true).catch(() => false);
+
+// What the groups of the main run drive their page with.
+function kit(page) {
   const shot = (name) => page.screenshot({ path: path.join(out, name + '.png') });
   const E = (fn, arg) => page.evaluate(fn, arg);
-  const untilOn = (pg) => (fn, arg = null, timeout = 30000) => pg.waitForFunction(fn, arg, { timeout: timeout * SLOW }).then(() => true).catch(() => false);
   const until = untilOn(page);
   /** wait for game time (not wall time) to pass */
   const gsleep = async (sec) => {
@@ -347,8 +418,8 @@ async function straysAndRaulk(browser) {
     for (const k of keys) await page.keyboard.up(k);
     return ok;
   };
-  // calm, and a clean HR file: only the HR section wants Human Resources to turn up
-  const calm = () => E(() => { const g = window.__dustin; g.rage = 0; g.save.wanted = 0; for (const n of g.npcs) n.cool = 999; });
+  // calm, a clean HR file and nothing on the record: only the HR sections want Human Resources to turn up
+  const calm = () => E(() => { const g = window.__dustin; g.rage = 0; g.save.wanted = 0; g.save.hr.record = 0; for (const n of g.npcs) n.cool = 999; });
   const tp = async (x, y, z, yaw, pitch = 0) => {
     await E(([x, y, z, yaw, pitch]) => { const g = window.__dustin; g.player.teleport(x, y, z, yaw); g.player.pitch = pitch; }, [x, y, z, yaw, pitch]);
     await gsleep(0.3);
@@ -357,6 +428,48 @@ async function straysAndRaulk(browser) {
   const mode = () => E(() => window.__dustin.mode);
   const stats = () => E(() => ({ ...window.__dustin.save.stats }));
   const task = (id) => E((id) => !!window.__dustin.save.tasks[id], id);
+  const day = () => E(() => { const g = window.__dustin, l = g.hooks.taskList(); return { act: g.story.act, n: l.length, later: l.later, ids: l.map((t) => t.id).join(' '), score: g.save.score, early: Object.keys(g.story.early).join(' '), places: g.hooks.canCallPlaces(), card: document.getElementById('wake').hidden ? '' : document.getElementById('wake').textContent, focusArrow: g.beacons.list.some((x) => x.task === 'focus' && x.g.visible) }; });
+  const marks = () => E(() => { const b = window.__dustin.beacons.list, vis = (x) => x.g.visible; return { focus: b.some((x) => x.task === 'focus' && vis(x)), games: b.filter((x) => x.kind === 'game' && vis(x)).length, up: b.filter((x) => x.ladder && !x.ladder.top && vis(x)).length, down: b.filter((x) => x.ladder && x.ladder.top && vis(x)).length }; });
+  // a conversation with one person, where nobody else can join it
+  const talkTo = async (id) => {
+    // a quiet corner of the park: nobody else within reach, no props lying about, and the crosshair on their chest
+    // (and on their feet: Kyle follows Dustin about, and tends to be standing where things get thrown)
+    await until((id) => !window.__dustin.npcs.find((x) => x.id === id).rag, id, 120000);
+    await E((id) => { const g = window.__dustin; for (const n of [...g.npcs, ...g.dogs.list]) if (n.id !== id && Math.hypot(n.pos.x + 30, n.pos.z - 4) < 5) n.pos.set(30 + Math.random() * 4, n.pos.y, -38); const n = g.npcs.find((x) => x.id === id); n.pos.set(-30, 0.05, 4); n.state = 'scripted'; }, id);
+    await tp(-30, 0.2, 5.9, 0, -0.1);
+    for (let i = 0; i < 2; i++) {
+      await page.keyboard.press('KeyE');
+      if (await until(() => window.__dustin.mode === 'dialogue' && !!window.__dustin.ui._dlg, null, 6000)) return true;
+      console.log('    (no conversation: prompt "' + await E(() => document.querySelector('#prompt').textContent) + '", mode ' + await mode() + ')');
+      await gsleep(1);
+    }
+    return false;
+  };
+  const line = (n) => E((n) => { const li = document.querySelectorAll('#tasks li')[n - 1]; return li ? li.textContent : ''; }, n);
+  return { shot, E, until, gsleep, walkUntil, calm, tp, pos, mode, stats, task, day, marks, talkTo, line };
+}
+
+// How slow this machine is, measured with the game running, and every wait in the group stretched to match.
+async function pace(E) {
+  const fps = await E(() => new Promise((res) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else res(Math.round(n / 2)); }; requestAnimationFrame(f); }));
+  SLOW = Math.min(12, Math.max(1, (20 / Math.max(fps, 1)) * 1.5));
+  console.log(`  (headless software rendering: ${fps} fps; waits stretched ${SLOW.toFixed(1)}x)`);
+}
+
+// A group after the first starts its own day the way the first does, without the checks on the way:
+// press Start, measure the machine, calm everybody down, and stand at the spawn point facing the stage.
+async function begin(page, { E, until, gsleep, calm, tp }) {
+  await page.click('#btn-start');
+  await until(() => window.__dustin.mode === 'play');
+  await pace(E);
+  await gsleep(0.8);
+  await calm();
+  await tp(1.4, 0.2, -28.6, Math.PI, 0);
+}
+
+async function first(browser) {
+  const page = await open(browser);
+  const { shot, E, until, gsleep, walkUntil, calm, tp, pos, mode, stats, task, day, marks, talkTo, line } = kit(page);
 
   section('boot + title');
   await sleep(600);
@@ -419,9 +532,7 @@ async function straysAndRaulk(browser) {
   check((await mode()) === 'play', 'starts in play mode');
   // The tracker is filled on the game's own tick, a few frames after play begins.
   check(await until(() => /Today: 0\/10 jobs/i.test(document.querySelector('#tracker').innerText), null, 30000), 'the goal is on screen from the start', await E(() => document.querySelector('#tracker').innerText.replace(/\n/g, ' / ')));
-  const fps = await E(() => new Promise((res) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else res(Math.round(n / 2)); }; requestAnimationFrame(f); }));
-  SLOW = Math.min(12, Math.max(1, (20 / Math.max(fps, 1)) * 1.5));
-  console.log(`  (headless software rendering: ${fps} fps; waits stretched ${SLOW.toFixed(1)}x)`);
+  await pace(E);
   await gsleep(0.8);
   await shot('02-start');
   await calm();
@@ -486,7 +597,6 @@ async function straysAndRaulk(browser) {
   // The day comes in three acts, and only the list knows. Jobs are done here through the
   // game's own completeTask; afterwards the list is put back and left in the evening, so
   // every section below sees all fifteen.
-  const day = () => E(() => { const g = window.__dustin, l = g.hooks.taskList(); return { act: g.story.act, n: l.length, later: l.later, ids: l.map((t) => t.id).join(' '), score: g.save.score, early: Object.keys(g.story.early).join(' '), places: g.hooks.canCallPlaces(), card: document.getElementById('wake').hidden ? '' : document.getElementById('wake').textContent, focusArrow: g.beacons.list.some((x) => x.task === 'focus' && x.g.visible) }; });
   await E(() => { const g = window.__dustin; window.__tasks0 = { ...g.save.tasks }; });
   let d0 = await day();
   check(d0.act === 0 && d0.n === 5 && d0.later === 10 && d0.ids === 'coffee wrench gaff email pigeons', 'the morning list has the five morning jobs and a count of the rest', JSON.stringify(d0));
@@ -528,7 +638,6 @@ async function straysAndRaulk(browser) {
   check(await E(() => window.__dustin.player.pos.y > 5.9), 'and stays up there with forward still held', await pos());
   await page.keyboard.up('KeyW');
   // markers: a job arrow over the light to focus, and the ladder arrow that points down from up here
-  const marks = () => E(() => { const b = window.__dustin.beacons.list, vis = (x) => x.g.visible; return { focus: b.some((x) => x.task === 'focus' && vis(x)), games: b.filter((x) => x.kind === 'game' && vis(x)).length, up: b.filter((x) => x.ladder && !x.ladder.top && vis(x)).length, down: b.filter((x) => x.ladder && x.ladder.top && vis(x)).length }; });
   let mk = await marks();
   check(mk.focus && mk.games >= 3, 'the focus job and the games have arrows floating over them', JSON.stringify(mk));
   check(mk.down === 2 && mk.up === 0, 'from the catwalk the ladders are marked with down arrows', JSON.stringify(mk));
@@ -581,20 +690,6 @@ async function straysAndRaulk(browser) {
   section('dialogue');
   await calm();
   // Kyle: every reply on offer was written for the line he said, and gets the answer written for it
-  const talkTo = async (id) => {
-    // a quiet corner of the park: nobody else within reach, no props lying about, and the crosshair on their chest
-    // (and on their feet: Kyle follows Dustin about, and tends to be standing where things get thrown)
-    await until((id) => !window.__dustin.npcs.find((x) => x.id === id).rag, id, 120000);
-    await E((id) => { const g = window.__dustin; for (const n of [...g.npcs, ...g.dogs.list]) if (n.id !== id && Math.hypot(n.pos.x + 30, n.pos.z - 4) < 5) n.pos.set(30 + Math.random() * 4, n.pos.y, -38); const n = g.npcs.find((x) => x.id === id); n.pos.set(-30, 0.05, 4); n.state = 'scripted'; }, id);
-    await tp(-30, 0.2, 5.9, 0, -0.1);
-    for (let i = 0; i < 2; i++) {
-      await page.keyboard.press('KeyE');
-      if (await until(() => window.__dustin.mode === 'dialogue' && !!window.__dustin.ui._dlg, null, 6000)) return true;
-      console.log('    (no conversation: prompt "' + await E(() => document.querySelector('#prompt').textContent) + '", mode ' + await mode() + ')');
-      await gsleep(1);
-    }
-    return false;
-  };
   // an ordinary chat with Kyle: in the afternoon, when his own story has nothing to say (in the evening it does)
   await E(() => (window.__dustin.actT = 1e6, window.__dustin.story.setAct(1)));
   check(await talkTo('kyle'), 'E opens the reply box');
@@ -655,7 +750,6 @@ async function straysAndRaulk(browser) {
     if (!(await E(() => document.getElementById('map').hidden))) await page.keyboard.press('KeyM');
     check(await until(() => document.getElementById('map').hidden && !window.__dustin.showTasks, null, 5000), 'the map folds away');
   };
-  const line = (n) => E((n) => { const li = document.querySelectorAll('#tasks li')[n - 1]; return li ? li.textContent : ''; }, n);
   await E(() => { const g = window.__dustin; g.save.been = { ...g.save.been }; delete g.save.been['Green Room']; delete g.save.been['The Dead Mic']; });
   await page.keyboard.press('KeyM');
   check(await until(() => !document.getElementById('map').hidden && document.querySelectorAll('#tasks li').length === 15, null, 5000), 'the map opens on the list');
@@ -753,8 +847,14 @@ async function straysAndRaulk(browser) {
   await tp(0, 1.1, -14.2, Math.PI);
   await page.keyboard.press('KeyF');
   check(await until(() => window.__dustin.save.wanted > 0.25 && !document.getElementById('wanted').hidden, null, 5000), 'a shove goes on the HR file, and a mark shows under the meter', await W(() => window.__dustin.save.wanted.toFixed(2)));
+  const noted = await W(() => { const g = window.__dustin; return { file: g.save.wanted, record: g.save.hr.record, told: !!g.story.get('recorded') }; });
+  check(noted.record > 0.25 && noted.record >= noted.file && noted.told, 'and on the record, which he is told about the first time', JSON.stringify(noted));
+  // keeping his head down wears the file off. Not the record.
+  await W(() => { const g = window.__dustin; g.save.wanted = 3; g.save.hr.record = 3; g.wanted.quietT = 0; });
+  check(await until(() => window.__dustin.save.wanted < 2.97, null, 30000), 'the file wears off', await W(() => window.__dustin.save.wanted.toFixed(3)));
+  check(await W(() => window.__dustin.save.hr.record) === 3, 'the record does not');
   // a full row of marks keeps people away (Kyle excepted)
-  const noticed = await W(() => {
+  const seen = await W(() => {
     const g = window.__dustin, n = g.npcs.find((x) => x.id === 'marge'), p = g.player.pos;
     n.pos.set(p.x, p.y - 1.05, p.z + 3); n.cool = 0;
     g.save.wanted = 0; const before = n.canNotice(p, 3);
@@ -762,21 +862,25 @@ async function straysAndRaulk(browser) {
     g.save.wanted = 0.3; n.cool = 999; n.release(999);
     return { before, after };
   });
-  check(noticed.before && !noticed.after, 'with three marks, nobody walks over to talk to him', JSON.stringify(noticed));
+  check(seen.before && !seen.after, 'with three marks, nobody walks over to talk to him', JSON.stringify(seen));
   // four marks: somebody comes looking. Five: his office, now.
-  await W(() => { const g = window.__dustin; g.wanted.len = 8; g.save.wanted = 4.2; });
+  await W(() => { const g = window.__dustin; g.wanted.len = 8; g.save.wanted = 4.2; g.save.hr.record = 3; g.save.hr.today = 0; g.rage = 0; });
   check(await until(() => { const r = window.__dustin.wanted.reps[0]; return !!window.__dustin.wanted.seek && !r.gone && r.group.visible; }, null, 5000), 'at four marks HR comes looking');
   await W(() => { window.__dustin.save.wanted = 5; });
   check(await until(() => window.__dustin.wanted.busy && window.__dustin.areaName === "Dustin's Office", null, 10000), 'at five he is in his office for a presentation', await W(() => { const g = window.__dustin; return `${g.areaName}; mode ${g.mode}, map ${!!g.showTasks}, meeting ${!!g.meeting}, meltdown ${g.meltdown > 0}`; }));
   await gsleep(2); await shot('21-hr-presentation');
   check(await W(() => window.__dustin.wanted.board.visible && window.__dustin.hrBusy), 'there are slides');
+  const first = await W(() => { const s = window.__dustin.wanted.scene; return { ...s.title, slides: s.deck.length, quizzes: s.deck.filter((x) => x.quiz).length }; });
+  check(first.title === 'YOUR RECORD' && first.sub === '3 INCIDENTS TODAY' && first.slides === 6 && first.quizzes === 1, 'the first of them is his record; the first visit of the day is six slides and one quiz', JSON.stringify(first));
+  check(await until(() => window.__dustin.rage > 1.5, null, 20000), 'and his patience goes while it plays, in his own quiet office', await W(() => window.__dustin.rage.toFixed(1)));
   await tp(-16.4, 0.1, -14.6, Math.PI);
   check(await until(() => window.__dustin.wanted.scene && window.__dustin.wanted.scene.blocks >= 1, null, 5000), 'making for the door: HR is in the doorway first');
   await gsleep(0.8);
   check(await W(() => { const p = window.__dustin.player.pos; return p.z < -14.2 && p.z > -22; }), 'and he is still in his office', await pos());
   check(await until(() => !window.__dustin.wanted.busy, null, 60000), 'sitting through it ends it');
-  const satThrough = await W(() => { const g = window.__dustin; return { file: +g.save.wanted.toFixed(2), sat: g.save.hr.sat, ach: !!g.save.achievements.hrsat }; });
+  const satThrough = await W(() => { const g = window.__dustin; return { file: +g.save.wanted.toFixed(2), record: g.save.hr.record, sat: g.save.hr.sat, ach: !!g.save.achievements.hrsat }; });
   check(satThrough.file <= 2.05 && satThrough.sat === 1 && satThrough.ach, 'and takes three marks off the file', JSON.stringify(satThrough));
+  check(satThrough.record === 1.5, 'and one and a half off the record', JSON.stringify(satThrough));
   // again, and this time the renegade exit: shove the presenter, make for the door
   await W(() => { const g = window.__dustin; g.wanted.coolT = 0; g.save.wanted = 5; });
   check(await until(() => window.__dustin.wanted.busy, null, 10000), 'HR again');
@@ -800,7 +904,9 @@ async function straysAndRaulk(browser) {
   const esc = await W(() => { const g = window.__dustin; return { file: +g.save.wanted.toFixed(2), escaped: g.save.hr.escaped, conga: g.save.hr.seen.conga }; });
   check(esc.file === 3 && esc.escaped === 1 && esc.conga === 1, 'which the file remembers', JSON.stringify(esc));
   check(await until(() => !window.__dustin.wanted.busy && window.__dustin.wanted.reps.every((r) => r.gone), null, 20000), 'and HR leaves');
-  check(await W(() => { const g = window.__dustin, t = []; for (const l of [0, 1.4, 1.6, 3.4, 3.6, 5]) { g.save.wanted = l; t.push(g.wanted.tier()); } g.save.wanted = 0; return t.join(' '); }) === 'good good neutral neutral bad bad', 'the file decides the ending: good, neutral or bad');
+  check(await W(() => { const g = window.__dustin, t = []; for (const l of [0, 1.9, 2, 4.9, 5, 9]) { g.save.wanted = 5 - Math.min(5, l); g.save.hr.record = l; t.push(g.wanted.tier()); } g.save.wanted = 0; g.save.hr.record = 0; return t.join(' '); }) === 'good good neutral neutral bad bad', 'the record decides the ending, whatever the file says: good, neutral or bad');
+  const byRecord = await W(() => { const g = window.__dustin, read = () => g.hooks.endingLines().join(' | ').slice(-40); g.save.wanted = 5; g.save.hr.record = 0; const clean = read(); g.save.wanted = 0; g.save.hr.record = 5; const thick = read(); g.save.hr.record = 0; return { clean, thick }; });
+  check(/ending: Professional/.test(byRecord.clean) && /ending: A File Of Its Own/.test(byRecord.thick), 'and the cards read it from there: a full file with a clean record is a good day', JSON.stringify(byRecord));
   // which renegade exit comes next: the story unlocks them, and the least seen goes first
   const picks = await W(() => {
     const g = window.__dustin, S = g.save, keep = { seen: { ...S.hr.seen }, marge: S.stats.talk_marge, done: S.pack.done };
@@ -872,7 +978,112 @@ async function straysAndRaulk(browser) {
   const landed = await W(() => ({ area: window.__dustin.areaName, locked: window.__dustin.player.locked }));
   check(landed.area === 'Stage' && !landed.locked, 'onto his mark on stage, free to go', JSON.stringify(landed));
   check(await until(() => !window.__dustin.wanted.busy, null, 20000), 'and the crew goes back up');
+
+  section('HR, the boss');
+  // The presentation fights back: the drip, the quiz, the write-up, shorter relief on later visits, and the review.
+  // Each visit is set up from scratch: the file, the record and how many visits the day has had.
+  const visit = async (today, record, rage = 0) => {
+    await until(() => window.__dustin.meltdown <= 0 && !window.__dustin.wanted.busy && window.__dustin.mode === 'play', null, 120000);
+    await W(([today, record, rage]) => { const g = window.__dustin, h = g.save.hr; g.wanted.len = 8; g.wanted.coolT = 0; h.today = today; h.record = record; h.writeups = 0; g.rage = rage; g.save.wanted = 5; }, [today, record, rage]);
+    return until(() => window.__dustin.wanted.dripping, null, 10000);
+  };
+  // answer the quiz that is up: the right answer, or the first wrong one. Keys 1 to 3, as the box says.
+  const answer = async (right, pic) => {
+    if (!(await until(() => { const s = window.__dustin.wanted.scene; return !s || !!s.quiz; }, null, 60000))) return null;
+    const q = await W(() => { const g = window.__dustin, s = g.wanted.scene; return s && s.quiz ? { right: s.quiz.q.right, opts: (g.ui._dlg || { options: [] }).options.length, text: (g.ui._dlg || {}).text, n: s.right + s.wrong, slides: s.deck.length } : null; });
+    if (!q) return null;
+    if (pic) await shot(pic);
+    await page.keyboard.press('Digit' + ((right ? q.right : (q.right + 1) % 3) + 1));
+    await until((n) => { const s = window.__dustin.wanted.scene; return !s || s.right + s.wrong > n; }, q.n, 5000);
+    return { ...q, ...(await W(() => { const s = window.__dustin.wanted.scene; return s ? { rightN: s.right, wrongN: s.wrong, after: s.deck.length, slowNext: s.slowNext, open: !!window.__dustin.ui._dlg } : {}; })) };
+  };
+  // the second visit of the day: seven slides, two quizzes, and less off for sitting through it
+  check(await visit(1, 3), 'HR, for the second time today');
+  const second = await W(() => { const s = window.__dustin.wanted.scene; return { v: s.v, slides: s.deck.length, quizzes: s.deck.filter((x) => x.quiz).length }; });
+  check(second.v === 1 && second.slides === 7 && second.quizzes === 2, 'is seven slides and two quizzes', JSON.stringify(second));
+  const q1 = await answer(true, '26-hr-quiz');
+  check(!!q1 && q1.opts === 3 && q1.text.length > 5, 'a slide ends in a pop quiz: a question and three answers', JSON.stringify(q1));
+  check(!!q1 && q1.rightN === 1 && q1.after === q1.slides && !q1.open, 'the HR answer is the right one, and adds nothing', JSON.stringify(q1));
+  const slowed = await until(() => { const g = window.__dustin, s = g.wanted.scene; return s && s.slow; }, null, 10000) && await W(() => { const w = window.__dustin.wanted, s = w.scene, was = w.dripRate(); s.slow = false; const full = w.dripRate(); s.slow = true; return { was, full }; });
+  check(!!slowed && slowed.was > 0 && slowed.was < slowed.full * 0.5, 'and the drip is slower on the slide after it', JSON.stringify(slowed));
+  const later = await W(() => { const w = window.__dustin.wanted, s = w.scene, at = (i) => { const k = s.slide, sl = s.slow; s.slide = i; s.slow = false; const r = w.dripRate(); s.slide = k; s.slow = sl; return r; }; return [at(0), at(1), at(5)]; });
+  check(later[0] < later[1] && later[1] < later[2], 'which is faster on every slide', JSON.stringify(later));
+  const q2 = await answer(false);
+  check(!!q2 && q2.wrongN === 1 && q2.after === q2.slides + 1, 'a wrong answer adds a slide', JSON.stringify(q2));
+  check(await until(() => !window.__dustin.wanted.busy, null, 90000), 'and it still ends');
+  const sat2 = await W(() => { const g = window.__dustin; return { file: +g.save.wanted.toFixed(2), record: g.save.hr.record, today: g.save.hr.today }; });
+  check(sat2.file === 3 && sat2.record === 2 && sat2.today === 2, 'the second time, two marks off the file and one off the record', JSON.stringify(sat2));
+  // a meltdown in front of HR: written up
+  check(await visit(0, 1, 99.4), 'HR, with his patience already gone');
+  check(await until(() => window.__dustin.save.hr.writeups === 1, null, 20000), 'a meltdown in the middle of it gets him written up');
+  const wu = await W(() => { const g = window.__dustin, w = g.wanted; return { file: g.save.wanted, record: g.save.hr.record, floor: w.floor, coffee: w.coffee, busy: w.busy, ach: !!g.save.achievements.writeup, melt: g.meltdown > 0, reps: w.reps.every((r) => r.gone) }; });
+  check(wu.file === 5 && wu.record === 4.5 && wu.ach && wu.melt, 'the file is full, and the write-up is on the record on top of the meltdown', JSON.stringify(wu));
+  check(!wu.busy && wu.reps, 'and the presentation is over', JSON.stringify(wu));
+  await until(() => window.__dustin.meltdown <= 0, null, 120000);
+  await W(() => { const g = window.__dustin; g.save.wanted = 1.02; g.wanted.quietT = 0; g.wanted.coolT = 999; });
+  check(await until(() => window.__dustin.save.wanted === 1, null, 30000), 'one mark of it stays: the file wears off as far as the floor', await W(() => window.__dustin.save.wanted));
+  await gsleep(1.5);
+  const held = await W(() => { const g = window.__dustin; return { file: g.save.wanted, record: g.save.hr.record }; });
+  check(held.file === 1 && held.record === 4.5, 'and no further', JSON.stringify(held));
+  await W(() => { const g = window.__dustin; g.rage = 0; for (const n of g.npcs) n.cool = 999; });
+  await tp(-15.7, 0.2, 4.3, 0, -0.4);
+  await page.keyboard.press('KeyE');
+  check(await until(() => !!window.__dustin.meeting, null, 5000) && await W(() => window.__dustin.meeting.sips) === 2, 'HR has one of his coffees: two sips in the production meeting, not three', await W(() => window.__dustin.meeting && window.__dustin.meeting.sips));
+  await tp(1.4, 0.2, -28.6, Math.PI);
+  await until(() => !window.__dustin.meeting, null, 10000);
+  // the performance review: places, called on a day that was not good
+  const places = async (record, rage = 0) => {
+    await until(() => window.__dustin.meltdown <= 0 && !window.__dustin.wanted.busy && window.__dustin.mode === 'play', null, 120000);
+    await W(([record, rage]) => { const g = window.__dustin, h = g.save.hr; g.wanted.len = 8; g.wanted.coolT = 999; g.story.clear('review'); g.story.clear('verdict'); h.record = record; h.writeups = 0; g.save.wanted = 0; g.rage = rage; g.hooks.callPlaces(); }, [record, rage]);
+  };
+  // the show that follows it is not this section's business: once it has started, put it away
+  const showOn = async () => {
+    const ok = await until(() => window.__dustin.mode === 'show', null, 120000);
+    await W(() => { const g = window.__dustin; g.show.tidy(); g.mode = 'play'; g.player.locked = false; });
+    return ok;
+  };
+  const outcome = () => W(() => { const g = window.__dustin; return { review: g.story.get('review'), verdict: g.story.get('verdict'), tier: g.wanted.tier(), end: g.wanted.endTier(), record: g.save.hr.record, file: g.save.wanted, last: g.hooks.endingLines().join(' | ').slice(-40) }; });
+  await places(1.9);
+  check(await W(() => !window.__dustin.wanted.busy) && await showOn(), 'with a good record, places is places: no review');
+  await places(3);
+  check(await until(() => { const s = window.__dustin.wanted.scene; return s && s.review && s.phase === 'talk' && window.__dustin.areaName === "Dustin's Office"; }, null, 10000), 'with a record of two or more, HR holds a performance review first, in his office');
+  const rv = await W(() => { const s = window.__dustin.wanted.scene; return { ...s.title, slides: s.deck.length, quizzes: s.deck.filter((x) => x.quiz).length, mode: window.__dustin.mode }; });
+  check(rv.title === 'PERFORMANCE REVIEW' && rv.sub === 'RECORD: CONCERNING' && rv.slides === 8 && rv.quizzes === 3 && rv.mode === 'play', 'which says what band the record is in, and is the longest there is', JSON.stringify(rv));
+  await gsleep(1); await shot('27-hr-review');
+  for (let i = 0; i < 3; i++) await answer(true);
+  check(await until(() => !!window.__dustin.story.get('review'), null, 90000), 'sitting through it ends it');
+  let oc = await outcome();
+  check(oc.review === 'sat' && oc.tier === 'neutral' && oc.end === 'good' && oc.record === 3 && /ending: Professional/.test(oc.last), 'nothing comes off the record, and the ending is one band better than it says', JSON.stringify(oc));
+  check(await showOn(), 'and then places goes ahead');
+  await W(() => window.__dustin.hooks.callPlaces());
+  check(await W(() => !window.__dustin.wanted.busy) && await showOn(), 'there is one review a day: calling places again is places');
+  // written up in the review: the bad ending, whatever the record said
+  await places(2, 99.4);
+  check(await until(() => window.__dustin.story.get('review') === 'writeup', null, 30000), 'a meltdown in the review is a write-up');
+  oc = await outcome();
+  check(oc.end === 'bad' && /ending: A File Of Its Own/.test(oc.last), 'and the bad ending', JSON.stringify(oc));
+  check(await showOn(), 'and places goes ahead when he has woken up');
+  // leaving the review: the record stands, and the ending says how he left
+  await places(5.5);
+  await until(() => window.__dustin.wanted.dripping, null, 10000);
+  await W(() => { const g = window.__dustin; g.wanted.scene.scenario = 'swat'; });
+  await gsleep(0.5);
+  await tp(-14.9, 0.1, -16.4, -Math.PI / 2);
+  await page.keyboard.press('KeyF');
+  check(await until(() => window.__dustin.story.get('review') === 'swat', null, 40000), 'a renegade exit from the review is still an exit');
+  oc = await outcome();
+  check(oc.end === 'bad' && oc.tier === 'bad' && /flown out of his performance review/.test(await W(() => window.__dustin.hooks.endingLines().join(' | '))), 'the record stands, and there is a card for how he left', JSON.stringify(oc));
+  check(await showOn() && await W(() => !window.__dustin.wanted.busy && !window.__dustin.hrBusy && !window.__dustin.ui._dlg), 'and nothing of it is left behind');
+  await W(() => { const g = window.__dustin; g.story.clear('review'); g.story.clear('verdict'); g.wanted.newDay(); });
+  check(await W(() => { const g = window.__dustin, h = g.save.hr; return g.save.wanted === 0 && h.record === 0 && h.writeups === 0 && h.today === 0 && g.wanted.floor === 0 && g.wanted.coffee === 0; }), 'a new day: a clean file, no record, no floor, and the coffee back');
   await calm();
+  await page.context().close();
+}
+
+async function house(browser) {
+  const page = await open(browser);
+  const k = kit(page), { shot, E, until, gsleep, walkUntil, calm, tp, pos, mode, stats, task, day, marks, talkTo, line } = k;
+  await begin(page, k);
 
   section('diva');
   await calm();
@@ -1072,8 +1283,9 @@ async function straysAndRaulk(browser) {
   check(in2 - in1 >= 20 && in2 - in1 <= 150, 'leaving the office puts the number up by 20 to 150', `${in1} -> ${in2}`);
   const cat = await E(() => window.__dustin.catPos());
   await tp(cat.x, cat.y, cat.z + 1.3, 0, -0.6);
+  const atCat = await E(() => { const g = window.__dustin; return `prompt "${document.querySelector('#prompt').textContent}", mode ${g.mode}, busy: ${g.npcs.filter((n) => n.busy).map((n) => n.id + ' ' + n.state).join(', ') || 'nobody'}`; });
   await page.keyboard.press('KeyE');
-  check(await until(() => !!window.__dustin.save.tasks.cat, null, 5000), 'petting the cat completes the task');
+  check(await until(() => !!window.__dustin.save.tasks.cat, null, 5000), 'petting the cat completes the task', atCat + ' -> ' + await E(() => `mode ${window.__dustin.mode}, "${document.querySelector('#prompt').textContent}"`));
   const r0 = await E(() => Object.keys(window.__dustin.save.rats).length);
   await tp(-19, 0.2, -29, 0);
   check(await until((n) => Object.keys(window.__dustin.save.rats).length === n + 1, r0, 5000), "walking into one of the publisher's rats collects it");
@@ -1090,24 +1302,24 @@ async function straysAndRaulk(browser) {
   await E(() => { const g = window.__dustin; g.story.clear('walkout'); g.story.set('metSat'); });
   rp = await rep();
   check(rp.ok && /two hundred and thirteen/.test(rp.opener || ''), 'with the meeting sat through, Marge has a report for him', JSON.stringify(rp));
-  await E(() => { const g = window.__dustin; g.errands.start(g.errands.list.find((x) => x.id === 'report')); g.save.wanted = 4; });
+  await E(() => { const g = window.__dustin; g.errands.start(g.errands.list.find((x) => x.id === 'report')); g.save.hr.record = 5; });
   await tp(8.6, 1.1, -17.7, 0, -0.25);
   check(/Read the report/.test(await E(() => document.querySelector('#prompt').textContent)), 'the lectern by her desk offers to read it', await E(() => document.querySelector('#prompt').textContent));
   for (let i = 0; i < 3; i++) { await page.keyboard.press('KeyE'); await gsleep(0.4); }
   rp = await rep();
-  check(rp.step === 1 && rp.page === 'bad', 'three presses reach page 94, which is what HR thinks: on a full file, no thank-you yet', JSON.stringify(rp));
+  check(rp.step === 1 && rp.page === 'bad', 'three presses reach page 94, which is what HR thinks: on a bad record, no thank-you yet', JSON.stringify(rp));
   check(await talkTo('marge'), 'telling Marge he read it is a scene');
   check(await until(() => { const d = window.__dustin.ui._dlg; return !!d && /To the end/.test(d.text) && d.options.length === 4; }, null, 60000), 'with three things to say', await E(() => (window.__dustin.ui._dlg || {}).text));
   await page.keyboard.press('Digit3');
   check(await until(() => window.__dustin.errands.state('report').st === 2 && window.__dustin.mode === 'play', null, 120000), 'and the errand is handled');
   await gsleep(6);
   rp = await rep();
-  check(!rp.thanks && /The end was about him/.test(await E(() => window.__dustin.hooks.endingLines('bad').join(' | '))), 'on a bad file she has not thanked him, and the ending says he read it', JSON.stringify(rp));
-  // head down until the file is lighter, then read page 94 again
-  await E(() => { window.__dustin.save.wanted = 0; });
+  check(!rp.thanks && /The end was about him/.test(await E(() => window.__dustin.hooks.endingLines('bad').join(' | '))), 'on a bad record she has not thanked him, and the ending says he read it', JSON.stringify(rp));
+  // the record lighter (a presentation sat through, a stray rescued), then read page 94 again
+  await E(() => { window.__dustin.save.hr.record = 0; });
   await tp(8.6, 1.1, -17.7, 0, -0.25);
   await page.keyboard.press('KeyE');
-  check(await until(() => window.__dustin.story.thanked('marge'), null, 60000), 'with the file lighter, page 94 has been revised: thank you, in writing');
+  check(await until(() => window.__dustin.story.thanked('marge'), null, 60000), 'with the record lighter, page 94 has been revised: thank you, in writing');
   check(/on page 94 of a report nobody else will finish/.test(await E(() => window.__dustin.hooks.endingLines('good').join(' | '))), 'and that is in the ending');
   await E(() => { const g = window.__dustin; g.npcs.find((x) => x.id === 'marge').release(30); });
 
@@ -1168,19 +1380,46 @@ async function straysAndRaulk(browser) {
   await page.keyboard.press('KeyE');
   check(await until(() => (window.__dustin.story.get('ghost') || 0) === 1, null, 5000), 'the work lights are off');
   check(/Stand here/.test(await ghostSays()), 'then it asks him to stand with it');
-  const gp = await E(() => { const t = window.__dustin.props.list.find((x) => x.id === 'ghostlight').body.translation(); return [t.x, t.y, t.z]; });
-  await tp(gp[0] + 1.6, gp[1] + 0.3, gp[2], Math.PI / 2);
-  check(await until(() => (window.__dustin.story.get('ghost') || 0) === 2, null, 30000), 'he stands with it', JSON.stringify(gp) + ' ' + await ghostAt());
+  // the cast is on stage by now and walks into the light: it does not stay on its mark, and has been
+  // knocked off the stage and ten metres away inside the two seconds. So he stands by wherever it is
+  // now, and when it gets away from him before the time is up he goes to it again, from the other side
+  const lightNow = () => E(() => {
+    const g = window.__dustin, p = g.player.pos, t = g.props.list.find((x) => x.id === 'ghostlight').body.translation();
+    return { at: [t.x, t.y, t.z], away: +Math.hypot(p.x - t.x, p.z - t.z).toFixed(2) };
+  });
+  let stood = false, goes = 0;
+  for (; goes < 8 && !stood; goes++) {
+    const { at } = await lightNow(), side = goes % 2 ? -1 : 1;
+    await tp(at[0] + side * 1.6, at[1] + 0.3, at[2], side * Math.PI / 2);
+    // done, or the light is nearly out of his reach (3 m) again
+    const moved = await until(() => {
+      const g = window.__dustin, p = g.player.pos, t = g.props.list.find((x) => x.id === 'ghostlight').body.translation();
+      return (g.story.get('ghost') || 0) === 2 || Math.hypot(p.x - t.x, p.z - t.z) > 2.5;
+    }, null, 30000);
+    if (!moved) break;
+    stood = await ghostAt() === 2;
+  }
+  check(stood, 'he stands with it', `${goes} goes, ${JSON.stringify(await lightNow())}, ${await ghostAt()}`);
   const notYet = await ghostSays();
   await E(() => window.__dustin.story.setAct(2));
   const night = await ghostSays();
   check(!/say good night/.test(notYet) && /say good night/.test(night), 'in the evening it asks to be said good night to', notYet + ' | ' + night);
   // (it may have been walked into since: go to wherever it is now)
   const gp2 = await E(() => { const t = window.__dustin.props.list.find((x) => x.id === 'ghostlight').body.translation(); return [t.x, t.y, t.z]; });
-  // and the headliner performs centre stage, right where it stands: clear the way first
-  await clearAround(E, gp2[0] + 1.6, gp2[2]);
-  await tp(gp2[0] + 1.6, gp2[1] + 0.3, gp2[2], Math.PI / 2, -0.15);
-  check(/Say good night/.test(await E(() => document.querySelector('#prompt').textContent)), 'the light itself can be spoken to', await E(() => document.querySelector('#prompt').textContent));
+  // the headliner performs centre stage, right where it stands, and nobody is moved out of the way.
+  // Dead centre wins outright, so Dustin looks down at the light itself, from whichever side of it
+  // has nobody standing in between: she would be in the way there, and he would step round her
+  const side = await E(([x, z]) => {
+    const near = (sx) => Math.min(...window.__dustin.npcs.filter((n) => !n.rag && !n.gone).map((n) => Math.hypot(n.pos.x - sx, n.pos.z - z)));
+    return near(x + 1.1) >= near(x - 1.1) ? 1 : -1;
+  }, [gp2[0], gp2[2]]);
+  await tp(gp2[0] + side * 1.6, gp2[1] + 0.3, gp2[2], side * Math.PI / 2);
+  await E(() => {
+    const g = window.__dustin, pl = g.player.pos, t = g.props.list.find((x) => x.id === 'ghostlight').body.translation();
+    const dx = t.x - pl.x, dz = t.z - pl.z, dy = t.y + 0.4 - (pl.y + 1.93);
+    g.player.yaw = Math.atan2(-dx, -dz); g.player.pitch = Math.atan2(dy, Math.hypot(dx, dz));
+  });
+  check(await until(() => /Say good night/.test(document.querySelector('#prompt').textContent), null, 5000), 'the light itself can be spoken to', await E(() => document.querySelector('#prompt').textContent));
   await page.keyboard.press('KeyE');
   check(await until(() => (window.__dustin.story.get('ghost') || 0) === 3, null, 5000), 'good night');
   check(await until(() => window.__dustin.story.thanked('ghost'), null, 30000), 'and the ghost light says thank you');
@@ -1236,7 +1475,7 @@ async function straysAndRaulk(browser) {
   await sleep(300);
   await shot('15-pause');
   await page.click('#btn-pause-feedback');
-  info = await fbInfo();
+  const info = await E(() => Object.fromEntries([...document.querySelectorAll('#fb-info tr')].map((tr) => [tr.cells[0].textContent, tr.cells[1].textContent])));
   const here = await E(() => window.__dustin.areaName);
   check(info['Sent from'] === 'the pause screen' && info.Where === here.replace(/[^\w .,:;()/+%#'-]/g, ' ').replace(/\s+/g, ' ').trim() && / fps$/.test(info['Frame rate']), 'FEEDBACK on the pause screen says where Dustin was standing', `${info.Where}, ${info['Jobs done']} jobs, ${info['Frame rate']}`);
   await page.click('#screen-feedback .back');
@@ -1334,6 +1573,31 @@ async function straysAndRaulk(browser) {
   await tp(-6, 0.2, 4.3, 0);
   check(await until(() => !window.__dustin.meeting && !!window.__dustin.save.achievements.walkout, null, 5000), 'walking out still ends it, and still counts');
   await E((n) => { window.__dustin.save.endings = n; }, endingsBefore);
+  await page.context().close();
+}
+
+async function ending(browser) {
+  const page = await open(browser);
+  const k = kit(page), { shot, E, until, gsleep, walkUntil, calm, tp, pos, mode, stats, task, day, marks, talkTo, line } = k;
+  await begin(page, k);
+  // The day as the sections before this one used to leave it, set here so the group needs none of them:
+  // the evening, eight jobs done, the errands run, the threads with Kyle, Marge, Lou and the ghost light
+  // played out, and what Dustin wrote down along the way.
+  await E(() => {
+    const g = window.__dustin, s = g.save;
+    (g.actT = 1e6, g.story.setAct(2));
+    for (const id of ['diva', 'focus', 'cable', 'email', 'cat', 'ghost', 'actors', 'meeting']) s.tasks[id] = 1;
+    Object.assign(s.story.flags, { kyleLine: 1, kyleHint: 1, fog: 'fixed', kyleTold: 1, divaStage: 3, casino: 'theatre', margeGap: 1, metSat: 1, report: 'good', louM: 1, louA: 1, louWear: 1, ghostFirst: 1, ghostAsked: 3, ghost: 3, od1: 1, od2: 1, walkout: 1 });
+    for (const who of ['kyle', 'marge', 'lou', 'ghost']) s.story.thanks[who] = 1;
+    for (const id of ['five0', 'unsend', 'loadin', 'thought2', 'five1', 'technotes', 'tech', 'halfhour', 'five2', 'headset', 'thought31']) s.story.mail[id] = 1;
+    for (const [id, st, step, have] of [['comp', 2, 2, 0], ['coffee', 2, 1, 1], ['sandwich', 2, 1, 1], ['form', 2, 2, 0], ['report', 2, 2, 0], ['wrongdustin', 2, 0, 0], ['three', 2, 1, 0]]) s.errands[id] = { st, step, have };
+    s.notes.push('Kyle knows about a noise. It is also a smell.', 'Kyle wants to "unsend" the fog machine.', 'Lou has never seen a show. Nobody ever brought a ticket.',
+      'The ghost light: "Somebody left the work lights on in the dimmer room. It was not me this time. Turn them off."',
+      'The ghost light: "Stand here. With me. Fifteen seconds. They put me out and they run. Nobody stands."',
+      'The ghost light: "When you go tonight, say good night. Not to the house. To me."');
+    g.flags.ghostLit = true;
+    g.hooks.taskList();
+  });
 
   section('rage + meltdown');
   await calm();
@@ -1357,7 +1621,7 @@ async function straysAndRaulk(browser) {
   check(woke.act === 2 && woke.sky === 0xffffff, 'and he wakes up at the time of day he melted down in', JSON.stringify(woke));
 
   section('ending');
-  await E(() => { const g = window.__dustin; for (const id of ['coffee', 'wrench', 'gaff', 'ghost', 'pigeons', 'actors', 'break', 'arcade']) g.save.tasks[id] = 1; g.rage = 0; g.save.wanted = 0; });
+  await E(() => { const g = window.__dustin; for (const id of ['coffee', 'wrench', 'gaff', 'ghost', 'pigeons', 'actors', 'break', 'arcade']) g.save.tasks[id] = 1; g.rage = 0; g.save.wanted = 0; g.save.hr.record = 0; });
   // Nobody at the console: USE goes to whoever is nearest, and after a meltdown Marge is often right there.
   // (they are held there until the show is over, and let go at the curtain call below)
   await E(() => { const g = window.__dustin; window.__held = []; for (const n of g.npcs) { n.cool = 999; if (Math.hypot(n.pos.x - 10.6, n.pos.z + 17.2) < 8) { n.pos.set(1.4, 0.05, -26.5); n.state = 'scripted'; window.__held.push(n.id); } } });
@@ -1550,7 +1814,7 @@ async function straysAndRaulk(browser) {
   // the card would stay up four seconds by itself: this wait is on the press, so it is short and not stretched
   check(await page.waitForFunction((c) => window.__dustin.endingCard > c, card, { timeout: 1500 }).then(() => true).catch(() => false), 'a press moves the ending on to the next card', `card ${card}`);
   await page.waitForSelector('#btn-ending:not([hidden])', { timeout: 90000 });
-  check(/ending: Professional/.test(await E(() => document.getElementById('ending-text').textContent)), 'a clean HR file earns the good ending', await E(() => window.__dustin.endingTier));
+  check(/ending: Professional/.test(await E(() => document.getElementById('ending-text').textContent)), 'a clean record earns the good ending', await E(() => window.__dustin.endingTier));
   await page.click('#btn-ending');
   // after the credits: Marge reads the show report in his office, and nothing in it is played
   check(await until(() => window.__dustin.mode === 'report', null, 5000), 'after the credits comes the show report');
@@ -1634,17 +1898,17 @@ async function straysAndRaulk(browser) {
   await E(() => { const g = window.__dustin; g.show.tidy(); g.mode = 'play'; });
   check(midShow.guards.every((q) => q.state === 'post') && midShow.kyle === 'scripted' && await backToHer() && (await stagePicture()).kyle !== 'scripted', 'a show cut short puts her guards and Kyle back as well', JSON.stringify([midShow, await stagePicture()]));
   check(await E(() => window.__dustin.show.cast().every((q) => q.state !== 'mark' && q.baseState !== 'mark' && !q.mark)), 'and lets the cast go');
-  // with a full file, Pat From HR is in row A and writes down what goes wrong
+  // with a bad record, Pat From HR is in row A and writes down what goes wrong
   const pat = await E(() => {
-    const g = window.__dustin, w = g.wanted, was = w.level;
-    w.level = 4;
+    const g = window.__dustin, w = g.wanted, was = w.record;
+    w.record = 5;
     g.show.start(() => {});
     g.show.window = 4; g.show.pace = 2.5;
     const r0 = w.reps[0], seated = !r0.gone && r0.group.visible && r0.pos.z > -6.5;
-    w.level = was;
+    w.record = was;
     return seated;
   });
-  check(pat, 'with a full file Pat From HR is in the front row');
+  check(pat, 'with a bad record Pat From HR is in the front row');
   // two cues pressed on their standby: the first lights cue, and a sound cue once the cast is back in a picture
   const third = await playShow({ early: [1, 6] });
   const noted = await E(() => { const g = window.__dustin; return { notes: g.showResult.notes, gone: g.wanted.reps[0].gone, wrong: g.showResult.wrong }; });
@@ -1691,6 +1955,16 @@ async function straysAndRaulk(browser) {
   check(!/ending: Seen/.test(afterSeen.end) && /ending: Professional/.test(afterSeen.end), 'with the ordinary endings back', afterSeen.end.slice(-80));
   check(/You can stop, you know/.test(afterSeen.ghost), 'and the ghost light will leave a light on', afterSeen.ghost);
   await page.context().close();
+}
+
+async function others(browser) {
+  // an ordinary load: what it calls the publisher, to set beside a pinned one below, and how slow this machine is
+  const plain = await open(browser);
+  const brand = { name: await plain.evaluate(() => window.__dustin.brand.name) };
+  await plain.click('#btn-start');
+  await untilOn(plain)(() => window.__dustin.mode === 'play');
+  await pace((fn, a) => plain.evaluate(fn, a));
+  await plain.context().close();
 
   section('AI NPCs (relay mocked)');
   let calls = 0, lastBody = null;
@@ -1849,8 +2123,72 @@ async function straysAndRaulk(browser) {
   await page3.tap('#mini-touch [data-m="exit"]');
   check(await wait3(() => window.__dustin.mode === 'play'), 'QUIT leaves the board');
   await page3.context().close();
+}
 
-  await straysAndRaulk(browser);
+// --parallel: a process for each group, all at once. Each writes its own log beside the screenshots; a
+// group that fails has its log printed in full, and the run fails if any group does.
+async function besideEachOther(names) {
+  const { spawn } = require('child_process');
+  const done = await Promise.all(names.map((name) => new Promise((res) => {
+    const log = path.join(out, `smoke-${name}.log`), fd = fs.openSync(log, 'w');
+    spawn(process.execPath, [__filename, out, `--only=${name}`, ...(RETRY ? ['--retry'] : [])], { stdio: ['ignore', fd, fd] }).on('exit', (code) => {
+      fs.closeSync(fd);
+      console.log(`${code ? 'FAIL' : 'ok  '} ${name}  (+${Math.round((Date.now() - T0) / 1000)} s)  ${log}`);
+      res({ name, code, log });
+    });
+  })));
+  const failed = done.filter((d) => d.code);
+  for (const d of failed) console.log(`\n===== ${d.name} =====\n` + fs.readFileSync(d.log, 'utf8'));
+  console.log(failed.length ? `\n${failed.length} of ${done.length} groups FAILED: ${failed.map((d) => d.name).join(', ')}` : `\nall ${done.length} groups passed  (${Math.round((Date.now() - T0) / 1000)} s)`);
+  process.exit(failed.length ? 1 : 0);
+}
 
+// --retry: each group in a process of its own, and a group that fails is run once more, from the start, on a
+// fresh page. If the second attempt passes, the run passes, and says so where it will be seen: a line at the
+// end, and on GitHub a warning on the job and a paragraph in its summary, with the checks that failed the first
+// time. A check that fails some of the time is a bug, in the check or in the game, and still has to be found:
+// the second attempt keeps one from holding up a change that did not cause it. Nothing is retried inside a run.
+async function withASecondAttempt(names) {
+  const { spawn } = require('child_process');
+  const attempt = (name, dir) => new Promise((res) => {
+    let text = '';
+    const child = spawn(process.execPath, [__filename, dir, FAST ? '--fast' : `--only=${name}`], { stdio: ['ignore', 'pipe', 'pipe'] });
+    for (const s of [child.stdout, child.stderr]) s.on('data', (d) => { text += d; process.stdout.write(d); });
+    child.on('exit', (code) => res({ code, text }));
+  });
+  const second = [], failed = [];
+  for (const name of names) {
+    const a = await attempt(name, out);
+    if (!a.code) continue;
+    const why = a.text.split('\n').filter((l) => l.startsWith('  FAIL ')).map((l) => l.slice(7).replace(/  \[.*$/, ''));
+    if (!why.length) why.push(`it stopped before the end (exit ${a.code})`);
+    console.log(`\n===== ${name} failed: a second attempt, from the start =====\n`);
+    const b = await attempt(name, path.join(out, 'second-attempt'));
+    (b.code ? failed : second).push({ name, why });
+  }
+  console.log('');
+  for (const r of second) {
+    const title = `smoke: ${r.name} passed on a second attempt`, text = `The first attempt failed ${r.why.length} check${r.why.length > 1 ? 's' : ''}: ${r.why.join('; ')}. A check that fails some of the time is a bug in the check or in the game.`;
+    console.log(`NOTE ${title}. ${text}`);
+    if (process.env.GITHUB_ACTIONS) console.log(`::warning title=${title}::${text.replace(/%/g, '%25').replace(/\r?\n/g, ' ')}`);
+    if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${title}\n\nThe first attempt failed:\n\n${r.why.map((w) => '- ' + w).join('\n')}\n\nIts log is above the second attempt's in this job, and its screenshots are in the job's artifact. A check that fails some of the time is a bug in the check or in the game.\n\n`);
+  }
+  if (second.length && process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, 'second_attempt=true\n');
+  console.log(failed.length ? `FAILED twice: ${failed.map((r) => r.name).join(', ')}` : `all groups passed${second.length ? `, ${second.map((r) => r.name).join(', ')} on a second attempt` : ''}  (${Math.round((Date.now() - T0) / 1000)} s)`);
+  process.exit(failed.length ? 1 : 0);
+}
+
+const GROUPS = { first, house, ending, others, strays: straysAndRaulk };
+
+(async () => {
+  const unknown = ONLY.filter((g) => !GROUPS[g]);
+  if (unknown.length) { console.error(`no such group: ${unknown.join(', ')} (there are: ${Object.keys(GROUPS).join(', ')})`); process.exit(2); }
+  fs.mkdirSync(out, { recursive: true });
+  if (PARALLEL) return besideEachOther(ONLY.length ? ONLY : Object.keys(GROUPS));
+  if (RETRY) return withASecondAttempt(FAST ? ['first'] : ONLY.length ? ONLY : Object.keys(GROUPS));
+  // Full Chromium, not the headless shell: on macOS the shell refuses the pointer lock, and the lock check below needs it held.
+  const browser = await chromium.launch({ args: ARGS, channel: 'chromium' });
+  if (FAST) console.log('(--fast: the first group only, as far as the HR file)');
+  for (const [name, run] of Object.entries(GROUPS)) if (FAST ? name === 'first' : !ONLY.length || ONLY.includes(name)) await run(browser);
   await finish(browser);
 })().catch((e) => { console.error(e); process.exit(2); });

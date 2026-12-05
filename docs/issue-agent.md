@@ -78,8 +78,10 @@ helper lives) are the session's to make.
   the owner.
 - Never skip, loosen or delete a smoke check to get it green.
 
-Before pushing: `npm ci`, `npm run build`, `npm run smoke:fast`, and
-`npm run smoke` when the change reaches past the first few sections.
+Before pushing: `npm ci`, `npm run build`, `npm run smoke:fast`, and, when
+the change reaches past the first few sections, the group or groups of
+`scripts/smoke.cjs` it touches (`npm run smoke -- --only=house,ending`). The
+whole run is CI's: its four `smoke (...)` jobs are required checks.
 `npm run wiki:links` when `docs/wiki` changed.
 
 ### 5. Open the pull request
@@ -94,7 +96,8 @@ Before pushing: `npm ci`, `npm run build`, `npm run smoke:fast`, and
 The owner allows these pull requests to auto-merge when they are clean.
 Clean means all of these:
 
-- `smoke:fast` and the full `smoke` both passed locally on the final commit.
+- `smoke:fast`, and every smoke group the change touches, passed locally on
+  the final commit.
 - The diff stays inside the issue's scope and touches nothing under
   `.github/`.
 - Nothing from step 3 came up during the build.
@@ -110,9 +113,14 @@ unresolved, for the owner.
 - If `agent-review` blocks, read its comment and fix what is real. If the
   finding is wrong, say why in a comment and leave the merge to the owner.
   Do not reword the diff or the description to talk it round.
-- If `test` fails, fix the cause and push. If it fails for something outside
-  the change, comment and leave it to the owner.
-- Look at `smoke (full)` too, though it is not required.
+- If `test` or a `smoke (...)` job fails, fix the cause and push. If it fails
+  for something outside the change, comment and leave it to the owner.
+- If one of them passed on a second attempt (a warning on the job, and a
+  paragraph in its summary), read the first attempt's failure and the line
+  under it that says what the game was doing. If the change caused it, fix
+  it. If not, and no open issue names that check, open one: title
+  `smoke: "<the check>" fails some of the time`, the failure lines, a link to
+  the job, labelled `bug`. Do not fix it in this pull request.
 
 **Advisory notes.** Most of what `agent-review` says does not fail the
 check: concerns and nits in its comment. Check each one against the code and
