@@ -9,7 +9,7 @@ that arrives on the next office exit and burns like any other. That is the
 whole cost of sending: no currency, no limit, no cooldown. Spamming defeats
 itself, and where one email invites a specific exploit, a per-day count curdles
 it. Four emails: ask Kyle (ask), make the meeting an email (delegate), forward
-to Other Dustin (deflect), complain to HR (blame).
+to Other Dustin (deflect), complain to HR (deflect).
 
 Issues: #64 (the loop), #70 (Kyle), #71 (the meeting), #72 (Other Dustin),
 #73 (HR). Status: designed, not built.
@@ -51,7 +51,7 @@ sequenceDiagram
 | **A favour** (#70) | Kyle | ask | an errand is in progress (not `report` or `comp`) | the errand closes, half points | Kyle's "did i do it right??" thread | fine, his way, something broke |
 | **Can this be an email?** (#71) | Marge | delegate | the meeting job is open | the meeting becomes 7 emails | the thread itself; unread, it runs to a state-driven end | none (once a day) |
 | **Fwd: {most urgent thread}** (#72) | Other Dustin | deflect | a thread is burning | that thread closes; he says YES | what he agreed to, next act or on the ending | YES, YES, then forwarded back |
-| **A concern about {name}** (#73) | HR | blame | HR is coming for him (4+ marks) | HR presents to them instead; the file drops to 3 | the victim writes to him | diverted, diverted, then mediation |
+| **A concern about {name}** (#73) | HR | deflect | HR is coming for him (4+ marks) | HR presents to them instead; the file drops to 3 | the victim writes to him | diverted, diverted, then mediation |
 
 ## Ask Kyle for a favour (#70)
 

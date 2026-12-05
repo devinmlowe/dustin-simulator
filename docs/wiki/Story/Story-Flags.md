@@ -26,6 +26,7 @@ Everything the game records about the day's story, for checking a page against t
 | `foldAct` | 0–2 | `divaAnswered` | The act in which Dustin folded | `casino.town()` |
 | `divaStage` | 0–3 | `divaAnswered` | How many of her three conversations are answered | `divaPending` |
 | `cas-{id}` | 1 | `casino.lineFor` | That person has said their casino line | `casino.lineFor` |
+| `show` | number of cues \| `skipped` | `show.finish()` (show.js); `callPlaces()` (main.js) when he goes straight to the bows | How many cues Dustin called on time, or that he skipped the show | ending (the show card), `report.js` |
 | `od1`, `od2`, `od3` | 1 | `threads.lineFor` | Other Dustin's afternoon and evening lines said | `threads.lineFor` |
 | `again-{id}` | 1 | `threads.lineFor` | That person's "again" line said today (Lou, Marge, Kyle) | `threads.lineFor` |
 

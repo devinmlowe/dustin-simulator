@@ -17,7 +17,7 @@ Her first name is always **Lyza**. Her surname, and the show on the marquee, are
 
 - Surnames: Minestrone, Cannelli, Vermicelli, Tagliatelli, Mozzarelli, Nelli.
 - Shows: BRIGADOOM · CABARET (CANCELLED) · NEW YORK, NEWARK · SITTING DOWN · THE RIFT · FLORA THE BEIGE CONCERN · ON A CLEAR DAY YOU CAN SEE THE BUDGET.
-- The marquee reads "NOW LOADING IN: {show}!" and "ONE NIGHT ONLY: LYZA {SURNAME}". Add `?bill=anything` to the address to pin a night.
+- The marquee reads "NOW LOADING IN: {show}!" (just "{show}!" when that would run past 34 characters) and "ONE NIGHT ONLY: LYZA {SURNAME}". Add `?bill=anything` to the address to pin a night.
 
 ## Character
 
