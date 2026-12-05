@@ -19,6 +19,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # All of history, with its tags: the build names itself with `git describe`
+          # (vite.config.js), and without the tags that is only a bare commit.
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22

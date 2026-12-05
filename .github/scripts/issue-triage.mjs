@@ -37,10 +37,15 @@ const OURS = {
   'needs-info': ['fbca04', 'Waiting on the reporter for more detail'],
   'possible-duplicate': ['cfd3d7', 'May be the same as an open issue'],
   spam: ['e4e669', 'Not a real report'],
+  'from-game': ['f9d0c4', 'Sent from the feedback form in the game'],
   ...Object.fromEntries(AREAS.filter((a) => a !== 'accessibility').map((a) => ['area: ' + a, ['c5def5', 'Part of the game: ' + a]])),
 };
+// The game's feedback form starts an issue's body with this (src/game/feedback.js, proxy/worker.js). Anyone can
+// type it, and that is fine: the label only ever makes an issue less trusted (deep triage never approves one).
+const FROM_GAME = '<!-- from-game -->';
 const areaLabel = (a) => (a === 'accessibility' ? a : 'area: ' + a);
 const MANAGED = new Set([...Object.values(KINDS), ...AREAS.map(areaLabel), ...Object.keys(OURS)]);
+MANAGED.delete('from-game'); // once on, it stays: a later edit of the body must not take it off
 
 async function gh(pathname, init = {}) {
   const res = await fetch('https://api.github.com' + pathname, {
@@ -154,6 +159,12 @@ async function main() {
   if (issue.pull_request) { console.log('a pull request, not an issue: nothing to do'); return; }
   if (issue.user && issue.user.type === 'Bot') { console.log('opened by a bot: nothing to do'); return; }
   console.log(`#${issue.number} by ${issue.user.login} (${issue.author_association}), model ${MODEL}`);
+  // Where it came from needs no model, so it is labelled first, whatever happens after.
+  const fromGame = String(issue.body || '').includes(FROM_GAME);
+  if (fromGame) {
+    console.log('sent from the game: from-game');
+    if (!DRY) { await ensureLabels(['from-game']); await gh(`/repos/${REPO}/issues/${ISSUE_NUMBER}/labels`, { method: 'POST', body: JSON.stringify({ labels: ['from-game'] }) }); }
+  }
   if (!OPENROUTER_API_KEY) throw new Error('OPENROUTER_API_KEY is not set (add it as an Actions secret)');
 
   // Open issues, newest first, for spotting a duplicate. Titles only.
