@@ -39,8 +39,11 @@ jobs:
       - run: npm run wiki:check
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run smoke:fast
-      - if: failure()
+      # --retry: a run that fails is made once more, and a pass on the second
+      # attempt says so in a warning on the job and in its summary.
+      - id: smoke
+        run: npm run smoke:fast -- --retry
+      - if: failure() || steps.smoke.outputs.second_attempt
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: smoke-fast-screenshots
@@ -55,7 +58,8 @@ jobs:
   smoke-full:
     name: smoke (${{ matrix.group }})
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # room for a second attempt at the group that failed
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -72,10 +76,11 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run smoke -- --only="$GROUP"
+      - id: smoke
+        run: npm run smoke -- --only="$GROUP" --retry
         env:
           GROUP: ${{ matrix.group }}
-      - if: failure()
+      - if: failure() || steps.smoke.outputs.second_attempt
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: smoke-${{ matrix.group }}-screenshots

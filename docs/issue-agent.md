@@ -115,6 +115,12 @@ unresolved, for the owner.
   Do not reword the diff or the description to talk it round.
 - If `test` or a `smoke (...)` job fails, fix the cause and push. If it fails
   for something outside the change, comment and leave it to the owner.
+- If one of them passed on a second attempt (a warning on the job, and a
+  paragraph in its summary), read the first attempt's failure and the line
+  under it that says what the game was doing. If the change caused it, fix
+  it. If not, and no open issue names that check, open one: title
+  `smoke: "<the check>" fails some of the time`, the failure lines, a link to
+  the job, labelled `bug`. Do not fix it in this pull request.
 
 **Advisory notes.** Most of what `agent-review` says does not fail the
 check: concerns and nits in its comment. Check each one against the code and

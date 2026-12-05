@@ -25,6 +25,15 @@ whole smoke run.
   12 minutes. CI is where the whole run happens: nobody has to run all of it
   on their own machine first.
 
+On CI a smoke run that fails is made once more, from the start
+(`--retry`). If the second attempt passes, the job passes, with a warning on
+the job and a paragraph in its summary naming the checks that failed the first
+time, and the first attempt's screenshots in its artifact. That keeps a check
+that fails some of the time from holding up a change that did not cause it. It
+does not make the check sound: a pass on a second attempt is a bug to file.
+Every failed check is followed by a line saying what the game was doing, and a
+screenshot, `fail-N.png`.
+
 The rules match a required check by its job's name. A change to the matrix in
 `ci.yml` that renames a smoke job, or adds or drops one, needs the same change
 in the rules in the same sitting, or nothing merges.
