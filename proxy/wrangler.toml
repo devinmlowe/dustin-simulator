@@ -11,8 +11,21 @@ SITE_URL = "https://devinmlowe.github.io/dustin-simulator/"
 # Where the game's feedback form files its issues.
 FEEDBACK_REPO = "devinmlowe/dustin-simulator"
 
+# Rate limiting: worker.js uses this binding when present — /chat keyed by the
+# caller's address, /feedback by "fb:" + the address, so the two allowances
+# are separate. One binding = one shared limit; 30/60 leaves room for AI chat
+# and is loose for feedback (a separate, tighter feedback limiter needs a small
+# code change in a follow-up PR). Syntax per Cloudflare's current Workers
+# rate-limiting binding docs (GA 2025-09): [[ratelimits]] + [ratelimits.simple].
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 30
+  period = 60
+
 # Secret (never commit it):  npx wrangler secret put OPENROUTER_API_KEY
-# Optional: add a Workers rate-limiting binding named RATE_LIMITER (see Cloudflare docs).
 # Optional, to let players send feedback without a GitHub account:  npx wrangler secret put FEEDBACK_GITHUB_TOKEN
 # A token from a separate bot account, never the repository owner's (the worker refuses that one; see worker.js).
 # A classic token with the public_repo scope is enough to open issues on a public repository.
