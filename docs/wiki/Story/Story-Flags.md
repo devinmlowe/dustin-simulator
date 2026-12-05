@@ -32,6 +32,9 @@ Everything the game records about the day's story, for checking a page against t
 | `show` | number of cues \| `skipped` | `show.finish()` (show.js); `callPlaces()` (main.js) when he goes straight to the bows | How many cues Dustin called on time, or that he skipped the show | ending (the show card), `report.js` |
 | `od1`, `od2`, `od3` | 1 | `threads.lineFor` | Other Dustin's afternoon and evening lines said | `threads.lineFor` |
 | `again-{id}` | 1 | `threads.lineFor` | That person's "again" line said today (Lou, Marge, Kyle) | `threads.lineFor` |
+| `imp:{id}` | `open`, `replied`, `all` | `office.triage` | An email that wants an answer: seen (and ignored), replied to, or replied all | `office.check` (the queue), the monitor, `office.lineFor`, `BRIEF`, ending |
+| `said:{id}` | 1 | `office.lineFor` | Its sender has mentioned it in person | `office.lineFor` |
+| `allFloor` | a number (cleared when the act changes) | `wanted.hold` (Reply All) | Marks held on the HR file: it cannot go below this, up to 3 counted together with the day's write-ups | `wanted.level` |
 
 </details>
 
@@ -61,6 +64,7 @@ See [Save Data](../Mechanics/Save-Data.md).
 <!-- backlinks:start -->
 ## Linked from
 
+- [Data Files](../Mechanics/Data-Files.md)
 - [Gets The Credit](Storylines/Gets-The-Credit.md)
 - [Mechanics](../Mechanics/Mechanics.md)
 - [Story](Story.md)

@@ -31,7 +31,7 @@ While you are playing a game (LOAD-IN!, Raulk, focusing the light, coiling the c
 | Landing from a long fall | 9 |
 | Being shoved back by the cop or the entourage | 9, then 3 more each time, up to 27 |
 | Being hit by the only car in town | 10 |
-| Email | Most of it costs a little. |
+| Email | Most of it costs a little. Opening one that wants an answer (Reply) costs 4 to 9. |
 | A line in the production meeting | 13 each, whatever day it is |
 | Slurping coffee while somebody at the meeting is talking | 12 (you get called out) |
 | Telling the headliner the truth | More each time. See [The Casino](../Story/Storylines/The-Casino.md) (spoilers). |
@@ -57,6 +57,8 @@ From the second day, everybody is a quarter more stupid, and their lines cost a 
 | Somebody saying thank you | 20 |
 | A sip of coffee between lines in the production meeting | 12 (three sips; two on a day HR has written you up) |
 | A few emails | A few points |
+| Answering an email that wants an answer | 4 |
+| Replying all to one | 20. It also goes on your HR file, and stays. |
 
 See [Talking to People](Talking-to-People.md) for Lou, Skye, the quiet places and the production meeting.
 

@@ -173,7 +173,7 @@ async function boot() {
   errands.init();
   threads.init();
   G.threads = threads;
-  G.hooks.storyLine = (npc) => threads.lineFor(npc) || casino.lineFor(npc);
+  G.hooks.storyLine = (npc) => threads.lineFor(npc) || office.lineFor(npc) || casino.lineFor(npc);
   G.hooks.act.push((n) => { for (const p of G.npcs) p.applyAct(n); });
   for (const p of G.npcs) p.applyAct(story.act);
   G.casino = casino;
@@ -860,6 +860,7 @@ function dayFacts() {
     thanked: (id) => story.thanked(id),
     done: (id) => errands.state(id).st === 2,
     inbox: save.inbox ?? 247,
+    mail: office.tally(),
   };
 }
 

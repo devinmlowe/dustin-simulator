@@ -24,8 +24,11 @@
 | Throw somebody's lunch off the roof | +0.5 |
 | Take somebody's dog | +1 |
 | Take in a stray dog | −0.5 |
+| Reply all to an email | +1, and it stays (see below) |
 
 It starts wearing off 10 seconds after the last trouble, at one mark every 75 seconds, three times faster in Dustin's office. A new day starts with a clean file.
+
+A mark from replying all to an email (see [The Inbox](The-Inbox.md)) does not wear off: everyone saw it. Each one raises a floor under the file by a mark, and nothing takes the file below the floor until the act changes. Two in one act keep him two marks closer to HR for the rest of it. The floor stops at three marks, one short of HR coming to look, so held marks alone never bring her. A write-up (below) holds a mark too, for the rest of the day, and the three are counted together.
 
 ## The record
 
@@ -139,6 +142,7 @@ The design this was built from, and what is still to come around it (the inbox, 
 - [Cast](../Cast/Cast.md)
 - [Dustin](../Cast/Dustin.md)
 - [Endings](../Endings.md)
+- [Errands and the Notebook](../../How-to-Play/Errands-and-the-Notebook.md)
 - [HR as a boss: the file and the record](../../Mechanics/Design-Notes/Email-and-HR-HR-Boss.md)
 - [HR File System](../../Mechanics/HR-File-System.md)
 - [Interactions](../Interactions.md)
@@ -148,6 +152,7 @@ The design this was built from, and what is still to come around it (the inbox, 
 - [Storylines](Storylines.md)
 - [The Day](../The-Day.md)
 - [The Dog Situation](The-Dog-Situation.md)
+- [The Inbox](The-Inbox.md)
 - [The Production Meeting](The-Production-Meeting.md)
 - [To The End](To-The-End.md)
 <!-- backlinks:end -->

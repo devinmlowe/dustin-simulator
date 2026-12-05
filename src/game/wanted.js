@@ -55,6 +55,12 @@ import { story } from './story.js';
 // for sitting through it. Get through it and the ending is one band better
 // than the record says; get written up and it is the bad one; escape and the
 // record stands, with a card about how he left.
+//
+// The floor has a second source. A mark put on with hold() raises it too, and
+// nothing takes the file below it until the act changes: replying all to an
+// email is one ("everyone saw it"). Those are kept in the day's flags
+// (`allFloor`). Write-ups and held marks together stop at WANTED.floorMax, so
+// the floor by itself never reaches the level at which HR comes looking.
 
 export const WANTED = {
   max: 5,
@@ -68,7 +74,7 @@ export const WANTED = {
   escaped: 3, // where the file is after a renegade exit
   cooldown: 120, // seconds before HR comes back after either
   quiet: 3, // from here up, nobody walks over to talk to him
-  floorMax: 3, // the most that write-ups can keep on the file: one short of HR coming to look
+  floorMax: 3, // the most that write-ups and held marks can keep on the file: one short of HR coming to look
 };
 
 // The record: what was written down today.
@@ -117,8 +123,8 @@ export const wanted = {
 
   get level() { return save.wanted || 0; },
   set level(v) { save.wanted = clamp(v, this.floor, WANTED.max); },
-  /** Marks that cannot come off today: one for each write-up. */
-  get floor() { return Math.min(WANTED.floorMax, (save.hr && save.hr.writeups) || 0); },
+  /** Marks that cannot come off: one for each write-up (for the day), and the held ones (until the act changes). */
+  get floor() { return Math.min(WANTED.floorMax, ((save.hr && save.hr.writeups) || 0) + (story.get('allFloor') || 0)); },
   /** What was written down today. Nothing wears it off. */
   get record() { return (save.hr && save.hr.record) || 0; },
   set record(v) { save.hr.record = Math.max(0, v); },
@@ -144,6 +150,8 @@ export const wanted = {
   init(scene) {
     if (typeof save.wanted !== 'number') save.wanted = 0;
     if (!save.hr) save.hr = { visits: 0, sat: 0, escaped: 0, seen: {} };
+    // held marks last as long as the act does
+    if (!this.hooked) { this.hooked = true; (G.hooks.act || (G.hooks.act = [])).push(() => story.clear('allFloor')); }
     for (const k of ['record', 'writeups', 'today']) if (typeof save.hr[k] !== 'number') save.hr[k] = 0; // a save from before there was a record
     if (this.reps) return this.reset();
     const ctx = { scene, phys: G.phys, voice: G.voice, player: G.player, sound: G.sound };
@@ -215,6 +223,14 @@ export const wanted = {
   melted() {
     if (this.dripping) return this.writeUp();
     this.add(TROUBLE.meltdown, 'meltdown');
+  },
+
+  /** Trouble that sticks: `n` marks that cannot wear off until the act changes. */
+  hold(n, why) {
+    story.set('allFloor', (story.get('allFloor') || 0) + n);
+    if (!this.scene) return this.add(n, why);
+    this.level = this.level + n; // in the middle of a presentation: it goes on the file, and the record, all the same
+    this.note(n);
   },
 
   update(dt) {

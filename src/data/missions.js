@@ -9,7 +9,7 @@
 //           when Dustin talks to them. `accept` is what he says to take it on,
 //           `okay` is what they say back.
 //    mail   it turns up in his inbox (EMAILS below are the ones that do not
-//           want anything).
+//           want anything; IMPORTANT, the ones that want an answer).
 //    spot   he walks into a place and has an idea.
 //
 //  Then the `steps`, in order. Each is ONE of:
@@ -218,6 +218,94 @@ export const STORY_MAIL = [
   { id: 'headset', act: 2, from: 'Other Dustin', subj: 'they gave me a HEADSET (no text. attached: a photo of his own ear)', s: 9 },
   { id: 'thought31', act: 2, from: 'Bartholomew', subj: 'a thought I had (31 of 31): never mind', s: 3 },
 ];
+
+// Email that wants an answer, from somebody with a name. These are the only
+// ones with a choice (src/game/office.js): the sender and subject come up, and
+// Dustin replies, ignores it or replies all, before he has opened it. They
+// arrive in the order written, each once its act has opened, after the story's
+// email and ahead of the errands'. One he ignored comes back first, the next
+// time he sits down.
+//   id    anything, as long as no two are the same
+//   who   the sender's id in CAST, for what they say about it in person
+//   s     the read tax: what opening it costs, paid on Reply
+//   back  the sender's answer to a reply
+//   line  what they say the next time he meets them, after a reply
+//   saw   what they say then after a reply all
+//   all   Dustin's reply all
+//   fuse  notches per step when ignored (1-3; 2 if not given). Never shown.
+export const IMPORTANT = [
+  {
+    id: 'truck', act: 0, from: 'Steve (Rentals)', who: 'steve', subj: 'Can you sign for the truck. It is your truck.', s: 5,
+    back: "Got it. That's the truck signed for. What's in the truck is a separate form.",
+    line: "You answered the truck email. Nobody answers the truck email. I had to go and sit in the truck.",
+    saw: "You replied all about the truck. Head office saw it. They've sent another truck about it.",
+    all: 'It is my truck. I am signing for my own truck. Everyone may now stop asking.',
+  },
+  {
+    id: 'favour', act: 0, from: 'Bartholomew', who: 'director', subj: 'A quick favour (not quick) (not a favour)', s: 7,
+    back: 'Marvellous. I knew you would say yes. I have not read what you said.',
+    line: 'You answered my email. In words. I have had it framed, in my mind. Find me a frame.',
+    saw: 'You replied to all of us. Bold. Public. I have decided it was a performance, and I have notes.',
+    all: 'No. To all of you. In advance.',
+  },
+  {
+    id: 'avail', act: 0, from: 'Marge', who: 'marge', subj: 'Your availability today (please reply) (please)', s: 5, fuse: 3,
+    back: "Received. Logged. Your availability is noted as 'technically'.",
+    line: 'You replied. I have it in writing. Writing is the only thing I trust.',
+    saw: 'You replied all. Forty-one recipients. I have logged each of them. Separately.',
+    all: 'I am available. I have always been available. That is the problem.',
+  },
+  {
+    id: 'lights', act: 1, from: 'Mrs. Pennington-Voss', who: 'board', subj: 'Please justify the lights. Each one.', s: 9, fuse: 1,
+    back: 'Thank you. The board will consider the lights one at a time. Number four is on notice.',
+    line: 'I received your reply about the lights. It was very long. I have initialled it. That is the highest thing I do.',
+    saw: 'Your reply went to the whole board. And the donors. One of them has asked what a "plot" is and whether it is against us.',
+    all: 'The lights are justified. All of them. Together. As a group. Like this email.',
+  },
+  {
+    id: 'mylight', act: 1, from: 'Chadwick', who: 'chadwick', subj: 'My light. Specifically, more of it.', s: 6,
+    back: 'At last, someone who answers. I shall stand where you said. Roughly.',
+    line: 'You wrote back about my light. I read it aloud to the cast. I did the voices.',
+    saw: 'You replied all about MY light. Now everybody wants light. This was a private matter between me and the light.',
+    all: 'Everyone has the same amount of light. It is called the stage. Stand on it.',
+  },
+  {
+    id: 'ladder', act: 1, from: 'Kyle', who: 'kyle', subj: 'can i borrow the big ladder (asking first this time)', s: 4,
+    back: 'ok!! thank you!! i will put it back where i found it. where did i find it',
+    line: "You answered my email! About the ladder! I printed it out. It's in my locker. I don't have a locker. It's in a locker.",
+    saw: "You replied all about the ladder! Now everybody knows I asked first. That's good, right? Chadwick says it's not good.",
+    all: 'Kyle may borrow the big ladder. Nobody may borrow Kyle.',
+  },
+  {
+    id: 'house', act: 2, from: 'Marge', who: 'marge', subj: 'The house is open. Confirm you are aware the house is open.', s: 5, fuse: 3,
+    back: 'Confirmed. Your awareness is logged. It was requested four minutes earlier. The four minutes are also logged.',
+    line: "You confirmed the house was open. It is in the report under 'things that went as planned'. It is a short section.",
+    saw: "You confirmed to everyone that the house is open. Two ushers have replied 'thanks'. I have to log those now.",
+    all: 'I am aware the house is open. The house is aware. We are all aware.',
+  },
+  {
+    id: 'change', act: 2, from: 'Bartholomew', who: 'director', subj: 'One small change before curtain', s: 8, fuse: 1,
+    back: 'Wonderful. I have told the cast you love it. We can discuss what it is afterwards.',
+    line: "You answered about my small change. You said no, I am told. I have chosen to hear 'not yet'.",
+    saw: 'You told everyone about my small change before I had told everyone. I am not angry. I am directing my anger.',
+    all: 'There will be no small changes before curtain. There will be a curtain.',
+  },
+];
+
+// The choice, and what it is worth. Reading taxes, replying relieves, and a
+// reply all relieves a great deal, clears a batch of junk, and goes on the HR
+// file as a mark that stays until the act changes (wanted.hold).
+export const TRIAGE = {
+  relief: 4, // patience back for answering one
+  all: 20, // patience back for a reply all
+  junk: [10, 30], // and how much junk goes with it
+  mark: 1, // on the HR file
+  role: 'wants an answer',
+  opts: ['Reply. (Open it. Answer it.)', 'Ignore. (It will still be there.)', 'Reply All. (Without opening it.)'],
+  opened: 'Dustin opens it. He reads it. He answers it.',
+  ignored: ['Ignored.', 'It will be at the top next time.'],
+  saw: 'Everyone saw it.',
+};
 
 // What is in there, when it is not an errand. s: how much it hurts (negative: it helps).
 export const EMAILS = [
