@@ -6,8 +6,8 @@ one file in this folder, read from `main`.
 
 | Task | Started by | Follows | Moves the issue to |
 |---|---|---|---|
-| Deep triage | issue opened or reopened; daily sweep | `docs/issue-triage-deep.md` | `approved`, or `needs-info` |
-| Dispatch | issue closed; `approved` added; every 6 hours | `docs/issue-dispatch.md` | `agent-ready` (one at a time) |
+| Deep triage | issue opened; daily sweep | `docs/issue-triage-deep.md` | `approved`, or `needs-info` |
+| Dispatch | issue closed; every 6 hours | `docs/issue-dispatch.md` | `agent-ready` (one at a time) |
 | Work | `agent-ready` added | `docs/issue-agent.md` | a pull request that auto-merges, which closes the issue |
 
 The first read by `.github/workflows/issue-triage.yml` (kind and area labels)
@@ -38,9 +38,16 @@ connectors. The instructions for each are one line:
 
 | Task | Triggers |
 |---|---|
-| Deep triage | GitHub event: Issues, `opened`; GitHub event: Issues, `reopened`; Schedule: daily |
-| Dispatch | GitHub event: Issues, `closed`; GitHub event: Issues, `labeled`, label filter `approved`; Schedule: every 6 hours |
+| Deep triage | GitHub event: Issues, `opened`; Schedule: daily |
+| Dispatch | GitHub event: Issues, `closed`; Schedule: cron `23 */6 * * *` |
 | Work | GitHub event: Issues, `labeled`, label filter `agent-ready` |
+
+A task takes one GitHub event trigger, plus a schedule. So:
+
+- A reopened issue is read by the next daily sweep, not at once.
+- An issue approved while nothing is being built waits for the next
+  dispatch run, at most 6 hours. When something is being built, the merge
+  that closes it starts dispatch straight away.
 
 **Run now** on deep triage sweeps every open issue; on dispatch it queues the
 next issue if nothing is being built.
