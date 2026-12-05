@@ -115,7 +115,11 @@ async function straysAndRaulk(browser) {
   await until(() => window.__dustin.mode === 'play', null, 5000);
 
   section('dogs');
-  // Stand d metres from a dog with the crosshair on it, and wait until E would reach it: the prompt says so, and the dog has stopped.
+  // Stand d metres from a dog with the crosshair on it, and wait until E would reach it: the prompt says so, the dog
+  // has stopped, and it is where it is going. A dog standing still may only be between two walks: a pack dog whose
+  // place has moved (the camps, after beat 3) stands in its old one until its wander timer runs out, up to 9 s, then
+  // leaves at 5 m/s and is out of E's 3.3 m within a third of a second. So face() listens to which region the game
+  // hands the dog's wander(), and waits until the dog is near enough to it that it will not be sent running.
   // Dead centre wins outright, so nobody standing by takes the conversation, whatever they are in the middle
   // of, and passers-by are left where they are. But a dog can walk off, and somebody can be standing in the
   // way, between Dustin and the dog. So the crosshair follows the dog, and if the prompt does not come,
@@ -126,11 +130,23 @@ async function straysAndRaulk(browser) {
       const g = window.__dustin, pl = g.player.pos, dg = g.dogs.byId(id);
       const dx = dg.pos.x - pl.x, dz = dg.pos.z - pl.z, dy = dg.pos.y + dg.height * 0.8 - (pl.y + 1.93);
       g.player.yaw = Math.atan2(-dx, -dz); g.player.pitch = Math.atan2(dy, Math.hypot(dx, dz));
-      // and the dog is standing still: one on its way somewhere is out of reach by the time E is pressed
-      const at = id + ' ' + dg.pos.x.toFixed(2) + ' ' + dg.pos.z.toFixed(2), still = window.__dogAt === at;
-      window.__dogAt = at;
+      // the dog E would reach is the one the prompt names. With `any`, that can be another dog than the one Dustin
+      // stands by: one passing through the crosshair, gone again before the key lands. So what follows is asked of it.
       const prompt = document.querySelector('#prompt').textContent;
-      return still && (any ? /Talk to /.test(prompt) : prompt.includes('Talk to ' + dg.name));
+      const td = any ? g.dogs.list.find((x) => prompt.includes('Talk to ' + x.name)) : prompt.includes('Talk to ' + dg.name) ? dg : null;
+      if (!td) { window.__dogAt = ''; return false; }
+      // it is standing still: one on its way somewhere is out of reach by the time E is pressed
+      const at = td.id + ' ' + td.pos.x.toFixed(2) + ' ' + td.pos.z.toFixed(2), still = window.__dogAt === at && !td.walking;
+      window.__dogAt = at;
+      // and it is not about to set off. Only listening: wander() itself is the game's, called as the game calls it.
+      if (!td.__wander) {
+        td.__wander = td.wander; td.__tapAt = g.time;
+        td.wander = function (region, ...rest) { this.__region = region; this.__regionAt = g.time; return this.__wander(region, ...rest); };
+      }
+      // a dog that is not wandering now (a stray looking at Dustin, one at heel) has no region to be away from;
+      // one further than r + 2.5 from its region is run there by wander() (`far`, src/game/dogs.js)
+      const rg = g.time - td.__regionAt < 0.25 ? td.__region : null;
+      return still && g.time > td.__tapAt && (!rg || Math.hypot(td.pos.x - rg.x, td.pos.z - rg.z) <= rg.r + 2.5);
     };
     for (const [sx, sz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
       const p = await E((id) => { const dg = window.__dustin.dogs.byId(id); return { x: dg.pos.x, y: dg.pos.y, z: dg.pos.z }; }, id);
