@@ -76,14 +76,20 @@ place rather than adding a new one. The comment says, briefly:
 Then labels:
 
 - **Not settled:** add `needs-info`, remove `approved`.
-- **Settled, and the issue was opened by `devinmlowe`, and it is a bug,
-  feature or docs change:** remove `needs-info` if present, add `approved`.
+- **Settled, and the issue was opened by `devinmlowe`, is a bug, feature or
+  docs change, and is not labelled `review-followup`:** remove `needs-info`
+  if present, add `approved`.
+- **Settled, labelled `review-followup`:** remove `needs-info` if present,
+  and say in the comment that it waits for the owner to approve it. A work
+  session filed it from a review note, and nothing it files is approved
+  without the owner, or review notes would breed work without end.
 - **Settled, opened by anyone else:** remove `needs-info` if present, and say
   in the comment that it waits for the owner to approve it.
 
 ## Never
 
 - Close, assign, retitle or edit an issue's body.
-- Add `agent-ready`, or `approved` to an issue the owner did not open.
+- Add `agent-ready`; add `approved` to an issue the owner did not open, or to
+  one labelled `review-followup`.
 - Start work on an issue, open a branch or a pull request.
 - Make another issue blocked by this one.

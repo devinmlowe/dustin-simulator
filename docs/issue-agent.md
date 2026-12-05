@@ -98,6 +98,7 @@ Clean means all of these:
 - The diff stays inside the issue's scope and touches nothing under
   `.github/`.
 - Nothing from step 3 came up during the build.
+- Every advisory note from `agent-review` has an outcome (step 7).
 
 Then mark it ready for review and turn on auto-merge with the squash method.
 
@@ -113,7 +114,27 @@ unresolved, for the owner.
   the change, comment and leave it to the owner.
 - Look at `smoke (full)` too, though it is not required.
 
+**Advisory notes.** Most of what `agent-review` says does not fail the
+check: concerns and nits in its comment. Check each one against the code and
+give it one outcome:
+
+- **Fix:** it is real, inside the issue's scope, and in proportion to the
+  change. Fix it in this pull request.
+- **Dismiss:** it is wrong. Have a one-line reason from the code ("there are
+  exactly two guards: `src/main.js`").
+- **Follow up:** it is real but outside the issue (a latent bug, a trap for
+  later work). Open a short issue: what the note found, where, and why it is
+  out of this one's scope, linking the pull request. Label it
+  `review-followup` plus a kind label (`bug` or `enhancement`). At most three
+  per pull request; style and naming never get one.
+
+Then post one comment on the pull request listing every note and its
+outcome, with the follow-up issues' numbers. When the review runs again on
+a new commit and its notes change, edit that comment rather than adding
+another.
+
 ### 8. After the merge
 
 The pull request closes the issue, and closing it starts the dispatcher,
-which queues the next one. Do not label any other issue yourself.
+which queues the next one. Do not label any other issue yourself, beyond
+the labels a follow-up issue is opened with.
