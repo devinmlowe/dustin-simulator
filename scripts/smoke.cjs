@@ -1319,10 +1319,35 @@ async function straysAndRaulk(browser) {
   // whatever the meltdown threw over here, the desk is what USE means once the day can be ended
   const atDesk = await E(() => { const g = window.__dustin, p = g.player.pos; return `prompt "${document.querySelector('#prompt').textContent}", mode ${g.mode}, holding ${g.player.held ? g.player.held.type : 'nothing'}, props near: ${g.props.list.filter((q) => { const t = q.body.translation(); return Math.hypot(t.x - p.x, t.z - p.z) < 3; }).map((q) => q.type).join(' ') || 'none'}`; });
   check(/Call places/.test(atDesk), 'at the stage manager\'s desk the prompt is to call places', atDesk);
+  // two people who are not in the show, standing in it: Kyle, who lives on the stage, and Deb, who is passing through
+  await E(() => { const g = window.__dustin; for (const [id, x] of [['kyle', -3], ['deb', 3]]) { const n = g.npcs.find((q) => q.id === id); n.pos.set(x, 1, -11.5); n.state = 'idle'; n.stateT = 99; } });
+  // Where everybody is, for the show: who is on the deck, and what her guards are doing.
+  const stagePicture = () => E(() => {
+    const g = window.__dustin, cast = ['chadwick', 'brynleigh', 'gerald'];
+    const at = (n) => (n.rag ? n.rag.bodies.torso.translation() : n.pos);
+    const on = (p) => p.x > -8.5 && p.x < 8.5 && p.z > -20 && p.z < -6.5 && p.y > 0.4 && p.y < 5;
+    const deb = g.npcs.find((n) => n.id === 'deb'), r = deb.home.r, d = g.diva;
+    return {
+      on: [...g.npcs.filter((n) => !n.gone && !n.def.statue && on(at(n))).map((n) => n.id), ...g.dogs.list.filter((q) => on(q.pos)).map((q) => 'dog:' + q.id)],
+      extras: g.npcs.filter((n) => !n.gone && !n.def.statue && n !== d && !cast.includes(n.id) && on(at(n))).map((n) => n.id),
+      guards: g.guards.map((q) => ({ x: +q.pos.x.toFixed(1), y: +q.pos.y.toFixed(1), z: +q.pos.z.toFixed(1), out: +Math.cos(q.yaw).toFixed(2), state: q.state, near: +Math.hypot(q.pos.x - d.pos.x, q.pos.z - d.pos.z).toFixed(1) })),
+      debHome: deb.pos.x >= r[0] && deb.pos.x <= r[2] && deb.pos.z >= r[1] && deb.pos.z <= r[3],
+      kyle: g.npcs.find((n) => n.id === 'kyle').state,
+    };
+  });
+  const before = await stagePicture();
+  check(before.extras.includes('kyle') && before.extras.includes('deb') && before.guards.every((q) => q.state === 'escort'), 'before places, Kyle and Deb are on the stage and her guards are circling her', JSON.stringify(before));
   await page.keyboard.press('KeyE');
   // the show: sixteen cues on headset, with the window widened and the pace picked up for the run
   check(await until(() => window.__dustin.mode === 'show', null, 8000), 'calling places starts the show', atDesk);
   await E(() => { const g = window.__dustin; g.show.window = 4; g.show.pace = 2.5; });
+  // the stage is cleared for it
+  const during = await stagePicture();
+  check(during.extras.length === 0 && during.debHome && during.kyle === 'scripted', 'during the show nobody but the performers is on the stage: Deb is back in the lobby and Kyle is by the desk', JSON.stringify(during));
+  check(during.guards.every((q) => q.state === 'post' && q.z > -6.5 && q.z < -4 && q.y < 0.5 && q.out > 0.95), 'her guards are in front of the stage, facing the house', JSON.stringify(during.guards));
+  // and it stays cleared: somebody who walks on in the middle of it is sent home again
+  await E(() => { const g = window.__dustin, n = g.npcs.find((q) => q.id === 'deb'); n.pos.set(3, 1, -11.5); });
+  check(await until(() => { const g = window.__dustin, p = g.npcs.find((q) => q.id === 'deb').pos; return g.mode !== 'show' || p.z > -6.5; }, null, 8000) && (await stagePicture()).extras.length === 0, 'and anybody who wanders on mid-show is sent off again', JSON.stringify(await stagePicture()));
   await gsleep(1.5); await shot('20a-the-show');
   // Plays a show: GO on every green light, and the fog machine killed. `fakes` is how many of Other
   // Dustin's "go"s to fall for; `early` is a cue to press on while it is only on standby.
@@ -1364,6 +1389,9 @@ async function straysAndRaulk(browser) {
   check(show1.fake.length > 0 && show1.fake.every((l) => l !== 'green'), 'the cue light is never green on Other Dustin\'s "go"', JSON.stringify(show1.fake.slice(0, 12)));
   const clean = await E(() => { const g = window.__dustin; return { ...g.showResult, ach: !!g.save.achievements.go, flag: g.story.get('show') }; });
   check(clean.total === 16 && clean.on === 16 && clean.his === 0 && clean.wrong.length === 0 && clean.ach && clean.flag === 16, 'every cue on time is a clean show, and earns Go.', JSON.stringify(clean));
+  // afterwards the guards go back to circling her (they catch up in their own time) and Kyle is let go
+  const backToHer = () => until(() => { const g = window.__dustin, d = g.diva; return g.guards.every((q) => q.state === 'escort' && Math.hypot(q.pos.x - d.pos.x, q.pos.z - d.pos.z) < 2.5); }, null, 20000);
+  check(await backToHer() && (await stagePicture()).kyle !== 'scripted', 'after the show her guards are circling her again, and Kyle is his own man', JSON.stringify(await stagePicture()));
   const ended = await until(() => window.__dustin.mode === 'ending', null, 8000);
   check(ended, 'and the curtain call follows', atDesk);
   check(/called every cue on time/.test(await E(() => window.__dustin.hooks.endingLines('good').join(' | '))), 'which says how the show went');
@@ -1450,6 +1478,11 @@ async function straysAndRaulk(browser) {
   check(rough.fogAsked && rough.fogKilled, 'the fog machine goes off and has to be killed', JSON.stringify([rough.fogAsked, rough.fogKilled]));
   check(rough.held && second.hold.length > 0 && second.hold.every((l) => l === 'red'), 'while she is dealing Marge holds the cue, and the light stays red', JSON.stringify([rough.held, second.hold.slice(0, 8)]));
   check(rough.mode === 'play' && /Dustin called 14 of 16 cues/.test(rough.end), 'the crawl has the count', rough.end.slice(0, 400));
+  // the day ending in the middle of a show leaves nobody where the show put them
+  await E(() => { const g = window.__dustin; g.show.start(() => {}); });
+  const midShow = await stagePicture();
+  await E(() => { const g = window.__dustin; g.show.tidy(); g.mode = 'play'; });
+  check(midShow.guards.every((q) => q.state === 'post') && midShow.kyle === 'scripted' && await backToHer() && (await stagePicture()).kyle !== 'scripted', 'a show cut short puts her guards and Kyle back as well', JSON.stringify([midShow, await stagePicture()]));
   // with a full file, Pat From HR is in row A and writes down what goes wrong
   const pat = await E(() => {
     const g = window.__dustin, w = g.wanted, was = w.level;

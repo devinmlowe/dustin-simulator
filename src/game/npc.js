@@ -318,6 +318,8 @@ export class NPC {
         }
         break;
       }
+      case 'post': // put somewhere and told which way to face (the show does this to the guards)
+        break;
       default: // 'scripted': someone else is driving
         pose = this.talkT > 0 ? 'talk' : 'idle';
         this.yaw = turnToward(this.yaw, Math.atan2(pp.x - this.pos.x, pp.z - this.pos.z), dt * 6);
