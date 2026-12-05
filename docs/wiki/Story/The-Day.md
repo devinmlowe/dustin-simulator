@@ -33,7 +33,7 @@ Source: `ACTS` and `ACT_GATE` in `src/data/cast.js`; `TASKS`, `checkAct()` and `
 - **The to-do list**: fifteen jobs, five per act. See [The To-Do List and Map](../How-to-Play/The-To-Do-List-and-Map.md).
 - **Errands**: small jobs people ask for, or that turn up by email. See [Errand Catalogue](Storylines/Errand-Catalogue.md) (spoilers).
 - **Storylines**: a few people have a story that runs from morning to evening. See [Storylines](Storylines/Storylines.md) (spoilers).
-- **The HR file**: what everyone else thinks of Dustin. It decides which ending tier he gets. See [The HR File](Storylines/The-HR-File.md) (spoilers).
+- **The HR file**: what everyone else thinks of Dustin. The record behind it decides which ending tier he gets. See [The HR File](Storylines/The-HR-File.md) (spoilers).
 
 ## After the day
 

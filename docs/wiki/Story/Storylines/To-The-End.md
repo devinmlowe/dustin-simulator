@@ -38,7 +38,7 @@ With the groundwork done, in the evening the errand `report` appears: Marge asks
 1. **Read Marge's report. All of it.** At the lectern by her desk, stage left. One press per page:
    - "REHEARSAL REPORT #213. Page 1 of 94." — "Item 1: the sandwich has been recovered. See appendix C: bite."
    - "Page 47." — "Item 212: form 12-B was filed. Under S. This has been logged as initiative."
-   - **Page 94**, which depends on the [HR file](The-HR-File.md) at that moment:
+   - **Page 94**, which depends on Dustin's record with [HR](The-HR-File.md) at that moment (the record, not the file: it does not wear off):
 
      | HR tier | Page 94 |
      | --- | --- |
@@ -61,9 +61,9 @@ With the groundwork done, in the evening the errand `report` appears: Marge asks
 
 | Situation | Thank-you | Ending card |
 | --- | --- | --- |
-| Read with a good or neutral file, told Marge | yes | THANKS: "Marge thanked Dustin in writing, on page 94 of a report nobody else will finish…" |
-| Read with a bad file | not yet | Priority-4 card: "Dustin read Marge's report to the end. The end was about him. It was fair." |
-| Read with a bad file, **then** the file improves and he reads page 94 again | yes, if he has already told Marge | "Page 94 has been revised. In pen. Marge does not use pen." `report` is updated to the new tier. |
+| Read with a good or neutral record, told Marge | yes | THANKS: "Marge thanked Dustin in writing, on page 94 of a report nobody else will finish…" |
+| Read with a bad record | not yet | Priority-4 card: "Dustin read Marge's report to the end. The end was about him. It was fair." |
+| Read with a bad record, **then** the record improves (a presentation sat through, a stray taken in) and he reads page 94 again | yes, if he has already told Marge | "Page 94 has been revised. In pen. Marge does not use pen." `report` is updated to the new tier. |
 | Groundwork not done by the evening | — | The errand never appears |
 
 Reading the binder before the errand exists only shows: "Ninety-four pages. It is about you. It is not final yet. It is never final yet."
@@ -76,7 +76,7 @@ Reading the binder before the errand exists only shows: "Ninety-four pages. It i
 <summary>Spoiler: what this storyline touches</summary>
 
 - **[The Production Meeting](The-Production-Meeting.md)**: sitting through it (`metSat`) is required; walking out (`walkout`) causes the "gap" line and a priority-3 ending card about a follow-up meeting.
-- **[The HR File](The-HR-File.md)**: the file decides page 94. Separately, having talked to Marge at all unlocks the *blackout* escape from the HR presentation.
+- **[The HR File](The-HR-File.md)**: the record decides page 94. Separately, having talked to Marge at all unlocks the *blackout* escape from the HR presentation.
 - **[Errand Catalogue](Errand-Catalogue.md)**: the sandwich and form 12-B errands are prerequisites. Form 12-C (`form2`) is not.
 - **[The Casino](The-Casino.md)**: in a casino town, Marge says "Places in five. Bets in four. Both are in the report."
 - **[The Loop](../The-Loop.md)**: on a later day Marge's first line is "We are at places in five. I feel I have said that…"

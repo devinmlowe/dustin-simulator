@@ -259,7 +259,7 @@ export const show = {
     this.said = {}; this.his = 0; this.notes = 0; this.wrong = []; this.fogAsked = false; this.fogKilled = false; this.held = false;
     const at = (t, fn) => this.ev.push({ t, fn });
     const fog = story.get('fog'), house = story.get('casino') === 'house', theatre = story.get('casino') === 'theatre';
-    const hr = wanted.tier() === 'bad';
+    const hr = wanted.endTier() === 'bad';
 
     G.mode = 'show';
     G.player.locked = true;
