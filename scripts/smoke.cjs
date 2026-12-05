@@ -1298,7 +1298,8 @@ async function straysAndRaulk(browser) {
   section('ending');
   await E(() => { const g = window.__dustin; for (const id of ['coffee', 'wrench', 'gaff', 'ghost', 'pigeons', 'actors', 'break', 'arcade']) g.save.tasks[id] = 1; g.rage = 0; g.save.wanted = 0; });
   // Nobody at the console: USE goes to whoever is nearest, and after a meltdown Marge is often right there.
-  await E(() => { const g = window.__dustin; for (const n of g.npcs) { n.cool = 999; if (Math.hypot(n.pos.x - 10.6, n.pos.z + 17.2) < 8) { n.pos.set(1.4, 0.05, -26.5); n.state = 'scripted'; } } });
+  // (they are held there until the show is over, and let go at the curtain call below)
+  await E(() => { const g = window.__dustin; window.__held = []; for (const n of g.npcs) { n.cool = 999; if (Math.hypot(n.pos.x - 10.6, n.pos.z + 17.2) < 8) { n.pos.set(1.4, 0.05, -26.5); n.state = 'scripted'; window.__held.push(n.id); } } });
   // the cards follow the day: the same day with two jobs the other way round reads differently
   const cards = await E(() => {
     const g = window.__dustin, t = g.save.tasks, keep = { ...t }, f = g.save.story.flags;
@@ -1475,6 +1476,9 @@ async function straysAndRaulk(browser) {
   check(ended, 'and the curtain call follows', atDesk);
   check(/called every cue on time/.test(await E(() => window.__dustin.hooks.endingLines('good').join(' | '))), 'which says how the show went');
   if (!ended) return finish(browser);
+  // whoever was held away from the console is let go. The show report puts Marge back as she was when it began,
+  // so a Marge still held here would be handed back held, and would never be back at her desk.
+  await E(() => { const g = window.__dustin; for (const n of g.npcs) if (window.__held.includes(n.id) && n.state === 'scripted') n.release(999); });
   await sleep(3500);
   await shot('20-ending');
   // a press moves on a card
@@ -1513,7 +1517,7 @@ async function straysAndRaulk(browser) {
   check(/so I called it/.test(repScripts.skipped) && /You were missed/.test(repScripts.skipped), 'a skipped show gets the report on the one she called', repScripts.skipped);
   await page.keyboard.press('KeyE');
   check((await until(() => window.__dustin.mode === 'play', null, 5000)) && (await E(() => window.__dustin.save.endings)) === 1, 'a press skips it, and the ending returns to the sandbox as new game plus');
-  check(await E(() => { const g = window.__dustin, m = g.npcs.find((n) => n.id === 'marge'); return !g.report.on && !g.player.locked && !(m.pos.x > -20 && m.pos.x < -12 && m.pos.z > -22 && m.pos.z < -14) && m.state !== 'scripted'; }), 'and Marge is back at her desk', await E(() => { const g = window.__dustin, m = g.npcs.find((n) => n.id === 'marge'); return `report ${g.report.on}, locked ${g.player.locked}, at ${m.pos.x.toFixed(1)}, ${m.pos.z.toFixed(1)}, ${m.state}`; }));
+  check(await until(() => { const g = window.__dustin, m = g.npcs.find((n) => n.id === 'marge'); return !g.report.on && !g.player.locked && !(m.pos.x > -20 && m.pos.x < -12 && m.pos.z > -22 && m.pos.z < -14) && m.state !== 'scripted'; }, null, 5000), 'and Marge is back at her desk', await E(() => { const g = window.__dustin, m = g.npcs.find((n) => n.id === 'marge'); return `report ${g.report.on}, locked ${g.player.locked}, at ${m.pos.x.toFixed(1)}, ${m.pos.z.toFixed(1)}, ${m.state}`; }));
   const again = await E(() => { const g = window.__dustin; const redone = ['coffee', 'gaff', 'pigeons', 'break', 'arcade', 'diva'].filter((id) => g.save.tasks[id]); return { jobs: redone.length, which: redone.join(), held: g.heldName, act: g.story.act, n: g.hooks.taskList().length, card: document.getElementById('wake').textContent, pigeons: g.pigeonsOut }; });
   // (a job whose thing is still where he left it, like the ghost light on its mark or a stage with no actors on it, is quietly done again at once)
   check(again.jobs === 0 && again.act === 0 && again.n === 5 && /9:00 AM\. LOAD-IN\./.test(again.card) && again.pigeons === 0, 'and it is the morning again, with a clear list', JSON.stringify(again));

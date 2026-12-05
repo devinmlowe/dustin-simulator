@@ -18,7 +18,7 @@ itself once three required checks pass.
 - `pr-title` (`.github/workflows/pr-title.yml`): the pull request's title is
   a Conventional Commit (`fix: ...`, `feat(map): ...`, `feat!: ...`).
 
-`smoke (full)` also runs, takes about a quarter of an hour, and is not
+`smoke (full)` also runs, takes 33 to 41 minutes on CI, and is not
 required. Look at it anyway.
 
 ## A merge can also cut a release
