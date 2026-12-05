@@ -181,7 +181,7 @@ The smoke test needs a Chromium for Playwright: `npx playwright install chromium
 `dist/index.html` can be opened straight from disk or hosted anywhere. Pushing to `main`
 builds and publishes it to GitHub Pages (`.github/workflows/pages.yml`).
 
-Changes reach `main` through pull requests that merge by themselves once the fast smoke test
+Changes reach `main` through pull requests that merge by themselves once the smoke test
 and an automated review of the diff both pass. [`CLAUDE.md`](CLAUDE.md) has the details.
 
 ## Make it yours: the script

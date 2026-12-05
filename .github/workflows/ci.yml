@@ -1,8 +1,10 @@
 name: CI
 
-# `test` is a required check on main: a pull request cannot merge until it
-# passes. No `paths:` filter, because a required check that never reports
-# blocks the merge forever.
+# `test` and the four `smoke (...)` jobs are required checks on main: a pull
+# request cannot merge until they pass. No `paths:` filter, because a required
+# check that never reports blocks the merge forever. The rules name each job,
+# so a change to the smoke matrix below needs the same change in the rules
+# (Settings, Rules; .github/rulesets/main.json is the copy).
 on:
   pull_request:
   push:
@@ -48,8 +50,8 @@ jobs:
   # The whole end-to-end run, its groups side by side: each group of
   # scripts/smoke.cjs opens its own page and starts its own day, so each can
   # have a runner to itself. Slow under software WebGL (the longest group is
-  # about twelve minutes), so they report but are not required checks. One
-  # group failing does not stop the others: every group says what it found.
+  # about twelve minutes). Each is a required check. One group failing does
+  # not stop the others: every group says what it found.
   smoke-full:
     name: smoke (${{ matrix.group }})
     runs-on: ubuntu-latest
