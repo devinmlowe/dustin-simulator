@@ -1321,7 +1321,8 @@ async function straysAndRaulk(browser) {
   check(/Call places/.test(atDesk), 'at the stage manager\'s desk the prompt is to call places', atDesk);
   // two people who are not in the show, standing in it: Kyle, who lives on the stage, and Deb, who is passing through
   // (and her guards doing what they do, if clearing the console just now caught them with her)
-  await E(() => { const g = window.__dustin; for (const q of g.guards) if (!q.rag) q.state = 'escort'; for (const [id, x] of [['kyle', -3], ['deb', 3]]) { const n = g.npcs.find((q) => q.id === id); if (n.rag) n.getUp(); n.pos.set(x, 1, -11.5); n.state = 'idle'; n.stateT = 99; } });
+  await until(() => window.__dustin.guards.every((q) => !q.rag && q.state !== 'getup'), null, 30000); // on their feet after the meltdown
+  await E(() => { const g = window.__dustin; for (const q of g.guards) q.state = 'escort'; for (const [id, x] of [['kyle', -3], ['deb', 3]]) { const n = g.npcs.find((q) => q.id === id); if (n.rag) n.getUp(); n.pos.set(x, 1, -11.5); n.state = 'idle'; n.stateT = 99; } });
   // Where everybody is, for the show: who is on the deck, and what her guards are doing.
   const stagePicture = () => E(() => {
     const g = window.__dustin, cast = ['chadwick', 'brynleigh', 'gerald'];
