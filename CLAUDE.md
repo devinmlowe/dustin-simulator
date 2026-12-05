@@ -101,9 +101,11 @@ and `NODE_USE_ENV_PROXY=1` for that command.
 
 ## Issues
 
-A session started by the owner's `agent-ready` label on an issue follows
-`docs/issue-agent.md`. Issues labelled `tracking` collect other issues and
-are not work in themselves.
+Three scheduled Claude Code tasks take an issue from opened to merged: deep
+triage approves it, dispatch queues one approved issue at a time with
+`agent-ready`, and a work session builds it. `docs/issue-automation.md`
+describes them and the labels they use. Issues labelled `tracking` collect
+sub-issues and are not work in themselves.
 
 A new issue gets a first read from a model (`.github/workflows/issue-triage.yml`,
 `.github/scripts/issue-triage.mjs`): a kind label, up to three `area:` labels,
