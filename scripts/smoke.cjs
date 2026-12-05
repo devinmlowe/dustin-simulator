@@ -1191,9 +1191,26 @@ async function house(browser) {
   await page.keyboard.press('KeyE');
   check(await until(() => (window.__dustin.story.get('ghost') || 0) === 1, null, 5000), 'the work lights are off');
   check(/Stand here/.test(await ghostSays()), 'then it asks him to stand with it');
-  const gp = await E(() => { const t = window.__dustin.props.list.find((x) => x.id === 'ghostlight').body.translation(); return [t.x, t.y, t.z]; });
-  await tp(gp[0] + 1.6, gp[1] + 0.3, gp[2], Math.PI / 2);
-  check(await until(() => (window.__dustin.story.get('ghost') || 0) === 2, null, 30000), 'he stands with it', JSON.stringify(gp) + ' ' + await ghostAt());
+  // the cast is on stage by now and walks into the light: it does not stay on its mark, and has been
+  // knocked off the stage and ten metres away inside the two seconds. So he stands by wherever it is
+  // now, and when it gets away from him before the time is up he goes to it again, from the other side
+  const lightNow = () => E(() => {
+    const g = window.__dustin, p = g.player.pos, t = g.props.list.find((x) => x.id === 'ghostlight').body.translation();
+    return { at: [t.x, t.y, t.z], away: +Math.hypot(p.x - t.x, p.z - t.z).toFixed(2) };
+  });
+  let stood = false, goes = 0;
+  for (; goes < 8 && !stood; goes++) {
+    const { at } = await lightNow(), side = goes % 2 ? -1 : 1;
+    await tp(at[0] + side * 1.6, at[1] + 0.3, at[2], side * Math.PI / 2);
+    // done, or the light is nearly out of his reach (3 m) again
+    const moved = await until(() => {
+      const g = window.__dustin, p = g.player.pos, t = g.props.list.find((x) => x.id === 'ghostlight').body.translation();
+      return (g.story.get('ghost') || 0) === 2 || Math.hypot(p.x - t.x, p.z - t.z) > 2.5;
+    }, null, 30000);
+    if (!moved) break;
+    stood = await ghostAt() === 2;
+  }
+  check(stood, 'he stands with it', `${goes} goes, ${JSON.stringify(await lightNow())}, ${await ghostAt()}`);
   const notYet = await ghostSays();
   await E(() => window.__dustin.story.setAct(2));
   const night = await ghostSays();
