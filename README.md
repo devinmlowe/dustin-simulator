@@ -71,6 +71,13 @@ The stage is cleared for it: the headliner's guards stop circling her and stand 
 facing the house, and anybody who is not in the show is sent back to wherever they belong. Kyle, who
 belongs on the stage, stands by the desk. Afterwards the guards pick up where they left off.
 
+On it are the headliner and the three actors who live there: Chadwick, Brynleigh and Gerald. Every cue
+has a stage picture, a pool of light and a pose for each of them, and when the cue runs right they walk
+to it: the lights find her, the drop comes in behind them, the three go upstage and leave her alone in
+the middle, the run of four is four pictures in a row, and they bow into the blackout. A cue that runs
+wrong leaves them standing in the picture before. The pictures are `pic` in `SHOW.cues`
+(`src/data/cast.js`).
+
 After the credits Marge reads the show report to Dustin in his office: what actually went wrong, in
 order. It can be skipped.
 

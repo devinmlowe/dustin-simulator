@@ -284,7 +284,10 @@ export function setLayer(obj, layer) {
   obj.traverse((o) => o.layers.set(layer));
 }
 
-/** Pose the limbs. mode: 'idle' | 'walk' | 'talk' | 'tpose' | 'sad' | 'jazz' */
+/** The poses a stage picture can ask for (SHOW.cues in src/data/cast.js). */
+export const POSES = ['still', 'talk', 'sad', 'jazz', 'reach', 'present', 'bow'];
+
+/** Pose the limbs. mode: 'idle' | 'walk' | 'talk' | 'tpose' | 'sad' | 'jazz' | 'still' | 'reach' | 'present' | 'bow' */
 export function poseHumanoid(h, mode, t, amt = 1) {
   const P = h.parts;
   const s = Math.sin(t), c = Math.cos(t);
@@ -320,6 +323,32 @@ export function poseHumanoid(h, mode, t, amt = 1) {
     P.armL.rotation.set(0, 0, -2.3 + Math.sin(t * 3) * 0.3);
     P.armR.rotation.set(0, 0, 2.3 + Math.cos(t * 3) * 0.3);
     P.head.rotation.set(-0.25, s * 0.2, 0);
+  } else if (mode === 'still') {
+    // on a mark, and not looking round
+    P.legL.rotation.set(0, 0, 0);
+    P.legR.rotation.set(0, 0, 0);
+    P.armL.rotation.set(0, 0, -0.04);
+    P.armR.rotation.set(0, 0, 0.04);
+  } else if (mode === 'reach') {
+    // one arm up to the light, and the eyes after it
+    P.legL.rotation.set(0, 0, -0.08);
+    P.legR.rotation.set(0.25, 0, 0.08);
+    P.armL.rotation.set(0.2, 0, -0.25);
+    P.armR.rotation.set(0, 0, 2.75 + Math.sin(t * 0.7) * 0.06);
+    P.head.rotation.set(-0.4, 0, 0);
+  } else if (mode === 'present') {
+    // both arms out low, palms to whoever the number is about
+    P.legL.rotation.set(0, 0, -0.1);
+    P.legR.rotation.set(0, 0, 0.1);
+    P.armL.rotation.set(-0.25, 0, -1.05 + Math.sin(t * 0.8) * 0.05);
+    P.armR.rotation.set(-0.25, 0, 1.05 - Math.sin(t * 0.8) * 0.05);
+  } else if (mode === 'bow') {
+    P.legL.rotation.set(0, 0, 0);
+    P.legR.rotation.set(0, 0, 0);
+    P.armL.rotation.set(-0.35, 0, -0.1);
+    P.armR.rotation.set(-0.35, 0, 0.1);
+    P.torso.rotation.x = 0.3;
+    P.head.rotation.x = 0.75;
   } else {
     P.legL.rotation.set(0, 0, 0);
     P.legR.rotation.set(0, 0, 0);

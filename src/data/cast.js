@@ -1585,29 +1585,56 @@ export const ACT_GATE = 3;
 //   cues: k is the kind. lights carry the colour of the three pools on the
 //     stage; sound carries the noise it should make; fly says which way the
 //     drop goes. part is where in the show's shape it falls.
+//     pic is the stage picture the cast moves to when the cue runs right: for
+//     each of the four, 'mark: pose'. A mark is a pool of light (right, centre
+//     or left, as an actor facing the house has them) and, when two share one,
+//     where in it (up, down, in toward centre stage, out toward the wing). A
+//     pose is one of POSES in src/game/models.js. Every picture is different
+//     from the one before it, and while the drop is in nobody is up, because
+//     up is behind it.
+//   places: the picture they hold in the dark, before the first cue.
+//   walk: show seconds the cast has to get to a picture, by part.
 //   tempo: seconds. lead is standby to "go"; gap is "go" to the next standby;
 //     step is "go" to "go" in the run.
 //   at: which cue each of the day's leftovers arrives on.
 export const SHOW = {
   title: ['PLACES.', 'You are on headset. The cue light goes green on Marge\'s "go". Press GO on green.'],
   cues: [
-    { k: 'lights', part: 'slow', look: [0x4a3a1a, 0x8a6a30, 0x4a3a1a] },
-    { k: 'sound', part: 'slow', sfx: 'jazz' },
-    { k: 'fly', part: 'slow', fly: 'in' },
-    { k: 'lights', part: 'slow', look: [0x203a8a, 0xc8a050, 0x203a8a] },
-    { k: 'lights', part: 'slow', look: [0x8a2040, 0xd0b070, 0x8a2040] },
-    { k: 'sound', part: 'mid', sfx: 'coo' },
-    { k: 'lights', part: 'mid', look: [0x304a30, 0x90b070, 0x304a30] },
-    { k: 'fly', part: 'mid', fly: 'out' },
-    { k: 'lights', part: 'mid', look: [0x601a70, 0xd070c0, 0x601a70] },
-    { k: 'sound', part: 'mid', sfx: 'coin' },
-    { k: 'lights', part: 'mid', look: [0x0a1430, 0x3a4a80, 0x0a1430] },
-    { k: 'lights', part: 'fast', look: [0xa01020, 0xf0d090, 0xa01020] },
-    { k: 'sound', part: 'fast', sfx: 'thud' },
-    { k: 'lights', part: 'fast', look: [0xc07020, 0xe0c080, 0xc07020] },
-    { k: 'fly', part: 'fast', fly: 'in' },
-    { k: 'lights', part: 'last', look: [0, 0, 0] },
+    { k: 'lights', part: 'slow', look: [0x4a3a1a, 0x8a6a30, 0x4a3a1a],
+      pic: { star: 'centre: jazz', chadwick: 'left: still', brynleigh: 'right: still', gerald: 'centre up: still' } },
+    { k: 'sound', part: 'slow', sfx: 'jazz',
+      pic: { star: 'centre: jazz', chadwick: 'left: present', brynleigh: 'right: present', gerald: 'centre up: present' } },
+    { k: 'fly', part: 'slow', fly: 'in',
+      pic: { star: 'centre down: jazz', chadwick: 'left in: present', brynleigh: 'right in: present', gerald: 'centre: still' } },
+    { k: 'lights', part: 'slow', look: [0x203a8a, 0xc8a050, 0x203a8a],
+      pic: { star: 'centre: talk', chadwick: 'centre down: reach', brynleigh: 'right: still', gerald: 'left: still' } },
+    { k: 'lights', part: 'slow', look: [0x8a2040, 0xd0b070, 0x8a2040],
+      pic: { star: 'centre: jazz', chadwick: 'left: sad', brynleigh: 'centre down: jazz', gerald: 'left out: present' } },
+    { k: 'sound', part: 'mid', sfx: 'coo',
+      pic: { star: 'centre: reach', chadwick: 'left: reach', brynleigh: 'centre down: reach', gerald: 'left out: still' } },
+    { k: 'lights', part: 'mid', look: [0x304a30, 0x90b070, 0x304a30],
+      pic: { star: 'right: jazz', chadwick: 'centre: present', brynleigh: 'right in: present', gerald: 'left: still' } },
+    { k: 'fly', part: 'mid', fly: 'out',
+      pic: { star: 'centre: jazz', chadwick: 'centre down: present', brynleigh: 'right: present', gerald: 'left: present' } },
+    { k: 'lights', part: 'mid', look: [0x601a70, 0xd070c0, 0x601a70],
+      pic: { star: 'centre: reach', chadwick: 'left up: still', brynleigh: 'right up: still', gerald: 'centre up: reach' } },
+    { k: 'sound', part: 'mid', sfx: 'coin',
+      pic: { star: 'centre down: talk', chadwick: 'left up: still', brynleigh: 'right up: still', gerald: 'centre up: still' } },
+    { k: 'lights', part: 'mid', look: [0x0a1430, 0x3a4a80, 0x0a1430],
+      pic: { star: 'centre: reach', chadwick: 'left: sad', brynleigh: 'right: sad', gerald: 'centre up: sad' } },
+    { k: 'lights', part: 'fast', look: [0xa01020, 0xf0d090, 0xa01020],
+      pic: { star: 'centre: jazz', chadwick: 'left in: jazz', brynleigh: 'right in: jazz', gerald: 'centre up: jazz' } },
+    { k: 'sound', part: 'fast', sfx: 'thud',
+      pic: { star: 'centre: still', chadwick: 'left in: still', brynleigh: 'right in: still', gerald: 'centre up: still' } },
+    { k: 'lights', part: 'fast', look: [0xc07020, 0xe0c080, 0xc07020],
+      pic: { star: 'centre down: jazz', chadwick: 'left in: reach', brynleigh: 'right in: reach', gerald: 'centre: jazz' } },
+    { k: 'fly', part: 'fast', fly: 'in',
+      pic: { star: 'centre down: reach', chadwick: 'left in: present', brynleigh: 'right in: present', gerald: 'centre: present' } },
+    { k: 'lights', part: 'last', look: [0, 0, 0],
+      pic: { star: 'centre down: bow', chadwick: 'left in: bow', brynleigh: 'right in: bow', gerald: 'centre: bow' } },
   ],
+  places: { star: 'centre: still', chadwick: 'left: still', brynleigh: 'right: still', gerald: 'centre up: still' },
+  walk: { slow: 2.2, mid: 1.6, fast: 0.9, last: 1.2 },
   tempo: { first: 5, slow: { lead: 3, gap: 3.6 }, mid: { lead: 2.4, gap: 2.6 }, fast: { lead: 3.4, step: 2.2 }, last: { pause: 3.6, lead: 3 } },
   at: { fake: [2, 8, 13], kyle: 4, fog: 7, hr: 9, diva: 10, pack: 11 },
   points: 100,

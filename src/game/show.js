@@ -16,6 +16,11 @@
 // engine does not say. A press that is not on green is one of: early (the next
 // cue on standby runs now, wrong) or on Other Dustin's "go" (the next cue is
 // his, not Dustin's).
+//
+// On the stage are the headliner and the three actors who live there. Every
+// cue has a stage picture (`pic` in SHOW.cues): a mark and a pose for each of
+// them, and they walk to it when the cue runs right. A cue that runs wrong
+// leaves them where they were.
 
 import * as THREE from 'three';
 import { G, pick, rand } from '../state.js';
@@ -33,6 +38,9 @@ const DROP = { out: [0, 11.5, -14.4], in: [0, 3.6, -14.4], on: [0, 3.1, -12.2] }
 // the deck the house can see: wing to wing, upstage wall to the lip of the apron
 const STAGE = [-8.5, -20, 8.5, -6.5];
 const CAST = ['chadwick', 'brynleigh', 'gerald']; // on with the headliner; everybody else is off
+// a mark: which pool of light, as an actor facing the house has them, and where in it. `in` is toward centre stage.
+const POOL = { right: 0, centre: 1, left: 2 };
+const SPOT = { up: [0, -2.4], down: [0, 1.6], in: [1.7, 0], out: [-1.5, 0] };
 const FRONT = [[-2.4, -5.4], [2.4, -5.4]]; // her guards, on the house floor in front of the apron
 const WING = [11.1, -18.2]; // by the desk, behind Dustin: for whoever lives on the stage and is not in the show
 const KENNEL = [10.9, -17.5]; // and for a dog that has followed him on
@@ -83,6 +91,45 @@ export const show = {
     return G.npcs.filter((n) => n === G.diva || CAST.includes(n.id));
   },
 
+  /** A mark, as the data spells it ('left in'), as a place on the deck. */
+  mark(name) {
+    const [pool, spot] = name.split(' '), i = POOL[pool], [x, z] = POOLS[i], o = SPOT[spot] || [0, 0];
+    return { pool: i, x: x - Math.sign(x) * o[0], z: z + o[1] };
+  },
+
+  /** The stage picture for cue `n`, or for places when it is 0: who stands where, in what pose. */
+  picture(n) {
+    const pic = n ? SHOW.cues[n - 1].pic : SHOW.places;
+    return Object.entries(pic).map(([who, at]) => {
+      const [mark, pose] = at.split(': ');
+      return { who, npc: who === 'star' ? G.diva : G.npcs.find((q) => q.id === who), pose, ...this.mark(mark) };
+    });
+  },
+
+  /** Send the cast to cue `n`'s picture, with `secs` of show time to get there; none puts them on it. */
+  block(n, secs = 0) {
+    this.pic = n;
+    for (const m of this.picture(n)) {
+      const q = m.npc;
+      if (!q) continue;
+      const up = !q.rag && q.state !== 'getup';
+      if (up && !secs) q.pos.set(m.x, 1, m.z);
+      // metres a second of show time; whoever is on the floor walks it at an ordinary pace when they are up
+      q.mark = { x: m.x, z: m.z, pose: m.pose, rate: up && secs ? Math.hypot(m.x - q.pos.x, m.z - q.pos.z) / secs : 3, speed: 0 };
+    }
+  },
+
+  /** The cast is the show's for as long as it runs: on every frame, whoever is on their feet is on the way to their mark or on it. */
+  direct() {
+    for (const q of this.cast()) {
+      if (!q.mark) continue;
+      if (!this.moved.has(q)) this.moved.set(q, q.baseState);
+      q.baseState = 'mark';
+      q.mark.speed = q.mark.rate * this.pace;
+      if (!q.rag && q.state !== 'getup') q.state = 'mark';
+    }
+  },
+
   /**
    * The stage is for the show. Her guards stand in front of it and face the
    * house; whoever is not performing is in their own part of the building, or
@@ -122,12 +169,19 @@ export const show = {
     for (const dog of (G.dogs && G.dogs.list) || []) if (this.onStage(dog.pos.x, dog.pos.y, dog.pos.z)) dog.snapTo(KENNEL[0] + rand(-0.4, 0.4), KENNEL[1] + rand(-0.4, 0.4), 1);
   },
 
-  /** And back: the guards circle her again, and whoever was by the desk is let go. */
+  /** And back: the guards circle her again, whoever was by the desk is let go, and the cast is its own again. */
   unclear() {
     if (!this.moved) return;
+    // she goes on with the number, centre stage, as she does after every show
+    const d = G.diva;
+    if (d && this.moved.has(d)) {
+      this.moved.set(d, 'perform');
+      if (!d.rag) d.pos.set(POOLS[1][0], 1, POOLS[1][1]);
+    }
     for (const [n, base] of this.moved) {
       n.baseState = base;
-      if (n.state === 'post' || n.state === 'scripted') n.release();
+      n.mark = null;
+      if (n.state === 'post' || n.state === 'scripted' || n.state === 'mark') n.release();
       // a guard is back at her side at once: the curtain call does not wait for him to walk it
       const b = n.boss;
       if (b && !n.rag && !b.rag) n.pos.set(b.pos.x + Math.cos(n.slot) * 1.3, b.pos.y, b.pos.z + Math.sin(n.slot) * 1.3);
@@ -183,7 +237,8 @@ export const show = {
     wanted.crowd(true);
     this.pat = hr && wanted.seatPat(true);
     const d = G.diva;
-    if (d && !d.rag) { d.pos.set(0, 1, -12.4); d.state = 'perform'; d.baseState = 'perform'; }
+    this.block(0);
+    this.direct();
     const divaSays = (text) => G.voice.say({ who: d ? d.name : 'The headliner', text, pitch: 1.25, rate: 1.05, color: d ? d.color : '#ff9ad5', seed: 5 });
 
     const count = {};
@@ -276,6 +331,7 @@ export const show = {
     else if (c.k === 'sound') G.sound.sfx(right ? c.def.sfx : S.wrongSfx);
     else if (right) this.fly(c.def.fly);
     else { this.fly('on'); G.sound.sfx('thud'); G.after(3, () => { if (this.on && this.dropTo === 'on') this.fly(c.def.fly); }); }
+    if (right) this.block(c.n, S.walk[part]);
     // the blackout is not quite black if somebody was said good night to
     if (last) fade(story.thanked('ghost') ? 0.9 : 1, 1.6);
     const run = this.cues.some((x) => x.def.part === 'fast' && x.state === 'standby');
@@ -303,6 +359,7 @@ export const show = {
     if (!this.on) return;
     const S = SHOW;
     this.clear();
+    this.direct();
     this.t += dt * this.pace;
     while (this.ev.length && this.ev[0].t <= this.t) this.ev.shift().fn();
     if (!this.on) return;
