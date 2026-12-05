@@ -171,8 +171,10 @@ The casino is not a game you can play. It is an argument with tonight's headline
 
 - [Achievements](Achievements.md)
 - [Controls](Controls.md)
+- [Endings](../Story/Endings.md)
 - [Getting Started](Getting-Started.md)
 - [How to Play](How-to-Play.md)
 - [The Quiet One](../Story/Storylines/The-Quiet-One.md)
 - [The To-Do List and Map](The-To-Do-List-and-Map.md)
+- [Timeline](../Story/Timeline.md)
 <!-- backlinks:end -->

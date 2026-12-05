@@ -27,7 +27,8 @@ While you are playing a game (LOAD-IN!, Raulk, focusing the light, coiling the c
 | --- | --- |
 | Hearing a stupid line within about 11 metres | Depends on the line. Half as much from more than 5 metres away. |
 | Somebody talking at you from close up (within 5 metres) | A little every second while they talk. The meter does not drain meanwhile. |
-| Hitting your head on a door frame | 5, or 9 for a hard one. Duck. |
+| Hitting your head on a door frame, or jumping into a ceiling | 5. Duck. |
+| Landing from a long fall | 9 |
 | Being shoved back by the cop or the entourage | 9, then 3 more each time, up to 27 |
 | Being hit by the only car in town | 10 |
 | Email | Most of it costs a little. |

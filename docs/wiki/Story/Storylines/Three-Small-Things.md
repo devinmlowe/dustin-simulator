@@ -82,6 +82,8 @@ See [The Loop](../The-Loop.md).
 | Put on its mark (job done), asks not finished | no | Priority-1 card: "The ghost light stayed on all night. It had notes." |
 | Never put on its mark | no | Priority-3 card: "Nobody put the ghost light out. Something in the dark had the stage to itself." |
 
+The priority-1 card needs only the job, so it can also be shown when all three are done.
+
 </details>
 
 ## Effects on other storylines

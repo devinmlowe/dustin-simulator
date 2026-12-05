@@ -99,7 +99,7 @@ A thread is never an obstacle: nothing else waits on it.
 
 - **[Three Small Things](Three-Small-Things.md)**: from the afternoon on, while nothing has been done to the machine and Kyle has not owned up, the ghost light may say: "The fog machine is in prop storage. It is purring. Machines should not purr." One of its stock lines is also "Tell Kyle I know what he did to the fog machine."
 - **[The Loop](../The-Loop.md)**: if yesterday's fog was `left`, the ghost light can open the next day with "Last time you left the fog machine. I could smell it from here." If the notebook still has *"Kyle knows about a noise…"* on a later day, `kyleHint` is set at the start of that day, so the thread starts already hinted.
-- **[The Casino](The-Casino.md)**: if the town has gone casino, Kyle's casino line tells Dustin to keep his chip "somewhere that is not the fog machine".
+- **[The Casino](The-Casino.md)**: if the town has gone casino, one of Dustin's answers to Kyle's casino line tells Kyle to keep his chip "somewhere that is not the fog machine".
 - **[Endings](../Endings.md)**: the apple-fog card and Kyle's THANKS card.
 - **[The Inbox](The-Inbox.md)**: the `unsend` email is one of the two ways the hint arrives.
 - **AI lines**: until Kyle owns up, an improvised Kyle is told never to say what he did and to change the subject badly (`BRIEF`).
