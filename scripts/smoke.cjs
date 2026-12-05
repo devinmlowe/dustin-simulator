@@ -1330,11 +1330,19 @@ async function house(browser) {
   await until(() => window.__dustin.mode === 'play' && window.__dustin.office.last && window.__dustin.office.last.pick === 'all', null, 5000);
   const tAll = await E(() => {
     const g = window.__dustin, w = g.wanted, n = g.npcs.find((x) => x.id === 'director');
+    // The cards compete for a few places, and this group's day is its own. So the day the cards are read
+    // for is set up here: the jobs whose undone cards would outrank these are done, and nothing else is flagged.
+    g.mailDay = (read) => {
+      const t = g.save.tasks, f = g.save.story.flags;
+      g.save.tasks = { diva: 1, cable: 1, ghost: 1, pigeons: 1 };
+      g.save.story.flags = Object.fromEntries(Object.entries(f).filter(([k]) => k.startsWith('imp:')));
+      try { return read(); } finally { g.save.tasks = t; g.save.story.flags = f; }
+    };
     const out = { inbox: g.save.inbox, file: g.save.wanted, record: g.save.hr.record, flag: g.story.get('imp:favour'), last: g.office.last, ach: !!g.save.achievements.triage, open: g.office.open().length };
     // a long quiet spell in his office, where the file wears off fastest
     w.quietT = 0; w.update(600);
     out.quiet = g.save.wanted;
-    out.cards = g.hooks.endingLines('good').join(' | ');
+    out.cards = g.mailDay(() => g.hooks.endingLines('good').join(' | '));
     out.line = (g.hooks.storyLine(n) || {}).t;
     return out;
   });
@@ -1348,7 +1356,7 @@ async function house(browser) {
     w.quietT = 0; w.update(600);
     // the same day with every one of them answered
     f['imp:favour'] = 'replied';
-    const cards = g.hooks.endingLines('good').join(' | ');
+    const cards = g.mailDay(() => g.hooks.endingLines('good').join(' | '));
     f['imp:favour'] = 'all';
     return { file: g.save.wanted, cards };
   });
