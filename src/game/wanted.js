@@ -402,8 +402,9 @@ export const wanted = {
     if (s.phase === 'talk') {
       s.t += dt;
       if (r0.rag) return this.startScenario(); // the renegade exit
-      // the boss's attack: a slow burn that keeps building. It waits while a quiz is up.
-      if (!s.quiz) addRage(this.dripRate() * dt);
+      // the boss's attack: a slow burn that keeps building, from the first slide on (not the title).
+      // It waits while a quiz is up.
+      if (!s.quiz && s.slide >= 0) addRage(this.dripRate() * dt);
       if ((!inside || door) && !s.blockCd) {
         // the door is part of the presentation
         s.blocks++;
@@ -577,9 +578,11 @@ export const wanted = {
 
   /** How the review came out, and the ending that makes of the record. */
   verdict(how) {
-    const t = this.tier();
+    const band = this.tier(), better = { bad: 'neutral', neutral: 'good', good: 'good' };
     story.set('review', how);
-    story.set('verdict', how === 'writeup' ? 'bad' : how === 'sat' ? { bad: 'neutral', neutral: 'good', good: 'good' }[t] : t);
+    if (how === 'writeup') story.set('verdict', 'bad');
+    else if (how === 'sat') story.set('verdict', better[band]);
+    else story.set('verdict', band); // he left: the record stands
   },
 
   formConga(d) {
