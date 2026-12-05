@@ -1504,6 +1504,7 @@ export const THREADS = {
     done: 'The ghost light said good night back.',
     // It is the only one who knows the day is repeating. Its first line on a
     // later day, by what the day before was like: the first of these that fits.
+    // `stop` is the exception: once that ending has been had, it fits every day after.
     again: {
       stop: 'You can stop, you know. I will leave a light on.',
       many: 'You have done this day {n} times. I have done it since nineteen eighty-four.',

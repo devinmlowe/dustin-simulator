@@ -91,7 +91,7 @@ When all five who can notice (Kyle, Marge, Lou, the ghost light, the dogs) have 
 5. "Nobody had heard him say that before. Marge put it in the report."
 6. "DUSTIN SIMULATOR, a {publisher} production. Strike is at 9 AM. This time it is." — *ending: Seen*
 
-It earns the hidden achievement *Seen*. It happens once: afterwards the day goes on repeating and the ordinary endings come back. The ghost light opens the next day with "You can stop, you know. I will leave a light on."
+It earns the hidden achievement *Seen*. It happens once: afterwards the day goes on repeating and the ordinary endings come back. The ghost light opens the next day, and every day after it, with "You can stop, you know. I will leave a light on."
 
 </details>
 

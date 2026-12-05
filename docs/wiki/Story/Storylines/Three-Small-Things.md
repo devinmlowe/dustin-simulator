@@ -56,11 +56,11 @@ Half the time, if it has noticed something, it says that instead: see Kyle below
 <details>
 <summary>Spoiler: the only one who knows</summary>
 
-The ghost light is the only character who knows the day repeats. On a later day its first line depends on what yesterday was like (the first match wins):
+The ghost light is the only character who knows the day repeats. On a later day its first line depends on what has gone before, mostly on what yesterday was like (the first match wins). The first row is not about yesterday: once the *Seen* ending has been had it holds on every later day, so the rows under it do not come back.
 
 | Condition | First line |
 | --- | --- |
-| Yesterday was the *Seen* ending | "You can stop, you know. I will leave a light on." |
+| The *Seen* ending has been had, yesterday or on any day before | "You can stop, you know. I will leave a light on." |
 | This is the 4th day or later | "You have done this day {n} times. I have done it since nineteen eighty-four." |
 | Dustin said good night yesterday | "You said good night. Then it was morning. The same one. I am sorry about that." |
 | Yesterday the theatre went casino | "Last time it was a casino. I liked the carpet less." |
