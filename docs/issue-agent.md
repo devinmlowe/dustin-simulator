@@ -7,15 +7,19 @@ merge a change.
 
 ## The trigger
 
-Set up in claude.ai, not in this repository:
+Set up in claude.ai (claude.ai/code/routines), not in this repository:
 
-- **Event:** issue labelled. The session filters for `agent-ready` itself
-  (step 1), so it is harmless if the trigger fires on other labels too.
-- **Environment:** `dustin-sim`.
-- **Prompt:**
+- **Repository:** `devinmlowe/dustin-simulator`.
+- **Cloud environment:** `dustin-sim`.
+- **Trigger:** GitHub event, Issues, `labeled`. If the form offers a label
+  filter, set it to `agent-ready`. Without one the trigger also fires on the
+  triage bot's labels, and those sessions stop at step 1.
+- **Connectors:** none. The session needs only GitHub, which the repository
+  gives it.
+- **Instructions:**
 
   > An issue in devinmlowe/dustin-simulator was just labelled. Read
-  > `docs/issue-agent.md` on `main` and follow it for that issue.
+  > `docs/issue-agent.md` on `main` and follow it.
 
 ## The owner's side
 
@@ -31,9 +35,15 @@ Set up in claude.ai, not in this repository:
 
 ### 1. Check it should start
 
+First find the issue. If the event that started the session names it, use
+that. If not, list the open issues labelled `agent-ready` and take the one
+whose `agent-ready` label was added most recently, skipping any that already
+have an open pull request. If there is none, stop.
+
 Stop, without commenting, unless every one of these holds:
 
-- The event is the label `agent-ready` being added, and the issue is open.
+- The issue is open and labelled `agent-ready`. When the event names the
+  label it added, that label is `agent-ready`.
 - The owner (`devinmlowe`) added that label. Check the issue's timeline
   (`GET /repos/{owner}/{repo}/issues/{n}/timeline`, the latest `labeled` event
   for `agent-ready`), not the event alone.
@@ -73,7 +83,7 @@ helper lives) are the session's to make.
 
 ### 4. Build
 
-- Work on the branch the session was given. If none, `issue/<n>-<slug>`.
+- Work on the branch the session was given. If none, `claude/issue-<n>-<slug>`.
 - Keep to the issue's scope. Its "Not in this one" section is binding.
 - A change to how the game behaves comes with a change to
   `scripts/smoke.cjs` that waits on game state, never on the clock.
