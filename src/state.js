@@ -22,6 +22,8 @@ function write(key, value) {
 const env = (typeof import.meta !== 'undefined' && import.meta.env) || {};
 
 export const BUILD = {
+  // what `git describe` said when this was built (vite.config.js): a release tag, or a tag, the commits since and a commit
+  version: typeof __BUILD_VERSION__ !== 'undefined' ? __BUILD_VERSION__ : 'dev',
   proxyUrl: (env.VITE_LLM_PROXY_URL || 'https://dustin-sim-llm.devinmlowe.workers.dev').replace(/\/+$/, ''),
   model: env.VITE_LLM_MODEL || 'mistralai/mistral-small-24b-instruct-2501',
 };

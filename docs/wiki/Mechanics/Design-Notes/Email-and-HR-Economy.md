@@ -16,7 +16,7 @@ Status: designed, not built. Numbers are starting points, not settled.
 | Quantity | Drains by itself? | How fast | What that means for design |
 | --- | --- | --- | --- |
 | **Rage** | yes | 1.5/s anywhere quiet, 6/s in the booth, the bar and the break spot | A one-off rage cost can be waited out in about a minute. Rage is never the only price of anything. |
-| **The file** | yes | 1 mark / 75 s; 3x faster in his office | A plain mark paid at his desk is gone in about 25 s. Costs in marks need a **floor**. |
+| **The file** | yes | 1 mark / 75 s, starting 10 s after the last trouble; 3x faster in his office | A plain mark paid at his desk is gone in about 35 s: 10 s before it starts to wear off, then 25 s. Costs in marks need a **floor**. |
 | **The record** | no | never | The only number that judges the day. |
 
 There is no day clock: the day moves by act. Fuses count **events** (office

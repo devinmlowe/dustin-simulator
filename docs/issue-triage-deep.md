@@ -76,9 +76,15 @@ place rather than adding a new one. The comment says, briefly:
 Then labels:
 
 - **Not settled:** add `needs-info`, remove `approved`.
+- **Sent from the game** (labelled `from-game`, or its body contains
+  `<!-- from-game -->`), settled or not, whoever opened it: add `from-game`
+  if it is missing, never add `approved`, and say in the comment that it
+  waits for the owner. A player typed it into the game's feedback form, and
+  the account that filed it says nothing about who that was.
 - **Settled, and the issue was opened by `devinmlowe`, is a bug, feature or
-  docs change, and is labelled neither `review-followup` nor `docs-audit`:**
-  remove `needs-info` if present, add `approved`.
+  docs change, is not from the game, and is labelled neither
+  `review-followup` nor `docs-audit`:** remove `needs-info` if present, add
+  `approved`.
 - **Settled, labelled `review-followup` or `docs-audit`:** remove
   `needs-info` if present, and say in the comment that it waits for the owner
   to approve it. A session filed it (from a review note, or from the docs
@@ -91,7 +97,8 @@ Then labels:
 
 - Close, assign, retitle or edit an issue's body.
 - Comment on or label an issue labelled `no-pipeline`.
-- Add `agent-ready`; add `approved` to an issue the owner did not open, or to
-  one labelled `review-followup` or `docs-audit`.
+- Add `agent-ready`; add `approved` to an issue the owner did not open, to
+  one labelled `review-followup` or `docs-audit`, or to one sent from the
+  game.
 - Start work on an issue, open a branch or a pull request.
 - Make another issue blocked by this one.

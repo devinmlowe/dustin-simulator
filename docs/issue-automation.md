@@ -30,6 +30,10 @@ still runs on every new issue, before deep triage looks at it.
 - `docs-audit`: on the weekly docs pull request, and on issues the audit
   files when a page and the code disagree and it cannot tell which is right.
   Deep triage never approves those issues; the owner decides.
+- `from-game`: sent from the feedback form in the game (README, "Feedback
+  from inside the game"). Its body starts with `<!-- from-game -->`, which
+  counts the same as the label. Deep triage reads it but never approves it,
+  whoever opened it; the owner adds `approved` to the ones worth building.
 - `tracking`: collects sub-issues; never built. The dispatcher closes it when
   every sub-issue is closed.
 - `no-pipeline`: the owner handles it by hand, usually because the change is
