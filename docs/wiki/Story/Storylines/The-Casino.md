@@ -26,7 +26,7 @@ She is never convinced. What changes is what Dustin does about it. The day's fla
 <details>
 <summary>Spoiler: the three conversations</summary>
 
-She comes back to it once per act. Each conversation is available from its act onward, in order. Walking away is always allowed: "She will still be here."
+She comes back to it once per act. Each conversation is available from its act onward, in order. Walking away is allowed ("She will still be here."), except at the morning's last question.
 
 ### Morning (act 0): the argument
 

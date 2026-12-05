@@ -83,9 +83,10 @@ The marquee and the headliner's name are drawn fresh every time the game loads. 
 <details>
 <summary>Spoiler: the ending and the next day</summary>
 
-1. Calling places plays the ending cards. See [Endings](Endings.md).
+1. Calling places starts the show (see [Games in the Game](../How-to-Play/Games-in-the-Game.md)); from the second day Dustin can go straight to the bows. Then come the ending cards. See [Endings](Endings.md).
 2. If all five who can notice have said thank you, over any number of days, the ending is *Seen* instead.
-3. The same day starts again, a quarter more stupid (up to three days). See [The Loop](The-Loop.md).
+3. After the cards, Marge reads the show report in Dustin's office.
+4. The same day starts again, a quarter more stupid (up to three days). See [The Loop](The-Loop.md).
 
 </details>
 

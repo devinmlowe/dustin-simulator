@@ -8,7 +8,7 @@ Sources: `endEnding()` and `newDay()` in `src/main.js`; `story.newDay()` in `src
 
 ## What a new day does
 
-After the ending cards: **NEW GAME+.** "The same day. Everyone is a little more stupid. The set remembers." Dustin wakes at the start, and the act card is *LOAD-IN. AGAIN.*
+After the ending cards and Marge's show report: **NEW GAME+.** "The same day. Everyone is a little more stupid. The set remembers." Dustin wakes at the start, and the act card is *LOAD-IN. AGAIN.*
 
 | Resets | Carries over |
 | --- | --- |

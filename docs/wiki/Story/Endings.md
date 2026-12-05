@@ -2,9 +2,9 @@
 
 # Endings
 
-**Spoiler-free:** Call places at Marge's desk (stage left) in the evening with 10 listed jobs done, and the day ends in a run of cards about the day you had. A press moves to the next card. Then the same day starts again: see [The Loop](The-Loop.md).
+**Spoiler-free:** Call places at Marge's desk (stage left) in the evening with 10 listed jobs done, and Dustin runs the show on headset (see [Games in the Game](../How-to-Play/Games-in-the-Game.md); from the second day he can go straight to the bows). Then the day ends in a run of cards about the day you had. A press moves to the next card. After the cards, Marge reads the show report in Dustin's office. Then the same day starts again: see [The Loop](The-Loop.md).
 
-Sources: `ENDING`, `TIERS`, `THANKS` and `SEEN` in `src/data/cast.js`; `endingLines()`, `startEnding()` and `endEnding()` in `src/main.js`.
+Sources: `ENDING`, `showCard()`, `TIERS`, `THANKS`, `SEEN` and `REPORT` in `src/data/cast.js`; `callPlaces()`, `endingLines()`, `startEnding()` and `endEnding()` in `src/main.js`; `src/game/report.js`.
 
 ## How the cards are chosen
 
@@ -14,6 +14,7 @@ Sources: `ENDING`, `TIERS`, `THANKS` and `SEEN` in `src/data/cast.js`; `endingLi
 1. **OPENING NIGHT** (title).
 2. **Kept cards**, always shown when they apply:
    - Focus job done: "The show opened. Nobody noticed the lighting, which is how you know it was good." Not done: "…Everybody noticed the lighting. It was pointing at the exit sign."
+   - After the show, how many cues Dustin called: all of them, "Dustin called every cue on time. Nobody noticed, which is how you know."; at least half, "Dustin called {n} of {of} cues. The rest were called by a short man in a headset."; fewer, "The show ran. The cues ran somewhere nearby."; went straight to the bows, "Dustin went straight to the bows. The show ran anyway. Marge called it herself. It is in the report."
    - "The director thanked the cast, the board, the donors, his mother, and 'the spirit of theatre'."
    - "At the curtain call the director thanked 'our technical director, Dustin'. A short man in a headset stood up and waved. He got flowers."
    - If *Wrong Dustin* was done: "The flowers were delivered to Dustin's office by mistake. So that is something."

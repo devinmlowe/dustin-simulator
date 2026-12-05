@@ -37,7 +37,7 @@ Source: `ACTS` and `ACT_GATE` in `src/data/cast.js`; `TASKS`, `checkAct()` and `
 
 ## After the day
 
-Calling places plays the ending cards, then the same day starts again, and everyone is a little more stupid. Some things carry over. See [The Loop](The-Loop.md) (spoilers).
+Calling places starts the show, then plays the ending cards and Marge's show report, then the same day starts again, and everyone is a little more stupid. Some things carry over. See [The Loop](The-Loop.md) (spoilers).
 
 <!-- backlinks:start -->
 ## Linked from
