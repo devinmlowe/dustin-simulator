@@ -77,12 +77,13 @@ Then labels:
 
 - **Not settled:** add `needs-info`, remove `approved`.
 - **Settled, and the issue was opened by `devinmlowe`, is a bug, feature or
-  docs change, and is not labelled `review-followup`:** remove `needs-info`
-  if present, add `approved`.
-- **Settled, labelled `review-followup`:** remove `needs-info` if present,
-  and say in the comment that it waits for the owner to approve it. A work
-  session filed it from a review note, and nothing it files is approved
-  without the owner, or review notes would breed work without end.
+  docs change, and is labelled neither `review-followup` nor `docs-audit`:**
+  remove `needs-info` if present, add `approved`.
+- **Settled, labelled `review-followup` or `docs-audit`:** remove
+  `needs-info` if present, and say in the comment that it waits for the owner
+  to approve it. A session filed it (from a review note, or from the docs
+  audit), and nothing a session files is approved without the owner, or
+  sessions would breed work without end.
 - **Settled, opened by anyone else:** remove `needs-info` if present, and say
   in the comment that it waits for the owner to approve it.
 
@@ -90,6 +91,6 @@ Then labels:
 
 - Close, assign, retitle or edit an issue's body.
 - Add `agent-ready`; add `approved` to an issue the owner did not open, or to
-  one labelled `review-followup`.
+  one labelled `review-followup` or `docs-audit`.
 - Start work on an issue, open a branch or a pull request.
 - Make another issue blocked by this one.

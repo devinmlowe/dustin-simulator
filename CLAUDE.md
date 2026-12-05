@@ -103,8 +103,9 @@ and `NODE_USE_ENV_PROXY=1` for that command.
 
 Three scheduled Claude Code tasks take an issue from opened to merged: deep
 triage approves it, dispatch queues one approved issue at a time with
-`agent-ready`, and a work session builds it. `docs/issue-automation.md`
-describes them and the labels they use. Issues labelled `tracking` collect
+`agent-ready`, and a work session builds it. A fourth, weekly, checks the
+docs against the code (`docs/docs-audit.md`). `docs/issue-automation.md`
+describes them all and the labels they use. Issues labelled `tracking` collect
 sub-issues and are not work in themselves.
 
 A new issue gets a first read from a model (`.github/workflows/issue-triage.yml`,
