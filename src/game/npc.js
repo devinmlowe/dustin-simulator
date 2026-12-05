@@ -320,6 +320,22 @@ export class NPC {
       }
       case 'post': // put somewhere and told which way to face (the show does this to the guards)
         break;
+      case 'mark': {
+        // blocking (the show does this to its cast): walk to the mark, then face the house in the pose
+        const m = this.mark, dx = m.x - this.pos.x, dz = m.z - this.pos.z, far = Math.hypot(dx, dz);
+        this.glitchT = 0;
+        if (far > 0.02) {
+          const step = Math.min(far, m.speed * dt);
+          this.pos.x += (dx / far) * step;
+          this.pos.z += (dz / far) * step;
+          this.yaw = turnToward(this.yaw, Math.atan2(dx, dz), dt * 10);
+          this.walking = true;
+        } else {
+          this.yaw = turnToward(this.yaw, 0, dt * 8);
+          pose = m.pose;
+        }
+        break;
+      }
       default: // 'scripted': someone else is driving
         pose = this.talkT > 0 ? 'talk' : 'idle';
         this.yaw = turnToward(this.yaw, Math.atan2(pp.x - this.pos.x, pp.z - this.pos.z), dt * 6);
@@ -343,6 +359,7 @@ export class NPC {
     }
     this.glitchT -= dt;
     if (this.glitchT > 0 || d.statue) pose = d.statue ? 'idle' : 'tpose';
+    this.pose = pose;
     poseHumanoid(this.h, pose, pose === 'walk' || pose === 'sad' ? this.anim * 8 : this.anim * 3, d.statue ? 0 : 1);
     if (d.id === 'jogger' && pose === 'idle') poseHumanoid(this.h, 'walk', this.anim * 12, 1);
     if (this.pushT > 0) {

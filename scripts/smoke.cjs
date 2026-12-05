@@ -1322,6 +1322,7 @@ async function straysAndRaulk(browser) {
   // two people who are not in the show, standing in it: Kyle, who lives on the stage, and Deb, who is passing through
   // (and her guards doing what they do, if clearing the console just now caught them with her)
   await until(() => window.__dustin.guards.every((q) => !q.rag && q.state !== 'getup'), null, 30000); // on their feet after the meltdown
+  await until(() => window.__dustin.show.cast().every((q) => !q.rag && q.state !== 'getup'), null, 30000); // and so is the cast
   await E(() => { const g = window.__dustin; for (const q of g.guards) q.state = 'escort'; for (const [id, x] of [['kyle', -3], ['deb', 3]]) { const n = g.npcs.find((q) => q.id === id); if (n.rag) n.getUp(); n.pos.set(x, 1, -11.5); n.state = 'idle'; n.stateT = 99; } });
   // Where everybody is, for the show: who is on the deck, and what her guards are doing.
   const stagePicture = () => E(() => {
@@ -1350,13 +1351,50 @@ async function straysAndRaulk(browser) {
   // and it stays cleared: somebody who walks on in the middle of it is sent home again
   await E(() => { const g = window.__dustin, n = g.npcs.find((q) => q.id === 'deb'); n.pos.set(3, 1, -11.5); });
   check(await until(() => { const g = window.__dustin, p = g.npcs.find((q) => q.id === 'deb').pos; return g.mode !== 'show' || p.z > -6.5; }, null, 8000) && (await stagePicture()).extras.length === 0, 'and anybody who wanders on mid-show is sent off again', JSON.stringify(await stagePicture()));
+  // the cast: a stage picture for each cue, written down in SHOW.cues and worked out again here
+  const { SHOW: SHOWDATA } = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'src', 'data', 'cast.js')).href);
+  const { POSES } = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'src', 'game', 'models.js')).href);
+  const POOLX = { right: -5.4, centre: 0, left: 5.4 }, POOLZ = { right: -13.2, centre: -12.4, left: -13.2 }, DROPZ = -14.4;
+  // where a picture puts each of the four: [who, x, z, pose, pool]
+  const pictureOf = (pic) => Object.entries(pic).map(([who, at]) => {
+    const [mark, pose] = at.split(': '), [pool, spot] = mark.split(' ');
+    const [dx, dz] = { up: [0, -2.4], down: [0, 1.6], in: [1.7, 0], out: [-1.5, 0] }[spot] || [0, 0];
+    return [who, POOLX[pool] - Math.sign(POOLX[pool]) * dx, POOLZ[pool] + dz, pose, pool];
+  });
+  const pictures = [SHOWDATA.places, ...SHOWDATA.cues.map((c) => c.pic)].map((pic) => pictureOf(pic || {}));
+  const FOUR = ['brynleigh', 'chadwick', 'gerald', 'star'];
+  const badPic = [];
+  let dropIn = false;
+  pictures.forEach((pic, n) => {
+    const def = SHOWDATA.cues[n - 1] || {};
+    if (def.k === 'fly') dropIn = def.fly === 'in';
+    if (pic.map((m) => m[0]).sort().join() !== FOUR.join()) badPic.push(`${n}: not the four`);
+    for (const [who, x, z, pose, pool] of pic) {
+      if (!(Math.hypot(x - POOLX[pool], z - POOLZ[pool]) < 3)) badPic.push(`${n}: ${who} is not in a pool`);
+      if (!POSES.includes(pose)) badPic.push(`${n}: ${who} has no pose "${pose}"`);
+      if (dropIn && z < DROPZ + 0.5) badPic.push(`${n}: ${who} is behind the drop`);
+      if (pic.some((o) => o[0] !== who && Math.hypot(o[1] - x, o[2] - z) < 1)) badPic.push(`${n}: ${who} is standing on somebody`);
+    }
+    if (n && JSON.stringify(pic) === JSON.stringify(pictures[n - 1])) badPic.push(`${n}: the same picture as the cue before`);
+  });
+  check(pictures.length === 17 && badPic.length === 0, 'each of the sixteen cues has a stage picture: the four of them, each in a pool of light and in a pose, in front of the drop when it is in, and never the picture before', badPic.join('; '));
+  // Is the cast where picture `n` says, facing the house and in the pose? Run in the page; `pic` is pictures[n].
+  const castThere = ([n, pic]) => {
+    const g = window.__dustin, s = g.show;
+    return s.pic === n && pic.every(([who, x, z, pose]) => {
+      const q = who === 'star' ? g.diva : g.npcs.find((o) => o.id === who);
+      return !q.rag && Math.hypot(q.pos.x - x, q.pos.z - z) < 0.1 && q.pos.y > 0.9 && q.pos.y < 1.2 && q.pose === pose && Math.cos(q.yaw) > 0.95;
+    });
+  };
+  const castNow = () => E(() => { const g = window.__dustin; return JSON.stringify([g.show.pic, ...g.show.cast().map((q) => [q.id, +q.pos.x.toFixed(1), +q.pos.z.toFixed(1), q.pose, q.state])]); });
+  check(await until(castThere, [0, pictures[0]], 8000), 'at places the cast is on its marks in the dark', await castNow());
   await gsleep(1.5); await shot('20a-the-show');
   // Plays a show: GO on every green light, and the fog machine killed. `fakes` is how many of Other
   // Dustin's "go"s to fall for; `early` is a cue to press on while it is only on standby.
   // It also keeps what the cue light was doing whenever somebody else said "go" or Marge said "hold".
   const playShow = async ({ fakes = 0, early = 0 } = {}) => {
     let his = fakes, pressedEarly = false;
-    const seen = { fake: [], hold: [] };
+    const seen = { fake: [], hold: [], there: [], missed: [], stayed: [] };
     for (let i = 0; i < 80; i++) {
       const st = await page.waitForFunction(([his, early]) => {
         const g = window.__dustin, s = g.show;
@@ -1383,17 +1421,28 @@ async function straysAndRaulk(browser) {
         if (st.startsWith('early')) return s.cues[+st.slice(6) - 1].state !== 'standby';
         return !(s.cur && 'go:' + s.cur.n === st);
       }, st, { timeout: 20000 * SLOW }).catch(() => {});
+      // the cast goes to the cue's picture when it ran right, and stays where it was when it did not
+      const n = st.startsWith('go:') ? +st.slice(3) : st.startsWith('early:') ? +st.slice(6) : 0;
+      if (n && st.startsWith('go:')) {
+        // (the wait ends on the picture, or on the show having moved on without it)
+        await page.waitForFunction(([n, pic, there]) => { const s = window.__dustin.show; return !s.on || s.pic !== n || new Function('return ' + there)()([n, pic]); }, [n, pictures[n], castThere.toString()], { timeout: 20000 * SLOW }).catch(() => {});
+        if (await E(castThere, [n, pictures[n]])) seen.there.push(n);
+        else seen.missed.push(`${n}: ${await castNow()}`);
+      } else if (n) seen.stayed.push([n, await E(() => window.__dustin.show.pic)]);
     }
     return { st: 'too many', ...seen };
   };
   const show1 = await playShow();
   check(show1.st === 'over', 'the show runs to the blackout', show1.st);
+  check(show1.there.length === 16 && show1.missed.length === 0, 'at each cue the cast is where the cue says: on its marks, in its poses, facing the house', `${show1.there.length} of 16; ${show1.missed.join(' | ')}`);
   check(show1.fake.length > 0 && show1.fake.every((l) => l !== 'green'), 'the cue light is never green on Other Dustin\'s "go"', JSON.stringify(show1.fake.slice(0, 12)));
   const clean = await E(() => { const g = window.__dustin; return { ...g.showResult, ach: !!g.save.achievements.go, flag: g.story.get('show') }; });
   check(clean.total === 16 && clean.on === 16 && clean.his === 0 && clean.wrong.length === 0 && clean.ach && clean.flag === 16, 'every cue on time is a clean show, and earns Go.', JSON.stringify(clean));
   // afterwards the guards go back to circling her (they catch up in their own time) and Kyle is let go
   const backToHer = () => until(() => { const g = window.__dustin, d = g.diva; return g.guards.every((q) => q.state === 'escort' && Math.hypot(q.pos.x - d.pos.x, q.pos.z - d.pos.z) < 2.5); }, null, 20000);
   check(await backToHer() && (await stagePicture()).kyle !== 'scripted', 'after the show her guards are circling her again, and Kyle is his own man', JSON.stringify(await stagePicture()));
+  const castAfter = await E(() => { const g = window.__dustin; return g.show.cast().map((q) => [q.id, q.state, q.baseState, !!q.mark]); });
+  check(castAfter.every(([, st, base, mark]) => st !== 'mark' && base !== 'mark' && !mark) && castAfter.some(([id, st]) => id === 'diva' && st === 'perform'), 'and the cast is off its marks: the actors are their own again and she goes on with the number', JSON.stringify(castAfter));
   const ended = await until(() => window.__dustin.mode === 'ending', null, 8000);
   check(ended, 'and the curtain call follows', atDesk);
   check(/called every cue on time/.test(await E(() => window.__dustin.hooks.endingLines('good').join(' | '))), 'which says how the show went');
@@ -1477,6 +1526,7 @@ async function straysAndRaulk(browser) {
   const rough = await E(() => { const g = window.__dustin; return { ...g.showResult, mode: g.mode, end: g.hooks.endingLines('good').join(' | ') }; });
   check(rough.his === 1 && rough.early === 1 && rough.on === 14, 'a press on Other Dustin\'s "go" makes the next cue his, and a press on a standby runs the cue early', JSON.stringify(rough));
   check(rough.wrong.length === 1 && rough.wrong[0].k === 'fly' && rough.wrong[0].how === 'early', 'the show keeps what went wrong, for the report', JSON.stringify(rough.wrong));
+  check(second.stayed.length === 1 && second.stayed[0][0] === 8 && second.stayed[0][1] === 7 && second.there.length === 15 && second.missed.length === 0, 'the cast moves on a cue that runs right, Other Dustin\'s included, and stays in the picture before when one runs wrong', JSON.stringify([second.stayed, second.there, second.missed]));
   check(rough.fogAsked && rough.fogKilled, 'the fog machine goes off and has to be killed', JSON.stringify([rough.fogAsked, rough.fogKilled]));
   check(rough.held && second.hold.length > 0 && second.hold.every((l) => l === 'red'), 'while she is dealing Marge holds the cue, and the light stays red', JSON.stringify([rough.held, second.hold.slice(0, 8)]));
   check(rough.mode === 'play' && /Dustin called 14 of 16 cues/.test(rough.end), 'the crawl has the count', rough.end.slice(0, 400));
@@ -1485,6 +1535,7 @@ async function straysAndRaulk(browser) {
   const midShow = await stagePicture();
   await E(() => { const g = window.__dustin; g.show.tidy(); g.mode = 'play'; });
   check(midShow.guards.every((q) => q.state === 'post') && midShow.kyle === 'scripted' && await backToHer() && (await stagePicture()).kyle !== 'scripted', 'a show cut short puts her guards and Kyle back as well', JSON.stringify([midShow, await stagePicture()]));
+  check(await E(() => window.__dustin.show.cast().every((q) => q.state !== 'mark' && q.baseState !== 'mark' && !q.mark)), 'and lets the cast go');
   // with a full file, Pat From HR is in row A and writes down what goes wrong
   const pat = await E(() => {
     const g = window.__dustin, w = g.wanted, was = w.level;
