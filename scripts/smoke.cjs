@@ -1726,6 +1726,7 @@ async function house(browser) {
   const obTwo = await E(() => {
     const g = window.__dustin, f = g.save.story.flags, before = window.__ob.see();
     f['fuse:re:smoke:2'] = { ...f['fuse:re:smoke:2'], step: 2, notch: 0 };
+    g.outbox.send(g.outbox.list.find((x) => x.id === 'smoke')); // a third, sent since: the consequence is still the second's
     g.fuses.init();
     (g.actT = 1e6, g.story.setAct(1));
     return before;
@@ -1733,13 +1734,13 @@ async function house(browser) {
   // the afternoon opening was the step that ended it
   const obOut = await E(() => ({ ...window.__ob.see(), how: window.__dustin.fuses.last, said: window.__dustin.outbox.lineFor(window.__dustin.npcs.find((x) => x.id === 'steve')), cards: window.__dustin.hooks.endingLines('good').join(' | '), inbox: window.__dustin.save.inbox }));
   check(obTwo.sent === 2 && obTwo.burning === 're:smoke:2' && obTwo.fuse['re:smoke:2'] === '0.0', 'a second send of the same email is a second reply, with a fuse of its own', JSON.stringify({ sent: obTwo.sent, burning: obTwo.burning, fuse: obTwo.fuse }));
-  check(obOut.spent.length === 1 && obOut.spent[0].id === 're:smoke:2' && obOut.spent[0].n === 2 && obOut.spent[0].act === 1 && obOut.how && obOut.how.how === 'spent' && obOut.imp['re:smoke:2'] === 'spent' && obOut.burning === '', 'a fuse that runs out calls its email\'s own consequence, with the day as it stands then, and not the usual rule', JSON.stringify({ spent: obOut.spent, how: obOut.how, imp: obOut.imp }));
+  check(obOut.spent.length === 1 && obOut.spent[0].id === 're:smoke:2' && obOut.spent[0].n === 2 && obOut.spent[0].act === 1 && obOut.sent === 3 && obOut.how && obOut.how.how === 'spent' && obOut.imp['re:smoke:2'] === 'spent' && obOut.burning === '', 'a fuse that runs out calls its email\'s own consequence, with the day as it stands then and the send it answers, and not the usual rule', JSON.stringify({ spent: obOut.spent, how: obOut.how, imp: obOut.imp }));
   check(/It was a test\. It came back\./.test(obOut.cards) && obOut.said && /drove it over/.test(obOut.said.t), 'the email\'s ending card competes with the rest once it is earned, and its recipient has a line for the second send too', obOut.cards.slice(0, 200));
   // the sign on the door holds a reply back with everything else
   const obSign = await E(() => { const g = window.__dustin; (g.actT = 1e6, g.story.setAct(0)); g.story.set('ooo'); g.outbox.send(g.outbox.list.find((x) => x.id === 'smoke')); return window.__ob.see(); });
   await leave();
   const obSign1 = await E(() => { const g = window.__dustin, held = ((g.story.get('oooHeld') || {}).mail || []).map((x) => x.id).join(' '), a = window.__ob.see(); g.office.signDown(); return { a, held, b: window.__ob.see() }; });
-  check(obSign.queued === 're:smoke:3' && obSign1.a.burning === '' && obSign1.held === 're:smoke:3' && obSign1.b.burning === 're:smoke:3', 'with the sign on his door a reply waits behind it, and arrives when the sign comes down', JSON.stringify({ held: obSign1.held, after: obSign1.b.burning }));
+  check(obSign.queued === 're:smoke:3 re:smoke:4' && obSign1.a.burning === '' && obSign1.held === 're:smoke:3 re:smoke:4' && obSign1.b.burning === 're:smoke:3 re:smoke:4', 'with the sign on his door a reply waits behind it, and arrives when the sign comes down', JSON.stringify({ held: obSign1.held, after: obSign1.b.burning }));
   // a new day: none of it happened
   const obFresh = await E(() => {
     const g = window.__dustin, s = g.save.story, inbox = g.save.inbox;

@@ -22,7 +22,7 @@ import { fuses } from './fuses.js';
 //          outQ        replies on their way: [thread], until he next leaves the office
 //
 // A reply is the thread `re:<id>:<n>` (the n-th send of that email today), and
-// carries `out: <id>`, which is how it finds its email again after a reload.
+// carries `out: <id>` and `n`, which is how it finds its email again after a reload.
 
 const skey = (x) => 'sent:' + x.id, tkey = (x) => 'told:' + x.id;
 const val = (v, d) => (typeof v === 'function' ? v(d) : v);
@@ -61,7 +61,7 @@ export const outbox = {
 
   /** F at the computer: Compose, or a word about there being nothing to send. */
   compose() {
-    const d = this.facts(), can = OUTBOX.filter((x) => !x.when || x.when(d));
+    const can = this.listed(), d = this.facts();
     if (!can.length) {
       G.sound.sfx('blip');
       G.ui.toast(SEND.none[0], SEND.none[1]);
@@ -100,7 +100,7 @@ export const outbox = {
     const r = val(x.reply, d);
     if (!r) return null;
     const plain = Object.fromEntries(Object.entries(r).filter(([, v]) => typeof v !== 'function'));
-    const def = { ...SEND.reply, from: x.to, who: x.who, ...plain, id: `re:${x.id}:${n}`, out: x.id, subj: val(r.subj, d) || SEND.re(val(x.subj, d)), fuse: r.notches };
+    const def = { ...SEND.reply, from: x.to, who: x.who, ...plain, id: `re:${x.id}:${n}`, out: x.id, n, subj: val(r.subj, d) || SEND.re(val(x.subj, d)), fuse: r.notches };
     story.set('outQ', [...(story.get('outQ') || []), def]);
     return def.id;
   },
@@ -124,7 +124,7 @@ export const outbox = {
     if (!e || !e.reply || (typeof e.reply !== 'function' && !e.reply.fuse)) return null;
     return () => {
       // a reply worked out at the time of sending is worked out again here: what was decided then is on the thread (d.thread)
-      const d = this.facts({ thread: x, n: story.get(skey(e)) || 0 }), fn = (val(e.reply, d) || {}).fuse;
+      const d = this.facts({ thread: x, n: x.n }), fn = (val(e.reply, d) || {}).fuse; // n: the send this is the reply to
       if (fn) fn(d);
     };
   },

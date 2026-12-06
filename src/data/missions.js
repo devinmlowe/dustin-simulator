@@ -391,7 +391,8 @@ export const FUSE = {
 // d, for every function here: flag(id), job(id), done(errand), act, as an errand's
 // `needs`; burning, the threads he can see burning, most urgent first; errand, the
 // errand he is on (or null); sent(id), times that email has gone today; n, this
-// send's number today (in `send`, `toast`, `reply`, `line`); set(flag, value) and
+// send's number today (in `send`, `toast`, `reply`, `line`, and in `reply.fuse` the
+// send that thread answers); set(flag, value) and
 // clear(flag), to make the story remember; G, the game.
 // Everything a send remembers is a story flag, so a new day forgets it.
 export const OUTBOX = [];

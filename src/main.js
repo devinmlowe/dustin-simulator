@@ -887,8 +887,8 @@ function endingLines(tier) {
   const d = dayFacts();
   const t = TIERS[tier] || TIERS.neutral;
   const on = (l) => !l.when || l.when(d);
-  // the email he sent brings cards of its own (OUTBOX); the unread count still comes last
-  const fits = [...ENDING.lines.slice(0, -1), ...outbox.cards(), ENDING.lines[ENDING.lines.length - 1]].filter(on);
+  // the email he sent brings cards of its own (OUTBOX), ahead of whatever the script says comes last (`last`: the unread count)
+  const fits = [...ENDING.lines.filter((l) => !l.last), ...outbox.cards(), ...ENDING.lines.filter((l) => l.last)].filter(on);
   // the ones that compete: the best few, still in the order they were written
   const best = fits.filter((l) => !l.keep).sort((a, b) => (b.pri || 0) - (a.pri || 0)).slice(0, ENDING.most);
   const cards = [
