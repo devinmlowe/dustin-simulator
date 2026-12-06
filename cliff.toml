@@ -1,8 +1,9 @@
 # git-cliff configuration: https://git-cliff.org/docs/configuration
 #
 # The release job in .github/workflows/ci.yml reads this file to pick the next
-# version and write the notes for a GitHub Release. The changelog lives on the
-# Releases page only; nothing writes a CHANGELOG.md back to the repository.
+# version and write the notes for a GitHub Release. The release job writes
+# nothing back to the repository: CHANGELOG.md is rebuilt from the Releases by
+# `npm run changelog` (scripts/changelog.mjs).
 #
 # Pull requests merge as squash commits titled with a Conventional Commit:
 #   fix: ...        -> patch

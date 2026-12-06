@@ -57,8 +57,11 @@ request's description never reaches `main`: the `!` in the title is the only
 way to mark a breaking change. It tags the commit and publishes a GitHub Release with the
 notes and the built game, `dist/index.html` as `dustin-simulator-vX.Y.Z.html`,
 the same file Pages deploys. `chore`, `ci`, `docs`, `test` and dependency bumps release nothing on
-their own. No CHANGELOG file is committed; the notes live on the Releases page.
-So pick the title's type for what a player would notice.
+their own. The Releases page is where the notes are written. `CHANGELOG.md`
+is a copy of them, rebuilt with `npm run changelog` (it reads the Releases with
+`gh`; `npm run changelog -- --check` says whether it is behind). The release
+job does not rebuild it, so it can trail the latest release. So pick the
+title's type for what a player would notice.
 
 To see what the next release would be, without publishing anything:
 
