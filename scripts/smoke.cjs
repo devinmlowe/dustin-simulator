@@ -1308,19 +1308,27 @@ async function house(browser) {
   check(await until(() => Object.keys(window.__dustin.story.mail).join(' ') === 'five0', null, 5000), 'the second email is the first of the day\'s own', await E(() => Object.keys(window.__dustin.story.mail).join(' ')));
   // keep reading: the story's email runs out, and then it is somebody wanting something: form 12-B
   // in between come the ones that want an answer: a sender, a subject and three things to do about it
-  const tri = [];
+  const tri = [], pre = [];
   await E(() => { window.__dustin.rage = 20; });
   for (let i = 0; i < 32 && !(await E(() => window.__dustin.save.errands.form && window.__dustin.save.errands.form.st === 1)); i++) {
     const n = await E(() => window.__dustin.save.mailI);
     await gsleep(0.25);
     await page.keyboard.press('KeyE');
-    await until((n) => { const g = window.__dustin; return g.save.mailI > n || (g.mode === 'dialogue' && !!g.ui._dlg && g.ui._dlg.options.length === 3); }, n, 5000);
+    await until((n) => { const g = window.__dustin; return g.save.mailI > n || (g.mode === 'dialogue' && !!g.ui._dlg && g.ui._dlg.options.length >= 2); }, n, 5000);
     const t = await E(() => {
       const g = window.__dustin, d = g.ui._dlg;
       if (g.mode !== 'dialogue' || !d) return null;
       return { who: d.who, role: d.role, text: d.text, opts: d.options.map((o) => o.label), inbox: g.save.inbox, read: g.save.mailI, story: Object.keys(g.story.mail).length, open: g.office.open().length, monitor: g.office.shown };
     });
     if (!t) continue;
+    if (/^PRE-READ:/.test(t.text)) {
+      // Marge's agenda, a pre-read (its own section, further on): after the story's email, ahead of these. Skipped: it is gone
+      pre.push({ ...t, before: tri.length });
+      await E(() => { window.__dustin.office.last = null; });
+      await page.click('#dialog .dlg-opts button:nth-child(2)');
+      await until(() => window.__dustin.mode === 'play' && window.__dustin.office.last && window.__dustin.office.last.pick === 'skip', null, 5000);
+      continue;
+    }
     tri.push(t);
     if (tri.length === 1) await shot('53a-triage');
     if (tri.length === 2) {
@@ -1336,6 +1344,7 @@ async function house(browser) {
     }
   }
   check(tri.length === 8 && tri[0].story === 11, 'email that wants an answer comes after the story\'s, and there are eight of them by the evening', `${tri.length}, after ${tri[0] && tri[0].story} of the story's`);
+  check(pre.length === 1 && pre[0].story === 11 && pre[0].before === 0 && pre[0].opts.length === 2 && await E(() => window.__dustin.story.get('agenda')) === 'skipped', 'a pre-read comes up once, after the story\'s email and ahead of the ones that want an answer', JSON.stringify(pre));
   check(!!tri[0] && tri[0].who === 'From: Steve (Rentals)' && /sign for the truck/.test(tri[0].text) && tri[0].opts.length === 3 && /^Reply\./.test(tri[0].opts[0]) && /^Ignore\./.test(tri[0].opts[1]) && /^Reply All\./.test(tri[0].opts[2]), 'it shows its sender and subject, and offers Reply, Ignore and Reply All', JSON.stringify(tri[0]));
   const tRep = tri[0] && tri[0].after;
   check(!!tRep && tRep.flag === 'replied' && tRep.last.id === 'truck' && tRep.last.rose === 5 && tRep.last.fell === 4, 'Reply opens it (patience pays the read tax), then answers it (and gets 4 back)', JSON.stringify(tRep));
@@ -1353,7 +1362,7 @@ async function house(browser) {
   const mail = await E(() => { const g = window.__dustin; return { order: Object.keys(g.story.mail).join(' '), form: (g.save.errands.form || {}).st, read: g.save.mailI, inbox: g.save.inbox }; });
   check(mail.order === 'five0 unsend loadin thought2 five1 technotes tech halfhour five2 headset thought31', 'the story\'s email arrives in order', mail.order);
   check(mail.form === 1, 'and after it, an email is an errand', JSON.stringify(mail));
-  check(mail.inbox === in0 - mail.read, 'and every one of them counts as read', JSON.stringify(mail));
+  check(mail.inbox === in0 - mail.read - pre.length, 'and every one of them counts as read (the pre-read skipped on the way is gone, unread)', JSON.stringify(mail));
   await gsleep(0.5); await shot('53-email');
   await E(() => { const g = window.__dustin, n = g.npcs.find((x) => x.id === 'marge'); window.__marge = [n.pos.x, n.pos.y, n.pos.z, n.state]; n.pos.set(-15.2, 0.05, -18.6); n.state = 'scripted'; });
   await tp(-15.2, 0.2, -16.7, 0);
@@ -2236,10 +2245,10 @@ async function house(browser) {
   await calm();
   const endingsBefore = await E(() => window.__dustin.save.endings || 0);
   await E(() => { window.__dustin.save.endings = 3; });
-  await tp(-15.7, 0.2, 4.3, 0, -0.4);
-  await page.keyboard.press('KeyE');
   // the agenda (a pre-read: the section after this one) skipped: the meeting is the one it always was
   const agendaBefore = await E(() => { const st = window.__dustin.story, was = st.get('agenda'); st.set('agenda', 'skipped'); return was; });
+  await tp(-15.7, 0.2, 4.3, 0, -0.4);
+  await page.keyboard.press('KeyE');
   check(await until(() => !!window.__dustin.meeting, null, 5000), 'the meeting starts');
   check(await until(() => /Sip coffee \(3 left\)/.test(document.getElementById('prompt').textContent), null, 3000), 'E is the coffee while it lasts', await E(() => document.getElementById('prompt').textContent));
   await E(() => { window.__dustin.rage = 0; });
@@ -2321,13 +2330,14 @@ async function house(browser) {
   const pr = () => E(() => window.__pr.see());
   // E at the computer, until an email with a choice is up or one has been read
   const email = async () => {
-    await until(() => window.__dustin.mode === 'play' && !window.__dustin.ui._dlg, null, 10000);
+    await settled();
     await tp(-18.1, 0.2, -16.6, 0, -0.4);
     const n = await E(() => window.__dustin.save.mailI);
     await page.keyboard.press('KeyE');
     await until((n) => { const g = window.__dustin; return g.save.mailI > n || (g.mode === 'dialogue' && !!g.ui._dlg); }, n, 5000);
     return pr();
   };
+  const settled = () => until(() => window.__dustin.meltdown <= 0 && !window.__dustin.meeting && !window.__dustin.wanted.busy && window.__dustin.mode === 'play', null, 120000);
   const picked = (how) => until((how) => { const g = window.__dustin; return g.mode === 'play' && !!g.office.last && g.office.last.pick === how; }, how, 5000);
 
   // the agenda: in the queue once the afternoon has opened, after the story's email
@@ -2361,17 +2371,31 @@ async function house(browser) {
   await page.keyboard.press('KeyE');
   check(await until(() => !!window.__dustin.meeting, null, 5000) && await E(() => window.__dustin.meeting.struck && window.__dustin.story.get('agenda') === 'gone'), 'the meeting starts with an item struck, and the agenda is used up');
   await E(() => { window.__dustin.rage = 0; });
-  // the quiet after the second line; then Marge, in place of Sven
-  await until(() => { const m = window.__dustin.meeting; return !m || (m.i >= 2 && m.gap && m.t > 0.3); }, null, 120000);
+  // coffee in the quiet after a line, as in the meeting before: after the second, Marge speaks in place of Sven
+  const trail = [];
+  const sipAfter = async (k) => {
+    await until((k) => { const m = window.__dustin.meeting; return !m || (m.said >= k && m.gap && m.t > 1.2); }, k, 120000);
+    const at = await E(() => { const g = window.__dustin, m = g.meeting; return m && { said: m.said, i: m.i, rage: Math.round(g.rage * 10) / 10, sips: m.sips }; });
+    trail.push(at);
+    if (!at) return;
+    await page.keyboard.press('KeyE');
+    await until((n) => { const m = window.__dustin.meeting; return !m || m.sips < n; }, at.sips, 5000);
+  };
+  await sipAfter(2);
   const before3 = await E(() => window.__dustin.rage);
   const struck = await until(() => { const m = window.__dustin.meeting; return !!m && m.marge; }, null, 60000) && await E(() => { const g = window.__dustin, m = g.meeting; return m && { i: m.i, said: m.said, rage: g.rage, subs: document.getElementById('subs').textContent.slice(0, 160) }; });
   check(!!struck && /Sven's item has been struck\. By Dustin, who read the agenda/.test(struck.subs), 'at the struck item Marge says who struck it', JSON.stringify(struck));
-  check(!!struck && struck.i === 3 && struck.said === 2 && struck.rage <= before3 + 0.01, 'and her saying so costs him nothing', JSON.stringify({ before3, struck }));
+  // when she has finished, and before the next line: the meter is no higher than it was before she started
+  const after3 = await until(() => { const m = window.__dustin.meeting; return !m || (m.marge && m.gap && m.t > 0.3); }, null, 60000) && await E(() => { const g = window.__dustin, m = g.meeting; return m && { i: m.i, said: m.said, rage: g.rage }; });
+  check(!!struck && !!after3 && after3.i === 3 && after3.said === 2 && struck.rage <= before3 + 0.01 && after3.rage <= before3 + 0.01, 'and her saying so costs him nothing', JSON.stringify({ before3, struck, after3 }));
+  await sipAfter(4);
+  await sipAfter(5);
   await until(() => !window.__dustin.meeting, null, 300000);
   const met6 = await E(() => ({ met: window.__dustin.met, melt: window.__dustin.meltdown > 0, rage: Math.round(window.__dustin.rage) }));
-  check(!!met6.met && met6.met.sat && met6.met.said === 6 && met6.met.struck && met6.met.marge && !met6.melt, 'the meeting ends after six lines, not seven', JSON.stringify(met6));
+  check(!!met6.met && met6.met.sat && met6.met.said === 6 && met6.met.struck && met6.met.marge && !met6.melt, 'the meeting ends after six lines, not seven', JSON.stringify({ ...met6, trail }));
 
   // left unread: when the meeting starts it is no longer in the queue, and the meeting is the usual one
+  await settled();
   await calm();
   await E(() => { const g = window.__dustin; g.story.clear('agenda'); g.office.last = null; });
   const p6 = await pr();
@@ -2381,13 +2405,14 @@ async function house(browser) {
   const p7 = await E(() => ({ ...window.__pr.see(), struck: window.__dustin.meeting && window.__dustin.meeting.struck }));
   check(p7.agenda === 'gone' && p7.waiting === '' && p7.struck === false, 'an agenda left unread when the meeting starts leaves the queue, and strikes nothing', JSON.stringify(p7));
   await tp(-6, 0.2, 4.3, 0);
-  await until(() => !window.__dustin.meeting, null, 10000);
+  await settled();
   await calm();
   const p8 = await email();
   check(!p8.dlg && p8.read === p7.read + 1, 'and at the computer there is only email', JSON.stringify({ dlg: p8.dlg, read: p8.read }));
 
   // HR's: each time the file reaches three marks, one at a time
-  await E(() => { const g = window.__dustin, w = g.wanted; w.coolT = 999; g.save.wanted = 2; w.level = 3; w.level = 2.5; w.level = 3.2; g.office.last = null; });
+  await settled();
+  await E(() => { const g = window.__dustin, w = g.wanted; g.story.set('agenda', 'gone'); w.coolT = 999; g.save.wanted = 2; w.level = 3; w.level = 2.5; w.level = 3.2; g.office.last = null; });
   const h0 = await pr();
   check(h0.waiting === 'hr' && h0.hrPre === 'wait' && h0.burning === 0, 'when the HR file reaches three marks, HR sends a pre-read: one, however often it gets there', JSON.stringify(h0));
   const h1 = await email();
