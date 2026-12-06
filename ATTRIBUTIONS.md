@@ -31,6 +31,9 @@ Playwright (Apache-2.0), git-cliff (MIT or Apache-2.0).
   their fallbacks). No font files are bundled.
 - **AI lines** (optional) come at runtime from a model on OpenRouter, through
   the project's own relay. Nothing from it is bundled.
+- **Visit counts** on the published site come from Cloudflare Web Analytics, whose
+  beacon script is loaded from Cloudflare at runtime and is not bundled. See "Visit
+  counts" in the README for what it records.
 
 ## Not affiliated
 

@@ -26,6 +26,7 @@ import { fuses } from './game/fuses.js';
 import { MiniHost } from './game/minigames.js';
 import { llm } from './game/llm.js';
 import * as feedback from './game/feedback.js';
+import { startAnalytics, analyticsDecision } from './analytics.js';
 import { CAST, DIVA, DUSTIN, POOLS, CASINO, SHOW, SEEN, NEW_GAME, STUPID_DAYS, ENDING, TIERS, THANKS, THREADS, ACT_NOT_YET, HR } from './data/cast.js';
 import { prereads } from './game/prereads.js';
 import { story } from './game/story.js';
@@ -210,6 +211,7 @@ async function boot() {
   G.prereads = prereads; // for the smoke run
   G.catPos = () => ({ x: cat.pos.x, y: cat.pos.y, z: cat.pos.z });
   window.__dustin_stats = () => save.stats;
+  G.analytics = { status: startAnalytics(), decide: analyticsDecision }; // visit counts; off unless this is the published site
 
   ui.boot('ready.');
   const wait = Math.max(0, 1700 - (performance.now() - t0));

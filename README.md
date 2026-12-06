@@ -356,6 +356,25 @@ the account filing it may label).
   deep triage never approves a `from-game` issue whoever opened it
   ([`docs/issue-automation.md`](docs/issue-automation.md)).
 
+## Visit counts
+
+The published game counts visits with Cloudflare Web Analytics
+([`src/analytics.js`](src/analytics.js)), so the owner can see how many people play and when.
+
+- **What it records:** the page, the referring site, the country, the browser and device
+  type, and page-load timings, all aggregated. It sets no cookies, keeps nothing in the
+  browser, and does not fingerprint, so there is no consent banner.
+- **What it never sees:** anything inside the game: saves, scores, choices, typed lines or
+  feedback.
+- **When it loads:** only on the published site (`https://devinmlowe.github.io`), only when
+  the build has a site token, and never in a browser that sends Global Privacy Control or
+  Do Not Track. A local build, a downloaded release opened from disk and the smoke run load
+  nothing.
+- **Configuring it:** the token is `analyticsToken` in [`src/state.js`](src/state.js), or
+  `VITE_CF_ANALYTICS_TOKEN` at build time; `VITE_ANALYTICS_HOSTS` (comma-separated) replaces
+  the list of hosts that count. The token is public by design: it is in the page either way.
+  With no token, there are no analytics.
+
 ## How it is built
 
 - [three.js](https://threejs.org) renders at 240 lines into a small target and upscales it;
