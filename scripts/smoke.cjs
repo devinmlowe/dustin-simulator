@@ -865,6 +865,11 @@ async function first(browser) {
   check(seen.before && !seen.after, 'with three marks, nobody walks over to talk to him', JSON.stringify(seen));
   // four marks: somebody comes looking. Five: his office, now.
   await W(() => { const g = window.__dustin; g.wanted.len = 8; g.save.wanted = 4.2; g.save.hr.record = 3; g.save.hr.today = 0; g.rage = 0; });
+  // the training and the inbox: an ignored email of this section's own (three notches a step, so a notch is only a notch), and what is unread
+  const mail = () => W(() => { const g = window.__dustin, f = g.fuses.at('hrmail'); return { inbox: g.save.inbox, fuse: f.step + '.' + f.notch, pass: g.story.get('hrPass') || 0, spared: g.office.spared, add: g.office.lastAdd, monitor: g.office.unreadShown, cost: g.wanted.cost, in: g.office.inside }; });
+  const ignored = () => W(() => { const g = window.__dustin, f = g.save.story.flags; delete f['imp:hrmail']; delete f['fuse:hrmail']; g.fuses.create({ id: 'hrmail', from: 'A Test', who: 'nobody', subj: 'Left while he was learning', fuse: 3 }); });
+  await ignored();
+  const m0 = await mail();
   check(await until(() => { const r = window.__dustin.wanted.reps[0]; return !!window.__dustin.wanted.seek && !r.gone && r.group.visible; }, null, 5000), 'at four marks HR comes looking');
   await W(() => { window.__dustin.save.wanted = 5; });
   check(await until(() => window.__dustin.wanted.busy && window.__dustin.areaName === "Dustin's Office", null, 10000), 'at five he is in his office for a presentation', await W(() => { const g = window.__dustin; return `${g.areaName}; mode ${g.mode}, map ${!!g.showTasks}, meeting ${!!g.meeting}, meltdown ${g.meltdown > 0}`; }));
@@ -873,6 +878,8 @@ async function first(browser) {
   const first = await W(() => { const s = window.__dustin.wanted.scene; return { ...s.title, slides: s.deck.length, quizzes: s.deck.filter((x) => x.quiz).length }; });
   check(first.title === 'YOUR RECORD' && first.sub === '3 INCIDENTS TODAY' && first.slides === 6 && first.quizzes === 1, 'the first of them is his record; the first visit of the day is six slides and one quiz', JSON.stringify(first));
   check(await until(() => window.__dustin.rage > 1.5, null, 20000), 'and his patience goes while it plays, in his own quiet office', await W(() => window.__dustin.rage.toFixed(1)));
+  const badge = await W(() => { const g = window.__dustin, s = g.wanted.scene; return { badge: s.badge, shown: s.shown, junk: s.junk, inbox: g.save.inbox, monitor: g.office.unreadShown }; });
+  check(badge.shown >= 1 && badge.junk === 12 * badge.shown && badge.inbox === m0.inbox + badge.junk && badge.badge === `INBOX ${badge.inbox - 12} \u2192 ${badge.inbox}` && badge.monitor === badge.inbox, 'and twelve more unread on every slide: on a badge in its corner, and on the monitor behind him', JSON.stringify(badge));
   await tp(-16.4, 0.1, -14.6, Math.PI);
   check(await until(() => window.__dustin.wanted.scene && window.__dustin.wanted.scene.blocks >= 1, null, 5000), 'making for the door: HR is in the doorway first');
   await gsleep(0.8);
@@ -881,9 +888,27 @@ async function first(browser) {
   const satThrough = await W(() => { const g = window.__dustin; return { file: +g.save.wanted.toFixed(2), record: g.save.hr.record, sat: g.save.hr.sat, ach: !!g.save.achievements.hrsat }; });
   check(satThrough.file <= 2.05 && satThrough.sat === 1 && satThrough.ach, 'and takes three marks off the file', JSON.stringify(satThrough));
   check(satThrough.record === 1.5, 'and one and a half off the record', JSON.stringify(satThrough));
+  const m1 = await mail();
+  check(!!m1.cost && m1.cost.slides >= 6 && m1.cost.junk === 12 * m1.cost.slides && m1.inbox === m0.inbox + m1.cost.junk && m1.monitor === m1.inbox, 'sitting through it cost email: twelve for every slide shown, the one a slow answer added too', JSON.stringify(m1));
+  check(m0.fuse === '0.0' && m1.fuse === '0.1', 'and what he has ignored burned a notch, as if he had stepped out once', JSON.stringify([m0.fuse, m1.fuse]));
+  // out of the office door, and back to the desk
+  const stepOut = async () => {
+    await tp(-16.4, 0.2, -10, 0);
+    await until(() => !window.__dustin.office.inside, null, 5000);
+    const m = await mail();
+    await tp(-18.1, 0.2, -16.6, 0, -0.4);
+    await until(() => window.__dustin.office.inside, null, 5000);
+    return m;
+  };
+  const m2 = await stepOut();
+  check(m1.pass === 1 && m2.pass === 0 && m2.inbox === m1.inbox && m2.fuse === m1.fuse && m2.spared === m1.spared + 1, 'the first walk out of the office after it is still leaving the training: no email, and nothing burns', JSON.stringify([m1, m2]));
+  const m3 = await stepOut();
+  check(m3.add >= 20 && m3.inbox === m2.inbox + m3.add && m3.fuse === '0.2' && m3.spared === m2.spared, 'an ordinary exit afterwards brings email again, and burns a notch', JSON.stringify(m3));
+  await ignored();
   // again, and this time the renegade exit: shove the presenter, make for the door
   await W(() => { const g = window.__dustin; g.wanted.coolT = 0; g.save.wanted = 5; });
   check(await until(() => window.__dustin.wanted.busy, null, 10000), 'HR again');
+  const m4 = await mail();
   await gsleep(0.5);
   await tp(-14.9, 0.1, -16.4, -Math.PI / 2);
   await page.keyboard.press('KeyF');
@@ -904,6 +929,10 @@ async function first(browser) {
   const esc = await W(() => { const g = window.__dustin; return { file: +g.save.wanted.toFixed(2), escaped: g.save.hr.escaped, conga: g.save.hr.seen.conga }; });
   check(esc.file === 3 && esc.escaped === 1 && esc.conga === 1, 'which the file remembers', JSON.stringify(esc));
   check(await until(() => !window.__dustin.wanted.busy && window.__dustin.wanted.reps.every((r) => r.gone), null, 20000), 'and HR leaves');
+  const m5 = await mail();
+  check(!m5.in && m5.inbox === m4.inbox && m5.fuse === m4.fuse && m5.fuse === '0.0' && m5.spared > m4.spared, 'escaping cost no email: the inbox is as it was when HR began, and nothing burned', JSON.stringify([m4, m5]));
+  check(m5.pass === 2, 'he was told so on the way out, and the next walk out of his office is free as well', JSON.stringify(m5));
+  await W(([inbox]) => { const g = window.__dustin, f = g.save.story.flags; for (const k of ['imp:hrmail', 'fuse:hrmail', 'hrPass']) delete f[k]; g.save.inbox = inbox; g.office.draw(); }, [m0.inbox]);
   check(await W(() => { const g = window.__dustin, t = []; for (const l of [0, 1.9, 2, 4.9, 5, 9]) { g.save.wanted = 5 - Math.min(5, l); g.save.hr.record = l; t.push(g.wanted.tier()); } g.save.wanted = 0; g.save.hr.record = 0; return t.join(' '); }) === 'good good neutral neutral bad bad', 'the record decides the ending, whatever the file says: good, neutral or bad');
   const byRecord = await W(() => { const g = window.__dustin, read = () => g.hooks.endingLines().join(' | ').slice(-40); g.save.wanted = 5; g.save.hr.record = 0; const clean = read(); g.save.wanted = 0; g.save.hr.record = 5; const thick = read(); g.save.hr.record = 0; return { clean, thick }; });
   check(/ending: Professional/.test(byRecord.clean) && /ending: A File Of Its Own/.test(byRecord.thick), 'and the cards read it from there: a full file with a clean record is a good day', JSON.stringify(byRecord));
@@ -998,6 +1027,10 @@ async function first(browser) {
     return { ...q, ...(await W(() => { const s = window.__dustin.wanted.scene; return s ? { rightN: s.right, wrongN: s.wrong, after: s.deck.length, slowNext: s.slowNext, open: !!window.__dustin.ui._dlg } : {}; })) };
   };
   // the second visit of the day: seven slides, two quizzes, and less off for sitting through it
+  // with the Out of Office sign up, sitting through it brings no email. It still burns.
+  await ignored();
+  await W(() => window.__dustin.story.set('ooo', 'up'));
+  const o0 = await mail();
   check(await visit(1, 3), 'HR, for the second time today');
   const second = await W(() => { const s = window.__dustin.wanted.scene; return { v: s.v, slides: s.deck.length, quizzes: s.deck.filter((x) => x.quiz).length }; });
   check(second.v === 1 && second.slides === 7 && second.quizzes === 2, 'is seven slides and two quizzes', JSON.stringify(second));
@@ -1013,12 +1046,17 @@ async function first(browser) {
   check(await until(() => !window.__dustin.wanted.busy, null, 90000), 'and it still ends');
   const sat2 = await W(() => { const g = window.__dustin; return { file: +g.save.wanted.toFixed(2), record: g.save.hr.record, today: g.save.hr.today }; });
   check(sat2.file === 3 && sat2.record === 2 && sat2.today === 2, 'the second time, two marks off the file and one off the record', JSON.stringify(sat2));
+  const o1 = await mail();
+  check(o1.cost.slides === 8 && o1.cost.junk === 0 && o1.inbox === o0.inbox && o1.fuse === '0.1', 'with the Out of Office sign up, sitting through it brings no email, and what he has ignored still burns', JSON.stringify([o0, o1]));
+  await W(() => window.__dustin.story.clear('ooo'));
   // a meltdown in front of HR: written up
   check(await visit(0, 1, 99.4), 'HR, with his patience already gone');
   check(await until(() => window.__dustin.save.hr.writeups === 1, null, 20000), 'a meltdown in the middle of it gets him written up');
   const wu = await W(() => { const g = window.__dustin, w = g.wanted; return { file: g.save.wanted, record: g.save.hr.record, floor: w.floor, coffee: w.coffee, busy: w.busy, ach: !!g.save.achievements.writeup, melt: g.meltdown > 0, reps: w.reps.every((r) => r.gone) }; });
   check(wu.file === 5 && wu.record === 4.5 && wu.ach && wu.melt, 'the file is full, and the write-up is on the record on top of the meltdown', JSON.stringify(wu));
   check(!wu.busy && wu.reps, 'and the presentation is over', JSON.stringify(wu));
+  const o2 = await mail();
+  check(o2.fuse === '0.2' && o2.inbox === o1.inbox + o2.cost.junk && o2.cost.junk === 12 * o2.cost.slides, 'a write-up ends it too: whatever slides he saw cost email, and what he has ignored burns a notch', JSON.stringify(o2));
   await until(() => window.__dustin.meltdown <= 0, null, 120000);
   await W(() => { const g = window.__dustin; g.save.wanted = 1.02; g.wanted.quietT = 0; g.wanted.coolT = 999; });
   check(await until(() => window.__dustin.save.wanted === 1, null, 30000), 'one mark of it stays: the file wears off as far as the floor', await W(() => window.__dustin.save.wanted));
@@ -1074,7 +1112,7 @@ async function first(browser) {
   oc = await outcome();
   check(oc.end === 'bad' && oc.tier === 'bad' && /flown out of his performance review/.test(await W(() => window.__dustin.hooks.endingLines().join(' | '))), 'the record stands, and there is a card for how he left', JSON.stringify(oc));
   check(await showOn() && await W(() => !window.__dustin.wanted.busy && !window.__dustin.hrBusy && !window.__dustin.ui._dlg), 'and nothing of it is left behind');
-  await W(() => { const g = window.__dustin; g.story.clear('review'); g.story.clear('verdict'); g.wanted.newDay(); });
+  await W(() => { const g = window.__dustin, f = g.save.story.flags; g.story.clear('review'); g.story.clear('verdict'); for (const k of ['imp:hrmail', 'fuse:hrmail', 'hrPass']) delete f[k]; g.wanted.newDay(); });
   check(await W(() => { const g = window.__dustin, h = g.save.hr; return g.save.wanted === 0 && h.record === 0 && h.writeups === 0 && h.today === 0 && g.wanted.floor === 0 && g.wanted.coffee === 0; }), 'a new day: a clean file, no record, no floor, and the coffee back');
   await calm();
   await page.context().close();

@@ -37,7 +37,10 @@ The first Reply All earns the achievement *Reply All*. The numbers are `TRIAGE` 
 An email that wants an answer and has been offered and ignored is a **thread**, and it burns. There is no clock, so it burns on what Dustin does:
 
 - each time he **walks out of his office**, one notch on every burning thread;
-- each time an **act opens**, a whole step on every burning thread.
+- each time an **act opens**, a whole step on every burning thread;
+- each time he **sits through an HR presentation** (or is written up in one), one notch on every burning thread when it ends.
+
+**HR's presentation and the inbox.** The presentation is in his office, so leaving it is not leaving his email. Walking out of the room while HR has him (any of the renegade exits), and the first walk out of the office after the scene has ended, bring no email and burn nothing: "You left the training. Your inbox did not notice. Your inbox is the only one." Sitting through it is what costs: 12 more unread on every slide (`INBOX.slide`; an extra slide for a wrong answer costs too, and so does the performance review), shown on a badge in the slide's corner (`INBOX 247 → 259`) because the monitor is behind his chair, and then the notch above. With the flag `ooo` set (the Out of Office sign, #63, not built yet) the slides bring no email; the notch still burns.
 
 Each email has its own notches to a step (`fuse`: 1 to 3, 2 if it does not say). Marge's are long, the board's and Bartholomew's last one are short. The number is shown nowhere. The monitor says how many threads are burning, never how far along one is or what it will do.
 
@@ -132,6 +135,7 @@ Triage (reply, ignore, reply all) and ignored email burning down are built, as a
 - [Endings](../Endings.md)
 - [Errands and the Notebook](../../How-to-Play/Errands-and-the-Notebook.md)
 - [Gets The Credit](Gets-The-Credit.md)
+- [HR as a boss: the file and the record](../../Mechanics/Design-Notes/Email-and-HR-HR-Boss.md)
 - [Storylines](Storylines.md)
 - [The HR File](The-HR-File.md)
 - [The inbox: triage, pre-reads, inbox zero](../../Mechanics/Design-Notes/Email-and-HR-Inbox.md)

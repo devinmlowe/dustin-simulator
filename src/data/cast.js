@@ -2017,4 +2017,9 @@ export const HR = {
     free: ['Dustin has been flown out of his own meeting.', 'The crew does not ask why. The crew never asks why.'],
   },
   sat: ['Training complete.', 'Your HR file is a little lighter. So is your record.'],
+  // the inbox and the training: walking out of it costs no email, sitting through it does (office.js, wanted.js)
+  left: ['You left the training.', 'Your inbox did not notice. Your inbox is the only one.'],
+  learned: ['+{n} new emails.', 'They came in while you were learning.'],
+  badge: 'INBOX {a} \u2192 {b}', // on the slide, in the corner: his monitor is behind him
+  badgeHeld: 'INBOX {a}', // with nothing arriving (the sign is on the door)
 };

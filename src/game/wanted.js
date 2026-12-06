@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { G, save, saveGame, pick, clamp, rand, mulberry } from '../state.js';
 import { inRect } from '../world/map.js';
 import { HR } from '../data/cast.js';
+import { INBOX } from '../data/missions.js';
 import { NPC } from './npc.js';
 import { makeHumanoid, poseHumanoid } from './models.js';
 import { achieve, addScore, addRage } from './rules.js';
@@ -55,6 +56,15 @@ import { story } from './story.js';
 // for sitting through it. Get through it and the ending is one band better
 // than the record says; get written up and it is the bad one; escape and the
 // record stands, with a card about how he left.
+//
+// It costs email too. Email arrives when he leaves his office, and the
+// presentation is in his office, so sitting through it would be free and
+// walking out of it would not: the wrong way round. So every slide brings
+// INBOX.slide more unread while he sits there (not with the Out of Office sign
+// up: flag `ooo`), counted on a badge in the slide's corner because his
+// monitor is behind him; and when it is over, sat through or written up,
+// everything he has ignored burns a notch, as if he had stepped out once
+// (fuses.js). Walking out of it costs none of that (office.training).
 //
 // The floor has a second source. A mark put on with hold() raises it too, and
 // nothing takes the file below it until the act changes: replying all to an
@@ -120,6 +130,7 @@ export const wanted = {
   quietT: 0,
   coolT: 0,
   shown: -1,
+  cost: null, // what the last presentation cost in email, for the smoke run: { slides, junk }
 
   get level() { return save.wanted || 0; },
   set level(v) { save.wanted = clamp(v, this.floor, WANTED.max); },
@@ -177,6 +188,7 @@ export const wanted = {
   /** New game, or New Game+: a clean file. */
   reset() {
     if (this.scene) this.end(); // the day can end mid-scene (the blackout is a walk from Marge's desk): tidy it all away
+    story.clear('hrPass'); // and nothing is owed to a day that is over
     for (const r of this.reps || []) hide(r);
     if (this.board) this.board.visible = false;
     this.scene = null;
@@ -360,6 +372,7 @@ export const wanted = {
     const s = (this.scene = {
       phase: 'talk', t: 0, blocks: 0, blockCd: false, spawned: 1, spawnCd: 0, scenario: this.pickScenario(), door: null,
       review, v, deck: this.deck(v, review), slide: -1, slideT: Math.min(BOSS.intro, this.per), quiz: null, slow: false, slowNext: false, right: 0, wrong: 0,
+      junk: 0, shown: 0, badge: '', told: false, // the email it has cost, the slides that cost it, and whether he has been told leaving is free
     });
     G.hrBusy = true;
     const call = review ? HR.review.call : HR.call;
@@ -519,8 +532,27 @@ export const wanted = {
     s.slow = s.slowNext;
     s.slowNext = false;
     s.slideT = this.per;
-    this.drawSlide(s.deck[s.slide]);
+    this.mail();
+    this.drawSlide(s.deck[s.slide], s.badge);
     if (!r0.rag) r0.say({ t: s.deck[s.slide].say, s: 0 }, { stupid: false });
+  },
+
+  /** A slide has changed: more email, unless the sign is on the door. The badge says so; the monitor behind him does too. */
+  mail() {
+    const s = this.scene, was = save.inbox, add = story.get('ooo') ? 0 : INBOX.slide;
+    save.inbox += add;
+    s.junk += add;
+    s.shown++;
+    s.badge = (add ? HR.badge : HR.badgeHeld).replace('{a}', was).replace('{b}', save.inbox);
+    if (G.office && G.office.canvas) G.office.draw();
+  },
+
+  /** The presentation is over and he sat there for it: what arrived, and a notch on everything he has ignored. */
+  learned(s) {
+    this.cost = { slides: s.shown, junk: s.junk };
+    if (s.junk) G.ui.toast(HR.learned[0].replace('{n}', s.junk), HR.learned[1]);
+    if (G.fuses) G.fuses.burn();
+    if (G.office && G.office.canvas) G.office.draw();
   },
 
   // ------------------------------------------------------- the pop quiz ---
@@ -579,10 +611,11 @@ export const wanted = {
    * record. The presentation is over: he is about to wake up somewhere else.
    */
   writeUp() {
-    const review = this.scene.review;
+    const s = this.scene, review = s.review;
     this.clearQuiz();
     save.hr.writeups = (save.hr.writeups || 0) + 1;
     this.end(); // before the meltdown throws everybody across the room: HR is not there to be thrown
+    this.learned(s);
     this.level = WANTED.max;
     this.note(TROUBLE.meltdown + RECORD.writeup);
     if (review) this.verdict('writeup');
@@ -627,6 +660,7 @@ export const wanted = {
       this.record = this.record - RECORD.sat[s.v];
     }
     save.hr.sat = (save.hr.sat || 0) + 1;
+    this.learned(s);
     saveGame();
     const t = s.review ? HR.review.sat : HR.sat;
     G.ui.toast(t[0], t[1], 'ach');
@@ -660,6 +694,7 @@ export const wanted = {
     for (const c of this.crew || []) c.g.visible = false;
     fade(0);
     this.scene = null;
+    if (s) story.set('hrPass', s.told ? 2 : 1); // the next walk out of his office is still leaving the training (office.js)
     G.hrBusy = false;
     this.coolT = WANTED.cooldown;
     this.quietT = WANTED.quietAfter;
@@ -922,12 +957,20 @@ export const wanted = {
     }
   },
 
-  drawSlide(sl) {
+  drawSlide(sl, badge) {
     const g = this.slideCanvas.getContext('2d');
     g.fillStyle = '#f4f1e6'; g.fillRect(0, 0, 256, 160);
     g.fillStyle = '#1f3f8a'; g.fillRect(0, 0, 256, 22);
     g.fillStyle = '#fff'; g.font = 'bold 11px Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
     g.fillText('HUMAN RESOURCES', 8, 11);
+    if (badge) {
+      // a notification, in the corner: the unread count, before this slide and after it
+      g.font = 'bold 15px Arial, sans-serif';
+      const w = Math.ceil(g.measureText(badge).width) + 14;
+      g.fillStyle = '#d01818'; g.fillRect(252 - w, 26, w, 22);
+      g.fillStyle = '#fff'; g.textAlign = 'center';
+      g.fillText(badge, 252 - w / 2, 37.5);
+    }
     g.textAlign = 'center';
     g.fillStyle = '#1a1a1a';
     let size = 34;

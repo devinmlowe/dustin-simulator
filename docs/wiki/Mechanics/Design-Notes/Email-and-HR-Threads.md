@@ -10,7 +10,7 @@ price), and a consequence decided by the day's state. Answering at any step
 stops it. The monitor shows how many are burning, never how close any one is.
 
 Issues: #61 (fuses), #58 (the HR presentation and the inbox).
-Status: fuses (#61) are built, in `src/game/fuses.js`: how they play is on [The Inbox](../../Story/Storylines/The-Inbox.md). The HR presentation's part (#58), forwarding (#72) and dark threads (#63) are designed, not built.
+Status: fuses (#61) are built, in `src/game/fuses.js`: how they play is on [The Inbox](../../Story/Storylines/The-Inbox.md). The HR presentation's part (#58) is built too, in `src/game/wanted.js` and `src/game/office.js`. Forwarding (#72) and dark threads (#63) are designed, not built.
 
 ## A thread's life
 
