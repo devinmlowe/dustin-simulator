@@ -81,7 +81,7 @@ connectors. The instructions for each are one line:
 | Dispatch on park | GitHub event: Issues, `labeled`, label filter `needs-owner`; no schedule. Its file is `docs/issue-dispatch.md` |
 | Work | GitHub event: Issues, `labeled`, label filter `agent-ready` |
 | Docs audit | Schedule: cron `CRON_TZ=America/Chicago 37 21 * * 0` (Sundays, 9:37 PM) |
-| Retro | Schedule: cron `CRON_TZ=America/Chicago 41 20 * * 6` (Saturdays, 8:41 PM) |
+| Retro | Schedule: cron `CRON_TZ=America/Chicago 55 20 * * 6` (Saturdays, 8:55 PM) |
 
 A task takes one GitHub event trigger, plus a schedule, which is why
 dispatch is two tasks following one file. So:
