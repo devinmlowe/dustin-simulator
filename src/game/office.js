@@ -7,6 +7,7 @@ import { addRage, addScore, achieve, completeTask, dustinSays } from './rules.js
 import { errands } from './errands.js';
 import { begin, closeDialog } from './dialogue.js';
 import { fuses } from './fuses.js';
+import { outbox } from './outbox.js';
 import { HR } from '../data/cast.js';
 
 // Dustin's office: the monitor with the number on it. Reading an email takes
@@ -40,6 +41,9 @@ import { HR } from '../data/cast.js';
 //          oooHeld     what is waiting behind it: { junk, mail: [thread defs] }
 //          oooUses     times he has hung it today
 //          dark:<id>   see fuses.js
+//
+// He can send email too (F at the computer: outbox.js). Every one sent is
+// answered, and the answer arrives with the email the next walk out brings.
 //
 // Leaving brings email, except when it is HR's training he is leaving: a walk
 // out of the room while HR has him, and the first one after, cost nothing and
@@ -86,6 +90,7 @@ export const office = {
       scene.add(sm);
     }
     // an act opening brings more of it
+    outbox.init();
     fuses.init(); // before the monitor listens, so the count it draws is the one after the act has moved the threads on
     if (!this.hooked) {
       this.hooked = true;
@@ -455,6 +460,7 @@ export const office = {
         if (came) G.ui.toast(`+${add} new emails.`, `${save.inbox} unread. They come in when you leave your office.`);
         else G.ui.toast(OOO.left[0], OOO.left[1]);
         fuses.burn(); // and everything he has ignored burns a notch, sign or no sign
+        outbox.deliver(); // what he sent has been answered (outbox.js): the replies arrive with the rest, and start burning now
       }
       this.draw();
       this.wasZero = this.isZero();

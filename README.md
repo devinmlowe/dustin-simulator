@@ -133,6 +133,13 @@ time of day, and what that person must not give away yet. The story's own scenes
   leaving the office brings no email; all of it arrives at once when the sign comes down.
   What he has ignored burns all the same, and HR reads the sign: a mark on the file that
   will not wear off until the act changes, and two the second time in a day.
+  He can send email as well as read it: at the computer **E reads and F sends** (SHOVE on a
+  phone), even with his hands full. F opens Compose, a short list of what can be sent right
+  now, and says so when there is nothing. Sending one gives 10 patience back and does what
+  it says, and it is answered: the reply is an email that wants an answer, which arrives the
+  next time he leaves the office and burns from then like any other. That is all sending
+  costs. The loop is in; the emails themselves are on their way, so for now there is nothing
+  to send. (While HR has him in his office, F is still a shove.)
 - **The roof** (the ladder up the outside of the east wall): an air handler to kick,
   somebody's lunch, a way up onto the shop roof, and a dumpster a long way below.
 - Tall-guy problems: Dustin hits his head on every door unless you duck, and now and then
@@ -243,7 +250,7 @@ Errands, the notebook and the inbox are next to it in
 - `ERRANDS` (in `missions.js`) are the small jobs: who asks (`who`), whether it also turns up
   as an email (`mail`), and the `steps` (bring a thing to someone, say something to someone,
   use a fixture). An errand can wait for another (`after`), for an act (`act`) or for the
-  story (`needs`). `STORY_MAIL` is the email that arrives in order as the day goes on. `IMPORTANT` is the email that wants an answer (reply, ignore or reply all), and `TRIAGE` is what each choice is worth. `FUSE` is what happens to the ones that are ignored (`src/game/fuses.js`). `ZERO`, `ARCHIVE` and `OOO` are inbox zero, the big red key and the sign on the door. `EMAILS` is the junk in the inbox. `HEARD` is what gets written in the
+  story (`needs`). `STORY_MAIL` is the email that arrives in order as the day goes on. `IMPORTANT` is the email that wants an answer (reply, ignore or reply all), and `TRIAGE` is what each choice is worth. `FUSE` is what happens to the ones that are ignored (`src/game/fuses.js`). `OUTBOX` is the email he can send, each with when it can be sent, what it does, the reply it brings and what that reply does if it is left (`src/game/outbox.js`), and `SEND` is what sending is worth. `ZERO`, `ARCHIVE` and `OOO` are inbox zero, the big red key and the sign on the door. `EMAILS` is the junk in the inbox. `HEARD` is what gets written in the
   notebook when somebody says something useful.
 - The entries marked `inJoke: true` (Trent, Aunt Carol, Steve, Other Dustin) are
   **invented placeholders**. Replace them with the real ones.

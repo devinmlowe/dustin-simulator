@@ -40,7 +40,9 @@ import { begin, closeDialog, dialogOpen, show, dustinThen, npcThen } from './dia
 // arrives: a thread made then waits behind the sign, and so does the pile
 // from a sender's reply all. The fuses themselves go on burning.
 //
-// For other systems: create(def), close(id), step(id), burning().
+// For other systems: create(def), close(id), step(id), burning(). A thread's
+// `consequence` is a function, and a function does not survive a reload: a
+// system whose threads have one sets `owner`, and is asked for it again.
 
 const key = (id) => 'imp:' + id, fkey = (id) => 'fuse:' + id, dkey = (id) => 'dark:' + id;
 const made = {}; // threads made today, by id, with whatever functions they came with
@@ -52,6 +54,7 @@ export const fuses = {
   coolT: 0,
   act: 0,
   last: null, // the last thread to run out, for the smoke run: { id, how }
+  owner: null, // (thread) => its consequence, for a thread that names its email (`out`: outbox.js)
 
   init() {
     for (const k of Object.keys(made)) delete made[k];
@@ -81,6 +84,10 @@ export const fuses = {
   whole(def) {
     const x = { ...(def.of ? this.def(def.of) : null), ...def };
     delete x.act;
+    if (!x.consequence && x.out && this.owner) {
+      const fn = this.owner(x);
+      if (fn) x.consequence = fn;
+    }
     return x;
   },
 

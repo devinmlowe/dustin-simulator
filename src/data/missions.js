@@ -9,7 +9,8 @@
 //           when Dustin talks to them. `accept` is what he says to take it on,
 //           `okay` is what they say back.
 //    mail   it turns up in his inbox (EMAILS below are the ones that do not
-//           want anything; IMPORTANT, the ones that want an answer).
+//           want anything; IMPORTANT, the ones that want an answer; OUTBOX,
+//           the ones he sends himself).
 //    spot   he walks into a place and has an idea.
 //
 //  Then the `steps`, in order. Each is ONE of:
@@ -358,6 +359,62 @@ export const FUSE = {
   everyone: (who, n, left) => [`${who} replied all.`, `+${n} new emails. ${left} unread. One of them wants an answer.`],
   everyoneHeld: (who) => [`${who} replied all.`, 'It is waiting behind the sign. All of it.'],
   re: (subj) => `Re: ${subj} (adding everyone)`,
+};
+
+// Email Dustin can send. At the office computer E reads and F sends: F opens
+// Compose, which lists the ones here whose `when` holds, in the order written
+// (src/game/outbox.js). Sending one gives patience back (SEND.relief), does
+// what it says (`send`), and plants a reply: a thread that wants an answer,
+// which arrives the next time leaving the office brings email, and burns from
+// then like any other (FUSE above). The reply is what sending costs.
+//   id      anything, as long as no two are the same
+//   to      who it goes to, as Compose and the reply show it
+//   who     their id in CAST, for what they say about it in person
+//   subj    what Compose shows: a string, or (d) => string
+//   when    (d) => true while it can be sent. None: always.
+//   send    (d) => its effect, now
+//   toast   [title, line] when it is sent, in Dustin's voice (or (d) => that). None: SEND.sent.
+//   reply   the thread that comes back, or (d) => that, asked once `send` has run:
+//             subj     its subject (none: "Re: " and the email's own)
+//             fuse     (d) => what happens when its fuse runs out, from the day as
+//                      it stands then. None: the usual rule (FUSE). d.thread is the
+//                      thread, with anything else written here on it: note there
+//                      what was decided at the time of sending, since `reply` as a
+//                      function is asked again when the fuse runs out.
+//             notches  per step (1-3; 2 if not given). Never shown.
+//             from, s, back, all, line, saw, bump, visit, thanks: as IMPORTANT;
+//                      SEND.reply for what is not given
+//   line    what the recipient says the next time he meets them, once for each
+//           send: a string, or (d) => string. Scripted: it works with AI lines off.
+//   brief   a sentence for BRIEF (cast.js), for the recipient, once it has been sent
+//   cards   ENDING.lines entries (cast.js) of its own: they compete as the rest do
+// d, for every function here: flag(id), job(id), done(errand), act, as an errand's
+// `needs`; burning, the threads he can see burning, most urgent first; errand, the
+// errand he is on (or null); sent(id), times that email has gone today; n, this
+// send's number today (in `send`, `toast`, `reply`, `line`); set(flag, value) and
+// clear(flag), to make the story remember; G, the game.
+// Everything a send remembers is a story flag, so a new day forgets it.
+export const OUTBOX = [];
+
+// What sending is worth, and what Compose says.
+export const SEND = {
+  relief: 10, // patience back for sending one: about a sip of coffee
+  who: 'Compose',
+  role: 'new email',
+  text: 'To: somebody else. Subject: their problem now.',
+  label: (to, subj) => `To: ${to}  ·  ${subj}`,
+  close: 'Not now. (Close it.)',
+  none: ['Nothing to send.', 'For once, nobody needs anything from you that you could ask for.'],
+  sent: (to) => ['Sent.', `It is ${to}'s now.`],
+  re: (subj) => `Re: ${subj}`,
+  // the computer's prompt, while there is something to send
+  prompt: (touch) => (touch ? 'Read email  ·  SHOVE: send one' : 'read  ·  <kbd>F</kbd>send'),
+  // a reply, where its email does not say
+  reply: {
+    s: 3,
+    back: 'Thank you for getting back to me about getting back to you.',
+    all: 'Replying to all of you, about my own email. Please stop.',
+  },
 };
 
 // Inbox zero, and the two things in his office that help him get there

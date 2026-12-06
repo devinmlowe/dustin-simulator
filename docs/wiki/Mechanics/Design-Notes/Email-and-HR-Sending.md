@@ -12,7 +12,7 @@ it. Four emails: ask Kyle (ask), make the meeting an email (delegate), forward
 to Other Dustin (deflect), complain to HR (deflect).
 
 Issues: #64 (the loop), #70 (Kyle), #71 (the meeting), #72 (Other Dustin),
-#73 (HR). Status: designed, not built.
+#73 (HR). Status: the loop (#64) is built, in `src/game/outbox.js`, with no email on it yet: how it plays is on [The Inbox](../../Story/Storylines/The-Inbox.md). The four emails are designed, not built.
 
 ## The loop (#64)
 
