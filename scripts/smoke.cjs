@@ -871,7 +871,10 @@ async function first(browser) {
   await ignored();
   const m0 = await mail();
   check(await until(() => { const r = window.__dustin.wanted.reps[0]; return !!window.__dustin.wanted.seek && !r.gone && r.group.visible; }, null, 5000), 'at four marks HR comes looking');
-  await W(() => { window.__dustin.save.wanted = 5; });
+  // Five marks, as trouble would put them there: add() restarts the quiet spell (WANTED.quietAfter, 10 s), so the file does not wear
+  // off below five before HR has him. Setting the file by hand does not, and after 'the file wears off' it is already wearing off:
+  // a frame later it is under five, and the presentation waited on the rep's walk across the stage instead (#119).
+  await W(() => { const g = window.__dustin; g.save.wanted = 5; g.wanted.quietT = 10; });
   check(await until(() => window.__dustin.wanted.busy && window.__dustin.areaName === "Dustin's Office", null, 10000), 'at five he is in his office for a presentation', await W(() => { const g = window.__dustin; return `${g.areaName}; mode ${g.mode}, map ${!!g.showTasks}, meeting ${!!g.meeting}, meltdown ${g.meltdown > 0}`; }));
   await gsleep(2); await shot('21-hr-presentation');
   check(await W(() => window.__dustin.wanted.board.visible && window.__dustin.hrBusy), 'there are slides');
@@ -906,7 +909,7 @@ async function first(browser) {
   check(m3.add >= 20 && m3.inbox === m2.inbox + m3.add && m3.fuse === '0.2' && m3.spared === m2.spared, 'an ordinary exit afterwards brings email again, and burns a notch', JSON.stringify(m3));
   await ignored();
   // again, and this time the renegade exit: shove the presenter, make for the door
-  await W(() => { const g = window.__dustin; g.wanted.coolT = 0; g.save.wanted = 5; });
+  await W(() => { const g = window.__dustin; g.wanted.coolT = 0; g.save.wanted = 5; g.wanted.quietT = 10; });
   check(await until(() => window.__dustin.wanted.busy, null, 10000), 'HR again');
   const m4 = await mail();
   await gsleep(0.5);
@@ -984,7 +987,7 @@ async function first(browser) {
   section('renegade exits');
   // the same presentation, three more ways out of it. Each is started by shoving the presenter.
   const hrAgain = async () => {
-    await W(() => { const g = window.__dustin; g.wanted.coolT = 0; g.save.wanted = 5; });
+    await W(() => { const g = window.__dustin; g.wanted.coolT = 0; g.save.wanted = 5; g.wanted.quietT = 10; });
     const ok = await until(() => window.__dustin.wanted.busy && window.__dustin.wanted.scene.phase === 'talk', null, 10000);
     await gsleep(0.5);
     await tp(-14.9, 0.1, -16.4, -Math.PI / 2);
@@ -1003,7 +1006,7 @@ async function first(browser) {
   check(await until(() => (window.__dustin.save.hr.seen.blackout || 0) === 1, null, 6000), 'out through a stage door: escaped');
   check(await until(() => !window.__dustin.wanted.busy && !window.__dustin.wanted.crowdG.visible, null, 20000), 'and the house empties');
   // a new day in the middle of one tidies it all away
-  await W(() => { const g = window.__dustin; g.wanted.coolT = 0; g.save.wanted = 5; });
+  await W(() => { const g = window.__dustin; g.wanted.coolT = 0; g.save.wanted = 5; g.wanted.quietT = 10; });
   await until(() => window.__dustin.wanted.busy, null, 10000);
   await W(() => { const g = window.__dustin; g.wanted.reps[0].ragdoll(1, 2, 0); });
   await until(() => window.__dustin.wanted.scene && window.__dustin.wanted.scene.step === 1, null, 10000);
@@ -1041,7 +1044,7 @@ async function first(browser) {
   // Each visit is set up from scratch: the file, the record and how many visits the day has had.
   const visit = async (today, record, rage = 0) => {
     await until(() => window.__dustin.meltdown <= 0 && !window.__dustin.wanted.busy && window.__dustin.mode === 'play', null, 120000);
-    await W(([today, record, rage]) => { const g = window.__dustin, h = g.save.hr; g.wanted.len = 8; g.wanted.coolT = 0; h.today = today; h.record = record; h.writeups = 0; g.rage = rage; g.save.wanted = 5; }, [today, record, rage]);
+    await W(([today, record, rage]) => { const g = window.__dustin, h = g.save.hr; g.wanted.len = 8; g.wanted.coolT = 0; h.today = today; h.record = record; h.writeups = 0; g.rage = rage; g.save.wanted = 5; g.wanted.quietT = 10; }, [today, record, rage]);
     return until(() => window.__dustin.wanted.dripping, null, 10000);
   };
   // answer the quiz that is up: the right answer, or the first wrong one. Keys 1 to 3, as the box says.
@@ -2936,7 +2939,7 @@ async function house(browser) {
   // the next presentation: the right answer on its quiz is starred
   const hrVisit = async () => {
     await until(() => window.__dustin.meltdown <= 0 && !window.__dustin.wanted.busy && window.__dustin.mode === 'play', null, 120000);
-    await E(() => { const g = window.__dustin, h = g.save.hr; g.wanted.len = 8; g.wanted.coolT = 0; h.today = 0; h.record = 1; h.writeups = 0; g.rage = 0; g.save.wanted = 5; });
+    await E(() => { const g = window.__dustin, h = g.save.hr; g.wanted.len = 8; g.wanted.coolT = 0; h.today = 0; h.record = 1; h.writeups = 0; g.rage = 0; g.save.wanted = 5; g.wanted.quietT = 10; });
     if (!(await until(() => window.__dustin.wanted.dripping, null, 10000))) return null;
     const at = await E(() => ({ starred: window.__dustin.wanted.scene.starred, ...window.__pr.see() }));
     await until(() => { const s = window.__dustin.wanted.scene; return !s || !!s.quiz; }, null, 60000);
