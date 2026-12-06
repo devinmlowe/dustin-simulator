@@ -2,6 +2,7 @@
 //   npm run build && npm run smoke [outDir]
 //   npm run build && npm run smoke:fast [outDir]   the first few sections only; CI's required check
 //   npm run smoke -- --only=house,ending           some of the groups (first, house, ending, others, strays)
+//   npm run smoke -- --section="sending email"     one section: its group runs just far enough to set it up, then stops after it
 //   npm run smoke -- --retry                       a group that fails is run once more, and a pass on the second attempt says so
 //   npm run smoke:parallel [outDir]                every group at once, a process each: the same checks in a third of the time
 // The run is in groups. Each opens its own page and starts its own day, so a
@@ -21,6 +22,7 @@ const FAST = process.argv.includes('--fast');
 const PARALLEL = process.argv.includes('--parallel');
 const RETRY = process.argv.includes('--retry');
 const ONLY = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
+const SECTION = (process.argv.find((a) => a.startsWith('--section=')) || '').slice(10);
 const out = path.resolve(argv[0] || 'shots');
 const file = 'file://' + path.resolve(__dirname, '..', 'dist', 'index.html');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -51,7 +53,17 @@ function witness(msg, n) {
   })());
 }
 const T0 = Date.now();
-const section = (name) => console.log(`${name}  (+${Math.round((Date.now() - T0) / 1000)} s)`);
+// --section: the plan (sectionPlan, at the end) says which group, which section the run starts from, and which it
+// stops after. Reaching the section after that one ends the group there.
+let plan = null;
+const STOP = Symbol('stop');
+const section = (name) => {
+  if (plan && plan.reached) throw STOP;
+  if (plan && name === plan.target) plan.reached = true;
+  console.log(`${name}  (+${Math.round((Date.now() - T0) / 1000)} s)`);
+};
+// Whether --section leaves this section out: it comes before the one the run starts from.
+const skipping = (name) => !!plan && plan.order.indexOf(name) < plan.order.indexOf(plan.start);
 // Below 20 fps the game runs slower than the clock rather than skipping time, so
 // a wait that is long enough on a fast machine is not on a slow one. Every wait
 // is stretched by how slow this machine turned out to be, measured at boot.
@@ -1168,6 +1180,7 @@ async function house(browser) {
   const page = await open(browser);
   const k = kit(page), { shot, E, until, gsleep, walkUntil, calm, tp, pos, mode, stats, task, day, marks, talkTo, line } = k;
   await begin(page, k);
+  if (skipping('diva')) return housePreReads(page, k);
 
   section('diva');
   await calm();
@@ -2811,6 +2824,13 @@ async function house(browser) {
   await tp(-6, 0.2, 4.3, 0);
   check(await until(() => !window.__dustin.meeting && !!window.__dustin.save.achievements.walkout, null, 5000), 'walking out still ends it, and still counts');
   await E((n) => { window.__dustin.save.endings = n; }, endingsBefore);
+  return housePreReads(page, k);
+}
+
+// The end of the house group. It sets up the day it wants, so --section can start here and leave out the rest.
+// (Inbox zero says the same, but it needs the day the sections before it leave: on a fresh one it fails.)
+async function housePreReads(page, k) {
+  const { shot, E, until, gsleep, walkUntil, calm, tp, pos, mode, stats, task, day, marks, talkTo, line } = k;
 
   section('pre-reads');
   // Email that helps with a scene coming up, if it is read before the scene starts: Marge's agenda for the
@@ -3566,7 +3586,7 @@ async function withASecondAttempt(names) {
   const { spawn } = require('child_process');
   const attempt = (name, dir) => new Promise((res) => {
     let text = '';
-    const child = spawn(process.execPath, [__filename, dir, FAST ? '--fast' : `--only=${name}`], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [__filename, dir, FAST ? '--fast' : SECTION ? `--section=${SECTION}` : `--only=${name}`], { stdio: ['ignore', 'pipe', 'pipe'] });
     for (const s of [child.stdout, child.stderr]) s.on('data', (d) => { text += d; process.stdout.write(d); });
     child.on('exit', (code) => res({ code, text }));
   });
@@ -3593,16 +3613,57 @@ async function withASecondAttempt(names) {
 }
 
 const GROUPS = { first, house, ending, others, strays: straysAndRaulk };
+// Where a group can begin besides its first section: a function that carries on the group from a section that
+// sets up the day it wants itself, so --section can leave out everything before it.
+const PARTS = { house: [housePreReads] };
+
+// --section="<name>": the sections are the section('...') calls in this file, in the order they are written, each
+// belonging to the group whose function (or part, above) it is written in. The run starts from the nearest place
+// at or before the named section where its group can begin, and stops after it.
+function sectionPlan(name) {
+  const owner = {};
+  for (const [g, run] of Object.entries(GROUPS)) owner[run.name] = { g, start: true };
+  for (const [g, fns] of Object.entries(PARTS)) for (const fn of fns) owner[fn.name] = { g, start: true };
+  const sections = [];
+  let fn = null;
+  for (const l of fs.readFileSync(__filename, 'utf8').split('\n')) {
+    const f = l.match(/^async function (\w+)\(/);
+    if (f) fn = owner[f[1]] ? { ...owner[f[1]] } : null;
+    const m = fn && l.match(/^  section\('([^']+)'\);/);
+    if (m) { sections.push({ name: m[1], group: fn.g, start: fn.start }); fn.start = false; }
+  }
+  const hit = sections.find((x) => x.name === name);
+  if (!hit) {
+    console.error(`no such section: "${name}". There are:`);
+    for (const g of Object.keys(GROUPS)) console.error(`  ${g}: ${sections.filter((x) => x.group === g).map((x) => x.name).join(', ')}`);
+    process.exit(2);
+  }
+  const mine = sections.filter((x) => x.group === hit.group), at = mine.indexOf(hit);
+  const start = mine.slice(0, at + 1).filter((x) => x.start).pop();
+  return { group: hit.group, target: name, start: start.name, order: mine.map((x) => x.name), before: at - mine.indexOf(start), reached: false };
+}
 
 (async () => {
   const unknown = ONLY.filter((g) => !GROUPS[g]);
   if (unknown.length) { console.error(`no such group: ${unknown.join(', ')} (there are: ${Object.keys(GROUPS).join(', ')})`); process.exit(2); }
+  if (SECTION) {
+    if (FAST || PARALLEL || ONLY.length) { console.error('--section picks its own group: leave out --fast, --parallel and --only'); process.exit(2); }
+    plan = sectionPlan(SECTION);
+  }
   fs.mkdirSync(out, { recursive: true });
   if (PARALLEL) return besideEachOther(ONLY.length ? ONLY : Object.keys(GROUPS));
-  if (RETRY) return withASecondAttempt(FAST ? ['first'] : ONLY.length ? ONLY : Object.keys(GROUPS));
+  if (RETRY) return withASecondAttempt(FAST ? ['first'] : plan ? [plan.group] : ONLY.length ? ONLY : Object.keys(GROUPS));
   // Full Chromium, not the headless shell: on macOS the shell refuses the pointer lock, and the lock check below needs it held.
   const browser = await chromium.launch({ args: ARGS, channel: 'chromium' });
   if (FAST) console.log('(--fast: the first group only, as far as the HR file)');
-  for (const [name, run] of Object.entries(GROUPS)) if (FAST ? name === 'first' : !ONLY.length || ONLY.includes(name)) await run(browser);
+  if (plan) {
+    console.log(!plan.before
+      ? `(--section="${plan.target}": the ${plan.group} group, starting at this section, and stopping after it)`
+      : `(--section="${plan.target}" cannot start on its own yet: the ${plan.group} group runs from "${plan.start}", ${plan.before > 1 ? `the ${plan.before} sections` : 'the section'} before it setting up what it needs, and stops after it)`);
+  }
+  for (const [name, run] of Object.entries(GROUPS)) {
+    if (plan ? name !== plan.group : FAST ? name !== 'first' : ONLY.length && !ONLY.includes(name)) continue;
+    try { await run(browser); } catch (e) { if (e !== STOP) throw e; }
+  }
   await finish(browser);
 })().catch((e) => { console.error(e); process.exit(2); });

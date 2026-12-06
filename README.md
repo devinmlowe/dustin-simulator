@@ -272,6 +272,7 @@ npm run build      # writes dist/index.html, the whole game in one file
 npm run smoke      # end-to-end test of the built file in headless Chromium (about 15 minutes)
 npm run smoke:fast # its first few sections only (about 2 minutes)
 npm run smoke:parallel # the same checks as smoke, its five groups side by side (about 8 minutes on four cores)
+npm run smoke -- --section="pre-reads" # one section, and only as much of its group as it needs
 ```
 
 The smoke test needs a Chromium for Playwright: `npx playwright install chromium`, once.

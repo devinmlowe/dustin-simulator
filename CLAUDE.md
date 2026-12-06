@@ -84,6 +84,7 @@ npm ci
 npm run build
 npm run smoke:fast   # about two minutes
 npm run smoke -- --only=house   # the group or groups the change touches, when it reaches past the first few sections
+npm run smoke -- --section="pre-reads"   # one section while you work on it: its group runs only as far as it needs to
 npm run wiki:links   # when the change touches docs/wiki: checks the links, rewrites the backlinks
 ```
 
@@ -99,7 +100,16 @@ Checks there wait on game state, never on the clock. The script runs in five
 groups (`first`, `house`, `ending`, `others`, `strays`), each on its own page
 with its own day: a group sets up the state it needs and relies on nothing an
 earlier group left behind. A section belongs to the group whose function it
-is written in (`first`, `house`, `ending`, `others`, `straysAndRaulk`).
+is written in (`first`, `house`, `ending`, `others`, `straysAndRaulk`, and
+`housePreReads` for the end of `house`).
+
+`--section="<name>"` runs one section, named as in its `section('...')`
+call. A section can start a run on its own only where its group can begin:
+the group's first section, or the first section of a part listed in `PARTS`
+(a function that carries the group on from a section that sets up its own
+day, such as `housePreReads`). Any other section runs with the sections
+before it in its group, back to the nearest such start, and the run says so
+before it begins. It stops after the named section.
 
 ## Opening the pull request
 
