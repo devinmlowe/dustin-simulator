@@ -180,3 +180,10 @@ another.
 The pull request closes the issue, and closing it starts the dispatcher,
 which queues the next one. Do not label any other issue yourself, beyond
 the labels a follow-up issue is opened with.
+
+### 9. Log the run
+
+Before the session ends, however it ends (merged, handed to the owner, sent
+back to `needs-info`, stopped in step 1 with a comment, or blocked), add its
+entry to the run log: `docs/issue-run-log.md` says when, where and what. A
+session that stopped silently in step 1 writes nothing.
