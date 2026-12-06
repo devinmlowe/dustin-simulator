@@ -46,6 +46,8 @@ jobs:
       # The wiki in docs/wiki: every link resolves, every page is within five
       # links of Home, and the backlinks are up to date (npm run wiki:links).
       - run: npm run wiki:check
+      # The agent reviewer's verdict on canned model replies; no model is asked.
+      - run: node --test .github/scripts/agent-review.test.mjs
       - if: steps.changes.outputs.game == 'true'
         run: npm run build
       - if: steps.changes.outputs.game == 'true'

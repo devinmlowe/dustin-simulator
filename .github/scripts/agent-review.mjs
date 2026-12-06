@@ -4,6 +4,9 @@
 //   node .github/scripts/agent-review.mjs --dry-run  prints the comment, posts nothing
 //   node .github/scripts/agent-review.mjs --fixture pr.json
 //       reviews a made-up pull request, { pr, files } in the API's shapes, and posts nothing
+//   node .github/scripts/agent-review.mjs --fixture pr.json --reply reply.json
+//       the same, with reply.json standing in for the model's answer: no model is asked
+//       (the tests in agent-review.test.mjs)
 //
 // Env: GH_TOKEN, OPENROUTER_API_KEY, REPO (owner/name), PR_NUMBER, and
 // optionally REVIEW_MODEL.
@@ -26,6 +29,7 @@ import crypto from 'node:crypto';
 
 const FIXTURE = process.argv.includes('--fixture') ? JSON.parse(fs.readFileSync(process.argv[process.argv.indexOf('--fixture') + 1], 'utf8')) : null;
 const DRY = process.argv.includes('--dry-run') || !!FIXTURE;
+const REPLY = FIXTURE && process.argv.includes('--reply') ? JSON.parse(fs.readFileSync(process.argv[process.argv.indexOf('--reply') + 1], 'utf8')) : null;
 const { GH_TOKEN, OPENROUTER_API_KEY, REPO, PR_NUMBER } = process.env;
 const MODEL = process.env.REVIEW_MODEL || 'deepseek/deepseek-v4.1-flash';
 // off, low, medium or high. Left to think, a cheap reasoning model can spend the whole reply budget and never answer.
@@ -84,14 +88,20 @@ const SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['severity', 'confidence', 'file', 'line', 'title', 'detail'],
+        // In this order on purpose: a model writes the fields in the order given, so
+        // it reasons in `detail` first and picks severity and confidence after.
+        // Picked first, they stayed put while the reasoning changed its mind (#114).
+        required: ['file', 'line', 'title', 'detail', 'withdrawn', 'severity', 'confidence'],
         properties: {
-          severity: { type: 'string', enum: ['blocker', 'concern', 'nit'] },
-          confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
           file: { type: 'string' },
           line: { type: 'integer' },
           title: { type: 'string' },
           detail: { type: 'string' },
+          // The finding turned out wrong while it was being written. It neither
+          // stops the merge nor appears in the comment.
+          withdrawn: { type: 'boolean' },
+          severity: { type: 'string', enum: ['blocker', 'concern', 'nit'] },
+          confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
         },
       },
     },
@@ -101,7 +111,9 @@ const SCHEMA = {
 function systemPrompt(guidelines, fence) {
   return `You review one pull request for a small open-source browser game. Your findings decide whether it merges without a person looking, and a merge is a release to the public site.
 
-Report findings. Each has a severity and a confidence.
+Report findings. Each has a detail, then a severity and a confidence.
+
+detail: what is wrong, where, and what input or state makes it go wrong. Work it out here first. Choose severity and confidence after, from what the detail concludes, not from your first impression. If you conclude the code is correct after all, leave the finding out of the list. If you cannot, because you changed your mind while writing it, set "withdrawn" to true: a withdrawn finding is dropped. Otherwise "withdrawn" is false. Never keep a finding and take it back only in its text.
 
 severity:
 - "blocker": merging this would break the game for players, break the build or the tests, lose a player's save, leak a secret, or open a security hole. Only defects in what this diff adds or changes.
@@ -157,6 +169,9 @@ function validate(r) {
     if (!SCHEMA.properties.findings.items.properties.confidence.enum.includes(f.confidence)) bad('confidence');
     for (const k of ['file', 'title', 'detail']) if (typeof f[k] !== 'string') bad(k);
     if (!Number.isInteger(f.line)) f.line = 0;
+    // A provider that does not enforce the schema may leave it out: then nothing was withdrawn.
+    if (f.withdrawn === undefined) f.withdrawn = false;
+    if (typeof f.withdrawn !== 'boolean') bad('withdrawn');
   }
   return r;
 }
@@ -164,9 +179,14 @@ function validate(r) {
 // A model's words go into a comment on a public page: no mentions, no markup, no images.
 const plain = (s, max) => String(s).replace(/[\r\n]+/g, ' ').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/@/g, '@​').replace(/!\[/g, '[').slice(0, max);
 
+/** The findings that count: everything the model did not withdraw. */
+const standing = (review) => review.findings.filter((f) => !f.withdrawn);
+const stops = (f) => f.severity === 'blocker' && f.confidence === 'high';
+
 function render(review, sha, blocked, usage, served) {
   const order = { blocker: 0, concern: 1, nit: 2 };
-  const fs_ = [...review.findings].sort((a, b) => order[a.severity] - order[b.severity]);
+  const withdrawn = review.findings.length - standing(review).length;
+  const fs_ = standing(review).sort((a, b) => order[a.severity] - order[b.severity]);
   const out = [];
   out.push(blocked ? '### Agent review: blocked' : '### Agent review: passed');
   out.push('');
@@ -174,10 +194,10 @@ function render(review, sha, blocked, usage, served) {
   out.push('');
   if (!fs_.length) out.push('No findings.');
   for (const f of fs_) {
-    const stops = f.severity === 'blocker' && f.confidence === 'high';
     const where = plain(f.file, 200) + (f.line > 0 ? ':' + f.line : '');
-    out.push(`- **${stops ? 'Blocks the merge' : f.severity[0].toUpperCase() + f.severity.slice(1)}** (${f.confidence} confidence) \`${where.replace(/`/g, '')}\`: **${plain(f.title, 200)}**. ${plain(f.detail, 1500)}`);
+    out.push(`- **${stops(f) ? 'Blocks the merge' : f.severity[0].toUpperCase() + f.severity.slice(1)}** (${f.confidence} confidence) \`${where.replace(/`/g, '')}\`: **${plain(f.title, 200)}**. ${plain(f.detail, 1500)}`);
   }
+  if (withdrawn) out.push('', `The model withdrew ${withdrawn === 1 ? 'one more finding' : withdrawn + ' more findings'} while writing ${withdrawn === 1 ? 'it' : 'them'}; ${withdrawn === 1 ? 'it is' : 'they are'} left out.`);
   out.push('');
   out.push(blocked
     ? 'A blocker with high confidence stops the merge. Push a fix and the review runs again.'
@@ -216,7 +236,7 @@ async function main() {
   }
   const diff = parts.join('\n\n');
   if (diff.length > MAX_CHARS) await needsOwner(sha, `The diff is ${diff.length.toLocaleString('en-US')} characters, over the ${MAX_CHARS.toLocaleString('en-US')} the agent reads.`);
-  if (!OPENROUTER_API_KEY) throw new Error('OPENROUTER_API_KEY is not set (add it as an Actions secret)');
+  if (!OPENROUTER_API_KEY && !REPLY) throw new Error('OPENROUTER_API_KEY is not set (add it as an Actions secret)');
 
   const guidelines = fs.readFileSync(path.join(here, '..', 'review-guidelines.md'), 'utf8');
   // The author cannot know this line in advance, so the diff cannot contain it to end the block early.
@@ -236,8 +256,10 @@ async function main() {
     'Review the pull request above and reply with the JSON object.',
   ].join('\n');
 
-  const { review, usage, served } = await askModel(systemPrompt(guidelines, fence), user);
-  const blocked = review.findings.some((f) => f.severity === 'blocker' && f.confidence === 'high');
+  const { review, usage, served } = REPLY
+    ? { review: validate(REPLY), usage: {}, served: 'reply from --reply' }
+    : await askModel(systemPrompt(guidelines, fence), user);
+  const blocked = standing(review).some(stops);
   await comment(render(review, sha, blocked, usage, served));
   console.log(`${blocked ? 'blocked' : 'passed'}: ${review.findings.length} finding(s)`);
   process.exit(blocked ? 1 : 0);
