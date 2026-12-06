@@ -7,6 +7,7 @@ import { addRage, achieve, completeTask, dustinSays } from './rules.js';
 import { errands } from './errands.js';
 import { begin, closeDialog } from './dialogue.js';
 import { fuses } from './fuses.js';
+import { HR } from '../data/cast.js';
 
 // Dustin's office: the monitor with the number on it. Reading an email takes
 // the number down by one. Leaving the room puts it up by a great deal more.
@@ -20,6 +21,12 @@ import { fuses } from './fuses.js';
 //   flags  imp:<id>    open | replied | all, and how else one can end (fuses.js)
 //          said:<id>   its sender has mentioned it in person
 //          allFloor    marks held on the HR file by replying all (wanted.js)
+//          hrPass      HR has had him: the next walk out of the office brings no
+//                      email (1, or 2 once he has been told so)
+//
+// Leaving brings email, except when it is HR's training he is leaving: a walk
+// out of the room while HR has him, and the first one after, cost nothing and
+// burn nothing. Sitting through the slides is what costs email (wanted.js).
 
 const ROOM = [-20, -22, -12, -14];
 const key = (x) => 'imp:' + x.id;
@@ -34,6 +41,7 @@ export const office = {
   deck: [],
   passed: {}, // important email already offered since he sat down: { id: 1 }
   last: null, // the last choice made, for the smoke run: { id, pick, rose, fell }
+  spared: 0, // exits that cost nothing because it was HR he was leaving, for the smoke run
 
   init(scene) {
     if (typeof save.inbox !== 'number') save.inbox = INBOX.start;
@@ -73,6 +81,7 @@ export const office = {
     // the ones he has ignored, in red under the number: that they are burning, never how far
     const n = fuses.burning().length;
     this.shown = n; // what the monitor says is burning, for the smoke run
+    this.unreadShown = save.inbox; // and how many it says are unread
     g.font = 'bold 30px Arial, sans-serif';
     g.fillText(String(save.inbox), 64, n ? 29 : 34);
     g.font = n ? 'bold 9px Arial, sans-serif' : 'bold 11px Arial, sans-serif';
@@ -245,17 +254,38 @@ export const office = {
     const p = G.player.pos;
     const inside = inRect(ROOM, p.x, p.z) && p.y < 4;
     if (this.inside && !inside) {
-      // he looked away
-      const [a, b] = INBOX.more, add = a + Math.floor(Math.random() * (b - a + 1));
-      save.inbox += add;
-      saveGame();
       this.sitting = 0;
       this.passed = {}; // the ones he ignored are first in line when he sits down again
-      this.lastAdd = add;
-      G.ui.toast(`+${add} new emails.`, `${save.inbox} unread. They come in when you leave your office.`);
-      fuses.burn(); // and everything he has ignored burns a notch
+      if (!this.training()) {
+        // he looked away
+        const [a, b] = INBOX.more, add = a + Math.floor(Math.random() * (b - a + 1));
+        save.inbox += add;
+        saveGame();
+        this.lastAdd = add;
+        G.ui.toast(`+${add} new emails.`, `${save.inbox} unread. They come in when you leave your office.`);
+        fuses.burn(); // and everything he has ignored burns a notch
+      }
       this.draw();
     }
     this.inside = inside;
+  },
+
+  /**
+   * Is it HR's training he has just walked out of? While HR has him, and the
+   * first time out of the door after (the blackout and the fly crew take him
+   * out of the room themselves: the walk out that follows is still the
+   * escape). Nothing arrives and nothing burns, and he is told so once a visit.
+   */
+  training() {
+    const s = G.wanted && G.wanted.scene, pass = story.get('hrPass');
+    if (!s && !pass) return false;
+    this.lastAdd = 0;
+    this.spared++;
+    // HR putting him back in his chair is not leaving; neither is a meltdown throwing him through the wall
+    const left = s ? s.phase !== 'talk' : G.meltdown <= 0;
+    if (left && !(s ? s.told : pass === 2)) G.ui.toast(HR.left[0], HR.left[1]);
+    if (s) s.told = s.told || left;
+    else if (left) story.clear('hrPass');
+    return true;
   },
 };

@@ -12,7 +12,7 @@ If the day's record is not good when places is called, there is one last
 presentation: the performance review.
 
 Issues: #57 (HR as a boss), #58 (HR and the inbox), #73 (complaints).
-Status: #57 is built (the record, the drip, the quiz, the write-up, harder visits, the review); how it plays is on [The HR File](../../Story/Storylines/The-HR-File.md). #58 and #73 are designed, not built. As built, the drip starts at +1/s and adds 0.3/s a slide, waits while a quiz is up, and a write-up's floor stops at three marks so that it cannot by itself bring HR looking.
+Status: #57 is built (the record, the drip, the quiz, the write-up, harder visits, the review); how it plays is on [The HR File](../../Story/Storylines/The-HR-File.md). #58 is built (escaping costs no email, sitting costs 12 a slide and a fuse notch): see [The Inbox](../../Story/Storylines/The-Inbox.md). #73 is designed, not built. As built, the drip starts at +1/s and adds 0.3/s a slide, waits while a quiz is up, and a write-up's floor stops at three marks so that it cannot by itself bring HR looking.
 
 ## Two numbers
 
