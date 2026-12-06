@@ -27,6 +27,7 @@ import { MiniHost } from './game/minigames.js';
 import { llm } from './game/llm.js';
 import * as feedback from './game/feedback.js';
 import { CAST, DIVA, DUSTIN, POOLS, CASINO, SHOW, SEEN, NEW_GAME, STUPID_DAYS, ENDING, TIERS, THANKS, THREADS, ACT_NOT_YET, HR } from './data/cast.js';
+import { prereads } from './game/prereads.js';
 import { story } from './game/story.js';
 import { threads } from './game/threads.js';
 import { ui } from './ui.js';
@@ -206,6 +207,7 @@ async function boot() {
   Object.assign(G.hooks, { job: completeTask, taskList, canCallPlaces }); // for the smoke run, with the line below
   G.hooks.endingLines = (tier = wanted.endTier()) => endingLines(tier).map((l) => l[0]); // the cards the day would get, for the smoke run
   G.save = save;
+  G.prereads = prereads; // for the smoke run
   G.catPos = () => ({ x: cat.pos.x, y: cat.pos.y, z: cat.pos.z });
   window.__dustin_stats = () => save.stats;
 

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { G, save, saveGame, pick, clamp, rand, mulberry } from '../state.js';
 import { inRect } from '../world/map.js';
 import { HR } from '../data/cast.js';
-import { INBOX } from '../data/missions.js';
+import { INBOX, PREREAD } from '../data/missions.js';
+import { prereads } from './prereads.js';
 import { NPC } from './npc.js';
 import { makeHumanoid, poseHumanoid } from './models.js';
 import { achieve, addScore, addRage } from './rules.js';
@@ -133,7 +134,12 @@ export const wanted = {
   cost: null, // what the last presentation cost in email, for the smoke run: { slides, junk }
 
   get level() { return save.wanted || 0; },
-  set level(v) { save.wanted = clamp(v, this.floor, WANTED.max); },
+  set level(v) {
+    const before = this.marks;
+    save.wanted = clamp(v, this.floor, WANTED.max);
+    // the file has got to three marks: HR sends something to read first (prereads.js)
+    if (before < PREREAD.hrAt && this.marks >= PREREAD.hrAt) prereads.fileReached();
+  },
   /** Marks that cannot come off: one for each write-up (for the day), and the held ones (until the act changes). */
   get floor() { return Math.min(WANTED.floorMax, ((save.hr && save.hr.writeups) || 0) + (story.get('allFloor') || 0)); },
   /** What was written down today. Nothing wears it off. */
@@ -373,6 +379,7 @@ export const wanted = {
       phase: 'talk', t: 0, blocks: 0, blockCd: false, spawned: 1, spawnCd: 0, scenario: this.pickScenario(), door: null,
       review, v, deck: this.deck(v, review), slide: -1, slideT: Math.min(BOSS.intro, this.per), quiz: null, slow: false, slowNext: false, right: 0, wrong: 0,
       junk: 0, shown: 0, badge: '', told: false, // the email it has cost, the slides that cost it, and whether he has been told leaving is free
+      starred: prereads.presentation(), // he read up for it: the right answers are starred, this once
     });
     G.hrBusy = true;
     const call = review ? HR.review.call : HR.call;
@@ -562,7 +569,7 @@ export const wanted = {
   ask(q) {
     const s = this.scene, r0 = this.reps[0];
     if (G.mode === 'dialogue') closeDialog(); // HR does not wait for the dog to finish either
-    const dlg = { who: r0.name, role: HR.quizRole.replace('{n}', BOSS.quizT), text: q.q, options: q.a.map((label) => ({ label })), onPick: (i) => this.answer(i), onType: null };
+    const dlg = { who: r0.name, role: HR.quizRole.replace('{n}', BOSS.quizT), text: q.q, options: q.a.map((label, i) => ({ label: label + (s.starred && i === q.right ? PREREAD.star : '') })), onPick: (i) => this.answer(i), onType: null };
     s.quiz = { q, t: BOSS.quizT, shown: BOSS.quizT, dlg };
     G.ui.dialog(dlg);
     G.sound.sfx('select');

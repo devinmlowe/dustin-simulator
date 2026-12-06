@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { G, save, saveGame, pick } from '../state.js';
-import { INBOX, EMAILS, ERRANDS, STORY_MAIL, DOG_THREAD, TRIAGE, FUSE, ZERO, ARCHIVE, OOO } from '../data/missions.js';
+import { INBOX, EMAILS, ERRANDS, STORY_MAIL, DOG_THREAD, TRIAGE, FUSE, ZERO, ARCHIVE, OOO, PREREAD } from '../data/missions.js';
 import { story } from './story.js';
 import { inRect } from '../world/map.js';
 import { addRage, addScore, achieve, completeTask, dustinSays } from './rules.js';
@@ -8,6 +8,7 @@ import { errands } from './errands.js';
 import { begin, closeDialog } from './dialogue.js';
 import { fuses } from './fuses.js';
 import { outbox } from './outbox.js';
+import { prereads } from './prereads.js';
 import { HR } from '../data/cast.js';
 
 // Dustin's office: the monitor with the number on it. Reading an email takes
@@ -41,6 +42,9 @@ import { HR } from '../data/cast.js';
 //          oooHeld     what is waiting behind it: { junk, mail: [thread defs] }
 //          oooUses     times he has hung it today
 //          dark:<id>   see fuses.js
+//
+// A pre-read (prereads.js) comes up after the story's email, with two choices:
+// read it, for the help it is, or skip it. It wants no answer and never burns.
 //
 // He can send email too (F at the computer: outbox.js). Every one sent is
 // answered, and the answer arrives with the email the next walk out brings.
@@ -117,8 +121,8 @@ export const office = {
   },
   /** Errands that start with an email he has not read yet. */
   errandMail() { return ERRANDS.filter((x) => x.mail && errands.state(x.id).st === 0 && errands.available(x)); },
-  /** How much of the story's and the errands' email is still waiting to come up: what the big red key leaves. */
-  waiting() { return this.dueAll().length + this.errandMail().length; },
+  /** How much of the story's and the errands' email, and the pre-reads, is still waiting to come up: what the big red key leaves. */
+  waiting() { return this.dueAll().length + prereads.waiting().length + this.errandMail().length; },
 
   draw(flash = false) {
     const g = this.canvas.getContext('2d');
@@ -201,11 +205,14 @@ export const office = {
     else if (!first) {
       // after the first one, whatever the day has sent comes ahead of the junk:
       // the ones he ignored, once each time he sits down; the story's email in
-      // order; the next that wants an answer; then anybody whose errand starts with one
+      // order; a pre-read, while it can still help; the next that wants an answer; then
+      // anybody whose errand starts with one
       const open = this.open();
       const again = fuses.burning().find((x) => !this.passed[x.id]);
       if (again) return this.triage(again);
-      const s = this.due(), fresh = s ? null : open.find((x) => !story.get(key(x)));
+      const s = this.due(), pre = s ? null : prereads.waiting()[0];
+      if (pre) return this.preread(pre);
+      const fresh = s ? null : open.find((x) => !story.get(key(x)));
       if (fresh) return this.triage(fresh);
       const e = s ? null : this.errandMail()[0];
       if (s) {
@@ -441,6 +448,42 @@ export const office = {
         G.ui.toast(TRIAGE.ignored[0], TRIAGE.ignored[1]);
         this.last = { id: x.id, pick: 'ignore', ...moved };
       }
+    });
+  },
+
+  /**
+   * A pre-read: something to read before a scene, or not. Reading it costs
+   * patience and buys the help (prereads.js); skipping it is free, and it is
+   * gone. Walking off decides nothing: it is still next.
+   */
+  preread(x) {
+    begin(null);
+    G.sound.sfx('select');
+    G.ui.dialog({
+      who: 'From: ' + x.from, role: PREREAD.role, text: x.subj, onType: null,
+      options: PREREAD.opts.map((label) => ({ label })),
+      onPick: (i) => {
+        const r = G.rage;
+        closeDialog();
+        if (i === 0) {
+          prereads.read(x);
+          this.count();
+          addRage(PREREAD.rage);
+          G.sound.sfx('error');
+          G.ui.toast(x.subj, PREREAD.read, 'lead');
+          this.last = { id: x.id, pick: 'read', rose: G.rage - r, fell: 0 };
+          return this.read();
+        }
+        // out of the queue, unread: nothing was read, so nothing that follows a read follows
+        prereads.skip(x);
+        save.inbox = Math.max(0, save.inbox - 1);
+        saveGame();
+        G.sound.sfx('blip');
+        G.ui.toast(PREREAD.skipped[0], PREREAD.skipped[1]);
+        this.last = { id: x.id, pick: 'skip', rose: 0, fell: 0 };
+        this.draw();
+        this.zeroCheck();
+      },
     });
   },
 
