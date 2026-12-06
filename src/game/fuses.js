@@ -21,7 +21,9 @@ import { begin, closeDialog, dialogOpen, show, dustinThen, npcThen } from './dia
 //      spend(). The thread closes.
 //
 // Replying at the computer (office.triage) closes a thread at any step.
-// Nothing here is random and nothing on screen says how far along a thread is.
+// Which step comes next, and which consequence, follow from the day and never
+// from chance (only the size of a reply all's pile is rolled, as the inbox's
+// own is). Nothing on screen says how far along a thread is.
 //
 //   flags  imp:<id>   the email: open (burning) | replied | all | met (answered
 //                     in person) | od | hr | everyone | spent (its consequence)
