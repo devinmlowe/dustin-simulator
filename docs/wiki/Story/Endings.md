@@ -40,6 +40,7 @@ Sources: `ENDING`, `showCard()`, `TIERS`, `THANKS`, `SEEN` and `REPORT` in `src/
 | 3 | "Three pigeons watched from the catwalk. One of them left a review." | pigeons job not done | — |
 | 3 | "A follow-up meeting has been scheduled about the meeting Dustin left…" | walked out of the meeting | [The Production Meeting](Storylines/The-Production-Meeting.md) |
 | 3 | "Dustin replied all. It has been printed and put up in the green room." | at least one Reply All today | [The Inbox](Storylines/The-Inbox.md) |
+| 3 | "{sender} wrote to the technical director and got an answer within the hour. The technical director was Other Dustin." | `odAnswered`: an ignored email ran out in the evening | [The Inbox](Storylines/The-Inbox.md) |
 | 2 | "Ms. {last} tipped the dealers. There were dealers. Deb had made them vests." | `casino = house` | [The Casino](Storylines/The-Casino.md) |
 | 2 | "The cast found the stage on the first try, having been thrown off it that afternoon." | actors job done | — |
 | 2 | "Dustin had fifteen seconds to himself today. He is still thinking about them." | break job done | — |

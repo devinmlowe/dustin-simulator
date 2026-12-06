@@ -233,6 +233,9 @@ export const STORY_MAIL = [
 //   saw   what they say then after a reply all
 //   all   Dustin's reply all
 //   fuse  notches per step when ignored (1-3; 2 if not given). Never shown.
+//   bump    the follow-up, when it has been ignored long enough (FUSE below)
+//   visit   what they say when they come to find him about it
+//   thanks  what they say after Other Dustin has answered it for him
 export const IMPORTANT = [
   {
     id: 'truck', act: 0, from: 'Steve (Rentals)', who: 'steve', subj: 'Can you sign for the truck. It is your truck.', s: 5,
@@ -240,6 +243,9 @@ export const IMPORTANT = [
     line: "You answered the truck email. Nobody answers the truck email. I had to go and sit in the truck.",
     saw: "You replied all about the truck. Head office saw it. They've sent another truck about it.",
     all: 'It is my truck. I am signing for my own truck. Everyone may now stop asking.',
+    bump: "Bumping this ↑. Truck's still out front. Meter's running. There's a form for the meter.",
+    visit: "I'm here about the truck email. I drove over. In the truck. Sign for it, or I bill you for the drive.",
+    thanks: "Your technical director signed for the truck. Nice fella. Short. Signed for two more while he was at it.",
   },
   {
     id: 'favour', act: 0, from: 'Bartholomew', who: 'director', subj: 'A quick favour (not quick) (not a favour)', s: 7,
@@ -247,6 +253,9 @@ export const IMPORTANT = [
     line: 'You answered my email. In words. I have had it framed, in my mind. Find me a frame.',
     saw: 'You replied to all of us. Bold. Public. I have decided it was a performance, and I have notes.',
     all: 'No. To all of you. In advance.',
+    bump: "Just bumping this ↑ (a gentle bump) (it is not gentle)",
+    visit: "I sent you an email. Then I sent the email an email. Now I have sent myself. About the favour.",
+    thanks: "The technical director answered my email within the hour. A delightful man. He said yes before I had finished asking. Take notes.",
   },
   {
     id: 'avail', act: 0, from: 'Marge', who: 'marge', subj: 'Your availability today (please reply) (please)', s: 5, fuse: 3,
@@ -254,6 +263,9 @@ export const IMPORTANT = [
     line: 'You replied. I have it in writing. Writing is the only thing I trust.',
     saw: 'You replied all. Forty-one recipients. I have logged each of them. Separately.',
     all: 'I am available. I have always been available. That is the problem.',
+    bump: "Per my last email ↑ (this is now that email)",
+    visit: "Your availability. I asked in writing. I am now asking in person, which I have logged as a failure of writing.",
+    thanks: "The technical director confirmed your availability for you. He is available. I have updated the contact sheet.",
   },
   {
     id: 'lights', act: 1, from: 'Mrs. Pennington-Voss', who: 'board', subj: 'Please justify the lights. Each one.', s: 9, fuse: 1,
@@ -261,6 +273,9 @@ export const IMPORTANT = [
     line: 'I received your reply about the lights. It was very long. I have initialled it. That is the highest thing I do.',
     saw: 'Your reply went to the whole board. And the donors. One of them has asked what a "plot" is and whether it is against us.',
     all: 'The lights are justified. All of them. Together. As a group. Like this email.',
+    bump: "Bumping this ↑. The board does not bump. Consider what it took.",
+    visit: "I wrote to you about the lights. One does not expect to have to walk. Justify them. Aloud. I shall count.",
+    thanks: "Your technical director justified every light, by return. A charming man. He offered to switch most of them off.",
   },
   {
     id: 'mylight', act: 1, from: 'Chadwick', who: 'chadwick', subj: 'My light. Specifically, more of it.', s: 6,
@@ -268,6 +283,9 @@ export const IMPORTANT = [
     line: 'You wrote back about my light. I read it aloud to the cast. I did the voices.',
     saw: 'You replied all about MY light. Now everybody wants light. This was a private matter between me and the light.',
     all: 'Everyone has the same amount of light. It is called the stage. Stand on it.',
+    bump: "Bumping ↑. As I shall be bumped, by furniture, in the dark, without more light.",
+    visit: "You did not answer about my light. So I have brought my face, so that you can see what is at stake.",
+    thanks: "The technical director wrote back about my light. He said I could have all of it. He understands the theatre.",
   },
   {
     id: 'ladder', act: 1, from: 'Kyle', who: 'kyle', subj: 'can i borrow the big ladder (asking first this time)', s: 4,
@@ -275,6 +293,9 @@ export const IMPORTANT = [
     line: "You answered my email! About the ladder! I printed it out. It's in my locker. I don't have a locker. It's in a locker.",
     saw: "You replied all about the ladder! Now everybody knows I asked first. That's good, right? Chadwick says it's not good.",
     all: 'Kyle may borrow the big ladder. Nobody may borrow Kyle.',
+    bump: "bumping this!! ↑ (marge showed me how to bump) (still asking first)",
+    visit: "Hi! Did you get my email? About the ladder? I can wait. I am waiting right now. I asked first!",
+    thanks: "The other you said yes about the ladder! He answered so fast! Is he the technical director? Everyone says he is.",
   },
   {
     id: 'house', act: 2, from: 'Marge', who: 'marge', subj: 'The house is open. Confirm you are aware the house is open.', s: 5, fuse: 3,
@@ -282,6 +303,9 @@ export const IMPORTANT = [
     line: "You confirmed the house was open. It is in the report under 'things that went as planned'. It is a short section.",
     saw: "You confirmed to everyone that the house is open. Two ushers have replied 'thanks'. I have to log those now.",
     all: 'I am aware the house is open. The house is aware. We are all aware.',
+    bump: "Per my last email ↑. The house is still open. Your awareness is still unconfirmed.",
+    visit: "The house is open. You have not confirmed that you are aware. I am standing in front of you. Are you aware.",
+    thanks: "The technical director confirmed the house was open. Within the minute. It is in the report under his name. Which is your name.",
   },
   {
     id: 'change', act: 2, from: 'Bartholomew', who: 'director', subj: 'One small change before curtain', s: 8, fuse: 1,
@@ -289,6 +313,9 @@ export const IMPORTANT = [
     line: "You answered about my small change. You said no, I am told. I have chosen to hear 'not yet'.",
     saw: 'You told everyone about my small change before I had told everyone. I am not angry. I am directing my anger.',
     all: 'There will be no small changes before curtain. There will be a curtain.',
+    bump: "Bumping ↑. The small change has grown while it waited.",
+    visit: "My small change. You have not answered. Silence is consent, in the theatre. I checked. I am here so you can say yes aloud.",
+    thanks: "The technical director has approved my small change. All of it. He wept. That is how one answers an email.",
   },
 ];
 
@@ -305,6 +332,30 @@ export const TRIAGE = {
   opened: 'Dustin opens it. He reads it. He answers it.',
   ignored: ['Ignored.', 'It will be at the top next time.'],
   saw: 'Everyone saw it.',
+};
+
+// An ignored email that wants an answer burns (src/game/fuses.js). Leaving the
+// office burns a notch on each; an act opening moves each a whole step on. The
+// steps: a follow-up at the front of the queue, then the sender in person, then
+// whatever happens. Nothing on screen says how far along one is.
+export const FUSE = {
+  notches: 2, // per step, for an email that does not set its own `fuse`
+  answer: 10, // what answering in person costs
+  all: [20, 40], // the junk when the sender replies all
+  hr: ['marge', 'board'], // these two go to HR instead
+  role: 'following up',
+  bump: 'Just bumping this ↑',
+  visit: 'I sent you an email. You know the one. I have come about it.',
+  thanks: 'Your technical director answered my email. A lovely man. Very quick.',
+  back: 'Good. Thank you. That is all I wanted. That, and for it not to have taken this.',
+  opts: ['Answer it. (Here. Out loud.)', 'Brush them off. (Not now.)'],
+  say: 'Yes. Fine. The answer is yes. It was always going to be yes.',
+  brush: 'Not now. Put it in an email.',
+  brushed: 'I did put it in an email.',
+  od: (who, subj) => [`Other Dustin answered "${subj}".`, `${who} has thanked the technical director. That is him now.`],
+  escalated: (who) => [`${who} has escalated.`, 'It is on your file.'],
+  everyone: (who, n, left) => [`${who} replied all.`, `+${n} new emails. ${left} unread. One of them wants an answer.`],
+  re: (subj) => `Re: ${subj} (adding everyone)`,
 };
 
 // What is in there, when it is not an errand. s: how much it hurts (negative: it helps).

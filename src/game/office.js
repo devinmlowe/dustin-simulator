@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { G, save, saveGame, pick } from '../state.js';
-import { INBOX, EMAILS, ERRANDS, STORY_MAIL, DOG_THREAD, IMPORTANT, TRIAGE } from '../data/missions.js';
+import { INBOX, EMAILS, ERRANDS, STORY_MAIL, DOG_THREAD, TRIAGE, FUSE } from '../data/missions.js';
 import { story } from './story.js';
 import { inRect } from '../world/map.js';
 import { addRage, achieve, completeTask, dustinSays } from './rules.js';
 import { errands } from './errands.js';
 import { begin, closeDialog } from './dialogue.js';
+import { fuses } from './fuses.js';
 
 // Dustin's office: the monitor with the number on it. Reading an email takes
 // the number down by one. Leaving the room puts it up by a great deal more.
@@ -15,15 +16,16 @@ import { begin, closeDialog } from './dialogue.js';
 // it and pay for that, then get a little back), ignore (free, and it is first
 // in line the next time he sits down), or reply all (a lot back, a batch of
 // junk gone, and a mark on the HR file that stays until the act changes).
-//   flags  imp:<id>    open | replied | all: an important email he has seen
+// An ignored one burns, and comes back (fuses.js): the monitor counts those.
+//   flags  imp:<id>    open | replied | all, and how else one can end (fuses.js)
 //          said:<id>   its sender has mentioned it in person
 //          allFloor    marks held on the HR file by replying all (wanted.js)
 
 const ROOM = [-20, -22, -12, -14];
 const key = (x) => 'imp:' + x.id;
-const closed = (x) => story.get(key(x)) === 'replied' || story.get(key(x)) === 'all';
+const closed = (x) => !!story.get(key(x)) && story.get(key(x)) !== 'open';
 /** The important email the day has sent so far, in the order it arrived. */
-const arrived = () => IMPORTANT.filter((x) => (x.act || 0) <= story.act);
+const arrived = () => fuses.threads();
 const SAYS = ['Why do I look.', 'Delete. Delete. Delete.', 'None of these are for me.', 'I am going to answer exactly none of these.', 'Reply all. Who does that.'];
 
 export const office = {
@@ -45,6 +47,7 @@ export const office = {
     scene.add(m);
     this.passed = {};
     // an act opening brings more of it
+    fuses.init(); // before the monitor listens, so the count it draws is the one after the act has moved the threads on
     if (!this.hooked) { this.hooked = true; (G.hooks.act || (G.hooks.act = [])).push(() => this.draw()); }
     this.draw();
   },
@@ -67,8 +70,9 @@ export const office = {
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = 'bold 9px Arial, sans-serif';
     g.fillText('INBOX', 64, 7);
-    // the ones that want an answer, in red under the number
-    const n = this.open().length;
+    // the ones he has ignored, in red under the number: that they are burning, never how far
+    const n = fuses.burning().length;
+    this.shown = n; // what the monitor says is burning, for the smoke run
     g.font = 'bold 30px Arial, sans-serif';
     g.fillText(String(save.inbox), 64, n ? 29 : 34);
     g.font = n ? 'bold 9px Arial, sans-serif' : 'bold 11px Arial, sans-serif';
@@ -78,7 +82,7 @@ export const office = {
       g.fillRect(0, 52, 128, 12);
       g.fillStyle = '#fff';
       g.font = 'bold 9px Arial, sans-serif';
-      g.fillText(`${n} WANT${n === 1 ? 'S' : ''} AN ANSWER`, 64, 58.5);
+      g.fillText(`${n} BURNING`, 64, 58.5);
     }
     this.tex.needsUpdate = true;
   },
@@ -90,17 +94,18 @@ export const office = {
   tally() {
     const a = arrived();
     return {
-      answered: a.length > 0 && a.every((x) => story.get(key(x)) === 'replied'),
-      all: IMPORTANT.filter((x) => story.get(key(x)) === 'all').length,
+      answered: a.length > 0 && a.every((x) => story.get(key(x)) === 'replied' || story.get(key(x)) === 'met'),
+      all: a.filter((x) => story.get(key(x)) === 'all').length,
     };
   },
 
   /** The sender has something to say about it, once, the next time he meets them. */
   lineFor(npc) {
-    const x = IMPORTANT.find((m) => m.who === npc.id && closed(m) && !story.has('said:' + m.id));
+    const says = (m) => ({ replied: m.line && { t: m.line, s: 0 }, all: m.saw && { t: m.saw, s: 6 }, od: { t: m.thanks || FUSE.thanks, s: 8 } })[story.get(key(m))];
+    const x = arrived().find((m) => m.who === npc.id && says(m) && !story.has('said:' + m.id));
     if (!x) return null;
     story.set('said:' + x.id);
-    return story.get(key(x)) === 'all' ? { t: x.saw, s: 6 } : { t: x.line, s: 0 };
+    return says(x);
   },
 
   /** One email read: the number goes down. Returns what is left, for the toast. */
@@ -137,7 +142,7 @@ export const office = {
       // the ones he ignored, once each time he sits down; the story's email in
       // order; the next that wants an answer; then anybody whose errand starts with one
       const open = this.open();
-      const again = open.find((x) => story.get(key(x)) === 'open' && !this.passed[x.id]);
+      const again = fuses.burning().find((x) => !this.passed[x.id]);
       if (again) return this.triage(again);
       const s = this.due(), fresh = s ? null : open.find((x) => !story.get(key(x)));
       if (fresh) return this.triage(fresh);
@@ -186,17 +191,20 @@ export const office = {
    * nothing is counted until he picks; walking off is ignoring it.
    */
   triage(x) {
-    story.set(key(x), 'open');
+    story.set(key(x), 'open'); // from here on it burns
     this.passed[x.id] = 1;
     this.draw();
     begin(null);
     G.sound.sfx('select');
-    const dlg = (text, options, onPick) => G.ui.dialog({ who: 'From: ' + x.from, role: TRIAGE.role, text, options, onPick, onType: null });
+    // one that has been ignored long enough comes back as its follow-up: the one warning
+    const bumped = fuses.at(x.id).step >= 1;
+    const subj = bumped ? `${x.bump || FUSE.bump}\n> ${x.subj}` : x.subj;
+    const dlg = (text, options, onPick) => G.ui.dialog({ who: 'From: ' + x.from, role: bumped ? FUSE.role : TRIAGE.role, text, options, onPick, onType: null });
     // how far the meter moved each way, measured across the two moments it moves
     const moved = { rose: 0, fell: 0 };
     const move = (n) => { const r = G.rage; addRage(n); moved[n > 0 ? 'rose' : 'fell'] += Math.abs(G.rage - r); };
     const done = (how) => { this.last = { id: x.id, pick: how, ...moved }; this.read(); };
-    dlg(x.subj, TRIAGE.opts.map((label, i) => ({ label, leave: i === 1 })), (i) => {
+    dlg(subj, TRIAGE.opts.map((label, i) => ({ label, leave: i === 1 })), (i) => {
       if (i === 0) {
         // open it, and pay for that; then answer it, and get a little back
         story.set(key(x), 'replied');
@@ -243,9 +251,10 @@ export const office = {
       saveGame();
       this.sitting = 0;
       this.passed = {}; // the ones he ignored are first in line when he sits down again
-      this.draw();
       this.lastAdd = add;
       G.ui.toast(`+${add} new emails.`, `${save.inbox} unread. They come in when you leave your office.`);
+      fuses.burn(); // and everything he has ignored burns a notch
+      this.draw();
     }
     this.inside = inside;
   },

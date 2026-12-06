@@ -31,9 +31,12 @@ Written so far: this one list. `IMPORTANT` in `src/data/missions.js` is the emai
 | `line` | What the sender says the next time Dustin meets them, after a Reply. |
 | `saw` | What the sender says then after a Reply All instead. |
 | `all` | Dustin's reply all, one line, shown in the toast. |
-| `fuse` | Notches per step when ignored (1 to 3; 2 if not given). Never shown, and not used yet: it is for ignored email burning down, which is designed, not built. |
+| `fuse` | Notches per step when ignored (1 to 3; 2 if not given). Never shown. |
+| `bump` | The follow-up: what the email says when it comes back, shown over the subject. |
+| `visit` | What the sender says when they come to find him about it. |
+| `thanks` | What the sender says the next time Dustin meets them, after Other Dustin has answered it. |
 
-The numbers the choices share (patience back, how much junk a Reply All archives, the mark on the HR file) and the choice's text are `TRIAGE`, beside it.
+The numbers the choices share (patience back, how much junk a Reply All archives, the mark on the HR file) and the choice's text are `TRIAGE`, beside it. What an ignored one does is `FUSE`, after that: the default notches, the cost of answering in person, the junk when a sender replies all, who goes to HR instead, and the lines any thread falls back on when it has none of its own.
 
 ## See also
 

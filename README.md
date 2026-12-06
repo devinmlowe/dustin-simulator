@@ -109,6 +109,15 @@ time of day, and what that person must not give away yet. The story's own scenes
   it next time you meet. **Ignore** is free, and it is first in line the next time you sit
   down. **Reply All** gives a lot back and takes a batch of junk with it, and everyone saw
   it: a mark on the HR file that will not wear off until the act changes.
+  An ignored one burns. Every time you walk out of the office it burns a little further, and
+  every time an act opens it burns a lot further; some senders have less patience than
+  others. The monitor says how many are burning, in red, and nothing says how far. First it
+  comes back as a follow-up, at the front of the queue. Then its sender comes to find you,
+  wherever you are: answer it there, which costs more than replying would have, or brush
+  them off. Then something happens. During the day the sender replies all (twenty to forty
+  more unread, and a new email that wants an answer), unless it is Marge or Mrs.
+  Pennington-Voss, who go to HR. By the evening Other Dustin answers it for you, and gets
+  thanked for it. A reply at any point stops it.
 - **The roof** (the ladder up the outside of the east wall): an air handler to kick,
   somebody's lunch, a way up onto the shop roof, and a dumpster a long way below.
 - Tall-guy problems: Dustin hits his head on every door unless you duck, and now and then
@@ -219,7 +228,7 @@ Errands, the notebook and the inbox are next to it in
 - `ERRANDS` (in `missions.js`) are the small jobs: who asks (`who`), whether it also turns up
   as an email (`mail`), and the `steps` (bring a thing to someone, say something to someone,
   use a fixture). An errand can wait for another (`after`), for an act (`act`) or for the
-  story (`needs`). `STORY_MAIL` is the email that arrives in order as the day goes on. `IMPORTANT` is the email that wants an answer (reply, ignore or reply all), and `TRIAGE` is what each choice is worth. `EMAILS` is the junk in the inbox. `HEARD` is what gets written in the
+  story (`needs`). `STORY_MAIL` is the email that arrives in order as the day goes on. `IMPORTANT` is the email that wants an answer (reply, ignore or reply all), and `TRIAGE` is what each choice is worth. `FUSE` is what happens to the ones that are ignored (`src/game/fuses.js`). `EMAILS` is the junk in the inbox. `HEARD` is what gets written in the
   notebook when somebody says something useful.
 - The entries marked `inJoke: true` (Trent, Aunt Carol, Steve, Other Dustin) are
   **invented placeholders**. Replace them with the real ones.

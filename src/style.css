@@ -199,7 +199,7 @@ body.touch.talking #subs { width: min(92vw, 620px); bottom: auto; }
 }
 .dlg-who { font-family: var(--hud-font); font-size: 19px; color: var(--gold); letter-spacing: .5px; }
 .dlg-who small { font-family: var(--body-font); color: #ccd; font-weight: 400; font-size: 13px; margin-left: 8px; }
-.dlg-text { margin: 6px 0 10px; font-size: 16px; line-height: 1.35; min-height: 1.4em; }
+.dlg-text { margin: 6px 0 10px; font-size: 16px; line-height: 1.35; min-height: 1.4em; white-space: pre-line; }
 .dlg-opts { display: grid; gap: 6px; }
 .dlg-opts button {
   text-align: left; font: 700 15px/1.25 var(--body-font); color: var(--paper); background: #2a2a3a; border: 2px solid #55557a;

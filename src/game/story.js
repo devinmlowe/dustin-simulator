@@ -89,6 +89,8 @@ export const story = {
     f[flag] = value;
     saveGame();
   },
+  /** Today's flags whose names start with `prefix`, in the order they were first set. */
+  keys: (prefix) => Object.keys(S().flags).filter((k) => k.startsWith(prefix)),
   clear(flag) {
     const f = S().flags;
     if (!(flag in f)) return;
