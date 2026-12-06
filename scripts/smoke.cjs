@@ -538,6 +538,7 @@ async function first(browser) {
   await page.fill('#fb-text', 'The ladder goes through the floor.');
   check(await E(() => document.querySelector('#fb-link').hidden && !document.querySelector('#fb-send').hidden), 'changing the words puts SEND back, so the link never carries an old draft');
   await page.check('input[name="fb-kind"][value="bug"]');
+  await shot('01c-feedback-typed');
   await page.click('#fb-send');
   await until(() => !!window.__dustin.ui.feedbackResult);
   const sent = await E(() => ({ via: window.__dustin.ui.feedbackResult.via, status: document.querySelector('#fb-status').textContent, text: document.querySelector('#fb-text').value }));
@@ -2700,12 +2701,16 @@ async function house(browser) {
   await E(() => (window.__dustin.actT = 1e6, window.__dustin.story.setAct(0))); await gsleep(0.3);
   const morn = await lit();
   await tp(4, 0.2, 31, Math.PI, 0.1); await gsleep(0.4); await shot('60-morning');
+  // (the README's views of Main Street: down the street from its east end, then back to where the section stood)
+  await tp(30, 0.2, 29, Math.PI / 2, 0.05); await gsleep(0.4); await shot('60b-street'); await tp(4, 0.2, 31, Math.PI, 0.1);
   await E(() => (window.__dustin.actT = 1e6, window.__dustin.story.setAct(1))); await gsleep(0.4);
   const noon = await lit();
   await shot('61-afternoon');
+  await tp(30, 0.2, 29, Math.PI / 2, 0.05); await gsleep(0.4); await shot('61b-street'); await tp(4, 0.2, 31, Math.PI, 0.1);
   await E(() => window.__dustin.story.setAct(2)); await gsleep(0.4);
   const dusk = await lit();
   await shot('62-evening');
+  await tp(30, 0.2, 29, Math.PI / 2, 0.05); await gsleep(0.4); await shot('62b-street'); await tp(4, 0.2, 31, Math.PI, 0.1);
   check(morn.act === 0 && noon.act === 1 && dusk.act === 2, 'the light follows the act', JSON.stringify([morn.act, noon.act, dusk.act]));
   check(noon.sum !== morn.sum && dusk.sum < morn.sum * 0.9 && dusk.sum === eve.sum, 'the town is lit again each time, and the same way for the same hour', JSON.stringify([morn.sum, noon.sum, dusk.sum, eve.sum]));
   check(noon.street.join() !== morn.street.join() && dusk.street[2] > dusk.street[0] && morn.street[0] > dusk.street[0], 'the street is brighter at two and blue at half past seven', JSON.stringify([morn.street, noon.street, dusk.street]));
