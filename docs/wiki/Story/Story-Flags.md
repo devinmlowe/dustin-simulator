@@ -46,6 +46,8 @@ Everything the game records about the day's story, for checking a page against t
 | `ooo` | 1 (cleared when the sign comes down: by hand, or when the act changes) | `office.sign` | The Out of Office sign is on his door: no email arrives | `office.update`, `office.arrive`, `fuses.create`, `wanted.mail` |
 | `oooHeld` | `{ junk, mail }` | `office.arrive`, `office.keep` | What is waiting behind the sign: how much junk, and the threads made meanwhile | `office.signDown` |
 | `oooUses` | a number | `office.sign` | Times he has hung the sign today: the second costs two marks | `office.sign` |
+| `agenda` | `read`, `skipped` or `gone`; not set while it waits (from act 1) | `office.preread`, `prereads.meeting` | Marge's pre-read for the production meeting: read (the next meeting loses Sven's line), skipped, or gone because a meeting has started | `prereads.waiting`, `prereads.meeting` (from `startMeeting`) |
+| `hrPre` | `wait` or `read` (cleared when a presentation starts, or when it is skipped) | `prereads.fileReached` (the file rising to 3 marks), `office.preread` | HR's pre-read: waiting in the queue, or read and not yet used (the next presentation's quizzes star the right answer) | `prereads.waiting`, `prereads.presentation` (from `wanted.begin`) |
 | `allFloor` | a number (cleared when the act changes) | `wanted.hold` (Reply All, the Out of Office sign) | Marks held on the HR file: it cannot go below this, up to 3 counted together with the day's write-ups | `wanted.level` |
 
 </details>

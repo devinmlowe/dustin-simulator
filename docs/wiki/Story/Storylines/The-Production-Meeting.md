@@ -26,6 +26,8 @@ Everyone at the table is simply there when it starts ("Meetings do that."). Dust
 6. Bartholomew: "Dustin, you've been quiet. I'm going to take that as enthusiasm."
 7. Marge: "Great meeting. Let's schedule a follow-up to discuss what we decided. Which was nothing."
 
+If Dustin read the agenda first (a pre-read in his email: [The Inbox](The-Inbox.md)), Sven's item is struck from the next meeting. In its place Marge says: "Sven's item has been struck. By Dustin, who read the agenda. Nobody reads the agenda." That line costs no patience, so the meeting is six lines, not seven. It applies to one meeting.
+
 Coffee (E): three sips, or two on a day HR has written him up ([The HR File](The-HR-File.md)). A sip in the quiet between lines takes the edge off. A sip while somebody is talking gets him called out ("Dustin. We can all hear you slurping."), which costs patience and adds a line. The meeting hurts the same on every day: the loop's growing stupidity does not apply.
 
 </details>
@@ -74,6 +76,7 @@ The meeting can be started again after a walkout, and sitting through it then cl
 - [Storylines](Storylines.md)
 - [Talking to People](../../How-to-Play/Talking-to-People.md)
 - [The HR File](The-HR-File.md)
+- [The Inbox](The-Inbox.md)
 - [Timeline](../Timeline.md)
 - [To The End](To-The-End.md)
 <!-- backlinks:end -->

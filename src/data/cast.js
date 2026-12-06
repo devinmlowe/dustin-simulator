@@ -1006,6 +1006,10 @@ export const MEETING = [
   ['marge', "Great meeting. Let's schedule a follow-up to discuss what we decided. Which was nothing."],
 ];
 
+// said by Marge in place of Sven's line (the third), when Dustin has read the agenda (src/game/prereads.js). It costs nothing.
+export const MEETING_STRIKE = 2;
+export const MEETING_STRUCK = "Sven's item has been struck. By Dustin, who read the agenda. Nobody reads the agenda.";
+
 // for a sip of coffee taken while somebody is talking
 // said when the meeting starts on a day he has been written up (src/game/wanted.js): one sip fewer
 export const MEETING_COFFEE = 'HR has one of your coffees. Stay in the green room until it ends. Or do not.';

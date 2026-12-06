@@ -336,6 +336,25 @@ export const TRIAGE = {
   saw: 'Everyone saw it.',
 };
 
+// Pre-reads (src/game/prereads.js): email that helps with a set piece coming
+// up, if it is read before the set piece starts. They come up after the
+// story's email, with two choices. Reading one costs `rage`; skipping is free.
+// Neither is a request: no fuse, no reply, never in the burning count.
+export const PREREAD = {
+  rage: 8, // to read one
+  agendaAct: 1, // the agenda arrives when this act opens: the act of the `meeting` job
+  hrAt: 3, // HR's arrives each time the file reaches this many marks: one short of HR coming to look
+  star: ' ★', // on the right answer of each quiz, when he has read HR's. HR forgot to take it off the slide.
+  role: 'optional',
+  opts: ['Read it. (Now, while it is still early.)', 'Skip it. (It will not be here later.)'],
+  read: 'Read. Somebody will be surprised.',
+  skipped: ['Skipped.', 'Nobody will know. That is the point of a pre-read.'],
+  list: [
+    { id: 'agenda', flag: 'agenda', from: 'Marge', subj: 'PRE-READ: Agenda, production meeting (please read) (nobody reads it)' },
+    { id: 'hr', flag: 'hrPre', from: 'HR', subj: 'PRE-READ: Professionalism: what to expect (mandatory) (optional)' },
+  ],
+};
+
 // An ignored email that wants an answer burns (src/game/fuses.js). Leaving the
 // office burns a notch on each; an act opening moves each a whole step on. The
 // steps: a follow-up at the front of the queue, then the sender in person, then

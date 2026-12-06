@@ -278,7 +278,7 @@ export function updateRules(dt) {
   let talkers = 0, nearTalk = false;
   for (const n of G.npcs) {
     if (n.state === 'talk' || n.state === 'accost') talkers++;
-    if (n.talking && !n.def.calming && n.distTo(p) < 5 && Math.abs(n.pos.y - p.y) < 3) nearTalk = true;
+    if (n.talking && !n.def.calming && !(G.meeting && G.meeting.free === n) && n.distTo(p) < 5 && Math.abs(n.pos.y - p.y) < 3) nearTalk = true;
   }
   G.talkers = talkers;
   // (not in the middle of an HR presentation: there the meter is HR's, see wanted.js)

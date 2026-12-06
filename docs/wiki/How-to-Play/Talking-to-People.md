@@ -116,6 +116,7 @@ Numbers for all of these are on [Patience and Meltdowns](Patience-and-Meltdowns.
 An afternoon job: **Survive the production meeting**, at the table in the green room (the gold arrow says PRODUCTION MEETING). Press E there to start it. Everybody at the table is suddenly there, and you have to stay in the green room until it ends.
 
 - Seven lines, each a fixed cost of 13 points of patience. It hurts the same on every day.
+- Six, if Dustin read Marge's agenda in his email first (a pre-read: [The Inbox](../Story/Storylines/The-Inbox.md)).
 - E is coffee: three sips. A sip in the quiet between lines takes 12 off. A sip while somebody is talking gets Dustin called out: an extra line, costing 12.
 - Leave the green room and you have walked out. The job is not done, and the meeting can be started again.
 - A meltdown ends the meeting without counting it.

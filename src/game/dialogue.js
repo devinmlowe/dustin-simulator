@@ -1,5 +1,6 @@
 import { G, save, saveGame, pick, stat, rand } from '../state.js';
-import { DUSTIN, POOLS, DIVA, MEETING, MEETING_CALLOUT, MEETING_COFFEE } from '../data/cast.js';
+import { DUSTIN, POOLS, DIVA, MEETING, MEETING_CALLOUT, MEETING_COFFEE, MEETING_STRIKE, MEETING_STRUCK } from '../data/cast.js';
+import { prereads } from './prereads.js';
 import { POINTS, ZONES, inRect } from '../world/map.js';
 import { llm } from './llm.js';
 import { addScore, addRage, achieve, completeTask, dustinSays } from './rules.js';
@@ -407,7 +408,8 @@ export function startMeeting() {
     people.push(n);
   });
   const taken = G.wanted ? G.wanted.coffee : 0; // a write-up costs him a coffee (src/game/wanted.js)
-  G.meeting = { i: 0, t: 1.2, people, sips: Math.max(0, MEET.sips - taken), lock: 0, gap: true, callout: false };
+  // `said`: the lines that have landed on him. `struck`: he read the agenda, and one of them will not (prereads.js)
+  G.meeting = { i: 0, t: 1.2, people, sips: Math.max(0, MEET.sips - taken), lock: 0, gap: true, callout: false, said: 0, struck: prereads.meeting(), marge: false, free: null };
   G.ui.toast('Production meeting.', taken ? MEETING_COFFEE : 'Stay in the green room until it ends. Or do not.');
 }
 
@@ -426,6 +428,7 @@ function stepMeeting(m, dt) {
   const here = inRect([-20, -2, -12, 10], p.x, p.z);
   const end = (ok) => {
     G.meeting = null;
+    G.met = { sat: ok, said: m.said, struck: m.struck, marge: m.marge }; // how the last one went, for the smoke run
     for (const n of m.people) {
       if (n.rag) continue;
       n.pos.set(n.prevHome.x, n.prevHome.y, n.prevHome.z);
@@ -452,8 +455,19 @@ function stepMeeting(m, dt) {
     }
   }
   if (m.i >= MEETING.length) return end(true);
+  if (m.struck && m.i === MEETING_STRIKE) {
+    // the item Dustin moved to strike: Marge says so instead, and that costs him nothing
+    m.i++;
+    const marge = m.people.find((x) => x.id === 'marge');
+    m.marge = !!marge && !marge.rag;
+    m.t = m.marge ? marge.say({ t: MEETING_STRUCK, s: 0, rage: 0 }) + MEET.gap : 0.3;
+    m.free = m.marge ? marge : null; // not even what being talked at costs (rules.js), until the next line
+    return;
+  }
   const [id, line] = MEETING[m.i++];
   const n = m.people.find((x) => x.id === id);
+  m.said++;
+  m.free = null;
   m.t = n && !n.rag ? n.say({ t: line, s: 11, rage: MEET.line }) + MEET.gap : 0.3;
 }
 

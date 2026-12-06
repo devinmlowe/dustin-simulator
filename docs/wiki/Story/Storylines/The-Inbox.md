@@ -4,7 +4,7 @@
 
 Dustin's email, as story. The monitor in his office shows the unread count: it starts at 247, reading one takes it down by one, and leaving the room puts it up by 20 to 150. How the inbox works for a player: [Errands and the Notebook](../../How-to-Play/Errands-and-the-Notebook.md).
 
-Source: `STORY_MAIL`, `IMPORTANT`, `TRIAGE`, `FUSE`, `ZERO`, `ARCHIVE`, `OOO`, `EMAILS` and `INBOX` in `src/data/missions.js`; `OUTBOX` and `SEND` there too; `src/game/office.js`, `src/game/fuses.js` and `src/game/outbox.js`.
+Source: `STORY_MAIL`, `IMPORTANT`, `TRIAGE`, `FUSE`, `ZERO`, `ARCHIVE`, `OOO`, `PREREAD`, `EMAILS` and `INBOX` in `src/data/missions.js`; `OUTBOX` and `SEND` there too; `src/game/office.js`, `src/game/fuses.js`, `src/game/prereads.js` and `src/game/outbox.js`.
 
 ## Reading order
 
@@ -14,9 +14,10 @@ The very first email Dustin ever reads is junk: Marge's "Per my last email (see 
 2. email from the dogs, if they are waiting for him (see [The Dog Situation](The-Dog-Situation.md));
 3. email that wants an answer and was **ignored**, the furthest along its fuse first (below), each offered once every time he sits down after coming back into the office, and again at once when it becomes a follow-up;
 4. the next **story mail** that has arrived (in the order below, each once its act has opened);
-5. the next new email that **wants an answer** (below);
-6. **errand mail** for an errand that is available and not yet started;
-7. **junk**, shuffled, which costs (or now and then restores) a little patience. With no unread email left there is no junk to read: "No new email."
+5. a **pre-read** that is waiting (below);
+6. the next new email that **wants an answer** (below);
+7. **errand mail** for an errand that is available and not yet started;
+8. **junk**, shuffled, which costs (or now and then restores) a little patience. With no unread email left there is no junk to read: "No new email."
 
 ## Email that wants an answer
 
@@ -106,6 +107,22 @@ All of it is the day's flags (`zero`, `zeroAct`, `ooo`, `oooHeld`, `oooUses`, `d
 
 </details>
 
+## Pre-reads
+
+A pre-read is email that helps with a set piece coming up, if Dustin reads it before the set piece starts (`PREREAD`, `src/game/prereads.js`). It comes up as a sender and a subject tagged `PRE-READ:`, with two choices:
+
+| Choice | What it does |
+| --- | --- |
+| **Read** | 8 patience, and the help. It counts as an email read. "Read. Somebody will be surprised." |
+| **Skip** | Free, and it is gone. "Nobody will know. That is the point of a pre-read." |
+
+Walking away from the choice decides nothing: it is still next. A pre-read is not a request: it has no fuse, wants no reply and is never in the burning count. It does not wait either: left unread when its scene starts, it quietly leaves the queue. While one is waiting it is not inbox zero, and the big red key leaves it where it is.
+
+| Pre-read | Arrives | Read, it | Gone when |
+| --- | --- | --- | --- |
+| **The agenda**, from Marge: "PRE-READ: Agenda, production meeting (please read) (nobody reads it)" | When act 1 opens, once a day. | Strikes Sven's line from the next [production meeting](The-Production-Meeting.md): six lines, not seven. | A production meeting starts. |
+| **What to expect**, from HR: "PRE-READ: Professionalism: what to expect (mandatory) (optional)" | Each time the [HR file](The-HR-File.md) rises to 3 marks, one at a time: none while one is waiting or has been read and not yet used. | Stars the right answer on every quiz of the next presentation (or the performance review), and only that one. | The next presentation or review starts. |
+
 ## Story mail
 
 <details>
@@ -180,8 +197,10 @@ Triage (reply, ignore, reply all), ignored email burning down, inbox zero, the b
 - [HR as a boss: the file and the record](../../Mechanics/Design-Notes/Email-and-HR-HR-Boss.md)
 - [Sending email](../../Mechanics/Design-Notes/Email-and-HR-Sending.md)
 - [Storylines](Storylines.md)
+- [Talking to People](../../How-to-Play/Talking-to-People.md)
 - [The HR File](The-HR-File.md)
 - [The inbox: triage, pre-reads, inbox zero](../../Mechanics/Design-Notes/Email-and-HR-Inbox.md)
+- [The Production Meeting](The-Production-Meeting.md)
 - [Threads and fuses](../../Mechanics/Design-Notes/Email-and-HR-Threads.md)
 - [Timeline](../Timeline.md)
 - [What Kyle Did](What-Kyle-Did.md)
