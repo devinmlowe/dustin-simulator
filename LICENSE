@@ -1,0 +1,55 @@
+Dustin Simulator
+Copyright (c) 2026 devinmlowe
+
+This repository holds two kinds of material under two sets of terms. The line
+between them is drawn by what something is, not by which file or folder it is
+in: much of the game's writing sits inside source files beside the code that
+shows it.
+
+1. THE CODE: MIT License
+
+   The program logic of Dustin Simulator (its source code, build scripts, test
+   scripts, shaders, styles and tooling) is released under the MIT License:
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to
+   deal in the Software without restriction, including without limitation the
+   rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+   sell copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in
+   all copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+   FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+   IN THE SOFTWARE.
+
+2. THE STORY: all rights reserved
+
+   The game's creative content is NOT covered by the MIT License above. All
+   rights are reserved in it. That content is, wherever it appears (in
+   src/data, inside other source files as strings, in the wiki, or anywhere
+   else in this repository):
+
+   - the characters, including Dustin and Other Dustin, their names,
+     personalities, descriptions and likenesses;
+   - all dialogue, barks, emails, ending cards, show reports, mission and
+     errand text, and other in-game writing;
+   - the story, storylines, scenes and setting as written;
+   - the publisher gag and its logo (src/assets/brand.js, src/assets/logo.js,
+     assets/logo.svg) and the game's other artwork and marks;
+   - the story and cast pages of the wiki (docs/wiki/Story).
+
+   You may read it, play the game, and link to it. You may not copy,
+   republish, adapt or reuse it in another work without written permission.
+
+   If you reuse the code, replace the reserved content with your own. Keeping
+   the code that displays a line of dialogue is fine; keeping the line is not.
+
+Third-party software bundled into the built game is under its own licenses:
+see ATTRIBUTIONS.md.
