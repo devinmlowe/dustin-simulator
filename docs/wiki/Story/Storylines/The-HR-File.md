@@ -25,10 +25,11 @@
 | Take somebody's dog | +1 |
 | Take in a stray dog | −0.5 |
 | Reply all to an email | +1, and it stays (see below) |
+| Hang the Out of Office sign on his door | +1, or +2 from the second time in a day, and it stays (see below) |
 
 It starts wearing off 10 seconds after the last trouble, at one mark every 75 seconds, three times faster in Dustin's office. A new day starts with a clean file.
 
-A mark from replying all to an email (see [The Inbox](The-Inbox.md)) does not wear off: everyone saw it. Each one raises a floor under the file by a mark, and nothing takes the file below the floor until the act changes. Two in one act keep him two marks closer to HR for the rest of it. The floor stops at three marks, one short of HR coming to look, so held marks alone never bring her. A write-up (below) holds a mark too, for the rest of the day, and the three are counted together.
+A mark from replying all to an email (see [The Inbox](The-Inbox.md)) does not wear off: everyone saw it. Neither do the marks for hanging the Out of Office sign: HR reads every sign. Each one raises a floor under the file by a mark, and nothing takes the file below the floor until the act changes. Two in one act keep him two marks closer to HR for the rest of it. The floor stops at three marks, one short of HR coming to look, so held marks alone never bring her. A write-up (below) holds a mark too, for the rest of the day, and the three are counted together.
 
 ## The record
 

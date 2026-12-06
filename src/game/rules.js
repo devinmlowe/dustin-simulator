@@ -63,6 +63,7 @@ export const ACH = [
   { id: 'ending', name: 'Fine.', sub: 'Get through the day.' },
   { id: 'raulk', name: 'Corner Office', sub: 'Win a game of Raulk.' },
   { id: 'triage', name: 'Reply All', sub: 'Reply all to an email.' },
+  { id: 'zero', name: 'Inbox Zero', sub: 'Read, answer or lose every email.' },
   { id: 'errand1', name: 'Handled', sub: 'See an errand through.' },
   { id: 'errands', name: 'Other Duties As Assigned', sub: 'See every errand through.' },
   { id: 'hoops', name: 'Nothing But Dumpster', sub: 'From the roof. Into the dumpster.' },

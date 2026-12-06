@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { G, save, saveGame, pick } from '../state.js';
-import { INBOX, EMAILS, ERRANDS, STORY_MAIL, DOG_THREAD, TRIAGE, FUSE } from '../data/missions.js';
+import { INBOX, EMAILS, ERRANDS, STORY_MAIL, DOG_THREAD, TRIAGE, FUSE, ZERO, ARCHIVE, OOO } from '../data/missions.js';
 import { story } from './story.js';
 import { inRect } from '../world/map.js';
-import { addRage, achieve, completeTask, dustinSays } from './rules.js';
+import { addRage, addScore, achieve, completeTask, dustinSays } from './rules.js';
 import { errands } from './errands.js';
 import { begin, closeDialog } from './dialogue.js';
 import { fuses } from './fuses.js';
@@ -24,6 +24,23 @@ import { HR } from '../data/cast.js';
 //          hrPass      HR has had him: the next walk out of the office brings no
 //                      email (1, or 2 once he has been told so)
 //
+// Inbox zero can be reached, and lasts until he leaves the room. Two things
+// in the office help, and each costs something:
+//   the big red key on his keyboard (archive) takes all the junk at once, and
+//     everything that wants an answer with it. Those go dark (fuses.js): the
+//     monitor stops counting them, and they go on burning.
+//   the sign on the outside of his door (sign): while it says OUT, leaving
+//     brings nothing. It waits, and arrives when the sign comes down, which it
+//     does by itself when the act changes. Fuses burn all the same, and HR
+//     reads the sign: a mark, held until the act changes (wanted.hold).
+//   flags  zero        he reached it today: true, or how many dark threads
+//                      were still burning when he did (the ending cards)
+//          zeroAct     the act (+1) whose calm and score he has had
+//          ooo         the sign is up
+//          oooHeld     what is waiting behind it: { junk, mail: [thread defs] }
+//          oooUses     times he has hung it today
+//          dark:<id>   see fuses.js
+//
 // Leaving brings email, except when it is HR's training he is leaving: a walk
 // out of the room while HR has him, and the first one after, cost nothing and
 // burn nothing. Sitting through the slides is what costs email (wanted.js).
@@ -42,6 +59,8 @@ export const office = {
   passed: {}, // important email already offered since he sat down: { id: 1 }
   last: null, // the last choice made, for the smoke run: { id, pick, rose, fell }
   spared: 0, // exits that cost nothing because it was HR he was leaving, for the smoke run
+  wasZero: false, // it was inbox zero the last time anybody looked: the moment comes once each time he gets there
+  zeros: 0, // times he has got there, for the smoke run
 
   init(scene) {
     if (typeof save.inbox !== 'number') save.inbox = INBOX.start;
@@ -54,19 +73,47 @@ export const office = {
     m.position.set(-18.15, 1.08, -18.74);
     scene.add(m);
     this.passed = {};
+    this.door = G.world.fixtures.find((f) => f.id === 'ooo');
+    if (!this.signTex) {
+      // the sign, on the outside of the door: his name, and whether he is in
+      const sc = this.signCanvas = document.createElement('canvas');
+      sc.width = 96; sc.height = 64;
+      this.signTex = new THREE.CanvasTexture(sc);
+      this.signTex.colorSpace = THREE.SRGBColorSpace;
+      this.signTex.magFilter = THREE.NearestFilter;
+      const sm = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.28), new THREE.MeshBasicMaterial({ map: this.signTex }));
+      sm.position.set(this.door.x, this.door.y, -13.84);
+      scene.add(sm);
+    }
     // an act opening brings more of it
     fuses.init(); // before the monitor listens, so the count it draws is the one after the act has moved the threads on
-    if (!this.hooked) { this.hooked = true; (G.hooks.act || (G.hooks.act = [])).push(() => this.draw()); }
+    if (!this.hooked) {
+      this.hooked = true;
+      (G.hooks.act || (G.hooks.act = [])).push(() => {
+        // the sign lasts as long as the act does (and a new day has taken it down already, with what was behind it)
+        if (story.get('ooo')) this.signDown();
+        this.drawSign();
+        this.draw();
+        this.wasZero = this.isZero();
+      });
+    }
     this.draw();
+    this.drawSign();
+    this.wasZero = this.isZero();
   },
 
   get unread() { return save.inbox; },
 
   /** The next of the story's emails that has arrived and not been read, or null. */
-  due() {
+  due() { return this.dueAll()[0] || null; },
+  dueAll() {
     const d = { flag: (id) => story.get(id), job: (id) => !!save.tasks[id], done: (id) => errands.state(id).st === 2, act: story.act };
-    return STORY_MAIL.find((x) => (x.act || 0) <= story.act && !story.mail[x.id] && (!x.needs || x.needs(d))) || null;
+    return STORY_MAIL.filter((x) => (x.act || 0) <= story.act && !story.mail[x.id] && (!x.needs || x.needs(d)));
   },
+  /** Errands that start with an email he has not read yet. */
+  errandMail() { return ERRANDS.filter((x) => x.mail && errands.state(x.id).st === 0 && errands.available(x)); },
+  /** How much of the story's and the errands' email is still waiting to come up: what the big red key leaves. */
+  waiting() { return this.dueAll().length + this.errandMail().length; },
 
   draw(flash = false) {
     const g = this.canvas.getContext('2d');
@@ -155,7 +202,7 @@ export const office = {
       if (again) return this.triage(again);
       const s = this.due(), fresh = s ? null : open.find((x) => !story.get(key(x)));
       if (fresh) return this.triage(fresh);
-      const e = s ? null : ERRANDS.find((x) => x.mail && errands.state(x.id).st === 0 && errands.available(x));
+      const e = s ? null : this.errandMail()[0];
       if (s) {
         story.mail[s.id] = 1;
         const hurts = s.s ?? 5;
@@ -171,6 +218,14 @@ export const office = {
         errands.start(e);
         m = { quiet: true };
       }
+    }
+    if (!m && !first && save.inbox === 0) {
+      // there is no junk left to read
+      G.sound.sfx('blip');
+      G.ui.toast(ZERO.none[0], ZERO.none[1]);
+      this.draw();
+      this.zeroCheck();
+      return;
     }
     if (!m) {
       if (!this.deck.length) this.deck = [...EMAILS].sort(() => Math.random() - 0.5);
@@ -191,7 +246,141 @@ export const office = {
     G.after(0.15, () => this.draw());
     completeTask('email');
     achieve('inbox');
-    if (this.sitting % 4 === 0 && Math.random() < 0.7) dustinSays(pick(SAYS));
+    if (this.isZero()) this.zeroCheck();
+    else {
+      this.wasZero = false;
+      if (this.sitting % 4 === 0 && Math.random() < 0.7) dustinSays(pick(SAYS));
+    }
+  },
+
+  // ------------------------------------------------------------- zero ---
+
+  /** No unread email, nothing waiting to come up, and nothing burning that he can see. */
+  isZero() {
+    return save.inbox === 0 && !this.waiting() && !fuses.burning().length && !this.open().some((x) => !story.get(key(x)));
+  },
+
+  /** Has he just got there? The moment comes once each time he does. */
+  zeroCheck() {
+    const z = this.isZero();
+    if (z && !this.wasZero) this.zero();
+    this.wasZero = z;
+  },
+
+  /**
+   * Inbox zero. The monitor flashes and he says so, every time. The calm and
+   * the score come once an act, or archive, zero, leave, come back would empty
+   * the meter on every visit. The day remembers it, however long it lasts.
+   */
+  zero() {
+    const dark = fuses.dark().length, had = story.get('zero');
+    this.zeros++;
+    story.set('zero', dark || (typeof had === 'number' ? had : true));
+    for (let i = 0; i < 3; i++) {
+      G.after(i * 0.3, () => this.draw(true));
+      G.after(i * 0.3 + 0.15, () => this.draw());
+    }
+    G.sound.sfx('task');
+    dustinSays(ZERO.says[0]);
+    G.after(1.6, () => { if (this.isZero()) dustinSays(ZERO.says[1]); });
+    if (story.get('zeroAct') !== story.act + 1) {
+      story.set('zeroAct', story.act + 1);
+      G.rage = 0;
+      addScore(ZERO.score, ZERO.why);
+    }
+    achieve('zero');
+  },
+
+  // ---------------------------------------------------- the big red key ---
+
+  /**
+   * Archive everything. The junk goes, all of it, unread: no patience either
+   * way. The story's and the errands' email stays. What wanted an answer goes
+   * too, and goes dark.
+   */
+  archive() {
+    const n = Math.max(0, save.inbox - this.waiting()), dark = fuses.darken();
+    this.lastArchive = { junk: n, dark }; // for the smoke run
+    if (!n && !dark) {
+      G.sound.sfx('blip');
+      G.ui.toast(ARCHIVE.none[0], ARCHIVE.none[1]);
+      return;
+    }
+    save.inbox -= n;
+    saveGame();
+    G.sound.sfx('task');
+    G.ui.toast(...ARCHIVE.done(n || dark)); // what the number on the monitor fell by (or, with no junk, what went dark)
+    this.draw(true);
+    G.after(0.15, () => this.draw());
+    this.zeroCheck();
+  },
+
+  // ------------------------------------------------- the sign on the door ---
+
+  /** E on the sign: hang it, or take it down. */
+  sign() {
+    if (story.get('ooo')) return this.signDown();
+    const uses = story.get('oooUses') || 0;
+    story.set('ooo');
+    story.set('oooUses', uses + 1);
+    this.drawSign();
+    G.sound.sfx('select');
+    G.ui.toast(OOO.up[0], OOO.up[1], 'bad');
+    G.wanted.hold(OOO.marks[Math.min(uses, OOO.marks.length - 1)], 'out of office');
+  },
+
+  /** The sign comes down, by hand or because the act has changed, and everything behind it arrives at once. */
+  signDown() {
+    const held = story.get('oooHeld') || { junk: 0, mail: [] };
+    story.clear('ooo');
+    story.clear('oooHeld');
+    save.inbox += held.junk;
+    for (const def of held.mail) fuses.create(fuses.def(def.id) || def); // with the functions it came with, if it was made today
+    this.lastDown = { junk: held.junk, mail: held.mail.length }; // for the smoke run
+    saveGame();
+    G.sound.sfx(held.junk ? 'error' : 'blip');
+    G.ui.toast(...OOO.down(held.junk, save.inbox));
+    this.drawSign();
+    this.draw();
+    this.wasZero = this.isZero();
+  },
+
+  /** `n` more email: true if it arrived, false if it is waiting behind the sign. */
+  arrive(n) {
+    if (!story.get('ooo')) { save.inbox += n; return true; }
+    const h = story.get('oooHeld') || { junk: 0, mail: [] };
+    story.set('oooHeld', { ...h, junk: h.junk + n });
+    return false;
+  },
+
+  /** A new thread (fuses.create): true if the sign is up and it is waiting behind it instead. */
+  keep(def) {
+    if (!story.get('ooo')) return false;
+    const h = story.get('oooHeld') || { junk: 0, mail: [] };
+    const plain = Object.fromEntries(Object.entries(def).filter(([, v]) => typeof v !== 'function'));
+    story.set('oooHeld', { ...h, mail: [...h.mail.filter((m) => m.id !== def.id), plain] });
+    return true;
+  },
+
+  drawSign() {
+    const up = !!story.get('ooo'), g = this.signCanvas.getContext('2d'), F = OOO.face;
+    this.signShown = up ? F.out : F.in; // what the sign says, for the smoke run
+    if (this.door) this.door.label = up ? OOO.take : OOO.hang;
+    g.fillStyle = '#d8d0b8';
+    g.fillRect(0, 0, 96, 64);
+    g.fillStyle = '#3a2a1a';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = 'bold 12px Arial, sans-serif';
+    g.fillText(F.name, 48, 10);
+    g.font = 'bold 7px Arial, sans-serif';
+    g.fillText(F.role, 48, 21);
+    g.fillStyle = up ? '#c01818' : '#1a6a2a';
+    g.fillRect(6, 28, 84, 32);
+    g.fillStyle = '#fff';
+    g.font = up ? 'bold 19px Arial, sans-serif' : 'bold 24px Arial, sans-serif';
+    g.fillText(up ? F.out : F.in, 48, up ? 39 : 45);
+    if (up) { g.font = 'bold 9px Arial, sans-serif'; g.fillText(F.sub, 48, 53); }
+    this.signTex.needsUpdate = true;
   },
 
   /**
@@ -259,13 +448,16 @@ export const office = {
       if (!this.training()) {
         // he looked away
         const [a, b] = INBOX.more, add = a + Math.floor(Math.random() * (b - a + 1));
-        save.inbox += add;
+        const came = this.arrive(add); // unless the sign is on the door: then it waits
         saveGame();
-        this.lastAdd = add;
-        G.ui.toast(`+${add} new emails.`, `${save.inbox} unread. They come in when you leave your office.`);
-        fuses.burn(); // and everything he has ignored burns a notch
+        this.lastAdd = came ? add : 0;
+        this.lastHeld = came ? 0 : add;
+        if (came) G.ui.toast(`+${add} new emails.`, `${save.inbox} unread. They come in when you leave your office.`);
+        else G.ui.toast(OOO.left[0], OOO.left[1]);
+        fuses.burn(); // and everything he has ignored burns a notch, sign or no sign
       }
       this.draw();
+      this.wasZero = this.isZero();
     }
     this.inside = inside;
   },

@@ -387,6 +387,11 @@ export function buildWorld(scene, phys, assets) {
   B.box(M.seat, -19.4, F, -15.8, -17.9, 0.22, -14.6, { ghost: true, tint: [0.5, 0.5, 0.9] }); // cat bed
   fixtures.push({ id: 'email', x: -18.1, y: 1.1, z: -18.4, label: 'Check email', tag: 'EMAIL', r: 1.9 });
   fixtures.push({ id: 'files', x: -12.8, y: 1.0, z: -20.7, label: 'Filing cabinet', r: 1.6, quiet: true });
+  // his keyboard, and the big red key on it; and the sign on the outside of his door (src/game/office.js)
+  B.box(M.black, -17.7, 0.8, -18.55, -17.15, 0.83, -18.3, { ghost: true, tint: 1.6 });
+  B.box(M.white, -17.36, 0.83, -18.5, -17.2, 0.88, -18.35, { ghost: true, tint: [1, 0.12, 0.1] });
+  fixtures.push({ id: 'archive', x: -17.28, y: 0.9, z: -18.42, label: 'Archive everything', r: 1.3, quiet: true });
+  fixtures.push({ id: 'ooo', x: -15.35, y: 1.55, z: -13.8, label: 'Hang the sign: OUT', r: 1.4, quiet: true });
 
   // prop storage
   B.box(M.shelf, -19.85, F, -29.7, -19.2, 2.6, -22.4);

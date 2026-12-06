@@ -356,7 +356,43 @@ export const FUSE = {
   od: (who, subj) => [`Other Dustin answered "${subj}".`, `${who} has thanked the technical director. That is him now.`],
   escalated: (who) => [`${who} has escalated.`, 'It is on your file.'],
   everyone: (who, n, left) => [`${who} replied all.`, `+${n} new emails. ${left} unread. One of them wants an answer.`],
+  everyoneHeld: (who) => [`${who} replied all.`, 'It is waiting behind the sign. All of it.'],
   re: (subj) => `Re: ${subj} (adding everyone)`,
+};
+
+// Inbox zero, and the two things in his office that help him get there
+// (src/game/office.js). Zero is no unread email and nothing waiting to come up
+// or burning where he can see it. It lasts until he leaves the room.
+export const ZERO = {
+  score: 500, // with the calm (patience back to nothing), once an act
+  says: ['Zero.', 'I am going to stand here.'],
+  why: 'Inbox zero.',
+  none: ['No new email.', 'He refreshes it. Still none. He refreshes it again.'],
+};
+
+// The big red key on his keyboard. All the junk goes at once: the number drops
+// to the story's and the errands' email still waiting, which stay. Everything
+// that wants an answer goes with it, offered or not, and goes dark: out of
+// the queue and off the monitor's count, and still burning (fuses.js).
+export const ARCHIVE = {
+  label: 'Archive everything',
+  done: (n) => [`Archived ${n} emails.`, 'Some of them were probably fine.'],
+  none: ['Nothing to archive.', 'He presses it anyway. It is a good key.'],
+};
+
+// The sign on the outside of his office door. While it says OUT, which is
+// until he takes it down or the act changes, leaving the office brings no
+// email: it waits, and all of it arrives at once when the sign comes down.
+// What he has ignored goes on burning. HR notices: `marks[i]` on the file for
+// the day's first, second (and any later) hanging, held until the act changes.
+export const OOO = {
+  marks: [1, 2],
+  hang: 'Hang the sign: OUT',
+  take: 'Take the sign down',
+  up: ['Out of Office.', 'HR has read the sign. HR reads every sign.'],
+  left: ['Out of Office.', 'Nothing came in. It is all waiting behind the sign.'],
+  down: (n, left) => ['The sign is down.', n ? `+${n} new emails. ${left} unread. They waited.` : 'Nothing was waiting. That is worse, somehow.'],
+  face: { name: 'DUSTIN', role: 'TECHNICAL DIRECTOR', in: 'IN', out: 'OUT', sub: 'OF OFFICE' },
 };
 
 // What is in there, when it is not an errand. s: how much it hurts (negative: it helps).

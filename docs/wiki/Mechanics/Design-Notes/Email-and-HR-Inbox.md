@@ -11,7 +11,7 @@ burning), and **the sign on the door** stops email arriving (and HR notices).
 Reaching zero unread is a summit with a reward, and it lasts until he steps out.
 
 Issues: #60 (triage), #62 (pre-reads), #63 (inbox zero, Out of Office).
-Status: triage (#60) is built, see [The Inbox](../../Story/Storylines/The-Inbox.md); the rest is designed, not built.
+Status: triage (#60) and inbox zero, the big red key and the sign (#63) are built, see [The Inbox](../../Story/Storylines/The-Inbox.md); pre-reads (#62) are designed, not built.
 
 ## The queue
 

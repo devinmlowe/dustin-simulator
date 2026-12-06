@@ -65,6 +65,7 @@ The casino argument is in [The Casino](../Story/Storylines/The-Casino.md) (spoil
 | --- | --- | --- |
 | Inbox Two Hundred Forty-Seven | Check your email. | Read one email at the computer in Dustin's office. |
 | Reply All | Reply all to an email. | Pick Reply All on an email that wants an answer. |
+| Inbox Zero | Read, answer or lose every email. | Get the unread count on the monitor to zero, with nothing left to come up. The big red key on the keyboard helps. |
 
 ### Errands
 

@@ -1600,6 +1600,220 @@ async function house(browser) {
   await E(() => window.__fz.back());
   const fzEnd = await fz();
   check(fzEnd.burning === '' && fzEnd.monitor === 0 && fzEnd.imp.favour === 'all', '(and the day is as it was)', JSON.stringify(fzEnd));
+  section('inbox zero');
+  // Inbox zero can be reached: the big red key archives everything, the sign on the door holds email back, and
+  // each has its cost. This section sets up the day it wants and puts back the one it found.
+  await calm();
+  await E(() => {
+    const g = window.__dustin, s = g.save, F = g.fuses, IDS = ['truck', 'favour', 'avail', 'lights', 'mylight', 'ladder', 'house', 'change'];
+    const mine = (k) => /^(imp|fuse|said|dark):/.test(k) || ['odAnswered', 'zero', 'zeroAct', 'ooo', 'oooHeld', 'oooUses', 'allFloor'].includes(k);
+    const who = ['steve', 'director', 'marge', 'board', 'chadwick', 'kyle'].map((id) => g.npcs.find((x) => x.id === id));
+    window.__iz = {
+      was: { story: JSON.stringify({ flags: s.story.flags, mail: s.story.mail }), act: g.story.act, errands: JSON.stringify(s.errands), notes: JSON.stringify(s.notes), tasks: JSON.stringify(s.tasks), track: s.track, inbox: s.inbox, mailI: s.mailI, score: s.score, ach: s.achievements.zero, read: s.achievements.inbox, at: who.map((n) => [n.pos.x, n.pos.y, n.pos.z]) },
+      // the day in `act`, with every email that wants an answer answered but these: { id: true | where its fuse stands | null: not offered yet }
+      day(act, open = {}) {
+        const f = s.story.flags;
+        for (const k of Object.keys(f)) if (mine(k)) delete f[k];
+        (g.actT = 1e6, g.story.setAct(act));
+        for (const id of IDS) {
+          if (open[id] === null) continue;
+          f['imp:' + id] = open[id] ? 'open' : 'replied';
+          if (typeof open[id] === 'object') f['fuse:' + id] = open[id];
+        }
+        s.wanted = 0; s.hr.record = 0;
+        g.office.passed = {};
+        g.office.wasZero = g.office.isZero();
+        g.office.draw(); g.office.drawSign();
+      },
+      // nobody comes to find him about an email unless a check wants them to
+      hold(free) { for (const n of who) { if (n.rag) continue; if (n.id === free) n.release(999); else n.state = 'scripted'; } },
+      see() {
+        const f = s.story.flags, o = g.office, ids = (l) => l.map((x) => x.id).join(' ');
+        return {
+          inbox: s.inbox, waiting: o.waiting(), burning: ids(F.burning()), dark: ids(F.dark()), monitor: o.shown, unread: o.unreadShown,
+          fuse: Object.fromEntries(Object.keys(f).filter((k) => k.startsWith('fuse:')).map((k) => [k.slice(5), [f[k].step, f[k].notch].join('.')])),
+          zero: f.zero, zeros: o.zeros, isZero: o.isZero(), rage: Math.round(g.rage * 100) / 100, score: s.score, ach: !!s.achievements.zero,
+          file: s.wanted, floor: g.wanted.floor, sign: o.signShown, up: !!f.ooo, held: f.oooHeld || null, uses: f.oooUses || 0, read: s.mailI,
+          prompt: document.querySelector('#prompt').textContent, toasts: document.querySelector('#toasts').textContent,
+        };
+      },
+      // the cards for a day with nothing else in it
+      cards() {
+        const t = s.tasks, all = s.story.flags;
+        s.tasks = { diva: 1, cable: 1, ghost: 1, pigeons: 1 };
+        s.story.flags = Object.fromEntries(Object.entries(all).filter(([k]) => mine(k)));
+        try { return g.hooks.endingLines('good').join(' | '); } finally { s.tasks = t; s.story.flags = all; }
+      },
+      back() {
+        const w = this.was, st = JSON.parse(w.story);
+        s.story.flags = st.flags; s.story.mail = st.mail;
+        s.errands = JSON.parse(w.errands); s.notes = JSON.parse(w.notes); s.tasks = JSON.parse(w.tasks); s.track = w.track;
+        (g.actT = 1e6, g.story.setAct(w.act));
+        s.inbox = w.inbox; s.mailI = w.mailI; s.score = w.score; s.wanted = 0; s.hr.record = 0;
+        if (w.ach) s.achievements.zero = w.ach; else delete s.achievements.zero;
+        if (!w.read) delete s.achievements.inbox;
+        who.forEach((n, i) => { if (n.rag) return; n.pos.set(...w.at[i]); n.release(999); });
+        g.errands.refresh(); g.hooks.refreshTasks && g.hooks.refreshTasks();
+        g.office.passed = {}; g.office.wasZero = g.office.isZero();
+        g.office.draw(); g.office.drawSign();
+      },
+    };
+    delete s.achievements.zero;
+    // reading email for the first time is a job done and an achievement, with a score each: not what is counted here
+    s.tasks.email = 1; s.achievements.inbox = 1;
+    s.mailI = Math.max(1, s.mailI || 0); // the first email he ever reads is always the same one: this is not about that
+  });
+  const iz = () => E(() => window.__iz.see());
+  const toDesk = async () => { await tp(-18.1, 0.2, -16.6, 0, -0.4); await until(() => window.__dustin.office.inside, null, 5000); };
+  // out of the office door and back to the desk: what the exit brought, and what it left behind the sign
+  const stepOut = async () => {
+    const b = await E(() => window.__dustin.save.inbox);
+    await tp(-16.4, 0.2, -10, 0);
+    await until(() => !window.__dustin.office.inside, null, 5000);
+    const a = await E(() => ({ rose: window.__dustin.save.inbox, add: window.__dustin.office.lastAdd, held: window.__dustin.office.lastHeld }));
+    await toDesk();
+    return { rose: a.rose - b, add: a.add, held: a.held };
+  };
+  // E on the next thing at the computer: an email read, or one that wants an answer offered, or nothing left to read
+  const readOne = async () => {
+    const n = await E(() => { window.__nt = document.querySelector('#toasts').textContent; return window.__dustin.save.mailI; });
+    await page.keyboard.press('KeyE');
+    await until((n) => { const g = window.__dustin; return g.save.mailI > n || (g.mode === 'dialogue' && !!g.ui._dlg) || document.querySelector('#toasts').textContent !== window.__nt; }, n, 5000);
+  };
+
+  // the afternoon. The truck has been ignored and is a notch along, the lights have been ignored, Chadwick's has
+  // not come up yet, and there is a great deal of junk
+  await E(() => { const g = window.__dustin; window.__iz.hold(null); window.__iz.day(1, { truck: { step: 0, notch: 1 }, lights: true, mylight: null }); g.save.inbox = 300; g.rage = 30; g.office.draw(); });
+  await toDesk();
+  const z0 = await iz();
+  check(z0.burning === 'truck lights' && z0.monitor === 2 && z0.unread === 300 && z0.waiting > 0 && !z0.isZero, 'two ignored emails are burning on the monitor, over three hundred unread', JSON.stringify(z0));
+  // the big red key, on the keyboard beside the monitor
+  await tp(-17.28, 0.2, -16.9, 0, -0.56);
+  const zKey = await iz();
+  check(zKey.prompt.includes('Archive everything'), 'the big red key on his keyboard is a thing to use: Archive everything', zKey.prompt);
+  await page.keyboard.press('KeyE');
+  check(await until(() => !!window.__dustin.office.lastArchive, null, 5000), 'E presses it');
+  const z1 = await E(() => ({ ...window.__iz.see(), last: window.__dustin.office.lastArchive, imp: window.__dustin.story.get('imp:mylight') }));
+  await shot('53d-archive');
+  check(z1.inbox === z1.waiting && z1.inbox < 300 && z1.last.junk === 300 - z1.inbox && z1.toasts.includes(`Archived ${300 - z1.inbox} emails.`), 'all the junk goes at once: the number falls to the story\'s and the errands\' email still waiting', JSON.stringify({ inbox: z1.inbox, waiting: z1.waiting, last: z1.last, toasts: z1.toasts }));
+  check(z1.rage > 0 && z1.rage <= 30, 'and it costs no patience and gives none back: nothing was read', String(z1.rage));
+  check(z1.burning === '' && z1.monitor === 0 && z1.dark === 'truck lights mylight' && z1.imp === 'open' && z1.last.dark === 3, 'the burning ones go with it, and the one not offered yet: off the monitor\'s count, and dark', JSON.stringify(z1));
+  check(z1.zeros === z0.zeros && !z1.isZero && z1.zero === undefined, 'that is not inbox zero while the day\'s own email is still waiting', JSON.stringify({ zeros: z1.zeros, waiting: z1.waiting }));
+  // dark is not out: the fuse steps on the next exit all the same, and the next step is the visit, not the follow-up
+  const zOut = await stepOut();
+  const z2 = await iz();
+  check(z2.fuse.truck === '2.0' && z2.fuse.lights === '2.0' && z2.fuse.mylight === '0.1', 'a dark thread still burns when he leaves the office, and its next step is the visit: it skips the follow-up', JSON.stringify(z2.fuse));
+  check(z2.monitor === 0 && z2.burning === '' && zOut.add > 0, 'while the monitor says nothing is burning. It is lying', JSON.stringify({ monitor: z2.monitor, dark: z2.dark, out: zOut }));
+  const zVis = await E(() => {
+    const g = window.__dustin, F = g.fuses, n = g.npcs.find((x) => x.id === 'steve'), at = [n.pos.x, n.pos.y, n.pos.z];
+    n.pos.set(-13.5, 0.05, -19.5); window.__iz.hold('steve');
+    F.coolT = 0; F.update(0.1);
+    const out = { id: F.visit && F.visit.id, who: F.visit && F.visit.npc.id };
+    // and answering it there still works
+    F.close('truck', 'met');
+    out.imp = g.story.get('imp:truck'); out.dark = F.dark().map((x) => x.id).join(' '); out.visit = !!F.visit;
+    n.pos.set(...at); window.__iz.hold(null);
+    return out;
+  });
+  check(zVis.id === 'truck' && zVis.who === 'steve' && zVis.imp === 'met' && zVis.dark === 'lights mylight' && !zVis.visit, 'its sender still comes to find him about it, and it can still be answered there', JSON.stringify(zVis));
+  // archive again (he stepped out, so there is more), then answer what is left: that is inbox zero
+  await E(() => { const g = window.__dustin; g.office.lastArchive = null; g.rage = 40; });
+  await tp(-17.28, 0.2, -16.9, 0, -0.56);
+  await page.keyboard.press('KeyE');
+  await until(() => !!window.__dustin.office.lastArchive, null, 5000);
+  await toDesk();
+  const z3 = await iz();
+  for (let i = 0; i < 40 && !(await E(() => window.__dustin.office.isZero())); i++) { await gsleep(0.25); await readOne(); }
+  check(await until((n) => window.__dustin.office.zeros === n + 1, z3.zeros, 5000), 'archive, then read what is left: inbox zero is reached', JSON.stringify(await iz()));
+  const z4 = await iz();
+  await shot('53e-zero');
+  check(z4.inbox === 0 && z4.waiting === 0 && z4.read - z3.read >= z3.inbox && z3.inbox === z3.waiting, 'by reading the story\'s and the errands\' email, which the key left', JSON.stringify({ before: [z3.inbox, z3.waiting, z3.read], after: [z4.inbox, z4.waiting, z4.read] }));
+  check(z4.rage <= 1 && z4.score - z3.score === 600 && z4.ach, 'the moment: patience back to nothing, +500, and the achievement (Inbox Zero)', JSON.stringify({ rage: z4.rage, score: z4.score - z3.score, ach: z4.ach }));
+  check(z4.zero === 2, 'and the day remembers it, with how many dark threads were still burning', JSON.stringify(z4.zero));
+  const zCards = await E(() => { const g = window.__dustin, c = window.__iz.cards(); g.save.story.flags.zero = true; const honest = window.__iz.cards(); g.save.story.flags.zero = 1; const one = window.__iz.cards(); g.save.story.flags.zero = 2; return { c, honest, one }; });
+  check(/Dustin reached inbox zero today\.\n2 of them were still burning\./.test(zCards.c) && !/It lasted until he left the room/.test(zCards.c) && /One of them was still burning\./.test(zCards.one), 'zero with threads gone dark is a card in the ending', zCards.c);
+  check(/Dustin reached inbox zero today\.\nIt lasted until he left the room\./.test(zCards.honest) && !/still burning/.test(zCards.honest), 'and an honest zero is another', zCards.honest);
+  // with nothing left, E at the computer reads nothing, and it is not the moment again
+  await gsleep(0.25); await readOne();
+  const z5 = await iz();
+  check(z5.read === z4.read && z5.inbox === 0 && z5.zeros === z4.zeros && /No new email\./.test(z5.toasts), 'at zero there is nothing to read', JSON.stringify({ read: z5.read, zeros: z5.zeros, toasts: z5.toasts }));
+  // it lasts until he leaves the room; and the calm is once an act, however often he gets back there
+  const zGone = await stepOut();
+  check(zGone.rose > 0 && !(await E(() => window.__dustin.office.isZero())), 'it lasts until he steps out of his office', JSON.stringify(zGone));
+  await E(() => { const g = window.__dustin; g.office.lastArchive = null; g.rage = 40; });
+  await tp(-17.28, 0.2, -16.9, 0, -0.56);
+  await page.keyboard.press('KeyE');
+  check(await until((n) => window.__dustin.office.zeros === n + 1, z5.zeros, 5000), 'the key alone gets him back there, with nothing else waiting');
+  const z6 = await iz();
+  check(z6.rage > 20 && z6.score === z5.score, 'but the calm and the +500 come once an act', JSON.stringify({ rage: z6.rage, score: z6.score - z5.score }));
+  // the evening is another act: step out, come back, and zero there (by the key, and whatever of the evening's own
+  // email is left to read) is the calm again
+  await E(() => { window.__iz.hold(null); window.__dustin.story.setAct(2); });
+  await stepOut();
+  const z7 = await E(() => { const g = window.__dustin; g.office.lastArchive = null; g.rage = 20; return window.__iz.see(); });
+  await tp(-17.28, 0.2, -16.9, 0, -0.56);
+  await page.keyboard.press('KeyE');
+  await until(() => !!window.__dustin.office.lastArchive, null, 5000);
+  await toDesk();
+  for (let i = 0; i < 40 && !(await E(() => window.__dustin.office.isZero())); i++) { await gsleep(0.25); await readOne(); }
+  await until((n) => window.__dustin.office.zeros === n + 1, z7.zeros, 5000);
+  const z8 = await iz();
+  check(!z7.isZero && z8.zeros === z7.zeros + 1 && z8.rage <= 1 && z8.score - z7.score === 500, 'in the next act it is the calm and the +500 again', JSON.stringify({ zeros: [z7.zeros, z8.zeros], rage: z8.rage, score: z8.score - z7.score }));
+
+  // Out of Office: the sign on the outside of his door
+  await E(() => { const g = window.__dustin; window.__iz.hold(null); window.__iz.day(1, { truck: { step: 0, notch: 0 } }); g.save.inbox = 100; g.office.draw(); });
+  await tp(-15.35, 0.2, -12.3, 0, -0.2);
+  await until(() => !window.__dustin.office.inside, null, 5000);
+  const o0 = await iz();
+  check(o0.prompt.includes('Hang the sign: OUT') && o0.sign === 'IN' && !o0.up, 'the sign on the outside of his office door says he is in, and can be hung', JSON.stringify({ prompt: o0.prompt, sign: o0.sign }));
+  await page.keyboard.press('KeyE');
+  check(await until(() => !!window.__dustin.story.get('ooo'), null, 5000), 'E hangs it: OUT');
+  await gsleep(0.3);
+  const o1 = await iz();
+  await shot('53f-out-of-office');
+  check(o1.sign === 'OUT' && o1.uses === 1 && o1.prompt.includes('Take the sign down') && /HR has read the sign/.test(o1.toasts), 'and it says so, to him and to HR', JSON.stringify({ sign: o1.sign, prompt: o1.prompt, toasts: o1.toasts }));
+  check(o1.file === o0.file + 1 && o1.floor === 1, 'HR notices: a mark on the file', `${o0.file} -> ${o1.file}, floor ${o1.floor}`);
+  await toDesk();
+  const oOut = await stepOut();
+  const o2 = await E(() => {
+    const g = window.__dustin, w = g.wanted, F = g.fuses;
+    // a long quiet spell in his office, where the file wears off fastest
+    w.quietT = 0; w.update(600);
+    // and a thread somebody makes while it is up
+    F.create({ id: 'smokeooo', from: 'A Test', who: 'nobody', subj: 'Held behind the sign' });
+    return window.__iz.see();
+  });
+  check(oOut.rose === 0 && oOut.add === 0 && oOut.held > 0 && o2.inbox === o1.inbox && o2.held.junk === oOut.held, 'with the sign up, leaving the office leaves the number as it was: what would have come is held', JSON.stringify({ out: oOut, inbox: [o1.inbox, o2.inbox], held: o2.held }));
+  check(o1.fuse.truck === '0.1' && o2.fuse.truck === '1.0', 'what he has ignored burns all the same: it is an inbox, not a holiday', JSON.stringify([o1.fuse, o2.fuse]));
+  check(o2.file === 1, 'the mark does not wear off while the act lasts', String(o2.file));
+  check(o2.burning === 'truck' && o2.held.mail.length === 1 && o2.held.mail[0].id === 'smokeooo', 'an email that wants an answer does not arrive either: it waits behind the sign', JSON.stringify(o2.held));
+  // the act changes: the sign comes down by itself and everything behind it arrives at once
+  const o3 = await E(() => {
+    const g = window.__dustin, w = g.wanted;
+    g.story.setAct(2);
+    const out = window.__iz.see();
+    w.quietT = 0; w.update(600);
+    return { ...out, later: g.save.wanted, down: g.office.lastDown };
+  });
+  check(!o3.up && o3.sign === 'IN' && o3.inbox === o2.inbox + oOut.held && o3.held === null && o3.down.junk === oOut.held, 'when the act changes the sign comes down by itself, and the held email arrives at once', JSON.stringify({ sign: o3.sign, inbox: [o2.inbox, o3.inbox], down: o3.down }));
+  check(o3.burning.split(' ').includes('smokeooo') && o3.down.mail === 1, 'the one that wants an answer with it, burning from now', o3.burning);
+  check(o3.later < 1 && o3.floor === 0, 'and the mark can wear off like any other', `${o3.file} -> ${o3.later}`);
+  // the second time in a day HR notices twice as hard; and he can take it down himself
+  const o4 = await E(() => {
+    const g = window.__dustin, o = g.office;
+    g.save.wanted = 0; g.save.hr.record = 0;
+    o.sign();
+    const up = window.__iz.see();
+    o.arrive(7);
+    const inbox = g.save.inbox;
+    o.sign();
+    return { up, down: window.__iz.see(), rose: g.save.inbox - inbox };
+  });
+  check(o4.up.up && o4.up.uses === 2 && o4.up.file === 2 && o4.up.floor === 2, 'the second time in a day it is two marks', JSON.stringify({ uses: o4.up.uses, file: o4.up.file, floor: o4.up.floor }));
+  check(!o4.down.up && o4.down.sign === 'IN' && o4.rose === 7 && o4.down.floor === 2, 'E again takes it down, and what it held arrives; the marks stay until the act changes', JSON.stringify({ sign: o4.down.sign, rose: o4.rose, floor: o4.down.floor }));
+  await E(() => window.__iz.back());
+  const zEnd = await iz();
+  check(!zEnd.up && zEnd.sign === 'IN' && zEnd.dark === '' && zEnd.zero === undefined && !zEnd.ach, '(and the day is as it was)', JSON.stringify({ sign: zEnd.sign, dark: zEnd.dark, zero: zEnd.zero, burning: zEnd.burning }));
   await calm();
   const cat = await E(() => window.__dustin.catPos());
   await tp(cat.x, cat.y, cat.z + 1.3, 0, -0.6);
