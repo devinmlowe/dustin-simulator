@@ -1746,8 +1746,11 @@ async function house(browser) {
   check(await until((n) => window.__dustin.office.zeros === n + 1, z5.zeros, 5000), 'the key alone gets him back there, with nothing else waiting');
   const z6 = await iz();
   check(z6.rage > 20 && z6.score === z5.score, 'but the calm and the +500 come once an act', JSON.stringify({ rage: z6.rage, score: z6.score - z5.score }));
-  // the evening is another act: zero there, by the key and whatever of the evening's own email is left to read, is the calm again
-  const z7 = await E(() => { const g = window.__dustin; window.__iz.hold(null); g.story.setAct(2); g.office.lastArchive = null; g.rage = 20; return window.__iz.see(); });
+  // the evening is another act: step out, come back, and zero there (by the key, and whatever of the evening's own
+  // email is left to read) is the calm again
+  await E(() => { window.__iz.hold(null); window.__dustin.story.setAct(2); });
+  await stepOut();
+  const z7 = await E(() => { const g = window.__dustin; g.office.lastArchive = null; g.rage = 20; return window.__iz.see(); });
   await tp(-17.28, 0.2, -16.9, 0, -0.56);
   await page.keyboard.press('KeyE');
   await until(() => !!window.__dustin.office.lastArchive, null, 5000);
@@ -1755,7 +1758,7 @@ async function house(browser) {
   for (let i = 0; i < 40 && !(await E(() => window.__dustin.office.isZero())); i++) { await gsleep(0.25); await readOne(); }
   await until((n) => window.__dustin.office.zeros === n + 1, z7.zeros, 5000);
   const z8 = await iz();
-  check(z8.zeros === z7.zeros + 1 && z8.rage <= 1 && z8.score - z7.score === 500, 'in the next act it is the calm and the +500 again', JSON.stringify({ zeros: [z7.zeros, z8.zeros], rage: z8.rage, score: z8.score - z7.score }));
+  check(!z7.isZero && z8.zeros === z7.zeros + 1 && z8.rage <= 1 && z8.score - z7.score === 500, 'in the next act it is the calm and the +500 again', JSON.stringify({ zeros: [z7.zeros, z8.zeros], rage: z8.rage, score: z8.score - z7.score }));
 
   // Out of Office: the sign on the outside of his door
   await E(() => { const g = window.__dustin; window.__iz.hold(null); window.__iz.day(1, { truck: { step: 0, notch: 0 } }); g.save.inbox = 100; g.office.draw(); });
