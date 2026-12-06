@@ -196,7 +196,8 @@ export const HEARD = [
 // ----------------------------------------------------------------- email ---
 // The number on Dustin's monitor. Reading one takes it down by one. Leaving
 // the office puts it up by somewhere between `more[0]` and `more[1]`.
-export const INBOX = { start: 247, more: [20, 150] };
+// Sitting through HR's presentation puts it up by `slide` on every slide instead.
+export const INBOX = { start: 247, more: [20, 150], slide: 12 };
 
 // Email that keeps up with the day. These arrive in the order written, each once
 // its act has opened (and `needs`, as for an errand, if it has one), and are read

@@ -118,6 +118,11 @@ time of day, and what that person must not give away yet. The story's own scenes
   more unread, and a new email that wants an answer), unless it is Marge or Mrs.
   Pennington-Voss, who go to HR. By the evening Other Dustin answers it for you, and gets
   thanked for it. A reply at any point stops it.
+  HR's presentation turns it round. Walking out of the training costs no email and burns
+  nothing, and neither does the next walk out of the office after it. Sitting through it is
+  what costs: twelve more unread on every slide, counted on a badge in the slide's corner
+  (the monitor is behind his chair), and when it is over everything ignored burns once, as
+  if he had stepped out.
 - **The roof** (the ladder up the outside of the east wall): an air handler to kick,
   somebody's lunch, a way up onto the shop roof, and a dumpster a long way below.
 - Tall-guy problems: Dustin hits his head on every door unless you duck, and now and then

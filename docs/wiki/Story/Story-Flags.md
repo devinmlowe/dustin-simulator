@@ -36,6 +36,7 @@ Everything the game records about the day's story, for checking a page against t
 | `fuse:{id}` | `{ step, notch, mail }` | `fuses` | How far along an ignored email is: the step (0 to 2), the notches burnt in it, and, for a thread made during the day, what it is | `fuses`, `office.triage` (the follow-up) |
 | `odAnswered` | the sender's name | `fuses.spend` | Other Dustin answered an ignored email in the evening; whose was first | `BRIEF` (Other Dustin), ending |
 | `said:{id}` | 1 | `office.lineFor` | Its sender has mentioned it in person | `office.lineFor` |
+| `hrPass` | 1, or 2 once he has been told | `wanted.end` | An HR scene has ended: the next walk out of his office brings no email and burns nothing | `office.update` (which clears it) |
 | `allFloor` | a number (cleared when the act changes) | `wanted.hold` (Reply All) | Marks held on the HR file: it cannot go below this, up to 3 counted together with the day's write-ups | `wanted.level` |
 
 </details>
