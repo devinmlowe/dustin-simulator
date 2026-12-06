@@ -12,7 +12,8 @@
     "smoke:fast": "node scripts/smoke.cjs --fast",
     "smoke:parallel": "node scripts/smoke.cjs --parallel",
     "wiki:links": "node scripts/wiki-links.mjs",
-    "wiki:check": "node scripts/wiki-links.mjs --check"
+    "wiki:check": "node scripts/wiki-links.mjs --check",
+    "changelog": "node scripts/changelog.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
