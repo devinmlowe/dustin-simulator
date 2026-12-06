@@ -14,7 +14,7 @@ in this folder, read from `main`.
 | Dispatch on park | `needs-owner` added | `docs/issue-dispatch.md` | the same as Dispatch |
 | Work | `agent-ready` added | `docs/issue-agent.md` | a pull request that auto-merges, which closes the issue; or `needs-owner` |
 | Docs audit | weekly | `docs/docs-audit.md` | a `docs:` pull request fixing what drifted; `docs-audit` issues for what it cannot settle |
-| Retro | weekly | `docs/issue-retro.md` | a `docs:` pull request with the week's ledger and up to three changes to the guides; `retro` issues for what it may not change |
+| Retro | weekly | `docs/issue-retro.md` | a `docs:` pull request with the week's ledger and up to three changes to the guides; a state on every retro note |
 
 The first read by `.github/workflows/issue-triage.yml` (kind and area labels)
 still runs on every new issue, before deep triage looks at it.
@@ -44,18 +44,19 @@ still runs on every new issue, before deep triage looks at it.
 - `docs-audit`: on the weekly docs pull request, and on issues the audit
   files when a page and the code disagree and it cannot tell which is right.
   Deep triage never approves those issues; the owner decides.
-- `retro`: on the weekly retro pull request, and on issues the retro files
-  when the record points at a rule it may not change itself (a "Never", who
-  may add a label). Deep triage never approves those issues; the owner
-  decides.
+- `retro`: on the weekly retro pull request.
 - `from-game`: sent from the feedback form in the game (README, "Feedback
   from inside the game"). Its body starts with `<!-- from-game -->`, which
   counts the same as the label. Deep triage reads it but never approves it,
   whoever opened it; the owner adds `approved` to the ones worth building.
 - `tracking`: collects sub-issues; never built. The dispatcher closes it when
   every sub-issue is closed.
-- `run-log`: on issue #124 only, where sessions leave their entries. It is
-  also `no-pipeline`: never triaged, queued or built.
+- `retro-note`: a session's look back at its own run, filed as an issue
+  when the session ends. Always with `no-pipeline`: never triaged, queued or
+  built. The retro gives each one a state: `retro-candidate` (open, waiting
+  for a second run to say the same), `retro-acted` (closed, it led to a
+  change), `retro-owner` (open, for the owner to decide), `retro-declined`
+  (closed, nothing to act on).
 - `no-pipeline`: the owner handles it by hand, usually because the change is
   under `.github/`, which work sessions never touch. Deep triage, dispatch
   and the work task all leave it alone. The owner adds it.
@@ -123,26 +124,36 @@ next issue if nothing is being built.
 - Two parked issues pause the queue. It starts again when one of them is
   merged or released.
 
-## The run log
+## Retro notes
 
-Every task session ends by adding one short entry to issue #124: what it
-did, what went well, what cost time, and whether its guide was the reason
-(`docs/issue-run-log.md`). The session that just did the work knows why it
-went the way it did; the labels and check runs only show that it did. The
-entries are raw material. Nothing acts on one alone: the weekly retro reads
-them together, keeps a digest in its ledger, and looks for what repeats.
+Every task session ends by filing one short issue, labelled `retro-note`
+and `no-pipeline`: what it did, what went well, what cost time, and whether
+its guide was the reason (`docs/issue-retro-notes.md`). It names the issues
+and pull requests the run touched, so the note shows on their timelines. The
+session that just did the work knows why it went the way it did; the labels
+and check runs only show that it did.
+
+A note is raw material, and nothing acts on one alone. The weekly retro
+reads the open ones together and gives each a state. To see what is waiting
+on you, list open issues labelled `retro-owner`; to see what the retro is
+watching, `retro-candidate`.
+
+The first read (`issue-triage.yml`) still runs on a note when it is opened
+and may add a kind label. That is harmless, and changing it means a change
+under `.github/`.
 
 ## How the guides change
 
 The retro is the feedback loop. Each week it counts wins and losses from
-GitHub's own record, reads the run log beside it, writes them to `docs/retro/<date>.md`, and changes a
+GitHub's own record, reads the retro notes beside it, writes them to `docs/retro/<date>.md`, and changes a
 guide only when the same cause lies behind losses on two or more issues. Its
 pull request merges by itself, like the docs audit's: the owner does not
 approve changes to the guides. What keeps it in bounds is in
 `docs/issue-retro.md`: three changes a week at most, ten lines of growth per
 guide, a check in later weeks on whether each change worked, and a list of
 rules it may not touch (every "Never", who may add which label, the retro's
-own guide). Those it raises as `retro` issues for the owner.
+own guide). Notes that point at those it labels `retro-owner` and leaves
+open for the owner.
 
 ## What this cannot enforce
 

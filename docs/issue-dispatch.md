@@ -3,6 +3,10 @@
 What the dispatch task does: keep exactly one approved issue being built at a
 time, and keep that one slot from being held by work nobody is doing. See `docs/issue-automation.md` for how it fits with the other tasks.
 
+A run started by the closing of an issue labelled `retro-note` has nothing
+to do: the retro closes notes, and a note is not work. Stop at once, and
+file no note.
+
 ## 1. Close finished tracking issues
 
 For each open issue labelled `tracking` that has sub-issues: if every
@@ -102,18 +106,18 @@ the same news is not sent on every event.
 Say what happened or what is waiting, and since when. Beyond step 2, do not
 fix, retry or relabel anything.
 
-## 6. Log the run
+## 6. File a retro note
 
-Before the session ends, however it ends, add its entry to the run log:
-`docs/issue-run-log.md` says when, where and what. This is the one comment
-this task makes outside the issues it is working on.
+Before the session ends, however it ends, file its retro note:
+`docs/issue-retro-notes.md` says when, where and what. This is the one issue
+this task opens for itself.
 
 ## Never
 
 - Add `agent-ready` to more than one issue, or to an issue without
   `approved`.
 - Add or remove `approved`, or edit or close an issue other than in step 1.
-- Comment on an issue other than in steps 1, 2 and 6, or remove `agent-ready`
+- Comment on an issue other than in steps 1 and 2, or remove `agent-ready`
   other than in step 2.
 - Remove `needs-owner`. Only the owner does.
 - Touch a pull request.

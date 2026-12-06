@@ -96,11 +96,11 @@ If it opened a pull request or filed an issue, send the owner one push
 notification: the pull request, the issues, and how many pages it read.
 Otherwise send nothing.
 
-## 7. Log the run
+## 7. File a retro note
 
-Before the session ends, however it ends, add its entry to the run log:
-`docs/issue-run-log.md` says when, where and what. This is the one comment
-this task makes outside the issues it is working on.
+Before the session ends, however it ends, file its retro note:
+`docs/issue-retro-notes.md` says when, where and what. This is the one issue
+this task opens for itself.
 
 ## Never
 
@@ -109,5 +109,4 @@ this task makes outside the issues it is working on.
   page that would be left empty stays, with a line saying where its content
   went, for the owner to remove.
 - Edit a file another open pull request is changing.
-- Add `approved` or `agent-ready`, or comment on issues other than its own
-  and the run log.
+- Add `approved` or `agent-ready`, or comment on issues other than its own.
