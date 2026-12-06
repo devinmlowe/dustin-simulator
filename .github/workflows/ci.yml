@@ -2,7 +2,9 @@ name: CI
 
 # `test` and the four `smoke (...)` jobs are required checks on main: a pull
 # request cannot merge until they pass. No `paths:` filter, because a required
-# check that never reports blocks the merge forever. The rules name each job,
+# check that never reports blocks the merge forever. Instead every job runs,
+# and when only documentation changed (.github/scripts/changes.sh) its slow
+# steps are skipped: the build and the smoke run. The rules name each job,
 # so a change to the smoke matrix below needs the same change in the rules
 # (Settings, Rules; .github/rulesets/main.json is the copy).
 on:
@@ -29,6 +31,13 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+          # two commits, so changes.sh can compare with the one before
+          fetch-depth: 2
+      - id: changes
+        run: .github/scripts/changes.sh
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 22
@@ -37,11 +46,14 @@ jobs:
       # The wiki in docs/wiki: every link resolves, every page is within five
       # links of Home, and the backlinks are up to date (npm run wiki:links).
       - run: npm run wiki:check
-      - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      - if: steps.changes.outputs.game == 'true'
+        run: npm run build
+      - if: steps.changes.outputs.game == 'true'
+        run: npx playwright install --with-deps chromium
       # --retry: a run that fails is made once more, and a pass on the second
       # attempt says so in a warning on the job and in its summary.
       - id: smoke
+        if: steps.changes.outputs.game == 'true'
         run: npm run smoke:fast -- --retry
       - if: failure() || steps.smoke.outputs.second_attempt
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
@@ -69,14 +81,26 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+          # two commits, so changes.sh can compare with the one before
+          fetch-depth: 2
+      - id: changes
+        run: .github/scripts/changes.sh
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+      - if: steps.changes.outputs.game == 'true'
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      - if: steps.changes.outputs.game == 'true'
+        run: npm ci
+      - if: steps.changes.outputs.game == 'true'
+        run: npm run build
+      - if: steps.changes.outputs.game == 'true'
+        run: npx playwright install --with-deps chromium
       - id: smoke
+        if: steps.changes.outputs.game == 'true'
         run: npm run smoke -- --only="$GROUP" --retry
         env:
           GROUP: ${{ matrix.group }}
