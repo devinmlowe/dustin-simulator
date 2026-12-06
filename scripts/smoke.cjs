@@ -952,7 +952,7 @@ async function first(browser) {
   await calm();
 
   // sending email (the whole of it is in the house group): F at the computer opens Compose, and a send is remembered.
-  // Nothing in the game can be sent yet, so the email is one of this run's own, on the game's own list.
+  // The email is one of this run's own, on the game's own list (the ones in the game depend on the day).
   await W(() => { const g = window.__dustin; g.outbox.list.push({ id: 'smokefast', to: 'Nobody', subj: 'A test', reply: { subj: 'Re: A test' } }); window.__sf = { ach: g.save.achievements.sent }; });
   await tp(-18.1, 0.2, -16.6, 0, -0.4);
   await until(() => /send/.test(document.querySelector('#prompt').textContent), null, 5000);
@@ -1637,8 +1637,8 @@ async function house(browser) {
   check(fzEnd.burning === '' && fzEnd.monitor === 0 && fzEnd.imp.favour === 'all', '(and the day is as it was)', JSON.stringify(fzEnd));
   section('sending email');
   // At the computer E reads and F sends. A send gives patience back, does what it says, and plants a reply: a thread
-  // that arrives the next time he leaves the office, and burns from then. Nothing in the game can be sent yet (the
-  // emails are issues of their own, and add to this section), so the two here are this run's, on the game's own list.
+  // that arrives the next time he leaves the office, and burns from then. The loop is checked with two emails of this
+  // run's own, on the game's own list; the ones in the game (each an issue of its own) follow, Kyle's first.
   await calm();
   await E(() => {
     const g = window.__dustin, L = g.outbox.list, f = g.save.story.flags;
@@ -1767,6 +1767,138 @@ async function house(browser) {
     return res;
   });
   check(obFresh.before >= 5 && obFresh.after === 0 && obFresh.listed === 0 && obFresh.burning === 0 && obFresh.monitor === 0, 'a new day forgets all of it: what was sent, what was said, and the replies, arrived or on their way', JSON.stringify(obFresh));
+  // --- a favour, from Kyle: the first email there is to send. He finishes the errand Dustin is on, for half its
+  // points, and how it went follows from how many times he has been asked today and whether the fog machine is settled.
+  await E(() => {
+    const g = window.__dustin, s = g.save, f = s.story.flags;
+    window.__ob.clear();
+    window.__fz.day(0);
+    window.__fz.hold(null);
+    const mine = (k) => /^(imp|fuse|said):re:kyle|^(sent|told):kyle$|^kyle(Ask|Out)$|^outQ$|^fog$/.test(k);
+    const put = (into, from) => { for (const k of Object.keys(into)) delete into[k]; Object.assign(into, from); };
+    const kyle = g.outbox.list.find((x) => x.id === 'kyle'), npc = g.npcs.find((x) => x.id === 'kyle');
+    window.__ky = {
+      was: { errands: JSON.stringify(s.errands), track: s.track, score: s.score, stats: JSON.stringify(s.stats), ach: JSON.stringify(s.achievements), flags: Object.fromEntries(Object.entries(f).filter(([k]) => mine(k))), inbox: s.inbox },
+      // a day with these errands going and no others started, nothing asked of Kyle yet, and the fog machine as given
+      day(on = [], fog) {
+        for (const k of Object.keys(f)) if (mine(k)) delete f[k];
+        if (fog) f.fog = fog;
+        s.errands = {};
+        for (const id of on) s.errands[id] = { st: 1, step: 0, have: 0 };
+        s.track = on[0] || null;
+        g.outbox.last = null;
+        g.fuses.last = null;
+        g.office.draw();
+      },
+      listed: () => g.outbox.listed().map((x) => x.id).join(' '),
+      subj: () => (kyle ? kyle.subj(g.outbox.facts()) : ''),
+      // how an ask stands: the flags, the errand, and what Dustin got for it
+      see(id, before) {
+        const e = g.errands.list.find((x) => x.id === id), b = g.ui.el.banner.children;
+        return { out: f.kyleOut, ask: f.kyleAsk, st: g.errands.state(id).st, rose: s.score - before, half: e.reward / 2, thread: (g.outbox.last || {}).thread, fell: (g.outbox.last || {}).fell, sub: b[2].textContent, reward: b[3].textContent, subjs: (f.outQ || []).map((x) => x.subj) };
+      },
+      // one more errand going, and Kyle asked to finish it
+      ask(id) {
+        s.errands[id] = { st: 1, step: 0, have: 0 };
+        s.track = id;
+        const before = s.score;
+        g.outbox.send(kyle);
+        return this.see(id, before);
+      },
+      asks(ids) { return ids.map((id) => this.ask(id)); },
+      // the cards for a day with nothing else in it but this
+      cards() {
+        const t = s.tasks, all = s.story.flags;
+        s.tasks = { diva: 1, cable: 1, ghost: 1, pigeons: 1 };
+        s.story.flags = Object.fromEntries(Object.entries(all).filter(([k]) => mine(k) && k !== 'fog'));
+        try { return g.hooks.endingLines('good').join(' | '); } finally { s.tasks = t; s.story.flags = all; }
+      },
+      threads: () => Object.fromEntries(Object.keys(f).filter((k) => k.startsWith('imp:re:kyle')).map((k) => [k.slice(12), f[k]])),
+      said: () => { const l = g.outbox.lineFor(npc); return l ? l.t : null; },
+      brief: () => g.story.brief(npc),
+      back() {
+        for (const k of Object.keys(f)) if (mine(k)) delete f[k];
+        Object.assign(f, this.was.flags);
+        s.errands = JSON.parse(this.was.errands);
+        s.track = this.was.track;
+        s.score = this.was.score; g.ui.setScore(s.score);
+        put(s.stats, JSON.parse(this.was.stats));
+        put(s.achievements, JSON.parse(this.was.ach));
+        s.inbox = this.was.inbox;
+        g.outbox.last = null;
+        g.ui.el.banner.hidden = true;
+        g.errands.refresh();
+        g.office.draw();
+      },
+    };
+  });
+  // Compose offers Kyle while an errand is going that is not somebody's thank-you, and names the errand
+  const kyList = await E(() => {
+    const K = window.__ky, g = window.__dustin, out = {};
+    K.day([]); out.none = K.listed();
+    K.day(['report']); out.report = K.listed();
+    K.day(['comp']); out.comp = K.listed();
+    K.day(['report', 'comp']); out.both = K.listed();
+    K.day(['report', 'cupcake']); out.mixed = K.listed(); out.mixedSubj = K.subj(); // the one he is on is Marge's: Kyle takes the other
+    K.day(['coffee']); g.save.track = 'dogs'; out.dogs = K.listed(); // the dogs are on the tracker: an errand is going all the same
+    K.day(['coffee']); out.one = K.listed(); out.subj = K.subj(); out.brief = K.brief(); out.said = K.said();
+    g.rage = 40;
+    return out;
+  });
+  check(kyList.none === '' && kyList.report === '' && kyList.comp === '' && kyList.both === '', 'Compose does not offer Kyle with no errand going, or when the only ones going are thank-yous (the report, the comp)', JSON.stringify(kyList));
+  check(kyList.one === 'kyle' && kyList.subj === 'A favour (A Coffee For The Room)' && kyList.dogs === 'kyle' && kyList.mixed === 'kyle' && kyList.mixedSubj === 'A favour (Something Sweet)', 'with an errand going it does, and the subject names the errand he would finish: never a thank-you', JSON.stringify({ subj: kyList.subj, mixed: kyList.mixedSubj }));
+  // the first ask, at the computer: sent, and the errand is done, for half
+  await tp(-18.1, 0.2, -16.6, 0, -0.4);
+  await until(() => window.__dustin.office.inside && /send/.test(document.querySelector('#prompt').textContent), null, 5000);
+  const kyScore = await E(() => window.__dustin.save.score);
+  await page.keyboard.press('KeyF');
+  await until(() => { const g = window.__dustin; return g.mode === 'dialogue' && !!g.ui._dlg && g.ui._dlg.who === 'Compose'; }, null, 5000);
+  const kyCmp = await E(() => (window.__dustin.ui._dlg.options || []).map((o) => o.label));
+  await page.keyboard.press('Digit1');
+  await until(() => { const g = window.__dustin; return g.mode === 'play' && !!g.outbox.last; }, null, 5000);
+  const ky1 = await E((before) => { const g = window.__dustin; return { ...window.__ky.see('coffee', before), done: g.errands.doneCount(), fact: g.outbox.facts().done('coffee'), listed: window.__ky.listed(), toasts: document.querySelector('#toasts').textContent, banner: !g.ui.el.banner.hidden, said: window.__ky.said(), again: window.__ky.said(), brief: window.__ky.brief(), cards: window.__ky.cards() }; }, kyScore);
+  check(kyCmp.length === 2 && kyCmp[0] === 'To: Kyle  ·  A favour (A Coffee For The Room)', 'Compose lists it: to Kyle, a favour, and which', kyCmp.join(' | '));
+  check(ky1.st === 2 && ky1.done === 1 && ky1.fact === true && ky1.listed === '', 'sending it finishes the errand: it reads done, and counts as done, and with nothing else going there is nothing more to ask', JSON.stringify({ st: ky1.st, done: ky1.done, listed: ky1.listed }));
+  check(ky1.rose === ky1.half && ky1.rose === 125 && ky1.reward === '+125', 'Dustin gets half its points', JSON.stringify({ rose: ky1.rose, reward: ky1.reward }));
+  check(/Sent: "Kyle\. A favour\."/.test(ky1.toasts) && /Kyle replied before it had finished sending\./.test(ky1.toasts) && ky1.banner && ky1.sub === 'Kyle did it. Bartholomew is directing the coffee.' && ky1.fell === 20, 'it says so: sent, answered before it had finished sending, and the errand\'s own last word with "Kyle did it." in front (10 off the meter for sending, and the errand\'s own 10)', JSON.stringify({ sub: ky1.sub, fell: ky1.fell }));
+  check(ky1.ask === 1 && ky1.out === 'fine' && ky1.thread === 're:kyle:1' && ky1.subjs[0] === 'did i do it right?? (i did it right)', 'the first ask of the day goes fine, and the reply on its way says so', JSON.stringify({ out: ky1.out, subjs: ky1.subjs }));
+  check(kyList.said === null && /^You ASKED me\. Me!/.test(ky1.said || '') && ky1.again === null && !/asked you for a favour/.test(kyList.brief) && /Dustin asked you for a favour today\./.test(ky1.brief), 'Kyle has a line about it the next time they meet, once, and it is in what he is told about the day', JSON.stringify({ said: ky1.said, brief: ky1.brief.slice(-90) }));
+  check(/Kyle ran an errand for Dustin today\./.test(ky1.cards) && !/his way|Kyle broke something/.test(ky1.cards), 'and its ending card is the one for a favour that went fine', ky1.cards.slice(0, 200));
+  await gsleep(0.3); await shot('53f-kyle-did-it');
+  // the second and the third, and every one after: his way, then something else broke
+  const kyMore = await E(() => { const K = window.__ky, a = K.asks(['cupcake', 'sandwich']), cards2 = (K.day([]), K.asks(['coffee', 'cupcake']), K.cards()); K.day([]); return { a, cards2, b: K.asks(['coffee', 'cupcake', 'sandwich', 'form']) }; });
+  const outs = (l) => l.map((x) => x.out).join(' '), halves = (l) => l.every((x) => x.st === 2 && x.rose === x.half);
+  check(outs(kyMore.a) === 'way broke' && kyMore.a[1].ask === 3 && outs(kyMore.b) === 'fine way broke broke' && halves(kyMore.a) && halves(kyMore.b), 'asks one, two and three in a day go fine, his way, and broke (and so does every one after); each errand is done, for half', JSON.stringify({ a: outs(kyMore.a), b: outs(kyMore.b), rose: kyMore.b.map((x) => x.rose) }));
+  check(kyMore.b[3].subjs.join(' | ') === "did i do it right?? (i did it right) | did i do it right?? (i did it my way) | quick question (it's about the other thing) | quick question (it's about the other thing)", 'each is answered by the reply for how it went', kyMore.b[3].subjs.join(' | '));
+  check(/Kyle ran an errand his way\./.test(kyMore.cards2) && !/Kyle ran an errand for Dustin|Kyle broke something/.test(kyMore.cards2), 'after a second ask the card is the one for his way: the latest is the one that counts', kyMore.cards2.slice(0, 200));
+  // the replies arrive with the next walk out; a reload on the way loses nothing
+  await leave();
+  const kyArr = await E(() => { const g = window.__dustin, K = window.__ky; g.fuses.init(); return { burning: g.fuses.burning().map((x) => x.id).join(' '), who: g.fuses.burning().map((x) => x.who).join(' '), cards: K.cards(), inbox: g.save.inbox }; });
+  check(kyArr.burning === 're:kyle:1 re:kyle:2 re:kyle:3 re:kyle:4' && kyArr.who === 'kyle kyle kyle kyle' && !/Kyle broke something|Kyle ran an errand/.test(kyArr.cards), 'the four replies arrive burning, from Kyle; with the latest ask broken and nothing run out yet, no card', JSON.stringify({ burning: kyArr.burning }));
+  // one that went fine, left to its fuse: Kyle comes to find him about it, and that is all
+  const kyFine = await E(() => {
+    const g = window.__dustin, F = g.fuses, inbox = g.save.inbox;
+    F.step('re:kyle:1'); F.step('re:kyle:1');
+    const x = F.def('re:kyle:1'), at = F.at('re:kyle:1').step, visit = x.visit;
+    F.step('re:kyle:1');
+    F.step('re:kyle:2'); F.step('re:kyle:2'); F.step('re:kyle:2');
+    return { at, visit, way: F.def('re:kyle:2').visit, last: F.last, threads: window.__ky.threads(), rose: g.save.inbox - inbox, cards: window.__ky.cards() };
+  });
+  check(kyFine.at === 2 && /favour/.test(kyFine.visit) && /My way/.test(kyFine.way) && kyFine.threads['1'] === 'spent' && kyFine.threads['2'] === 'spent' && kyFine.rose === 0 && kyFine.threads['1+'] === undefined && !/Kyle broke something/.test(kyFine.cards), 'a reply to one that went fine, or his way, left to its fuse: Kyle comes to find him with a line about the email, and nothing follows', JSON.stringify(kyFine));
+  // one that broke, answered: nothing. One that broke, left to its fuse: all of it, and the card
+  const kyBroke = await E(() => {
+    const g = window.__dustin, F = g.fuses, K = window.__ky, inbox = g.save.inbox;
+    F.close('re:kyle:3', 'replied');
+    const replied = K.cards();
+    F.step('re:kyle:4'); F.step('re:kyle:4'); F.step('re:kyle:4');
+    return { replied, last: F.last, threads: K.threads(), rose: g.save.inbox - inbox, burning: F.burning().map((x) => x.id).join(' '), cards: K.cards() };
+  });
+  check(!/Kyle broke something/.test(kyBroke.replied), 'a reply to one that broke, answered, earns no card', kyBroke.replied.slice(0, 160));
+  check(kyBroke.last && kyBroke.last.id === 're:kyle:4' && kyBroke.last.how === 'everyone' && kyBroke.rose >= 20 && kyBroke.burning === 're:kyle:4+' && /Kyle broke something while running an errand for Dustin\.\nHe has not said what\. He will\. On headset\./.test(kyBroke.cards), 'left to its fuse it goes the whole way (Kyle replies all, and writes again), and its card is in the ending', JSON.stringify({ last: kyBroke.last, rose: kyBroke.rose, burning: kyBroke.burning }));
+  // with the fog machine settled, every ask is one step kinder
+  const kyFog = await E(() => { const K = window.__ky; K.day([], 'fixed'); const fixed = K.asks(['coffee', 'cupcake', 'sandwich', 'form']); K.day([], 'covered'); const covered = K.asks(['coffee', 'cupcake', 'sandwich']); K.day([], 'left'); return { fixed, covered, left: K.asks(['coffee', 'cupcake', 'sandwich']) }; });
+  check(outs(kyFog.fixed) === 'fine fine way way' && outs(kyFog.covered) === 'fine fine way' && outs(kyFog.left) === 'fine way broke' && halves(kyFog.fixed), 'once the fog machine is settled (fixed, or covered for) asks one to three go fine, fine and his way; left alone, it is no help', JSON.stringify({ fixed: outs(kyFog.fixed), covered: outs(kyFog.covered), left: outs(kyFog.left) }));
+  await E(() => window.__ky.back());
   await E(() => { window.__ob.back(); window.__fz.back(); });
   const obEnd = await E(() => ({ ...window.__fz.see(), list: window.__dustin.outbox.list.length, n0: window.__ob.n0, queued: (window.__dustin.story.get('outQ') || []).length, ach: !!window.__dustin.save.achievements.sent }));
   check(obEnd.burning === '' && obEnd.monitor === 0 && obEnd.list === obEnd.n0 && obEnd.queued === 0 && !obEnd.ach, '(and the day is as it was)', JSON.stringify(obEnd));
