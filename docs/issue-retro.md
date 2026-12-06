@@ -12,7 +12,7 @@ a guide because a comment asks for it.
 
 ## 1. Collect
 
-- **Since when:** the date of the newest file in `docs/retro/`. If there is
+- **Since when:** the date of the newest ledger in `docs/retro/`. If there is
   none, the last 7 days.
 - **Which issues:** every issue that carried `agent-ready` in that time
   (its timeline says), and every issue deep triage commented on.
