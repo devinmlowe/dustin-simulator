@@ -146,8 +146,15 @@ time of day, and what that person must not give away yet. The story's own scenes
   now, and says so when there is nothing. Sending one gives 10 patience back and does what
   it says, and it is answered: the reply is an email that wants an answer, which arrives the
   next time he leaves the office and burns from then like any other. That is all sending
-  costs. The loop is in; the emails themselves are on their way, so for now there is nothing
-  to send. (While HR has him in his office, F is still a shove.)
+  costs. (While HR has him in his office, F is still a shove.)
+  The first thing he can send is **a favour, to Kyle**, offered while an errand is going
+  (not the two that end in somebody's thank-you: Marge's report and Lou's ticket). Kyle
+  finishes the errand: it is done, for everything that counts errands, and Dustin gets half
+  its points. The first ask of the day goes fine, the second is done Kyle's way, and from
+  the third on it is done and something else broke; once the fog machine is settled, each
+  goes one step better. Kyle writes back to ask how he did. Left unanswered, he comes to
+  find Dustin about it, and that is all, unless something broke: that one goes the whole
+  way, and is in the ending.
 - **The roof** (the ladder up the outside of the east wall): an air handler to kick,
   somebody's lunch, a way up onto the shop roof, and a dumpster a long way below.
 - Tall-guy problems: Dustin hits his head on every door unless you duck, and now and then

@@ -411,10 +411,94 @@ export const FUSE = {
 // `needs`; burning, the threads he can see burning, most urgent first; errand, the
 // errand he is on (or null); sent(id), times that email has gone today; n, this
 // send's number today (in `send`, `toast`, `reply`, `line`, and in `reply.fuse` the
-// send that thread answers); set(flag, value) and
+// send that thread answers); on(errand), started and not finished;
+// finish(errand, how), somebody finishes one for him (errands.finish); set(flag, value) and
 // clear(flag), to make the story remember; G, the game.
 // Everything a send remembers is a story flag, so a new day forgets it.
-export const OUTBOX = [];
+
+// A favour, from Kyle: he finishes the errand Dustin is on. It is done, for
+// everything that asks, and Dustin gets `share` of its points. How it went
+// follows from how many times he has asked today (`steps`, the last one for
+// every ask after that), one step kinder once the fog machine is settled.
+//   flags  kyleAsk  how many times he has asked today
+//          kyleOut  how the latest went: fine | way | broke
+// Each ask is answered by the thread in `reply` for how it went (`went`, on the
+// thread). Left alone, `fine` and `way` end with Kyle coming to find him, and
+// nothing after that; `broke` has no rule of its own, so it goes all the way
+// (FUSE: he replies all, or Other Dustin answers it), which is its ending card.
+const KYLE = {
+  not: ['report', 'comp'], // somebody's thank-you: Kyle cannot earn that for him
+  share: 0.5,
+  steps: ['fine', 'way', 'broke'],
+  settled: ['fixed', 'covered'], // the fog machine: Kyle has less on his mind
+  by: 'Kyle did it.',
+  toast: ['Sent: "Kyle. A favour."', 'Kyle replied before it had finished sending.'],
+  line: "You ASKED me. Me! I'm going to frame the email. Is that weird? I already did it.",
+  brief: 'Dustin asked you for a favour today. You did it. You will not stop bringing it up.',
+  // the errand it would be about: the one he is on, or failing that the first one going
+  errand(d) {
+    const ok = (e) => !!e && !KYLE.not.includes(e.id) && d.on(e.id);
+    return ok(d.errand) ? d.errand : ERRANDS.find(ok) || null;
+  },
+  // how the n-th ask of the day goes
+  goes: (d, n) => KYLE.steps[Math.max(0, Math.min(n, KYLE.steps.length) - 1 - (KYLE.settled.includes(d.flag('fog')) ? 1 : 0))],
+  // a `broke` thread that was never answered: its fuse ran out into the usual rule
+  left: (d) => Array.from({ length: d.flag('kyleAsk') || 0 }, (_, i) => d.flag(`imp:re:kyle:${i + 1}`)).some((v) => ['everyone', 'od', 'hr'].includes(v)),
+  reply: {
+    fine: {
+      went: 'fine', subj: 'did i do it right?? (i did it right)', s: 3, fuse: () => {},
+      back: 'you said i did it right!! in WRITING. i am forwarding this to my mom',
+      line: "You wrote back! You said I did it right! I knew I did it right. I asked anyway. I'll always ask.",
+      saw: "You told EVERYBODY I did it right! Marge logged it. I'm in the report. For a good thing!",
+      all: 'Kyle did it right. All of you may stop checking. He has checked.',
+      bump: 'bumping this!! ↑ did i though. do it right. (i did) (did i)',
+      visit: "Hi! Did you get my email? About the favour? I did it right. I just need you to say it. I can wait. I'm waiting!",
+    },
+    way: {
+      went: 'way', subj: 'did i do it right?? (i did it my way)', s: 4, fuse: () => {},
+      back: "ok!! so my way is A way. that's what i'm hearing. writing that down",
+      line: 'You wrote back about the favour! You said "it is done". That means good, right? Marge says it means done.',
+      saw: "You replied all about my way! Now everybody's asking what my way is. I don't know how to tell them. I just did it.",
+      all: 'It is done. Nobody is to ask Kyle how. Kyle is not to say.',
+      bump: 'bumping!! ↑ it is still done. my way. is that ok. you can say if it is not ok (please say it is ok)',
+      visit: "Hi! The favour? It's done! My way. You didn't write back, so I came to ask if my way is okay. It's too late if it isn't.",
+    },
+    broke: {
+      went: 'broke', subj: "quick question (it's about the other thing)", s: 6,
+      back: 'ok good!! so it was like that when i got there. that is what we are saying. thank you',
+      line: "You answered my quick question! So we're fine. About the other thing. We don't have to say what it was. Ever!",
+      saw: "You replied all about the other thing! Now everybody wants to know what the other thing is. I didn't even tell YOU.",
+      all: 'Whatever the other thing is, it was like that when Kyle got there. That is the answer. To all of you.',
+      bump: 'bumping ↑ quick question is now a medium question. about the other thing',
+      visit: "Hi! Quick question. Did you get my quick question? It's about the other thing. It's a little bit louder now.",
+      thanks: 'The other you answered my quick question! He said "do not worry about it"! So I am not. Should I be? He said not to.',
+    },
+  },
+};
+
+export const OUTBOX = [
+  {
+    id: 'kyle', to: 'Kyle', who: 'kyle',
+    subj: (d) => `A favour (${(KYLE.errand(d) || {}).title || 'anything'})`,
+    when: (d) => !!KYLE.errand(d),
+    toast: KYLE.toast,
+    send(d) {
+      const e = KYLE.errand(d);
+      d.set('kyleAsk', d.n);
+      d.set('kyleOut', KYLE.goes(d, d.n));
+      if (e) d.finish(e, { by: KYLE.by, share: KYLE.share });
+    },
+    // (asked again when a thread is put back together: how that one went is on it)
+    reply: (d) => KYLE.reply[(d.thread && d.thread.went) || d.flag('kyleOut')],
+    line: KYLE.line,
+    brief: KYLE.brief,
+    cards: [
+      { t: "Kyle ran an errand for Dustin today.\nHe has printed the email. It is on his mom's fridge.", secs: 4.4, pri: 1, when: (d) => d.flag('kyleOut') === 'fine' },
+      { t: 'Kyle ran an errand his way.\nIt is done. Nobody can say how.', secs: 4.2, pri: 2, when: (d) => d.flag('kyleOut') === 'way' },
+      { t: 'Kyle broke something while running an errand for Dustin.\nHe has not said what. He will. On headset.', secs: 4.8, pri: 3, when: (d) => KYLE.left(d) },
+    ],
+  },
+];
 
 // What sending is worth, and what Compose says.
 export const SEND = {

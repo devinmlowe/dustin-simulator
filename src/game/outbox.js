@@ -43,6 +43,8 @@ export const outbox = {
       flag: (f) => story.get(f), job: (j) => !!save.tasks[j], done: (e) => errands.state(e).st === 2, act: story.act,
       burning: fuses.burning(), // the threads he can see burning, most urgent first
       errand: errands.tracked(), // the errand he is on (the one on the tracker), or null
+      on: (e) => errands.state(e).st === 1, // an errand that has been started and not finished
+      finish: (e, how) => errands.finish(e, how), // somebody finishes an errand (one of ERRANDS) for him: errands.finish
       sent: (id) => story.get('sent:' + id) || 0,
       set: (f, v) => story.set(f, v), clear: (f) => story.clear(f),
       G,
@@ -100,7 +102,8 @@ export const outbox = {
     const r = val(x.reply, d);
     if (!r) return null;
     const plain = Object.fromEntries(Object.entries(r).filter(([, v]) => typeof v !== 'function'));
-    const def = { ...SEND.reply, from: x.to, who: x.who, ...plain, id: `re:${x.id}:${n}`, out: x.id, n, subj: val(r.subj, d) || SEND.re(val(x.subj, d)), fuse: r.notches };
+    // own: whether it came with a consequence of its own, which is not something to ask the email again when the thread is put back together
+    const def = { ...SEND.reply, from: x.to, who: x.who, ...plain, id: `re:${x.id}:${n}`, out: x.id, n, subj: val(r.subj, d) || SEND.re(val(x.subj, d)), fuse: r.notches, own: typeof r.fuse === 'function' };
     story.set('outQ', [...(story.get('outQ') || []), def]);
     return def.id;
   },
@@ -121,7 +124,7 @@ export const outbox = {
   /** What a reply does when its fuse runs out: its email's `reply.fuse`, or null for the usual rule. */
   owned(x) {
     const e = x.out && OUTBOX.find((o) => o.id === x.out);
-    if (!e || !e.reply || (typeof e.reply !== 'function' && !e.reply.fuse)) return null;
+    if (!e || !e.reply || x.own === false || (typeof e.reply !== 'function' && !e.reply.fuse)) return null;
     return () => {
       // a reply worked out at the time of sending is worked out again here: what was decided then is on the thread (d.thread)
       const d = this.facts({ thread: x, n: x.n }), fn = (val(e.reply, d) || {}).fuse; // n: the send this is the reply to

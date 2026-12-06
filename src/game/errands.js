@@ -88,15 +88,20 @@ export const errands = {
     this.refresh();
   },
 
-  finish(e) {
-    const s = S(e.id);
+  /**
+   * Done. `how`, when somebody else did it for him: { by: a word about that,
+   * ahead of the errand's last one; share: how much of the reward is his }.
+   * It is done all the same, for everything that asks whether it is.
+   */
+  finish(e, how = {}) {
+    const s = S(e.id), reward = Math.round(e.reward * (how.share ?? 1));
     s.st = 2;
     s.step = e.steps.length;
     if (save.track === e.id) save.track = null;
     saveGame();
-    G.ui.banner('HANDLED.', e.title, e.done, '+' + e.reward);
+    G.ui.banner('HANDLED.', e.title, how.by ? `${how.by} ${e.done}` : e.done, '+' + reward);
     G.sound.sfx('achieve');
-    addScore(e.reward);
+    addScore(reward);
     addRage(-10);
     stat('errands');
     achieve('errand1');

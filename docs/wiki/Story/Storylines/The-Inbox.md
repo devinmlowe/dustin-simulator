@@ -173,7 +173,7 @@ At the computer E reads and F sends (SHOVE on a phone), even while he is holding
 | **Leaving it** | It burns like any other: a follow-up, the sender in person, and then that email's own consequence, read from the day as it stands at that moment. Never a roll. |
 | **In person** | The one he wrote to has a line about it the next time they meet, once for each send, and it is in what they are told about the day when they improvise. |
 
-There is no limit on sending and nothing to wait out: the reply is the cost. The emails are a list, `OUTBOX` in `src/data/missions.js` (when each can be sent, what it does, its reply, its line, its ending cards), and the loop is `src/game/outbox.js`. The list is empty for now: the four emails are designed ([sending email](../../Mechanics/Design-Notes/Email-and-HR-Sending.md)) and not built. What was sent today is the day's flags (`sent:{id}`, `told:{id}`, `outQ`), so it is gone the next morning.
+There is no limit on sending and nothing to wait out: the reply is the cost. The emails are a list, `OUTBOX` in `src/data/missions.js` (when each can be sent, what it does, its reply, its line, its ending cards), and the loop is `src/game/outbox.js`. One of the four emails designed ([sending email](../../Mechanics/Design-Notes/Email-and-HR-Sending.md)) is built: **a favour, to Kyle**, listed while an errand is going that is not a thank-you (`report`, `comp`). Kyle finishes the errand (`errands.finish`): done, for everything that counts errands, for half its points. The day's first ask goes fine, the second his way, the third and later broke, each one step better once `fog` is `fixed` or `covered` (`kyleAsk`, `kyleOut`). His reply says which. Left to its fuse, a fine or his-way reply ends with Kyle's visit and nothing more; a broke one follows the usual rule, and has an ending card. What was sent today is the day's flags (`sent:{id}`, `told:{id}`, `outQ`), so it is gone the next morning.
 
 ## Junk
 
@@ -185,7 +185,7 @@ The last competing card is always available: "There are {n} unread emails." Five
 
 ## Planned / ideas
 
-Triage (reply, ignore, reply all), ignored email burning down, inbox zero, the big red key and the Out of Office sign are built, as above. So is the loop for sending email (Compose, the reply, its fuse). The rest is designed, not built: pre-reads, and the four emails that can be sent. See [the inbox](../../Mechanics/Design-Notes/Email-and-HR-Inbox.md), [threads and fuses](../../Mechanics/Design-Notes/Email-and-HR-Threads.md) and [sending email](../../Mechanics/Design-Notes/Email-and-HR-Sending.md) in the design notes.
+Triage (reply, ignore, reply all), ignored email burning down, inbox zero, the big red key and the Out of Office sign are built, as above. So is the loop for sending email (Compose, the reply, its fuse). So is the first email to send, a favour to Kyle. The rest is designed, not built: the other three emails that can be sent. See [the inbox](../../Mechanics/Design-Notes/Email-and-HR-Inbox.md), [threads and fuses](../../Mechanics/Design-Notes/Email-and-HR-Threads.md) and [sending email](../../Mechanics/Design-Notes/Email-and-HR-Sending.md) in the design notes.
 
 <!-- backlinks:start -->
 ## Linked from
