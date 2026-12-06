@@ -939,6 +939,7 @@ async function first(browser) {
   check(await W(() => { const g = window.__dustin, t = []; for (const l of [0, 1.9, 2, 4.9, 5, 9]) { g.save.wanted = 5 - Math.min(5, l); g.save.hr.record = l; t.push(g.wanted.tier()); } g.save.wanted = 0; g.save.hr.record = 0; return t.join(' '); }) === 'good good neutral neutral bad bad', 'the record decides the ending, whatever the file says: good, neutral or bad');
   const byRecord = await W(() => { const g = window.__dustin, read = () => g.hooks.endingLines().join(' | ').slice(-40); g.save.wanted = 5; g.save.hr.record = 0; const clean = read(); g.save.wanted = 0; g.save.hr.record = 5; const thick = read(); g.save.hr.record = 0; return { clean, thick }; });
   check(/ending: Professional/.test(byRecord.clean) && /ending: A File Of Its Own/.test(byRecord.thick), 'and the cards read it from there: a full file with a clean record is a good day', JSON.stringify(byRecord));
+  check(/built with three\.js and Rapier/.test(await W(() => window.__dustin.hooks.endingLines('good').join(' | '))), 'the credits name the libraries the game is built on (ATTRIBUTIONS.md)');
   // which renegade exit comes next: the story unlocks them, and the least seen goes first
   const picks = await W(() => {
     const g = window.__dustin, S = g.save, keep = { seen: { ...S.hr.seen }, marge: S.stats.talk_marge, done: S.pack.done };

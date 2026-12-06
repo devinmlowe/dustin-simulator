@@ -407,5 +407,11 @@ scripts/smoke.cjs    end-to-end test
 - Voices depend on what the browser and device provide; with none, NPCs mumble in beeps.
 - Performance on old phones is untested. Settings has a higher-resolution toggle; leave it off.
 
+## License
+
+The code is MIT. The story, characters and writing are all rights reserved, wherever they
+appear in the source: see [LICENSE](LICENSE). The game bundles three.js (MIT) and Rapier
+(Apache-2.0); see [ATTRIBUTIONS.md](ATTRIBUTIONS.md).
+
 Dustin Simulator is a parody. Any resemblance to real stage managers is statistically
 unavoidable.

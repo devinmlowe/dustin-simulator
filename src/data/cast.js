@@ -1874,7 +1874,7 @@ export const ENDING = {
     { t: 'The performance review was chaired by a dog.\nThe minutes are in the file. They are mostly about the Squeaky.', secs: 4.8, when: (d) => d.flag('review') === 'dogs' },
     { t: 'Dustin was flown out of his performance review on line twelve.\nHuman Resources has asked for the line to be taken out of service.\nThe crew has asked which line.', secs: 5.4, when: (d) => d.flag('review') === 'swat' },
   ],
-  credit: { t: `DUSTIN SIMULATOR\n\na ${BRAND.name} production\n\nStrike is at 9 AM.`, secs: 5 },
+  credit: { t: `DUSTIN SIMULATOR\n\na ${BRAND.name} production\n\nbuilt with three.js and Rapier\n\nStrike is at 9 AM.`, secs: 5 },
 };
 
 // The record at the end of the day (src/game/wanted.js) picks how it ends: what was
