@@ -390,7 +390,8 @@ export const FUSE = {
 // then like any other (FUSE above). The reply is what sending costs.
 //   id      anything, as long as no two are the same
 //   to      who it goes to, as Compose and the reply show it
-//   who     their id in CAST, for what they say about it in person
+//   who     their id in CAST, for what they say about it in person: or (d) => that,
+//           when it is about somebody different each time
 //   subj    what Compose shows: a string, or (d) => string
 //   when    (d) => true while it can be sent. None: always.
 //   send    (d) => its effect, now
@@ -410,6 +411,8 @@ export const FUSE = {
 //                      next, for `s`, and no choice comes up; the last closes it.
 //             page     (d, i) => { from, subj, text } for the i-th of them (from 0)
 //             read     (d) => what follows the last of them being read
+//             answered (d) => what follows his answering it: at his desk, to
+//                      everybody, or to their face (d.thread is the thread)
 //   line    what the recipient says the next time he meets them, once for each
 //           send: a string, or (d) => string. Scripted: it works with AI lines off.
 //           Nothing (false) while there is nothing to say yet: it keeps.
@@ -601,6 +604,71 @@ const ODFWD = {
   key: (x) => (x && ODFWD.yes[x.who] ? x.who : 'parade'),
 };
 
+// "A concern about {name}", to Human Resources. Listed only while HR is on
+// her way to him (`wanted.seek`) and there is somebody to name: whoever last
+// cost him patience today (`hrLast`, kept by rules.js; HR reps never, Lou
+// cannot, a dog can). He does not pick. The first two of the day turn her
+// round: the file drops to `file`, and she gives the presentation to them
+// instead (wanted.divert). From the third, HR sees a pattern: the presentation
+// happens anyway, in his office, with the person he named sat beside him
+// (wanted.mediate), and nothing comes off the file for it. Either way the
+// person he named writes to him. Answered (he owns up): `own` marks on the
+// file, and a thank-you the complaint closed opens again. Left to its fuse:
+// they tell everybody, and for the rest of the act nobody walks over to talk
+// to him (`hrShun`), as at WANTED.quiet marks; the thank-you stays closed.
+//   flags  hrLast        the id of the last one whose line cost him patience
+//          hrComplain    complaints today
+//          hrNamed:<key> stands | owned | told: `key` is the person's id, or
+//                        `dogs` for any dog (whose thank-you is the pack's)
+//          hrWho         the latest named: { id, key, name }
+//          hrShun        the act in which nobody will talk to him
+//          hrMediated    a mediation happened today
+//          hrTold        the name of the latest one who told everybody: the ending card
+const HRMAIL = {
+  diverted: 2, // complaints a day that turn her round; after that, a mediation
+  file: 3, // where the file is after one: under the line at which she gives up
+  own: 1, // marks for owning up
+  thanks: ['kyle', 'marge', 'dogs'], // whose thank-you a complaint closes
+  subj: (name) => `A concern about ${name}`,
+  toast: (name) => [`Sent: "A concern about ${name}."`, 'HR has changed direction.'],
+  pattern: ['HR has noticed a pattern.', 'The pattern is you.'],
+  s: 5, // to read their reply
+  back: 'You told them. ... Okay. Thank you for telling me you told them.',
+  told: ['They have told everybody.', 'Nobody is coming over to talk to you.'],
+  owned: ['You owned up.', 'HR has added it to your file. Honesty is a mark.'],
+  // what they write, and what they say to his face (in person: while HR is with them, and after), by who they are
+  by: {
+    kyle: {
+      subj: "HR says I'm a hostile gesture?? is that bad",
+      line: "HR says I'm a hostile gesture. Is that bad? It sounds bad.",
+    },
+    marge: {
+      subj: 'Re: Incident report (filed against me) (by you?)',
+      line: 'HR has given me a presentation on professionalism. I have taken notes. I have filed them. Against somebody.',
+    },
+    director: {
+      subj: 'I have been to HR. It was a journey.',
+      line: 'A woman with a clipboard has spoken to me about professionalism. I have never felt so seen. Or so small.',
+    },
+    dogs: {
+      subj: 'who told the clipboard lady. please advise',
+      line: 'The clipboard lady talked at us for a long time. We sat. We were good. Who told her?',
+    },
+    otherdustin: {
+      subj: 'HR came to see me! I said yes to everything!',
+      line: 'HR came to see ME! She had slides! I said yes to all of them!',
+    },
+    else: {
+      subj: 'Did you send HR to me',
+      line: 'HR came over and gave me a whole presentation. About me. Somebody complained. Was it you?',
+    },
+  },
+  of: (key) => HRMAIL.by[key] || HRMAIL.by.else,
+  brief: 'HR gave you a presentation on professionalism today. Somebody complained about you. You do not know who yet.',
+  card: (name) => `Somebody complained to HR about ${name} today.\nEverybody knows who. Nobody has said.`,
+  mediation: 'HR held a mediation in Dustin\'s office.\nIt was about the complaints. Dustin was the complaints.',
+};
+
 export const OUTBOX = [
   {
     id: 'kyle', to: 'Kyle', who: 'kyle',
@@ -690,6 +758,56 @@ export const OUTBOX = [
     line: ODFWD.line,
     brief: ODFWD.brief,
     cards: Object.entries(ODFWD.yes).map(([key, Y]) => ({ t: Y.card, secs: 4.6, pri: 3, when: (d) => d.flag('odYes:' + key) === 'card' })),
+  },
+  {
+    id: 'hr', to: 'Human Resources',
+    // whoever it is about, for their line and BRIEF: the latest named
+    who: (d) => (d.flag('hrWho') || {}).id,
+    subj: (d) => HRMAIL.subj((d.G.wanted.victim() || {}).name || ''),
+    when: (d) => !!d.G.wanted.seek && !!d.G.wanted.victim(),
+    toast: (d) => (d.n > HRMAIL.diverted ? HRMAIL.pattern : HRMAIL.toast((d.G.wanted.victim() || {}).name || '')),
+    send(d) {
+      const v = d.G.wanted.victim();
+      d.set('hrComplain', d.n);
+      if (!v) return;
+      d.set('hrWho', { id: v.id, key: v.key, name: v.name });
+      d.set('hrNamed:' + v.key, 'stands');
+      if (d.n > HRMAIL.diverted) {
+        d.set('hrMediated');
+        d.G.wanted.mediate(v);
+      } else d.G.wanted.divert(v, HRMAIL.file);
+    },
+    // from the one he named, about it: what was decided at the time is on the thread (`about`)
+    reply: (d) => {
+      const w = (d.thread && d.thread.about) || d.flag('hrWho');
+      if (!w) return null;
+      return {
+        from: w.name, who: w.id, about: { id: w.id, key: w.key, name: w.name },
+        subj: HRMAIL.of(w.key).subj, s: HRMAIL.s, back: HRMAIL.back,
+        // he owns up: honesty costs a mark, and their thank-you is open again
+        answered(e) {
+          const a = e.thread.about;
+          if (e.flag('hrNamed:' + a.key) !== 'stands') return;
+          e.set('hrNamed:' + a.key, 'owned');
+          e.G.wanted.add(HRMAIL.own, 'owned up to a complaint');
+          e.toast(...HRMAIL.owned, 'bad');
+        },
+        // they tell everybody
+        fuse(e) {
+          const a = e.thread.about;
+          e.set('hrNamed:' + a.key, 'told');
+          e.set('hrShun', e.act);
+          e.set('hrTold', a.name);
+          e.toast(...HRMAIL.told, 'bad');
+        },
+      };
+    },
+    line: (d) => { const w = d.flag('hrWho'); return !!w && HRMAIL.of(w.key).line; },
+    brief: HRMAIL.brief,
+    cards: [
+      { t: (d) => HRMAIL.card(d.flag('hrTold')), secs: 4.6, pri: 3, when: (d) => !!d.flag('hrTold') },
+      { t: HRMAIL.mediation, secs: 4.6, pri: 3, when: (d) => !!d.flag('hrMediated') },
+    ],
   },
 ];
 

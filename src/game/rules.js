@@ -236,8 +236,10 @@ export function initRules() {
       addRage(-7);
       return;
     }
-    const mult = stupidity() * (d < 5 ? 1 : 0.5);
-    addRage(line.rage ?? (line.s ?? 8) * 0.55 * mult); // rage: a fixed amount, for set pieces tuned to one difficulty
+    const mult = stupidity() * (d < 5 ? 1 : 0.5), cost = line.rage ?? (line.s ?? 8) * 0.55 * mult;
+    addRage(cost); // rage: a fixed amount, for set pieces tuned to one difficulty
+    // who last cost him patience today: who he can name to HR (OUTBOX `hr`). Never HR.
+    if (cost > 0 && !npc.def.hr) story.set('hrLast', npc.id);
     stat('heard');
     if (line.s) addScore(line.s);
     G.breakT = 0;

@@ -54,7 +54,8 @@ export const story = {
     }
     // and the email Dustin has sent them today (OUTBOX: `brief`)
     for (const x of OUTBOX) {
-      if (!x.brief || x.who !== npc.id || !this.get('sent:' + x.id)) continue;
+      const who = typeof x.who === 'function' ? x.who(facts) : x.who; // (somebody different each time: HR's complaint)
+      if (!x.brief || who !== npc.id || !this.get('sent:' + x.id)) continue;
       if (out.length + x.brief.length + 1 > BRIEF_MAX) break;
       out += (out ? ' ' : '') + x.brief;
     }
@@ -108,6 +109,8 @@ export const story = {
   thank(who) {
     const t = S().thanks;
     if (t[who]) return false;
+    // he complained to HR about them, and has not owned up: not today (OUTBOX `hr`)
+    if (['stands', 'told'].includes(S().flags['hrNamed:' + who])) return false;
     t[who] = 1;
     saveGame();
     return true;

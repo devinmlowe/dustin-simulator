@@ -128,6 +128,7 @@ export const wanted = {
   len: 30, // seconds of presentation (the smoke run shortens it)
   scene: null,
   seek: null, // the rep who is looking for him
+  diverted: null, // he has named somebody to HR: { rep, v: { id, key, name, who }, phase: walk | talk | done, t, slide }
   quietT: 0,
   coolT: 0,
   shown: -1,
@@ -154,6 +155,8 @@ export const wanted = {
   get marks() { return Math.floor(this.level + 1e-6); },
   get busy() { return !!this.scene; },
   get quietMarks() { return WANTED.quiet; },
+  /** Everybody knows he complained to HR about somebody, and nobody walks over to talk to him: for the rest of the act (OUTBOX `hr`). */
+  get shunned() { const a = story.get('hrShun'); return typeof a === 'number' && a === story.act; },
   trouble: TROUBLE,
 
   /** 'good' | 'neutral' | 'bad': the band the record is in. */
@@ -199,6 +202,7 @@ export const wanted = {
     if (this.board) this.board.visible = false;
     this.scene = null;
     this.seek = null;
+    this.diverted = null;
     this.after = null;
     this.quietT = this.coolT = 0;
     this.shown = -1;
@@ -268,6 +272,7 @@ export const wanted = {
         this.level = this.level - WANTED.decay * dt * (inOffice ? WANTED.officeDecay : 1);
         if (this.marks !== before) saveGame();
       }
+      this.updateDivert(dt);
       this.updateSeek(dt);
     }
     this.hud();
@@ -294,6 +299,7 @@ export const wanted = {
     if (!this.seek) {
       if (this.coolT > 0) return;
       if (this.level >= WANTED.hrAt - 1e-6) return this.tryBegin();
+      if (this.diverted) return; // she is busy with somebody he named. Five marks and she drops it (begin)
       if (this.level >= WANTED.lookAt) {
         // somebody comes looking, from the front door
         const r = this.reps[0];
@@ -321,6 +327,118 @@ export const wanted = {
     r.target = { x: p.x - (dx / d) * 1.4, z: p.z - (dz / d) * 1.4, y: p.y };
     if (r.state !== 'goto') { r.state = 'goto'; r.gotoT = r.gotoT || 0; }
     if (d < 2.2) this.tryBegin();
+  },
+
+  // ----------------------------------------------------- a complaint ---
+  // He has emailed HR about somebody (OUTBOX `hr`, src/data/missions.js).
+
+  /** Who he would name: whoever last cost him patience today, if they are about. { id, key, name, who } or null. */
+  victim() {
+    const id = story.get('hrLast');
+    if (!id) return null;
+    const n = G.npcs.find((p) => p.id === id);
+    if (n) return n.gone || n.def.hr || n.def.calming ? null : { id, key: id, name: n.name, who: n };
+    const dog = G.dogs && G.dogs.byId(id); // a dog's thank-you is the pack's
+    return dog ? { id, key: 'dogs', name: dog.name, who: dog } : null;
+  },
+
+  /**
+   * The first complaints of the day: she turns round, the file drops to
+   * `file`, and the rep who was coming for him gives the presentation to
+   * them instead, for as long as his would have taken.
+   */
+  divert(v, file) {
+    const r = this.seek || this.reps[0];
+    this.seek = null;
+    this.level = Math.min(this.level, file);
+    if (this.scene || !v) return;
+    if (r.gone) show(r, 0, 0.05, 17, Math.PI); // (she had not set out yet: from the front door)
+    this.diverted = { rep: r, v, phase: 'walk', t: this.len, slide: -1, slideT: 0 };
+    r.state = 'post';
+    if (!r.rag) r.say({ t: HR.divert.turn, s: 0 }, { stupid: false });
+  },
+
+  updateDivert(dt) {
+    const v = this.diverted;
+    if (!v) return;
+    const r = v.rep, w = v.v.who;
+    if (v.phase === 'done') {
+      if ((v.t -= dt) <= 0) this.undivert();
+      return;
+    }
+    if (r.rag) return; // somebody shoved her. She will get up. She has a clipboard.
+    if (w.gone) return this.undivert();
+    const dx = w.pos.x - r.pos.x, dz = w.pos.z - r.pos.z, d = Math.hypot(dx, dz) || 1;
+    if (v.phase === 'walk' || d > 3) {
+      // to them, the way she comes for him: when she gets stuck she is simply there
+      if (d < 1.8 && r.state !== 'goto') {
+        v.phase = 'talk';
+        if (v.slide < 0) { v.slideT = 0.6; if (G.npcs.includes(w)) w.remember(`HR gave you a presentation: "${HR.divert.open}"`); }
+      } else {
+        v.phase = 'walk';
+        r.target = { x: w.pos.x - (dx / d) * 1.2, z: w.pos.z - (dz / d) * 1.2, y: w.pos.y };
+        if (r.state !== 'goto') { r.state = 'goto'; r.afterGoto = 'post'; r.gotoT = 0; }
+        return;
+      }
+    }
+    // stood over them with the clipboard, saying the slides at them
+    r.yaw = Math.atan2(dx, dz);
+    v.t -= dt;
+    if ((v.slideT -= dt) > 0) return;
+    v.slide++;
+    v.slideT = this.per;
+    if (v.t <= 0 || v.slide > HR.slides.length) {
+      v.phase = 'done';
+      v.t = 2.5;
+      r.say({ t: HR.divert.done, s: 0 }, { stupid: false });
+      return;
+    }
+    r.say({ t: v.slide === 0 ? HR.divert.open : HR.slides[v.slide - 1].say, s: 0 }, { stupid: false });
+  },
+
+  /** The presentation to somebody else is over: she goes, unless she has been needed for him since. */
+  undivert() {
+    const v = this.diverted;
+    this.diverted = null;
+    if (v && !this.scene && this.seek !== v.rep) hide(v.rep);
+  },
+
+  /** A mediation: the third complaint of the day. The presentation happens anyway, with them sat next to him. */
+  mediate(v) {
+    if (this.scene) return false;
+    if (this.diverted) this.undivert();
+    this.begin(false, v);
+    return true;
+  },
+
+  /** Sit them next to him, facing the slides. Returns { v, back() }, which puts them back where they belong. */
+  seat(v) {
+    const w = v.who, x = SEAT.x, z = SEAT.z + 1.1;
+    if (!w || w.gone) return null;
+    if (G.npcs.includes(w)) {
+      if (w.rag) standUp(w);
+      w.pos.set(x, 0.05, z);
+      w.yaw = SEAT.yaw;
+      w.state = 'post';
+      w.sync();
+      w.remember('HR held a mediation in Dustin\'s office. You were sat next to him. It was about his complaint about you.');
+      return {
+        v,
+        back() {
+          if (w.gone || w.rag || w.state !== 'post') return;
+          const r = w.home.r;
+          w.target = { x: (r[0] + r[2]) / 2, z: (r[1] + r[3]) / 2, y: w.home.y || 0 };
+          w.afterGoto = w.baseState || 'idle';
+          w.gotoT = 0;
+          w.state = 'goto';
+        },
+      };
+    }
+    // a dog: the way the pack's own meeting holds them (dogsStart)
+    const st = { state: w.state, next: w.nextState };
+    w.state = 'scripted';
+    w.snapTo(x, z, 0.3);
+    return { v, back() { if (w.state === 'scripted') { w.state = st.state; w.nextState = st.next; } } };
   },
 
   // ------------------------------------------------------- presentation ---
@@ -355,9 +473,10 @@ export const wanted = {
     return d;
   },
 
-  begin(review = false) {
+  begin(review = false, pair = null) {
     const pl = G.player;
     this.seek = null;
+    this.diverted = null; // whoever she was presenting to, she has stopped
     save.hr.visits = (save.hr.visits || 0) + 1;
     if (!review) save.hr.today = (save.hr.today || 0) + 1;
     const v = review ? BOSS.slides.length - 1 : clamp(save.hr.today, 1, BOSS.slides.length) - 1;
@@ -380,6 +499,7 @@ export const wanted = {
       review, v, deck: this.deck(v, review), slide: -1, slideT: Math.min(BOSS.intro, this.per), quiz: null, slow: false, slowNext: false, right: 0, wrong: 0,
       junk: 0, shown: 0, badge: '', told: false, // the email it has cost, the slides that cost it, and whether he has been told leaving is free
       starred: prereads.presentation(), // he read up for it: the right answers are starred, this once
+      pair: pair && this.seat(pair), // a mediation: the one he complained about, sat next to him (and how to put them back)
     });
     G.hrBusy = true;
     const call = review ? HR.review.call : HR.call;
@@ -391,7 +511,7 @@ export const wanted = {
       ? { title: HR.review.title, sub: HR.review.sub.replace('{band}', HR.review.band[this.tier()]) }
       : { title: HR.record.title, sub: (n === 1 ? HR.record.one : HR.record.sub).replace('{n}', n) };
     this.drawSlide(s.title);
-    G.after(0.6, () => { if (this.scene === s && s.phase === 'talk' && !r.rag) r.say({ t: review ? HR.review.open : HR.open, s: 0 }, { stupid: false }); });
+    G.after(0.6, () => { if (this.scene === s && s.phase === 'talk' && !r.rag) r.say({ t: review ? HR.review.open : s.pair ? HR.mediate : HR.open, s: 0 }, { stupid: false }); });
   },
 
   /** Which renegade exits the story has unlocked, best first. */
@@ -663,7 +783,7 @@ export const wanted = {
     r0.say({ t: s.review ? HR.review.done : pick(HR.done), s: 0 }, { stupid: false });
     if (s.review) this.verdict('sat'); // nothing comes off for this one: it is the ending that moves
     else {
-      this.level = this.level - WANTED.sat[s.v];
+      if (!s.pair) this.level = this.level - WANTED.sat[s.v]; // a mediation takes nothing off the file
       this.record = this.record - RECORD.sat[s.v];
     }
     save.hr.sat = (save.hr.sat || 0) + 1;
@@ -695,6 +815,7 @@ export const wanted = {
     const s = this.scene;
     this.clearQuiz();
     if (s && s.dogs) for (const [d, st] of s.dogs) { d.state = st.state; d.nextState = st.next; }
+    if (s && s.pair) s.pair.back();
     if (s && s.scenario === 'swat') G.player.locked = false;
     if (this.squeak) this.squeak.visible = false;
     if (this.crowdG) this.crowdG.visible = false;

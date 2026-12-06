@@ -168,8 +168,8 @@ export class NPC {
   canNotice(pp, dist) {
     const d = this.def;
     if (G.mode !== 'play' || G.meltdown > 0 || d.entourage || d.silent || G.hrBusy) return false;
-    // with enough on his HR file, people find somewhere else to be (Kyle does not)
-    if (!d.follow && G.wanted && G.wanted.marks >= G.wanted.quietMarks) return false;
+    // with enough on his HR file, or once everybody knows he complained about somebody, people find somewhere else to be (Kyle does not)
+    if (!d.follow && G.wanted && (G.wanted.marks >= G.wanted.quietMarks || G.wanted.shunned)) return false;
     if (Math.abs(pp.y - this.pos.y) > 1.6) return false;
     if (G.talkers >= 2) return false;
     if (!d.follow) {

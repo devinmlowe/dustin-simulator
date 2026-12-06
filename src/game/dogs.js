@@ -550,6 +550,7 @@ export const dogs = {
           best.sayCd = rand(14, 26);
           this.speakT = loud ? rand(3.5, 6) : rand(8, 14);
           addRage(loud ? 2.5 : -1.5); // dogs are good for him. Tribes are not.
+          if (loud) story.set('hrLast', best.id); // and one he can name to HR (OUTBOX `hr`)
         }
       }
     }
@@ -597,7 +598,8 @@ export function openDog(dog) {
   begin(dog);
   dog.rounds = 0;
   errands.dogsMet();
-  dog.say(errands.opener(dog.id) || dogs.ambient(dog, dog.prevState));
+  const opener = errands.opener(dog.id), told = !opener && G.outbox && G.outbox.lineFor(dog); // the email he has sent about it (HR's complaint)
+  dog.say(opener || (told && told.t) || dogs.ambient(dog, dog.prevState));
   dog.sayCd = 12;
   addRage(-3);
   renderDog(dog);

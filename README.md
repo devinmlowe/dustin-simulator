@@ -177,6 +177,16 @@ time of day, and what that person must not give away yet. The story's own scenes
   ending. The first two forwards of the day get a YES; from the third on, Other Dustin
   forwards it back to everyone ("I said yes to you too!") and the thread is a step further
   along its fuse.
+  The fourth is **"A concern about {name}", to Human Resources**, offered only while HR is
+  on her way to him (four marks, before she reaches him): a race to the computer. It names
+  whoever last cost him patience today (never HR, never Lou; it can be a dog), and he does
+  not pick. The first two of the day turn her round: the file drops to 3, and she walks to
+  them and gives them the presentation instead. Naming Kyle, Marge or the dogs closes their
+  thank-you for the day. The one he named writes to him: reply, which is owning up, and the
+  file goes up a mark and the thank-you opens again; leave it to its fuse and they tell
+  everybody, nobody walks over to talk to him for the rest of the act, and the ending has a
+  card about it. From the third complaint, HR sees a pattern: a mediation, the presentation
+  anyway with the one he named sat beside him, and nothing off the file for it.
 - **The roof** (the ladder up the outside of the east wall): an air handler to kick,
   somebody's lunch, a way up onto the shop roof, and a dumpster a long way below.
 - Tall-guy problems: Dustin hits his head on every door unless you duck, and now and then

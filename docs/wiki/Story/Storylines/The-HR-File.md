@@ -42,7 +42,7 @@ The file decides when HR comes. The record decides the ending, and whether there
 | 1 | HR FILE: NOTED | "Somebody saw that." |
 | 2 | HR FILE: A PATTERN | "People are talking. About you. Not to you." |
 | 3 | HR FILE: CONCERNING | Nobody walks over to talk to him. ("Which is the first good news today.") |
-| 4 | HR FILE: ON THEIR WAY | HR comes looking. She gives up if the file drops below 3.5 before she finds him. |
+| 4 | HR FILE: ON THEIR WAY | HR comes looking. She gives up if the file drops below 3.5 before she finds him. If he gets to his computer first he can send her to somebody else: "A concern about {name}" ([The Inbox](The-Inbox.md)). |
 | 5 | HR FILE: HERE | He is in his office for thirty seconds on professionalism. |
 
 ## Beats
