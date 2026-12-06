@@ -1,7 +1,7 @@
 import { G, save, saveGame } from '../state.js';
 import { OUTBOX, SEND } from '../data/missions.js';
 import { story } from './story.js';
-import { addRage, achieve } from './rules.js';
+import { addRage, achieve, completeTask } from './rules.js';
 import { errands } from './errands.js';
 import { begin, closeDialog } from './dialogue.js';
 import { fuses } from './fuses.js';
@@ -17,14 +17,19 @@ import { fuses } from './fuses.js';
 // What a reply does when its fuse runs out is its own email's rule (`reply.fuse`),
 // read from the day as it stands then. Nothing here is rolled.
 //
+// A reply can be a thread to read instead of one to answer (`reply.pages`):
+// several emails on one fuse. At the computer E reads the next of them, with no
+// choice to make (office.page), and the last one read closes the thread.
+//
 //   flags  sent:<id>   times that email has been sent today
 //          told:<id>   how many of those its recipient has brought up in person
 //          outQ        replies on their way: [thread], until he next leaves the office
+//          page:<thread id>  how many emails of a thread to read have been read
 //
 // A reply is the thread `re:<id>:<n>` (the n-th send of that email today), and
 // carries `out: <id>` and `n`, which is how it finds its email again after a reload.
 
-const skey = (x) => 'sent:' + x.id, tkey = (x) => 'told:' + x.id;
+const skey = (x) => 'sent:' + x.id, tkey = (x) => 'told:' + x.id, pkey = (x) => 'page:' + x.id;
 const val = (v, d) => (typeof v === 'function' ? v(d) : v);
 
 export const outbox = {
@@ -47,6 +52,10 @@ export const outbox = {
       finish: (e, how) => errands.finish(e, how), // somebody finishes an errand (one of ERRANDS) for him: errands.finish
       sent: (id) => story.get('sent:' + id) || 0,
       set: (f, v) => story.set(f, v), clear: (f) => story.clear(f),
+      inbox: save.inbox, // unread, as the monitor has it
+      tick: (j, by) => completeTask(j, by), // a job is done: by him, or by somebody else (no points for him then)
+      mail: (def) => fuses.create(def), // another email that wants an answer arrives, burning (a thread: fuses.create)
+      toast: (title, sub, kind) => G.ui.toast(title, sub, kind),
       G,
       ...more,
     };
@@ -114,11 +123,40 @@ export const outbox = {
    * Returns how many.
    */
   deliver() {
+    // (first, whatever an email sent today does each time he walks out: `exit`)
+    const d = this.facts();
+    for (const x of OUTBOX) if (x.exit && story.get(skey(x))) x.exit(d);
     const q = story.get('outQ') || [];
     if (!q.length) return 0;
     story.clear('outQ');
     for (const def of q) fuses.create(def);
     return q.length;
+  },
+
+  /** What the email a reply answers says about it now (`reply`, asked again), with the day as that thread sees it. */
+  about(x) {
+    const e = x.out && OUTBOX.find((o) => o.id === x.out);
+    if (!e || !e.reply) return null;
+    const d = this.facts({ thread: x, n: x.n });
+    return { d, r: val(e.reply, d) || {} };
+  },
+
+  /** A thread to read (`pages`): its next email as { i, of, from, subj, text, s }, or null when it is not one, or is read. */
+  page(x) {
+    const i = story.get(pkey(x)) || 0, a = x.pages && i < x.pages ? this.about(x) : null;
+    if (!a) return null;
+    return { i, of: x.pages, from: x.from, subj: x.subj, text: '', s: x.s, ...(a.r.page ? a.r.page(a.d, i) : null) };
+  },
+
+  /** That one has been read. True if it was the last: the thread is closed, and whatever its email says follows (`reply.read`). */
+  turn(x) {
+    const i = (story.get(pkey(x)) || 0) + 1;
+    story.set(pkey(x), i);
+    if (i < x.pages) return false;
+    fuses.close(x.id, 'read');
+    const a = this.about(x);
+    if (a && a.r.read) a.r.read(a.d);
+    return true;
   },
 
   /** What a reply does when its fuse runs out: its email's `reply.fuse`, or null for the usual rule. */
@@ -138,8 +176,10 @@ export const outbox = {
     for (const x of OUTBOX) {
       const n = story.get(skey(x)) || 0;
       if (x.who !== npc.id || !x.line || n <= (story.get(tkey(x)) || 0)) continue;
+      const t = val(x.line, { ...d, n });
+      if (!t) continue; // nothing to say about it yet: it keeps
       story.set(tkey(x), n);
-      return { t: val(x.line, { ...d, n }), s: 0 };
+      return { t, s: 0 };
     }
     return null;
   },

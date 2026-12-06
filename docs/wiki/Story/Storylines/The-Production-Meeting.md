@@ -42,6 +42,7 @@ Coffee (E): three sips, or two on a day HR has written him up ([The HR File](The
 | **Sat through** | `metSat` set, `walkout` cleared | Job done. Required for Marge's report: see [To The End](To-The-End.md). |
 | **Walked out** | `walkout` | Achievement *This Could Have Been An Email*. "You walked out. They did not notice." Marge's "gap" line until a meeting is sat through. Priority-3 ending card: "A follow-up meeting has been scheduled about the meeting Dustin left. He is marked as tentative." |
 | **Melted down** | — | The meeting ends without counting. |
+| **Had by email** | `meetMail` | Dustin asks Marge "Can this be an email?" from Compose, and the seven lines arrive as seven emails. Read to the end, the job is done and `metSat` is not set. Left unread, it ends one of three ways, one of them a walkout. See [The Inbox](The-Inbox.md). |
 
 The meeting can be started again after a walkout, and sitting through it then clears `walkout`.
 
@@ -54,7 +55,7 @@ The meeting can be started again after a walkout, and sitting through it then cl
 
 ## Flags
 
-`metSat`, `walkout`. See [Story Flags](../Story-Flags.md).
+`metSat`, `walkout`, `meetMail`. See [Story Flags](../Story-Flags.md).
 
 ## Planned / ideas
 
