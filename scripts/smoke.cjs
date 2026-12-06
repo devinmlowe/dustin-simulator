@@ -1695,7 +1695,7 @@ async function house(browser) {
   check(await until(() => !!window.__dustin.office.lastArchive, null, 5000), 'E presses it');
   const z1 = await E(() => ({ ...window.__iz.see(), last: window.__dustin.office.lastArchive, imp: window.__dustin.story.get('imp:mylight') }));
   await shot('53d-archive');
-  check(z1.inbox === z1.waiting && z1.inbox < 300 && z1.last.junk === 300 - z1.inbox && /Archived \d+ emails\./.test(z1.toasts), 'all the junk goes at once: the number falls to the story\'s and the errands\' email still waiting', JSON.stringify({ inbox: z1.inbox, waiting: z1.waiting, last: z1.last, toasts: z1.toasts }));
+  check(z1.inbox === z1.waiting && z1.inbox < 300 && z1.last.junk === 300 - z1.inbox && z1.toasts.includes(`Archived ${300 - z1.inbox} emails.`), 'all the junk goes at once: the number falls to the story\'s and the errands\' email still waiting', JSON.stringify({ inbox: z1.inbox, waiting: z1.waiting, last: z1.last, toasts: z1.toasts }));
   check(z1.rage > 0 && z1.rage <= 30, 'and it costs no patience and gives none back: nothing was read', String(z1.rage));
   check(z1.burning === '' && z1.monitor === 0 && z1.dark === 'truck lights mylight' && z1.imp === 'open' && z1.last.dark === 3, 'the burning ones go with it, and the one not offered yet: off the monitor\'s count, and dark', JSON.stringify(z1));
   check(z1.zeros === z0.zeros && !z1.isZero && z1.zero === undefined, 'that is not inbox zero while the day\'s own email is still waiting', JSON.stringify({ zeros: z1.zeros, waiting: z1.waiting }));

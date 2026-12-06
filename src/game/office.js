@@ -309,7 +309,7 @@ export const office = {
     save.inbox -= n;
     saveGame();
     G.sound.sfx('task');
-    G.ui.toast(...ARCHIVE.done(n + dark));
+    G.ui.toast(...ARCHIVE.done(n || dark)); // what the number on the monitor fell by (or, with no junk, what went dark)
     this.draw(true);
     G.after(0.15, () => this.draw());
     this.zeroCheck();
