@@ -39,6 +39,12 @@ only), and stop. Tracking issues are never approved.
   issue and there is no "blocked by" link, add one
   (`POST .../issues/{n}/dependencies/blocked_by`). Only ever add links where
   this issue is the blocked one.
+- If it is a sub-issue, read the siblings before it in the parent's list.
+  If this one cannot be built until one of them is (it uses code, save data
+  or a mechanic that sibling adds), add the "blocked by" link and say why in
+  the comment. The dispatcher holds an issue back only for these links,
+  never for its place in the list, so a missing link lets it be built too
+  early.
 - If it says it is part of another issue and is not yet that issue's
   sub-issue, add it at the end of that issue's sub-issue list.
 

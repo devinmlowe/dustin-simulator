@@ -30,14 +30,27 @@ Stop, without commenting, unless every one of these holds:
   (`GET /repos/{owner}/{repo}/issues/{n}/timeline`, the latest `labeled`
   event for each), not the event alone.
 - The issue is not labelled `tracking`, `no-pipeline`, `needs-info`,
-  `wontfix`, `duplicate` or `spam`.
+  `needs-owner`, `wontfix`, `duplicate` or `spam`.
 
 Stop with a short comment on the issue, and remove `agent-ready` so the
 dispatcher can queue something else, when:
 
 - An open issue blocks it (`GET .../issues/{n}/dependencies/blocked_by`).
   Name the blocker.
-- An open pull request already says it closes this issue.
+- An open pull request already says it closes this issue, and this is not a
+  resumed issue.
+
+**A resumed issue.** If an open pull request closes the issue and the
+issue's timeline shows `needs-owner` was removed after that pull request was
+opened, the owner has released parked work and this session finishes it. Do
+not start a new branch or a second pull request:
+
+- Check out the pull request's branch and merge `main` into it. Never
+  rebase or force-push it.
+- Read every comment on the pull request and the issue since it was parked.
+  What the owner wrote there settles what was unresolved.
+- Carry on from step 4 for anything left to build, then steps 6 and 7 on
+  the same pull request.
 
 ### 2. Read before building
 
@@ -105,16 +118,37 @@ Clean means all of these:
 
 Then mark it ready for review and turn on auto-merge with the squash method.
 
-If any of these fails, leave the draft and comment on it with what is
-unresolved, for the owner.
+If any of these fails, hand it to the owner (below).
+
+### Handing it to the owner
+
+`agent-ready` means a session is working the issue now, and the dispatcher
+queues nothing else while an open issue carries it. So the moment this
+session stops driving its pull request, for any of the reasons in steps 6
+and 7, it gives the slot up:
+
+- Leave the pull request as it is (a draft stays a draft) and comment on it
+  with what is unresolved and what the owner needs to decide.
+- On the issue: remove `agent-ready`, add `needs-owner`, keep `approved`.
+- Stop. Do not push to the pull request again unless the owner asks in a
+  comment on it.
+
+The issue is parked, not dropped. Adding `needs-owner` starts the
+dispatcher, which queues the next issue. The owner then either merges the
+pull request, which closes the issue as it would have, or settles what was
+unresolved in a comment and removes `needs-owner`, and the dispatcher sends
+a session back to finish it (step 1, "A resumed issue").
+
+Waiting is not handing over. While checks are running, or a fix is on its
+way, the session keeps `agent-ready`.
 
 ### 7. Review and CI
 
 - If `agent-review` blocks, read its comment and fix what is real. If the
-  finding is wrong, say why in a comment and leave the merge to the owner.
+  finding is wrong, say why in a comment and hand it to the owner (above).
   Do not reword the diff or the description to talk it round.
 - If `test` or a `smoke (...)` job fails, fix the cause and push. If it fails
-  for something outside the change, comment and leave it to the owner.
+  for something outside the change, comment and hand it to the owner (above).
 - If one of them passed on a second attempt (a warning on the job, and a
   paragraph in its summary), read the first attempt's failure and the line
   under it that says what the game was doing. If the change caused it, fix
