@@ -99,8 +99,8 @@ export const office = {
       scene.add(sm);
     }
     // an act opening brings more of it
-    outbox.init();
     fuses.init(); // before the monitor listens, so the count it draws is the one after the act has moved the threads on
+    outbox.init(); // after the fuses: what arrives with an act opening is not moved on by it
     if (!this.hooked) {
       this.hooked = true;
       (G.hooks.act || (G.hooks.act = [])).push(() => {
@@ -422,7 +422,7 @@ export const office = {
     dlg(subj, TRIAGE.opts.map((label, i) => ({ label, leave: i === 1 })), (i) => {
       if (i === 0) {
         // open it, and pay for that; then answer it, and get a little back
-        story.set(key(x), 'replied');
+        fuses.close(x.id, 'replied');
         const left = this.count();
         move(x.s);
         G.sound.sfx('error');
@@ -437,7 +437,7 @@ export const office = {
       } else if (i === 2) {
         // without opening it: everybody gets his answer, and a batch of junk goes with it
         const [a, b] = TRIAGE.junk, junk = a + Math.floor(Math.random() * (b - a + 1));
-        story.set(key(x), 'all');
+        fuses.close(x.id, 'all');
         this.count();
         save.inbox = Math.max(0, save.inbox - junk);
         move(-TRIAGE.all);

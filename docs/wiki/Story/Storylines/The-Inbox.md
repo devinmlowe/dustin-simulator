@@ -186,17 +186,29 @@ There is no limit on sending and nothing to wait out: the reply is the cost. The
 
 If he has sat through a real meeting before the fuse runs out, nothing happens. Answering Marge in person when she comes about it closes the thread like any other, with the meeting unread and the job as it was.
 
+**"Fwd:", to Other Dustin**, is listed while anything is burning where he can see it. He gets all of Dustin's email anyway, and he says yes to everything. Compose names the most urgent burning thread (the one furthest along its fuse: he does not pick), "Fwd: {its subject}". The first two forwards of the day close that thread (`imp:{id}` is `fwd`) and Other Dustin replies YES to its sender ("Other Dustin replied YES before it arrived."). What he agreed to depends on who sent it (`odYes:{key}`):
+
+| Sender | He agreed to | The thread next act |
+| --- | --- | --- |
+| Bartholomew | restarting the design process | "Re: the new design (your colleague LOVED it)" |
+| Mrs. Pennington-Voss | all of it for half | "Re: the budget (halved, as agreed by you)" |
+| Marge | a follow-up meeting | "Follow-up re: follow-up (accepted on your behalf)" |
+| Steve (Rentals) | nine hazers, no returns | "DELIVERY: hazers (9) (no returns) (per your YES)" |
+| anybody else | a parade | "Re: the parade (we're doing a parade!)" |
+
+Forwarded in the morning or afternoon, the YES comes back when the next act opens, as a new burning thread from that sender. Reply to it (or answer them in person) and it is walked back: no card. Leave it to the end of its fuse and the YES happened: its ending card, on top of what the fuse does anyway (a reply all, HR, or Other Dustin answering it). Forwarded in the evening, there is no next act, and the YES goes straight to the ending. From the third forward of the day on, Other Dustin forwards it back, CC'd to everyone ("I said yes to you too!"): the thread stays burning, one step further along its fuse, and nobody agreed to anything (`odFwd`). The next time they meet: "Dustin! I said yes for us! Everybody was so happy. What did we agree to?"
+
 ## Junk
 
 There are 24 junk emails (`EMAILS`), from most of the [Cast](../Cast/Cast.md). A few hint at the story: *Morty (Talent)*: "Lyza LOVES the casino. Do not correct her."; *Marge*: "Rehearsal report #212 (it is about you)"; *Lou*: "Your tab. No rush. Really." (which helps).
 
 ## In the ending
 
-The last competing card is always available: "There are {n} unread emails." Five more can be earned: one for answering every email that wanted an answer, one for replying all, one when Other Dustin has answered an ignored email in the evening, and one of two for reaching inbox zero (honestly, or with archived threads still burning). "Answering" means Reply, or answering its sender in person (or, for the meeting by email, reading it to the end), on every such email whose act has opened; one Reply All, one left open or one that ran out, and the card is not earned. The meeting by email brings one of three cards of its own (read to the end, read by Other Dustin, or still going), or the walkout's. See [Endings](../Endings.md).
+The last competing card is always available: "There are {n} unread emails." Five more can be earned: one for answering every email that wanted an answer, one for replying all, one when Other Dustin has answered an ignored email in the evening, and one of two for reaching inbox zero (honestly, or with archived threads still burning). "Answering" means Reply, or answering its sender in person (or, for the meeting by email, reading it to the end), on every such email whose act has opened; one Reply All, one left open or one that ran out, and the card is not earned. The meeting by email brings one of three cards of its own (read to the end, read by Other Dustin, or still going), or the walkout's. Each YES that happened (forwarded to Other Dustin and never walked back) brings its own card. See [Endings](../Endings.md).
 
 ## Planned / ideas
 
-Triage (reply, ignore, reply all), ignored email burning down, inbox zero, the big red key and the Out of Office sign are built, as above. So is the loop for sending email (Compose, the reply, its fuse). So are the first two emails to send: a favour to Kyle, and "Can this be an email?" to Marge. The rest is designed, not built: the other two emails that can be sent. See [the inbox](../../Mechanics/Design-Notes/Email-and-HR-Inbox.md), [threads and fuses](../../Mechanics/Design-Notes/Email-and-HR-Threads.md) and [sending email](../../Mechanics/Design-Notes/Email-and-HR-Sending.md) in the design notes.
+Triage (reply, ignore, reply all), ignored email burning down, inbox zero, the big red key and the Out of Office sign are built, as above. So is the loop for sending email (Compose, the reply, its fuse). So are the first three emails to send: a favour to Kyle, "Can this be an email?" to Marge, and forwarding to Other Dustin. The rest is designed, not built: complaining to HR. See [the inbox](../../Mechanics/Design-Notes/Email-and-HR-Inbox.md), [threads and fuses](../../Mechanics/Design-Notes/Email-and-HR-Threads.md) and [sending email](../../Mechanics/Design-Notes/Email-and-HR-Sending.md) in the design notes.
 
 <!-- backlinks:start -->
 ## Linked from

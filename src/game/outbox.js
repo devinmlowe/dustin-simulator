@@ -25,6 +25,8 @@ import { fuses } from './fuses.js';
 //          told:<id>   how many of those its recipient has brought up in person
 //          outQ        replies on their way: [thread], until he next leaves the office
 //          page:<thread id>  how many emails of a thread to read have been read
+//          odYesQ, odYes:<key>, odFwd  the forward to Other Dustin (OUTBOX `od`):
+//                     what he said YES to, on its way to the next act, and how it ended
 //
 // A reply is the thread `re:<id>:<n>` (the n-th send of that email today), and
 // carries `out: <id>` and `n`, which is how it finds its email again after a reload.
@@ -40,6 +42,35 @@ export const outbox = {
     this.last = null;
     // a reply made before a reload has lost its functions: fuses.js asks here for them
     fuses.owner = (x) => this.owned(x);
+    this.act = story.act;
+    if (this.hooked) return;
+    this.hooked = true;
+    // (registered after the fuses' own: a thread that arrives as an act opens starts from the beginning of its fuse)
+    (G.hooks.act || (G.hooks.act = [])).push((n) => {
+      const on = n > this.act;
+      this.act = n;
+      if (on) this.opened(n);
+    });
+    fuses.closed.push((x, how) => this.settle(x, how));
+  },
+
+  /**
+   * An act has opened: what Other Dustin said YES to in an earlier one comes
+   * back now, from its sender, burning (the `od` email in OUTBOX).
+   */
+  opened(n) {
+    const q = story.get('odYesQ') || [], due = q.filter((y) => y.act < n);
+    if (!due.length) return;
+    const rest = q.filter((y) => y.act >= n);
+    if (rest.length) story.set('odYesQ', rest);
+    else story.clear('odYesQ');
+    for (const y of due) fuses.create(y.def);
+  },
+
+  /** A YES thread is dealt with: replied to (or answered at all), it is walked back; run out, the YES happened. */
+  settle(x, how) {
+    if (!x.yes || x.of) return; // (a reply all it set off is not the YES)
+    story.set('odYes:' + x.yes, ['od', 'hr', 'everyone', 'spent'].includes(how) ? 'card' : 'undone');
   },
 
   /** The day, as an email's `when`, `send` and `reply.fuse` see it. */
@@ -55,6 +86,8 @@ export const outbox = {
       inbox: save.inbox, // unread, as the monitor has it
       tick: (j, by) => completeTask(j, by), // a job is done: by him, or by somebody else (no points for him then)
       mail: (def) => fuses.create(def), // another email that wants an answer arrives, burning (a thread: fuses.create)
+      close: (id, how) => fuses.close(id, how), // a burning thread is dealt with: its fuse stops (fuses.close)
+      step: (id) => fuses.step(id), // a burning thread is one whole step further along (fuses.step)
       toast: (title, sub, kind) => G.ui.toast(title, sub, kind),
       G,
       ...more,

@@ -425,7 +425,9 @@ export const FUSE = {
 // finish(errand, how), somebody finishes one for him (errands.finish); set(flag, value) and
 // clear(flag), to make the story remember; inbox, how many are unread; tick(job, by),
 // a job is done (`by` somebody else: no points for Dustin); mail(thread), another
-// email that wants an answer arrives, burning (fuses.create); toast(title, sub, kind);
+// email that wants an answer arrives, burning (fuses.create); close(id, how), a burning
+// thread is dealt with (fuses.close); step(id), one is a step further along (fuses.step);
+// toast(title, sub, kind);
 // G, the game.
 // Everything a send remembers is a story flag, so a new day forgets it.
 
@@ -544,6 +546,61 @@ const MEET = {
   },
 };
 
+// "Fwd:", to Other Dustin. He gets all of Dustin's email anyway, and he says
+// yes to everything. Listed while something is burning: Dustin forwards the
+// most urgent of it (the one furthest along its fuse; he does not pick), the
+// thread closes (`imp:<id>` is `fwd`) and Other Dustin replies YES to the
+// sender on his behalf. What he agreed to (`yes`, by who sent the thread, or
+// the parade for anybody else) comes back: sent in the morning or afternoon,
+// as a new burning thread from that sender when the next act opens; sent in
+// the evening, straight to the ending as its card. Replying to that thread
+// walks it back (no card). Left to its fuse it goes the usual way (FUSE: he
+// replies all, HR, or Other Dustin answers it), and the YES happened: its card.
+// The third forward of the day and every one after: he forwards it back, to
+// everyone, and the thread is one step further along its fuse. No YES.
+//   flags  odFwd        forwards today
+//          odYes:<key>  thread (on its way, or burning) | card (it happened) | undone (walked back)
+//          odYesQ       the YES threads waiting for the next act: [{ act, def }]
+const ODFWD = {
+  yesses: 2, // forwards a day that get a YES; after that, he forwards them back
+  subj: (x) => `Fwd: ${x.subj}`,
+  toast: (x) => [`Sent: "Fwd: ${x.subj}"`, 'Other Dustin replied YES before it arrived.'],
+  back: (x) => [`Sent: "Fwd: ${x.subj}"`, 'Other Dustin forwarded it back. To everyone. "I said yes to you too!"'],
+  line: 'Dustin! I said yes for us! Everybody was so happy. What did we agree to?',
+  brief: 'Dustin forwarded you his email today and you said yes to it. You are proud of this.',
+  s: 5, // to read a YES thread
+  // what he agrees to, by who sent the thread: the thread it makes next act, and its ending card
+  yes: {
+    director: {
+      subj: 'Re: the new design (your colleague LOVED it)',
+      back: 'Not restarting the design. Understood. I shall restart it in my heart, where you cannot reach it.',
+      card: 'The set was redesigned at 7:15 PM.\nBy Other Dustin. It is further away now.',
+    },
+    board: {
+      subj: 'Re: the budget (halved, as agreed by you)',
+      back: 'The board notes the budget is no longer halved. The board had already spent the other half. On a plaque.',
+      card: 'The board halved the lighting budget, as agreed.\nHalf the lights came on. The board called it intimate.',
+    },
+    marge: {
+      subj: 'Follow-up re: follow-up (accepted on your behalf)',
+      back: "Declined. Logged. The follow-up meeting will now be held about why you declined it. You're tentative.",
+      card: 'Other Dustin accepted a follow-up meeting for Dustin.\nMarge has him down as attending. In pen.',
+    },
+    steve: {
+      subj: 'DELIVERY: hazers (9) (no returns) (per your YES)',
+      back: "Cancelled. The hazers are on the truck. The truck is cancelled too. There's a form for that.",
+      card: 'Nine hazers were delivered during the second act.\nThe audience found their seats by feel.',
+    },
+    parade: {
+      subj: "Re: the parade (we're doing a parade!)",
+      back: 'Oh. No parade. Okay. We had a float. Somebody made a float.',
+      card: 'There was a parade. Nobody knows whose.\nOther Dustin led it, in a headset.',
+    },
+  },
+  // whose YES a thread gets: its sender's, or the parade
+  key: (x) => (x && ODFWD.yes[x.who] ? x.who : 'parade'),
+};
+
 export const OUTBOX = [
   {
     id: 'kyle', to: 'Kyle', who: 'kyle',
@@ -611,6 +668,28 @@ export const OUTBOX = [
       { t: 'Other Dustin attended the production meeting by email.\nHe replied YES to all seven.', secs: 4.4, pri: 3, when: (d) => d.flag('meetMail') === 'other' },
       { t: 'The production meeting is still going, by email.\nIt is on reply two hundred and eleven.', secs: 4.4, pri: 3, when: (d) => d.flag('meetMail') === 'snow' },
     ],
+  },
+  {
+    id: 'od', to: 'Other Dustin', who: 'otherdustin',
+    subj: (d) => ODFWD.subj(d.burning[0] || { subj: '' }),
+    when: (d) => d.burning.length > 0,
+    toast: (d) => d.burning[0] && (d.n > ODFWD.yesses ? ODFWD.back : ODFWD.toast)(d.burning[0]),
+    send(d) {
+      const x = d.burning[0];
+      d.set('odFwd', d.n);
+      if (!x) return;
+      // the third and after: back to him, one step further along, and nobody agreed to anything
+      if (d.n > ODFWD.yesses) return d.step(x.id);
+      d.close(x.id, 'fwd');
+      const key = ODFWD.key(x), Y = ODFWD.yes[key];
+      if (d.act >= 2) return d.set('odYes:' + key, 'card'); // no next act: it goes straight to the ending
+      d.set('odYes:' + key, 'thread');
+      const def = { id: `odyes:${key}:${d.n}`, from: x.from, who: x.who, subj: Y.subj, s: ODFWD.s, back: Y.back, yes: key };
+      d.set('odYesQ', [...(d.flag('odYesQ') || []), { act: d.act, def }]);
+    },
+    line: ODFWD.line,
+    brief: ODFWD.brief,
+    cards: Object.entries(ODFWD.yes).map(([key, Y]) => ({ t: Y.card, secs: 4.6, pri: 3, when: (d) => d.flag('odYes:' + key) === 'card' })),
   },
 ];
 

@@ -28,6 +28,7 @@ import { begin, closeDialog, dialogOpen, show, dustinThen, npcThen } from './dia
 //   flags  imp:<id>   the email: open (burning) | replied | all | met (answered
 //                     in person) | od | hr | everyone | spent (its consequence)
 //                     | read (a thread to read, read to the end: outbox.js)
+//                     | fwd (forwarded to Other Dustin: outbox.js)
 //                     | closed (by another system)
 //          fuse:<id>  { step, notch, mail: what a thread made during the day
 //                     is, so it survives a reload }
@@ -41,7 +42,9 @@ import { begin, closeDialog, dialogOpen, show, dustinThen, npcThen } from './dia
 // arrives: a thread made then waits behind the sign, and so does the pile
 // from a sender's reply all. The fuses themselves go on burning.
 //
-// For other systems: create(def), close(id), step(id), burning(). A thread's
+// For other systems: create(def), close(id), step(id), burning(), and `closed`
+// to hear of any thread being dealt with (replied to, answered in person, run
+// out, or closed by another system). A thread's
 // `consequence` is a function, and a function does not survive a reload: a
 // system whose threads have one sets `owner`, and is asked for it again.
 
@@ -56,6 +59,7 @@ export const fuses = {
   act: 0,
   last: null, // the last thread to run out, for the smoke run: { id, how }
   owner: null, // (thread) => its consequence, for a thread that names its email (`out`: outbox.js)
+  closed: [], // (thread, how) => what another system does when a thread is dealt with, however that was
 
   init() {
     for (const k of Object.keys(made)) delete made[k];
@@ -148,6 +152,8 @@ export const fuses = {
   close(id, how = 'closed') {
     if (story.get(key(id)) !== 'open') return false;
     story.set(key(id), how);
+    const x = this.def(id);
+    if (x) for (const fn of this.closed) fn(x, how);
     const v = this.visit;
     if (v && v.id === id && !v.picked) {
       // its sender was on the way, or had just started talking: there is nothing left to say
