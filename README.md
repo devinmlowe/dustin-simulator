@@ -165,6 +165,18 @@ time of day, and what that person must not give away yet. The story's own scenes
   the job is ticked by Other Dustin, for no points; with 300 or more unread it snowballs,
   and each walk out of the office brings another reply all from somebody at the table (three
   at most); otherwise it counts as walking out of the meeting.
+  The third is **"Fwd:", to Other Dustin**, offered while anything is burning. He gets all
+  of Dustin's email anyway, and he says yes to everything. Dustin forwards the most urgent
+  burning thread (he does not pick which): it closes, and Other Dustin replies YES to the
+  sender for him. What he agreed to depends on who sent it (a redesign for Bartholomew,
+  half the budget for the board, a follow-up meeting for Marge, nine hazers for Steve, a
+  parade for anybody else). Forwarded in the morning or afternoon, it comes back when the
+  next act opens as a new burning thread from that sender: reply to it and it is walked
+  back; leave it to its fuse and the YES happened, in the ending, on top of whatever the
+  fuse does. Forwarded in the evening, there is no next act: it goes straight to the
+  ending. The first two forwards of the day get a YES; from the third on, Other Dustin
+  forwards it back to everyone ("I said yes to you too!") and the thread is a step further
+  along its fuse.
 - **The roof** (the ladder up the outside of the east wall): an air handler to kick,
   somebody's lunch, a way up onto the shop roof, and a dumpster a long way below.
 - Tall-guy problems: Dustin hits his head on every door unless you duck, and now and then

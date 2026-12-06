@@ -2024,6 +2024,125 @@ async function house(browser) {
   check(mtSnow.map((x) => x.snowed).join(' ') === '1 2 3 3 3' && mtSnow[0].snow === 'director open' && mtSnow[0].burning === 'meet:all:1' && mtSnow[0].monitor === 1, 'each walk out of the office while it snowballs adds one reply all from somebody at the table, as a new burning thread', JSON.stringify(mtSnow.map((x) => x.snow)));
   check(mtSnow[4].snow.split(', ').length === 3 && /^director \w+, sven \w+, board \w+$/.test(mtSnow[4].snow) && mtSnow[4].mail === 'snow', 'and the snowball stops at three', mtSnow[4].snow);
   await E(() => window.__mt.back());
+  // --- "Fwd:", to Other Dustin: listed while something is burning, it forwards the most urgent thread. The first two
+  // forwards of the day close it, and he says YES for Dustin, by sender: a thread from them when the next act opens
+  // (sent in act 2: straight to the ending). The third and after come back one step further along, with no YES.
+  await E(() => {
+    const g = window.__dustin, s = g.save, f = s.story.flags, F = g.fuses;
+    const mine = (k) => /^(odFwd|odYesQ|odAnswered)$|^odYes:|^(sent|told):od$|^(imp|fuse|said|dark):odyes:/.test(k);
+    const od = g.outbox.list.find((x) => x.id === 'od'), npc = g.npcs.find((x) => x.id === 'otherdustin');
+    window.__od = {
+      was: { flags: Object.fromEntries(Object.entries(f).filter(([k]) => mine(k))), score: s.score, inbox: s.inbox },
+      // a day in `act` with nothing forwarded and these of IMPORTANT burning (as __fz.day)
+      day(act, open) {
+        for (const k of Object.keys(f)) if (mine(k)) delete f[k];
+        window.__fz.day(act, open);
+        g.outbox.last = null;
+      },
+      send() { g.outbox.send(od); return this.see(); },
+      listed: () => g.outbox.listed().map((x) => x.id),
+      subj: () => od.subj(g.outbox.facts()),
+      toasts: () => [...document.querySelectorAll('#toasts .toast')].map((t) => t.firstChild.textContent + ' / ' + (t.querySelector('small') || {}).textContent),
+      // the cards for a day with nothing else in it but this
+      cards() {
+        const t = s.tasks, all = s.story.flags;
+        s.tasks = { diva: 1, cable: 1, ghost: 1, pigeons: 1, meeting: 1 };
+        s.story.flags = Object.fromEntries(Object.entries(all).filter(([k]) => mine(k)));
+        try { return g.hooks.endingLines('good').join(' | '); } finally { s.tasks = t; s.story.flags = all; }
+      },
+      said: () => { const l = g.outbox.lineFor(npc); return l ? l.t : null; },
+      brief: () => g.story.brief(npc),
+      see: () => ({
+        fwd: f.odFwd || 0, burning: F.burning().map((x) => x.id).join(' '),
+        imp: Object.fromEntries(Object.keys(f).filter((k) => k.startsWith('imp:') && f[k] !== 'replied').map((k) => [k.slice(4), f[k]])),
+        fuse: Object.fromEntries(Object.keys(f).filter((k) => k.startsWith('fuse:')).map((k) => [k.slice(5), [f[k].step, f[k].notch].join('.')])),
+        yes: Object.fromEntries(Object.keys(f).filter((k) => k.startsWith('odYes:')).map((k) => [k.slice(6), f[k]])),
+        queued: (f.odYesQ || []).map((y) => y.def.id + ' ' + y.def.from).join(', '),
+        last: g.outbox.last, mode: g.mode,
+      }),
+      back() {
+        for (const k of Object.keys(f)) if (mine(k)) delete f[k];
+        Object.assign(f, this.was.flags);
+        s.score = this.was.score; g.ui.setScore(s.score);
+        s.inbox = this.was.inbox;
+        g.outbox.last = null;
+        g.office.draw();
+      },
+    };
+  });
+  // nothing burning: not listed. The truck ignored (a step along) and the lights just burning: listed, naming the truck
+  const fwList = await E(() => {
+    const O = window.__od, out = {};
+    O.day(1, {}); out.none = O.listed().includes('od');
+    O.day(1, { lights: true, truck: { step: 1, notch: 0 } }); out.some = O.listed().includes('od'); out.subj = O.subj();
+    window.__dustin.rage = 40;
+    return out;
+  });
+  check(!fwList.none && fwList.some && fwList.subj === 'Fwd: Can you sign for the truck. It is your truck.', 'Compose lists Other Dustin only while something is burning, and names the most urgent thread (the one furthest along its fuse)', JSON.stringify(fwList));
+  // the first forward, at the computer: 10 off the meter, the truck closes, and Steve's YES is on its way to the next act
+  await tp(-18.1, 0.2, -16.6, 0, -0.4);
+  await until(() => window.__dustin.office.inside && /send/.test(document.querySelector('#prompt').textContent), null, 5000);
+  await page.keyboard.press('KeyF');
+  await until(() => { const g = window.__dustin; return g.mode === 'dialogue' && !!g.ui._dlg && g.ui._dlg.who === 'Compose'; }, null, 5000);
+  const fwCmp = await E(() => (window.__dustin.ui._dlg.options || []).map((o) => o.label));
+  const fwAt = fwCmp.findIndex((l) => /^To: Other Dustin {2}· {2}Fwd: /.test(l));
+  await gsleep(0.3); await shot('53i-forward-to-other-dustin');
+  await page.keyboard.press('Digit' + (fwAt + 1));
+  await until(() => { const g = window.__dustin; return g.mode === 'play' && !!g.outbox.last; }, null, 5000);
+  const fw1 = await E(() => ({ ...window.__od.see(), toasts: window.__od.toasts().join(' | '), listed: window.__od.listed().includes('od') }));
+  check(fwAt >= 0 && fwCmp[fwAt] === 'To: Other Dustin  ·  Fwd: Can you sign for the truck. It is your truck.', 'Compose shows it: to Other Dustin, "Fwd:" and the subject of the most urgent thread', fwCmp.join(' | '));
+  check(fw1.last && fw1.last.id === 'od' && fw1.last.fell === 10 && fw1.fwd === 1 && fw1.imp.truck === 'fwd' && fw1.imp.lights === 'open' && /Sent: "Fwd: Can you sign for the truck\. It is your truck\." \/ Other Dustin replied YES before it arrived\./.test(fw1.toasts), 'the first forward takes 10 off the meter, closes that thread (its fuse stops) and nothing else, and says Other Dustin replied YES', JSON.stringify({ last: fw1.last, imp: fw1.imp, fwd: fw1.fwd }));
+  check(fw1.yes.steve === 'thread' && fw1.queued === 'odyes:steve:1 Steve (Rentals)' && fw1.burning === 'lights', 'it sets the sender\'s YES (`odYes:steve`): a thread from Steve, waiting for the next act', JSON.stringify({ yes: fw1.yes, queued: fw1.queued }));
+  // the second (Bartholomew's): a YES too. The third (Marge's): forwarded back, a step further along, and no YES
+  const fw2 = await E(() => {
+    const O = window.__od, g = window.__dustin, f = g.save.story.flags;
+    f['imp:favour'] = 'open';
+    const two = O.send();
+    f['imp:avail'] = 'open'; f['fuse:avail'] = { step: 0, notch: 1 };
+    g.fuses.close('lights', 'replied');
+    const three = O.send(), toasts = O.toasts().join(' | ');
+    return { two, three, toasts };
+  });
+  check(fw2.two.fwd === 2 && fw2.two.imp.favour === 'fwd' && fw2.two.yes.director === 'thread' && /odyes:director:2 Bartholomew/.test(fw2.two.queued), 'the second forward of the day gets a YES as well', JSON.stringify(fw2.two.yes));
+  check(fw2.three.fwd === 3 && fw2.three.imp.avail === 'open' && fw2.three.fuse.avail === '1.0' && !fw2.three.yes.marge && fw2.three.queued.split(', ').length === 2 && /Other Dustin forwarded it back\. To everyone\. "I said yes to you too!"/.test(fw2.toasts), 'the third comes back to him, CC\'d to everyone: still burning, one step further along its fuse, and no YES', JSON.stringify({ imp: fw2.three.imp, fuse: fw2.three.fuse, yes: fw2.three.yes }));
+  // the next act opens: the YESes arrive, burning from the start of their fuses, from their senders
+  const fwAct = await E(() => {
+    const O = window.__od, g = window.__dustin, F = g.fuses;
+    g.fuses.close('avail', 'replied');
+    (g.actT = 1e6, g.story.setAct(2));
+    const see = O.see(), x = F.def('odyes:steve:1');
+    F.init(); // (a reload: the thread is put back together from the save, and still knows whose YES it is)
+    return { ...see, from: x.from, subj: x.subj, again: F.def('odyes:steve:1').yes, monitor: g.office.shown };
+  });
+  check(fwAct.burning === 'odyes:steve:1 odyes:director:2' && fwAct.queued === '' && fwAct.fuse['odyes:steve:1'] === '0.0' && fwAct.from === 'Steve (Rentals)' && fwAct.subj === 'DELIVERY: hazers (9) (no returns) (per your YES)' && fwAct.again === 'steve', 'when the next act opens each YES arrives as a new burning thread from its sender, at the start of its fuse', JSON.stringify({ burning: fwAct.burning, fuse: fwAct.fuse, subj: fwAct.subj }));
+  // replying to one walks it back; ignoring the other to the end of its fuse: the YES happened, and the usual rule too
+  await E(() => { const g = window.__dustin; g.office.triage(g.fuses.def('odyes:steve:1')); });
+  await until(() => { const g = window.__dustin; return g.mode === 'dialogue' && !!g.ui._dlg && /hazers/.test(g.ui._dlg.text || ''); }, null, 5000);
+  await page.keyboard.press('Digit1');
+  await until(() => { const l = window.__dustin.office.last; return window.__dustin.mode === 'play' && !!l && l.id === 'odyes:steve:1'; }, null, 5000);
+  const fwRun = await E(() => {
+    const O = window.__od, g = window.__dustin, F = g.fuses, replied = { ...O.see(), cards: O.cards(), toasts: O.toasts().join(' | ') };
+    F.step('odyes:director:2'); F.step('odyes:director:2'); F.step('odyes:director:2');
+    return { replied, ignored: { ...O.see(), how: F.last, cards: O.cards() } };
+  });
+  check(fwRun.replied.imp['odyes:steve:1'] === undefined && fwRun.replied.yes.steve === 'undone' && /The truck is cancelled too/.test(fwRun.replied.toasts) && !/hazers/.test(fwRun.replied.cards), 'replying to a YES thread walks it back: `odYes:steve` is undone, and its card is not in the ending', JSON.stringify({ yes: fwRun.replied.yes }));
+  check(fwRun.ignored.how && fwRun.ignored.how.id === 'odyes:director:2' && fwRun.ignored.how.how === 'od' && fwRun.ignored.yes.director === 'card' && /The set was redesigned at 7:15 PM\.\nBy Other Dustin\. It is further away now\./.test(fwRun.ignored.cards) && !/hazers/.test(fwRun.ignored.cards), 'ignored to the end of its fuse the YES happened: the usual rule for the evening (Other Dustin answers it), and its card in the ending', JSON.stringify({ how: fwRun.ignored.how, yes: fwRun.ignored.yes }));
+  // in the evening there is no next act: a forward goes straight to the ending
+  const fwEve = await E(() => { const O = window.__od; O.day(2, { lights: true }); const a = O.send(); return { ...a, cards: O.cards() }; });
+  check(fwEve.imp.lights === 'fwd' && fwEve.yes.board === 'card' && fwEve.queued === '' && /The board halved the lighting budget, as agreed\.\nHalf the lights came on\. The board called it intimate\./.test(fwEve.cards), 'forwarded in act 2, the YES goes straight to the ending as its card', JSON.stringify({ yes: fwEve.yes, queued: fwEve.queued }));
+  // anybody not in the table: the parade, in a thread from them
+  const fwAny = await E(() => {
+    const O = window.__od, g = window.__dustin;
+    O.day(1, { mylight: true });
+    const a = O.send();
+    (g.actT = 1e6, g.story.setAct(2));
+    const x = g.fuses.def('odyes:parade:1');
+    g.fuses.step('odyes:parade:1'); g.fuses.step('odyes:parade:1'); g.fuses.step('odyes:parade:1');
+    return { a, from: x && x.from, subj: x && x.subj, yes: O.see().yes, cards: O.cards(), said: O.said(), again: O.said(), brief: O.brief() };
+  });
+  check(fwAny.a.yes.parade === 'thread' && fwAny.from === 'Chadwick' && fwAny.subj === "Re: the parade (we're doing a parade!)" && fwAny.yes.parade === 'card' && /There was a parade\. Nobody knows whose\.\nOther Dustin led it, in a headset\./.test(fwAny.cards), 'a sender not in the table gets the fallback YES, the parade: a thread from them next act, and its card when ignored', JSON.stringify({ from: fwAny.from, yes: fwAny.yes }));
+  check(fwAny.said === 'Dustin! I said yes for us! Everybody was so happy. What did we agree to?' && fwAny.again === null && /Dustin forwarded you his email today and you said yes to it\. You are proud of this\./.test(fwAny.brief), 'Other Dustin has his line about it the next time they meet, once, and is told so for when he makes one up', String(fwAny.said));
+  await E(() => { window.__od.back(); window.__fz.day(0); });
   await E(() => window.__ky.back());
   await E(() => { window.__ob.back(); window.__fz.back(); });
   const obEnd = await E(() => ({ ...window.__fz.see(), list: window.__dustin.outbox.list.length, n0: window.__ob.n0, queued: (window.__dustin.story.get('outQ') || []).length, ach: !!window.__dustin.save.achievements.sent }));
