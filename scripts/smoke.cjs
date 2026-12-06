@@ -3164,6 +3164,8 @@ async function ending(browser) {
     const rest = pic.filter((m) => m[0] !== hit[0]).every((m) => at(npc(m[0]), m[1], m[2], k === 'lights' ? 'still' : m[3]));
     return !!w && w.who === q.name && at(q, hit[1], hit[2], hit[3]) && rest;
   };
+  // (the README's pictures of the show: the first lit picture after a cue ran right, and the first reaction to one that ran wrong)
+  const showPics = { lit: false, wrong: false };
   const playShow = async ({ fakes = 0, early = 0 } = {}) => {
     let his = fakes;
     const toPress = [].concat(early || []);
@@ -3201,16 +3203,20 @@ async function ending(browser) {
       if (n && st.startsWith('go:')) {
         // (the wait ends on the picture, or on the show having moved on without it)
         await page.waitForFunction(([n, pic, there]) => { const s = window.__dustin.show; return !s.on || s.pic !== n || new Function('return ' + there)()([n, pic]); }, [n, pictures[n], castThere.toString()], { timeout: 20000 * SLOW }).catch(() => {});
-        if (await E(castThere, [n, pictures[n]])) seen.there.push(n);
-        else seen.missed.push(`${n}: ${await castNow()}`);
+        if (await E(castThere, [n, pictures[n]])) {
+          seen.there.push(n);
+          if (!showPics.lit && n >= 2) { showPics.lit = true; await gsleep(0.6); await shot('20d-show-lit'); }
+        } else seen.missed.push(`${n}: ${await castNow()}`);
       } else if (n) {
         seen.stayed.push([n, await E(() => window.__dustin.show.pic)]);
         const k = SHOWDATA.cues[n - 1].k, arg = [n, k, hitBy(k, pictures[picWas]), pictures[picWas]];
         // (the wait ends on the reaction, or on the show having moved on without it)
         await page.waitForFunction(([arg, was, reacted]) => { const s = window.__dustin.show; return !s.on || s.pic !== was || new Function('return ' + reacted)()(arg); }, [arg, picWas, castReacted.toString()], { timeout: 20000 * SLOW }).catch(() => {});
         const who = await E((n) => (window.__dustin.show.wrong.find((o) => o.n === n) || {}).who, n);
-        if (await E(castReacted, arg)) seen.reacted.push([n, k, arg[2][0], who]);
-        else seen.unmoved.push(`${n} (${k}, ${arg[2].join(' ')}; hit ${who}): ${await castNow()}`);
+        if (await E(castReacted, arg)) {
+          seen.reacted.push([n, k, arg[2][0], who]);
+          if (!showPics.wrong) { showPics.wrong = true; await shot('20e-show-wrong'); }
+        } else seen.unmoved.push(`${n} (${k}, ${arg[2].join(' ')}; hit ${who}): ${await castNow()}`);
       }
     }
     return { st: 'too many', ...seen };
