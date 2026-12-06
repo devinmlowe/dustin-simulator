@@ -25,6 +25,13 @@ whole smoke run.
   12 minutes. CI is where the whole run happens: nobody has to run all of it
   on their own machine first.
 
+A pull request that changes only documentation (files under `docs/`, and
+Markdown files anywhere) does not build or play the game. The five jobs still
+run and still report, since the rules wait for each by name, but they skip
+the build and the smoke run and finish in under a minute; `test` still checks
+the wiki's links. `.github/scripts/changes.sh` decides, and anything it does
+not recognise as documentation gets the whole run.
+
 On CI a smoke run that fails is made once more, from the start
 (`--retry`). If the second attempt passes, the job passes, with a warning on
 the job and a paragraph in its summary naming the checks that failed the first
