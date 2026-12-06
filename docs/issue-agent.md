@@ -116,7 +116,10 @@ Clean means all of these:
 - Nothing from step 3 came up during the build.
 - Every advisory note from `agent-review` has an outcome (step 7).
 
-Then mark it ready for review and turn on auto-merge with the squash method.
+Then mark it ready for review and turn on auto-merge with the squash method,
+one straight after the other. Marking it ready runs `agent-review` once more
+on the same commit, and its notes may differ: do not wait for it, and give
+the new notes outcomes when it lands (step 7).
 
 If any of these fails, hand it to the owner (below).
 
@@ -171,9 +174,9 @@ give it one outcome:
   per pull request; style and naming never get one.
 
 Then post one comment on the pull request listing every note and its
-outcome, with the follow-up issues' numbers. When the review runs again on
-a new commit and its notes change, edit that comment rather than adding
-another.
+outcome, with the follow-up issues' numbers. When the review runs again (on
+a new commit, or on the same one when the pull request is marked ready) and
+its notes change, edit that comment rather than adding another.
 
 ### 8. After the merge
 
