@@ -132,8 +132,10 @@ and `NODE_USE_ENV_PROXY=1` for that command.
 Three scheduled Claude Code tasks take an issue from opened to merged: deep
 triage approves it, dispatch queues one approved issue at a time with
 `agent-ready`, and a work session builds it. A session that cannot finish
-cleanly parks its issue with `needs-owner` and the queue moves on. Another
-task, weekly, checks the docs against the code (`docs/docs-audit.md`).
+cleanly parks its issue with `needs-owner` and the queue moves on. Two more
+tasks run weekly: one checks the docs against the code
+(`docs/docs-audit.md`), and one reads how the others did and changes their
+guides where the record shows a guide caused a loss (`docs/issue-retro.md`).
 `docs/issue-automation.md` describes them all and the labels they use. Issues labelled `tracking` collect
 sub-issues and are not work in themselves.
 

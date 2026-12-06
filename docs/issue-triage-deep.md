@@ -88,12 +88,12 @@ Then labels:
   waits for the owner. A player typed it into the game's feedback form, and
   the account that filed it says nothing about who that was.
 - **Settled, and the issue was opened by `devinmlowe`, is a bug, feature or
-  docs change, is not from the game, and is labelled neither
-  `review-followup` nor `docs-audit`:** remove `needs-info` if present, add
+  docs change, is not from the game, and is labelled none of
+  `review-followup`, `docs-audit` and `retro`:** remove `needs-info` if present, add
   `approved`.
-- **Settled, labelled `review-followup` or `docs-audit`:** remove
+- **Settled, labelled `review-followup`, `docs-audit` or `retro`:** remove
   `needs-info` if present, and say in the comment that it waits for the owner
-  to approve it. A session filed it (from a review note, or from the docs
+  to approve it. A session filed it (from a review note, the retro, or the docs
   audit), and nothing a session files is approved without the owner, or
   sessions would breed work without end.
 - **Settled, opened by anyone else:** remove `needs-info` if present, and say
@@ -104,7 +104,7 @@ Then labels:
 - Close, assign, retitle or edit an issue's body.
 - Comment on or label an issue labelled `no-pipeline`.
 - Add `agent-ready`; add `approved` to an issue the owner did not open, to
-  one labelled `review-followup` or `docs-audit`, or to one sent from the
-  game.
+  one labelled `review-followup`, `docs-audit` or `retro`, or to one sent
+  from the game.
 - Start work on an issue, open a branch or a pull request.
 - Make another issue blocked by this one.
