@@ -1,8 +1,9 @@
 # Issue automation
 
-Three Claude Code scheduled tasks take an issue from opened to merged, a
-second dispatch task keeps the queue moving when work is parked, and a fifth
-keeps the documentation in step with the code. Each is a cloud
+Three Claude Code scheduled tasks take an issue from opened to merged, and a
+second dispatch task keeps the queue moving when work is parked. Two weekly
+tasks look after the rest: one keeps the documentation in step with the
+code, and one reads how the others did and improves their guides. Each is a cloud
 session started by a GitHub event or a schedule, and each follows one file
 in this folder, read from `main`.
 
@@ -13,6 +14,7 @@ in this folder, read from `main`.
 | Dispatch on park | `needs-owner` added | `docs/issue-dispatch.md` | the same as Dispatch |
 | Work | `agent-ready` added | `docs/issue-agent.md` | a pull request that auto-merges, which closes the issue; or `needs-owner` |
 | Docs audit | weekly | `docs/docs-audit.md` | a `docs:` pull request fixing what drifted; `docs-audit` issues for what it cannot settle |
+| Retro | weekly | `docs/issue-retro.md` | a `docs:` pull request with the week's ledger and up to three changes to the guides; `retro` issues for what it may not change |
 
 The first read by `.github/workflows/issue-triage.yml` (kind and area labels)
 still runs on every new issue, before deep triage looks at it.
@@ -42,6 +44,10 @@ still runs on every new issue, before deep triage looks at it.
 - `docs-audit`: on the weekly docs pull request, and on issues the audit
   files when a page and the code disagree and it cannot tell which is right.
   Deep triage never approves those issues; the owner decides.
+- `retro`: on the weekly retro pull request, and on issues the retro files
+  when the record points at a rule it may not change itself (a "Never", who
+  may add a label). Deep triage never approves those issues; the owner
+  decides.
 - `from-game`: sent from the feedback form in the game (README, "Feedback
   from inside the game"). Its body starts with `<!-- from-game -->`, which
   counts the same as the label. Deep triage reads it but never approves it,
@@ -59,7 +65,7 @@ sibling, so a parked issue stops what depends on it and nothing else.
 
 ## Setting up the tasks
 
-All five, at claude.ai/code/routines: repository
+All six, at claude.ai/code/routines: repository
 `devinmlowe/dustin-simulator`, cloud environment `dustin-sim`, no
 connectors. The instructions for each are one line:
 
@@ -72,6 +78,7 @@ connectors. The instructions for each are one line:
 | Dispatch on park | GitHub event: Issues, `labeled`, label filter `needs-owner`; no schedule. Its file is `docs/issue-dispatch.md` |
 | Work | GitHub event: Issues, `labeled`, label filter `agent-ready` |
 | Docs audit | Schedule: cron `CRON_TZ=America/Chicago 37 21 * * 0` (Sundays, 9:37 PM) |
+| Retro | Schedule: cron `CRON_TZ=America/Chicago 41 20 * * 6` (Saturdays, 8:41 PM) |
 
 A task takes one GitHub event trigger, plus a schedule, which is why
 dispatch is two tasks following one file. So:
@@ -113,6 +120,18 @@ next issue if nothing is being built.
   up to date with `main` and finishes it, ahead of any new issue.
 - Two parked issues pause the queue. It starts again when one of them is
   merged or released.
+
+## How the guides change
+
+The retro is the feedback loop. Each week it counts wins and losses from
+GitHub's own record, writes them to `docs/retro/<date>.md`, and changes a
+guide only when the same cause lies behind losses on two or more issues. Its
+pull request merges by itself, like the docs audit's: the owner does not
+approve changes to the guides. What keeps it in bounds is in
+`docs/issue-retro.md`: three changes a week at most, ten lines of growth per
+guide, a check in later weeks on whether each change worked, and a list of
+rules it may not touch (every "Never", who may add which label, the retro's
+own guide). Those it raises as `retro` issues for the owner.
 
 ## What this cannot enforce
 

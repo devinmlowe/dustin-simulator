@@ -14,8 +14,8 @@ says what the code does, and fix it where it does not. See
 | `README.md`, `CLAUDE.md` | the code, the scripts in `package.json`, the workflows |
 
 Out of scope: `docs/setup-bot-prompt.md` (a record of the first setup, not a
-description of now) and `docs/screens/` (pictures; retaking them is its own
-work).
+description of now), `docs/retro/` (each ledger is a record of its week) and
+`docs/screens/` (pictures; retaking them is its own work).
 
 ## 1. Find what changed
 
