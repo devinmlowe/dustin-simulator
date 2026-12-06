@@ -1,7 +1,8 @@
 # Issue automation
 
-Three Claude Code scheduled tasks take an issue from opened to merged, and a
-fourth keeps the documentation in step with the code. Each is a cloud
+Three Claude Code scheduled tasks take an issue from opened to merged, a
+second dispatch task keeps the queue moving when work is parked, and a fifth
+keeps the documentation in step with the code. Each is a cloud
 session started by a GitHub event or a schedule, and each follows one file
 in this folder, read from `main`.
 
@@ -9,6 +10,7 @@ in this folder, read from `main`.
 |---|---|---|---|
 | Deep triage | issue opened; sweep every 6 hours | `docs/issue-triage-deep.md` | `approved`, or `needs-info` |
 | Dispatch | issue closed; every 6 hours | `docs/issue-dispatch.md` | `agent-ready` (one at a time); `needs-owner` for work gone quiet |
+| Dispatch on park | `needs-owner` added | `docs/issue-dispatch.md` | the same as Dispatch |
 | Work | `agent-ready` added | `docs/issue-agent.md` | a pull request that auto-merges, which closes the issue; or `needs-owner` |
 | Docs audit | weekly | `docs/docs-audit.md` | a `docs:` pull request fixing what drifted; `docs-audit` issues for what it cannot settle |
 
@@ -30,7 +32,8 @@ still runs on every new issue, before deep triage looks at it.
   reason outside the change), or the dispatcher found it quiet for 6 hours.
   Its pull request stays open for the owner, and the queue moves on to the
   next issue. It comes back when that pull request merges, or when the owner
-  removes the label. Only the owner removes it.
+  removes the label, which sends a session back to finish the same pull
+  request. Only the owner removes it. Two parked issues pause the queue.
 - `needs-info`: a question is open. It takes the issue out of the queue until
   the owner edits the issue and deep triage reads it again.
 - `review-followup`: filed by a work session from an `agent-review` note
@@ -50,11 +53,13 @@ still runs on every new issue, before deep triage looks at it.
   and the work task all leave it alone. The owner adds it.
 
 Order lives in GitHub's sub-issues: a parent's sub-issue list is the build
-order, and "blocked by" links say what must close first.
+order, and "blocked by" links say what must close first. Only the links hold
+an issue back. Deep triage adds one wherever a sub-issue needs an earlier
+sibling, so a parked issue stops what depends on it and nothing else.
 
 ## Setting up the tasks
 
-All four, at claude.ai/code/routines: repository
+All five, at claude.ai/code/routines: repository
 `devinmlowe/dustin-simulator`, cloud environment `dustin-sim`, no
 connectors. The instructions for each are one line:
 
@@ -64,10 +69,12 @@ connectors. The instructions for each are one line:
 |---|---|
 | Deep triage | GitHub event: Issues, `opened`; Schedule: cron `CRON_TZ=America/Chicago 53 */6 * * *` |
 | Dispatch | GitHub event: Issues, `closed`; Schedule: cron `23 */6 * * *` |
+| Dispatch on park | GitHub event: Issues, `labeled`, label filter `needs-owner`; no schedule. Its file is `docs/issue-dispatch.md` |
 | Work | GitHub event: Issues, `labeled`, label filter `agent-ready` |
 | Docs audit | Schedule: cron `CRON_TZ=America/Chicago 37 21 * * 0` (Sundays, 9:37 PM) |
 
-A task takes one GitHub event trigger, plus a schedule. So:
+A task takes one GitHub event trigger, plus a schedule, which is why
+dispatch is two tasks following one file. So:
 
 - A reopened issue is read by the next sweep, not at once.
 - An issue filed by a Claude session (through the Claude GitHub App) did
@@ -77,8 +84,11 @@ A task takes one GitHub event trigger, plus a schedule. So:
 - An issue approved while nothing is being built waits for the next
   dispatch run, at most 6 hours. When something is being built, the merge
   that closes it starts dispatch straight away.
-- When a work session parks its issue (`needs-owner`), nothing closes, so
-  the next issue is queued by the next dispatch run, at most 6 hours later.
+- When an issue is parked, the `needs-owner` label starts dispatch at once
+  and the next issue is queued.
+- An issue the owner releases (by removing `needs-owner`) is resumed by the
+  next dispatch run, at most 6 hours later, since removing a label starts
+  nothing. **Run now** on dispatch resumes it straight away.
 - A work session that never starts, or ends without a word, is noticed by a
   dispatch run once the label is 6 hours old. Dispatch starts it once more;
   if that fails too, it parks the issue and queues the next.
@@ -93,14 +103,16 @@ next issue if nothing is being built.
 - To answer a `needs-info` question: edit the issue body, then remove
   `needs-info`. The next deep-triage sweep reads it again, or press **Run
   now** on deep triage to have it read straight away.
-- To stop everything: disable the dispatch task. Work in progress finishes;
+- To stop everything: disable both dispatch tasks. Work in progress finishes;
   nothing new starts.
 - To put an issue first: add `agent-ready` to it yourself while nothing else
   carries it.
 - A `needs-owner` issue is waiting for you: its pull request says what is
-  unresolved. Merge it, or fix and merge it, and the issue closes. To have a
-  session build it again from the start instead, close the pull request and
-  remove `needs-owner`.
+  unresolved. Either merge it yourself, or answer in a comment on the pull
+  request and remove `needs-owner`: a session then brings the pull request
+  up to date with `main` and finishes it, ahead of any new issue.
+- Two parked issues pause the queue. It starts again when one of them is
+  merged or released.
 
 ## What this cannot enforce
 

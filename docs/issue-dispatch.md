@@ -35,14 +35,32 @@ To **park** an issue: remove `agent-ready`, add `needs-owner`, keep
 Leave its pull request as it is. A parked issue is the owner's: it comes back
 when its pull request merges, or when the owner removes `needs-owner`.
 
+Adding `needs-owner` starts another dispatch run, and that run queues the
+next issue. So a run that parks an issue here queues nothing itself: go to
+step 5. Two runs queuing at once is how two issues end up being built.
+
 ## 3. Is something being built?
 
 If an open issue is still labelled `agent-ready`, something is in progress.
 Do not queue another. Go to step 5.
 
+If two or more open issues are labelled `needs-owner`, the queue is paused.
+One parked issue is a one-off; a second suggests a cause they share (a check
+that fails for everyone, a reviewer that blocks everything), and building
+more would park those too. Queue no new issue, though a parked one the owner
+has released may still be resumed (step 4). Go to step 5.
+
 ## 4. Queue the next issue
 
-Candidates are open issues that:
+**Resume first.** An open issue is to be resumed when it is labelled
+`approved`, carries neither `agent-ready` nor `needs-owner`, has an open pull
+request that says it closes it, and its timeline shows `needs-owner` was
+removed after that pull request was opened. The owner has settled what
+blocked it. If there is one, add `agent-ready` to it (the lowest number
+first) and stop: the work session finishes that pull request.
+
+Otherwise, unless the queue is paused (step 3), candidates are open issues
+that:
 
 - are labelled `approved`;
 - are not labelled `tracking`, `no-pipeline`, `needs-info`, `needs-owner`,
@@ -51,7 +69,8 @@ Candidates are open issues that:
 - have no open pull request that says it closes them.
 
 A parked issue holds back only the issues its "blocked by" links name. Its
-later siblings in a parent's list are still candidates.
+later siblings in a parent's list are still candidates: deep triage adds the
+link where one sibling needs another.
 
 Pick one, in this order:
 
@@ -68,10 +87,13 @@ If there are no candidates, stop.
 
 ## 5. Report
 
-Only on a scheduled run or Run now, not on an issue event. Send the owner one
-push notification, one message for everything, when this run:
+Send the owner one push notification, one message for everything, when this
+run did or found any of the following. A run started by an issue event
+reports only the first two; the rest wait for a scheduled run or Run now, so
+the same news is not sent on every event.
 
 - parked an issue, or started a work session again (step 2);
+- found the queue paused by two parked issues (step 3), naming both;
 - found a pull request that closes an `agent-ready` issue with a failed
   `agent-review`, `test` or `smoke (...)` check;
 - found an issue that has been `needs-owner` or `needs-info` more than 3 days

@@ -37,7 +37,20 @@ dispatcher can queue something else, when:
 
 - An open issue blocks it (`GET .../issues/{n}/dependencies/blocked_by`).
   Name the blocker.
-- An open pull request already says it closes this issue.
+- An open pull request already says it closes this issue, and this is not a
+  resumed issue.
+
+**A resumed issue.** If an open pull request closes the issue and the
+issue's timeline shows `needs-owner` was removed after that pull request was
+opened, the owner has released parked work and this session finishes it. Do
+not start a new branch or a second pull request:
+
+- Check out the pull request's branch and merge `main` into it. Never
+  rebase or force-push it.
+- Read every comment on the pull request and the issue since it was parked.
+  What the owner wrote there settles what was unresolved.
+- Carry on from step 4 for anything left to build, then steps 6 and 7 on
+  the same pull request.
 
 ### 2. Read before building
 
@@ -120,9 +133,11 @@ and 7, it gives the slot up:
 - Stop. Do not push to the pull request again unless the owner asks in a
   comment on it.
 
-The issue is parked, not dropped. The dispatcher skips it while its pull
-request is open, and queues the next issue on its next run. When the owner
-merges the pull request, the issue closes as it would have.
+The issue is parked, not dropped. Adding `needs-owner` starts the
+dispatcher, which queues the next issue. The owner then either merges the
+pull request, which closes the issue as it would have, or settles what was
+unresolved in a comment and removes `needs-owner`, and the dispatcher sends
+a session back to finish it (step 1, "A resumed issue").
 
 Waiting is not handing over. While checks are running, or a fix is on its
 way, the session keeps `agent-ready`.
