@@ -15,7 +15,7 @@ When you press START the game takes over the mouse, so moving it looks around. I
 | Shift (hold) | Hurry |
 | Space | Jump |
 | C or left Ctrl (hold) | Duck |
-| Left click, or F | Shove. If you are holding something, throw it |
+| Left click, or F | Shove. If you are holding something, throw it. At the computer in Dustin's office: Compose (send an email), and nothing is thrown |
 | E, or right click | Talk back, pick up, use, pet: whatever the prompt says |
 | Q | Sigh |
 | R | Drop what you are holding |

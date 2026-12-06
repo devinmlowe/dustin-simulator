@@ -951,6 +951,32 @@ async function first(browser) {
   check(picks === 'conga conga blackout swat dogs swat conga', 'the conga line first; the blackout once he has talked to Marge; the dogs once the saga is done; the fly crew once everything else has played', picks);
   await calm();
 
+  // sending email (the whole of it is in the house group): F at the computer opens Compose, and a send is remembered.
+  // Nothing in the game can be sent yet, so the email is one of this run's own, on the game's own list.
+  await W(() => { const g = window.__dustin; g.outbox.list.push({ id: 'smokefast', to: 'Nobody', subj: 'A test', reply: { subj: 'Re: A test' } }); window.__sf = { ach: g.save.achievements.sent }; });
+  await tp(-18.1, 0.2, -16.6, 0, -0.4);
+  await until(() => /send/.test(document.querySelector('#prompt').textContent), null, 5000);
+  const sf0 = await W(() => document.querySelector('#prompt').textContent);
+  await page.keyboard.press('KeyF');
+  await until(() => { const g = window.__dustin; return g.mode === 'dialogue' && !!g.ui._dlg && g.ui._dlg.who === 'Compose'; }, null, 5000);
+  const sf1 = await W(() => { const d = window.__dustin.ui._dlg || {}; return { who: d.who, opts: (d.options || []).map((o) => o.label) }; });
+  check(/read.*F.*send/.test(sf0) && sf1.who === 'Compose' && sf1.opts.length === 2 && /^To: Nobody .* A test$/.test(sf1.opts[0] || ''), 'at the computer E reads and F sends: F opens Compose, with what can be sent', JSON.stringify({ prompt: sf0, ...sf1 }));
+  await page.keyboard.press('Digit1');
+  await until(() => { const g = window.__dustin; return g.mode === 'play' && !!g.outbox.last; }, null, 5000);
+  const sf2 = await W(() => { const g = window.__dustin, f = g.save.story.flags; return { sent: f['sent:smokefast'], queued: (f.outQ || []).map((x) => x.id).join(' '), ach: !!g.save.achievements.sent, mode: g.mode }; });
+  check(sf2.sent === 1 && sf2.queued === 're:smokefast:1' && sf2.ach && sf2.mode === 'play', 'and sending one is saved: the day remembers it, its reply is on its way, and it is an achievement', JSON.stringify(sf2));
+  // (and the day is as it was: the email off the list, nothing on its way, and no walk out of the office to pay for)
+  await W(() => {
+    const g = window.__dustin, f = g.save.story.flags, L = g.outbox.list;
+    L.splice(L.findIndex((x) => x.id === 'smokefast'), 1);
+    delete f['sent:smokefast']; delete f.outQ;
+    if (!window.__sf.ach) delete g.save.achievements.sent;
+    g.outbox.last = null;
+    g.office.inside = false;
+  });
+  await tp(1.4, 0.2, -28.6, Math.PI, 0);
+  await calm();
+
   if (FAST) return finish(browser);
 
   section('renegade exits');
@@ -1600,6 +1626,142 @@ async function house(browser) {
   await E(() => window.__fz.back());
   const fzEnd = await fz();
   check(fzEnd.burning === '' && fzEnd.monitor === 0 && fzEnd.imp.favour === 'all', '(and the day is as it was)', JSON.stringify(fzEnd));
+  section('sending email');
+  // At the computer E reads and F sends. A send gives patience back, does what it says, and plants a reply: a thread
+  // that arrives the next time he leaves the office, and burns from then. Nothing in the game can be sent yet (the
+  // emails are issues of their own, and add to this section), so the two here are this run's, on the game's own list.
+  await calm();
+  await E(() => {
+    const g = window.__dustin, L = g.outbox.list, f = g.save.story.flags;
+    window.__fz.hold(null);
+    window.__fz.day(0);
+    const mine = (k) => /^(sent|told):/.test(k) || ['outQ', 'obOn', 'obDid', 'obSpent', 'ooo', 'oooHeld'].includes(k);
+    window.__ob = {
+      n0: L.length, spent: [], ach: g.save.achievements.sent,
+      see: () => ({
+        listed: g.outbox.listed().map((x) => x.id).join(' '), burning: g.fuses.burning().map((x) => x.id).join(' '), monitor: g.office.shown,
+        queued: (f.outQ || []).map((x) => x.id).join(' '), sent: f['sent:smoke'] || 0, did: f.obDid || 0, last: g.outbox.last, spent: window.__ob.spent,
+        imp: Object.fromEntries(Object.keys(f).filter((k) => k.startsWith('imp:re:')).map((k) => [k.slice(4), f[k]])),
+        fuse: Object.fromEntries(Object.keys(f).filter((k) => k.startsWith('fuse:re:')).map((k) => [k.slice(5), [f[k].step, f[k].notch].join('.')])),
+        mode: g.mode, held: g.player.held ? g.player.held.type : '', prompt: document.querySelector('#prompt').textContent, toasts: document.querySelector('#toasts').textContent,
+      }),
+      clear() { for (const k of Object.keys(f)) if (mine(k) || /^(imp|fuse|obSaid):re:/.test(k)) delete f[k]; g.outbox.last = null; g.office.draw(); },
+      back() { this.clear(); L.length = this.n0; if (!this.ach) delete g.save.achievements.sent; },
+    };
+    L.push({
+      id: 'smoke', to: 'Steve (Rentals)', who: 'steve', subj: (d) => `A test (act ${d.act})`,
+      when: (d) => !!d.flag('obOn'),
+      send: (d) => d.set('obDid', d.n),
+      reply: { subj: 'Re: a test (noted)', notches: 1, back: 'Noted. In triplicate.', fuse: (d) => { window.__ob.spent.push({ id: d.thread.id, n: d.n, act: d.act }); d.set('obSpent', d.thread.id); } },
+      line: 'You emailed me. A test. I drove it over anyway.', brief: 'Dustin sent you a test email today.',
+      cards: [{ t: 'Dustin sent an email.\nIt was a test. It came back.', secs: 4, pri: 9, when: (d) => !!d.flag('obSpent') }],
+    });
+    L.push({ id: 'smoke2', to: 'Marge', who: 'marge', subj: 'A second test', when: (d) => d.flag('obOn') === 2, reply: { subj: 'Re: a second test' } });
+    window.__ob.clear();
+  });
+  const ob = () => E(() => window.__ob.see());
+  await tp(-18.1, 0.2, -16.6, 0, -0.4);
+  await until(() => window.__dustin.office.inside && /email/i.test(document.querySelector('#prompt').textContent), null, 5000);
+  // nothing to send: a toast, and the prompt says nothing of sending
+  const ob0 = await ob();
+  await page.keyboard.press('KeyF');
+  await until(() => /Nothing to send\./.test(document.querySelector('#toasts').textContent), null, 5000);
+  const ob1 = await ob();
+  check(ob0.listed === '' && !/send/.test(ob0.prompt) && /Nothing to send\./.test(ob1.toasts) && ob1.mode === 'play', 'with nothing he could send, F at the computer says so, and the prompt offers only to read', JSON.stringify({ prompt: ob0.prompt, mode: ob1.mode }));
+  // something to send, and something in his hand: F opens Compose all the same, and what he is holding stays there
+  await E(() => { const g = window.__dustin, p = g.props.spawn('cup', -18.1, 1.4, -16.6); g.props.pickUp(p, g.player.fp.hand); g.player.held = p; g.story.set('obOn', 1); g.rage = 40; });
+  await until(() => /send/.test(document.querySelector('#prompt').textContent), null, 5000);
+  const ob2 = await ob();
+  await page.keyboard.press('KeyF');
+  await until(() => { const g = window.__dustin; return g.mode === 'dialogue' && !!g.ui._dlg && g.ui._dlg.who === 'Compose'; }, null, 5000);
+  const obCmp = await E(() => { const g = window.__dustin, d = g.ui._dlg || {}; return { who: d.who, role: d.role, opts: (d.options || []).map((o) => o.label), held: g.player.held ? g.player.held.type : '' }; });
+  check(/read.*F.*send/.test(ob2.prompt) && obCmp.who === 'Compose' && obCmp.held === 'cup', 'with something to send the prompt says E reads and F sends, and F opens Compose even with his hands full (nothing is thrown)', JSON.stringify({ prompt: ob2.prompt, ...obCmp }));
+  check(ob2.listed === 'smoke' && obCmp.opts.length === 2 && obCmp.opts[0] === 'To: Steve (Rentals)  ·  A test (act 0)' && /^Not now\./.test(obCmp.opts[1]), 'Compose lists exactly the email whose `when` holds, by who it goes to and its subject, and a way out', obCmp.opts.join(' | '));
+  await gsleep(0.3); await shot('53e-compose');
+  // the way out sends nothing; and the list follows `when`
+  await page.keyboard.press('Digit2');
+  await until(() => window.__dustin.mode === 'play', null, 5000);
+  const ob3 = await E(() => { const g = window.__dustin, a = window.__ob.see(); g.story.set('obOn', 2); const b = g.outbox.listed().map((x) => x.id).join(' '); g.story.set('obOn', 1); return { a, two: b }; });
+  check(ob3.a.sent === 0 && ob3.a.queued === '' && ob3.a.mode === 'play' && ob3.two === 'smoke smoke2', 'closing it sends nothing, and when the day changes so does the list', JSON.stringify({ sent: ob3.a.sent, two: ob3.two }));
+  // a send: patience back, its own effect, its flag, the achievement; and its reply is not in the inbox yet
+  await page.keyboard.press('KeyF');
+  await until(() => { const g = window.__dustin; return g.mode === 'dialogue' && !!g.ui._dlg && g.ui._dlg.who === 'Compose'; }, null, 5000);
+  await page.keyboard.press('Digit1');
+  await until(() => { const g = window.__dustin; return g.mode === 'play' && !!g.outbox.last; }, null, 5000);
+  const obSnt = await E(() => ({ ...window.__ob.see(), rage: window.__dustin.rage, ach: !!window.__dustin.save.achievements.sent, cards: window.__dustin.hooks.endingLines('good').join(' | ') }));
+  check(obSnt.last && obSnt.last.id === 'smoke' && obSnt.last.fell === 10 && obSnt.rage < 40 && /Sent\./.test(obSnt.toasts), 'sending takes 10 off the meter, and says so in a toast', JSON.stringify({ last: obSnt.last, rage: obSnt.rage }));
+  check(obSnt.sent === 1 && obSnt.did === 1 && obSnt.ach && obSnt.held === 'cup', 'it does what the email does, the day remembers it was sent, and the first is an achievement', JSON.stringify({ sent: obSnt.sent, did: obSnt.did, ach: obSnt.ach }));
+  check(obSnt.queued === 're:smoke:1' && obSnt.burning === '' && obSnt.monitor === 0 && obSnt.imp['re:smoke:1'] === undefined, 'its reply is on its way, and not in the inbox: nothing is burning, and the monitor counts nothing', JSON.stringify({ queued: obSnt.queued, burning: obSnt.burning, monitor: obSnt.monitor }));
+  check(!/It was a test/.test(obSnt.cards), '(and its ending card has not been earned)');
+  await E(() => { const g = window.__dustin, p = g.player.held; if (p) { g.player.held = null; g.props.release(p, { x: -19.5, y: 0.5, z: -21 }, { x: 0, y: 0, z: 0 }, false); } });
+  // the next walk out of the office brings it: there, burning, with its fuse at the start
+  const obAdd = await leave();
+  const obArr = await ob();
+  check(obArr.queued === '' && obArr.burning === 're:smoke:1' && obArr.monitor === 1 && obArr.fuse['re:smoke:1'] === '0.0' && obAdd === 0, 'leaving the office brings the reply with the rest: now it is burning, the monitor counts it, and its fuse starts here', JSON.stringify({ burning: obArr.burning, monitor: obArr.monitor, fuse: obArr.fuse, extra: obAdd }));
+  // it is an email that wants an answer like any other: first in line, and a reply closes it with a little relief
+  await E(() => { window.__dustin.rage = 20; });
+  await page.keyboard.press('KeyE');
+  await until(() => { const g = window.__dustin; return g.mode === 'dialogue' && !!g.ui._dlg && g.ui._dlg.options.length === 3; }, null, 5000);
+  const obRpl = await E(() => { const d = window.__dustin.ui._dlg || {}; return { who: d.who, role: d.role, text: d.text }; });
+  check(obRpl.who === 'From: Steve (Rentals)' && obRpl.role === 'wants an answer' && obRpl.text === 'Re: a test (noted)', 'at the computer it comes up first, from the one he wrote to', JSON.stringify(obRpl));
+  await page.keyboard.press('Digit1');
+  await until(() => { const g = window.__dustin, l = g.office.last; return g.mode === 'play' && l && l.id === 're:smoke:1' && l.pick === 'reply'; }, null, 10000);
+  const obCls = await E(() => ({ ...window.__ob.see(), pick: window.__dustin.office.last, rage: window.__dustin.rage }));
+  check(obCls.imp['re:smoke:1'] === 'replied' && obCls.burning === '' && obCls.pick.rose === 3 && obCls.pick.fell === 4, 'replying closes it, and leaves him a little better off than before he opened it', JSON.stringify({ imp: obCls.imp, pick: obCls.pick, rage: obCls.rage }));
+  await leave();
+  const obCls2 = await ob();
+  check(obCls2.burning === '' && obCls2.spent.length === 0 && obCls2.fuse['re:smoke:1'] === '0.0', 'and its fuse has stopped', JSON.stringify({ fuse: obCls2.fuse, spent: obCls2.spent }));
+  // what its recipient says, once for each send, with AI lines off; and what they are told when they improvise
+  const obSaid = await E(() => {
+    const g = window.__dustin, steve = g.npcs.find((x) => x.id === 'steve'), marge = g.npcs.find((x) => x.id === 'marge');
+    const hook = []; for (let i = 0; i < 4; i++) { const l = g.hooks.storyLine(steve); if (!l) break; hook.push(l.t || l); }
+    return { hook, again: g.outbox.lineFor(steve), marge: g.outbox.lineFor(marge), brief: g.story.brief(steve), other: g.story.brief(marge), told: g.story.get('told:smoke') };
+  });
+  check(obSaid.hook.includes('You emailed me. A test. I drove it over anyway.') && obSaid.again === null && obSaid.marge === null && obSaid.told === 1, 'the one he wrote to has a line about it the next time they meet, once, and nobody else does', JSON.stringify(obSaid.hook));
+  check(/Dustin sent you a test email today\./.test(obSaid.brief) && !/test email/.test(obSaid.other), 'and it is in what they are told about the day, for when they make a line up', obSaid.brief);
+  // a second send, left alone: its fuse runs out into the email's own consequence, read from the day as it stands then
+  // (and through a reload on the way, which is where a function would be lost)
+  await E(() => { const g = window.__dustin; g.outbox.send(g.outbox.list.find((x) => x.id === 'smoke')); });
+  await leave();
+  const obTwo = await E(() => {
+    const g = window.__dustin, f = g.save.story.flags, before = window.__ob.see();
+    f['fuse:re:smoke:2'] = { ...f['fuse:re:smoke:2'], step: 2, notch: 0 };
+    g.outbox.send(g.outbox.list.find((x) => x.id === 'smoke')); // a third, sent since: the consequence is still the second's
+    g.fuses.init();
+    (g.actT = 1e6, g.story.setAct(1));
+    return before;
+  });
+  // the afternoon opening was the step that ended it
+  const obOut = await E(() => ({ ...window.__ob.see(), how: window.__dustin.fuses.last, said: window.__dustin.outbox.lineFor(window.__dustin.npcs.find((x) => x.id === 'steve')), cards: window.__dustin.hooks.endingLines('good').join(' | '), inbox: window.__dustin.save.inbox }));
+  check(obTwo.sent === 2 && obTwo.burning === 're:smoke:2' && obTwo.fuse['re:smoke:2'] === '0.0', 'a second send of the same email is a second reply, with a fuse of its own', JSON.stringify({ sent: obTwo.sent, burning: obTwo.burning, fuse: obTwo.fuse }));
+  check(obOut.spent.length === 1 && obOut.spent[0].id === 're:smoke:2' && obOut.spent[0].n === 2 && obOut.spent[0].act === 1 && obOut.sent === 3 && obOut.how && obOut.how.how === 'spent' && obOut.imp['re:smoke:2'] === 'spent' && obOut.burning === '', 'a fuse that runs out calls its email\'s own consequence, with the day as it stands then and the send it answers, and not the usual rule', JSON.stringify({ spent: obOut.spent, how: obOut.how, imp: obOut.imp }));
+  check(/It was a test\. It came back\./.test(obOut.cards) && obOut.said && /drove it over/.test(obOut.said.t), 'the email\'s ending card competes with the rest once it is earned, and its recipient has a line for the second send too', obOut.cards.slice(0, 200));
+  // the sign on the door holds a reply back with everything else
+  const obSign = await E(() => { const g = window.__dustin; (g.actT = 1e6, g.story.setAct(0)); g.story.set('ooo'); g.outbox.send(g.outbox.list.find((x) => x.id === 'smoke')); return window.__ob.see(); });
+  await leave();
+  const obSign1 = await E(() => { const g = window.__dustin, held = ((g.story.get('oooHeld') || {}).mail || []).map((x) => x.id).join(' '), a = window.__ob.see(); g.office.signDown(); return { a, held, b: window.__ob.see() }; });
+  check(obSign.queued === 're:smoke:3 re:smoke:4' && obSign1.a.burning === '' && obSign1.held === 're:smoke:3 re:smoke:4' && obSign1.b.burning === 're:smoke:3 re:smoke:4', 'with the sign on his door a reply waits behind it, and arrives when the sign comes down', JSON.stringify({ held: obSign1.held, after: obSign1.b.burning }));
+  // a new day: none of it happened
+  const obFresh = await E(() => {
+    const g = window.__dustin, s = g.save.story, inbox = g.save.inbox;
+    const keep = { flags: s.flags, thanks: s.thanks, early: s.early, mail: s.mail, last: s.last, act: s.act, seen: JSON.stringify(s.seen) };
+    g.outbox.send(g.outbox.list.find((x) => x.id === 'smoke')); // one on its way, too
+    const before = Object.keys(s.flags).filter((k) => /^(sent|told|imp:re|fuse:re):|^outQ$|^ob/.test(k)).length;
+    g.story.newDay();
+    const after = Object.keys(g.save.story.flags).filter((k) => /^(sent|told|imp:re|fuse:re):|^outQ$|^ob/.test(k)).length;
+    const res = { before, after, listed: g.outbox.listed().length, burning: g.fuses.burning().length, monitor: g.office.shown };
+    // (and back to the day this group was in the middle of)
+    // (a new day starts new lists and leaves the old ones as they were: put those back, the same ones)
+    Object.assign(s, keep, { seen: JSON.parse(keep.seen) });
+    for (const fn of g.hooks.act) fn(s.act);
+    g.save.inbox = inbox;
+    return res;
+  });
+  check(obFresh.before >= 5 && obFresh.after === 0 && obFresh.listed === 0 && obFresh.burning === 0 && obFresh.monitor === 0, 'a new day forgets all of it: what was sent, what was said, and the replies, arrived or on their way', JSON.stringify(obFresh));
+  await E(() => { window.__ob.back(); window.__fz.back(); });
+  const obEnd = await E(() => ({ ...window.__fz.see(), list: window.__dustin.outbox.list.length, n0: window.__ob.n0, queued: (window.__dustin.story.get('outQ') || []).length, ach: !!window.__dustin.save.achievements.sent }));
+  check(obEnd.burning === '' && obEnd.monitor === 0 && obEnd.list === obEnd.n0 && obEnd.queued === 0 && !obEnd.ach, '(and the day is as it was)', JSON.stringify(obEnd));
+
   section('inbox zero');
   // Inbox zero can be reached: the big red key archives everything, the sign on the door holds email back, and
   // each has its cost. This section sets up the day it wants and puts back the one it found.

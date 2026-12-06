@@ -1,0 +1,146 @@
+import { G, save, saveGame } from '../state.js';
+import { OUTBOX, SEND } from '../data/missions.js';
+import { story } from './story.js';
+import { addRage, achieve } from './rules.js';
+import { errands } from './errands.js';
+import { begin, closeDialog } from './dialogue.js';
+import { fuses } from './fuses.js';
+
+// Sending email. At the office computer E reads and F sends: F opens Compose,
+// a short list of the email in OUTBOX (src/data/missions.js) that can be sent
+// right now. Sending one feels good (patience back, a sound, a toast), does
+// whatever that email does, and plants a reply: a thread that wants an answer
+// (fuses.js), which arrives the next time leaving the office brings email, and
+// starts burning then. The reply is the whole cost of sending: there is no
+// limit, and nothing to wait out.
+//
+// What a reply does when its fuse runs out is its own email's rule (`reply.fuse`),
+// read from the day as it stands then. Nothing here is rolled.
+//
+//   flags  sent:<id>   times that email has been sent today
+//          told:<id>   how many of those its recipient has brought up in person
+//          outQ        replies on their way: [thread], until he next leaves the office
+//
+// A reply is the thread `re:<id>:<n>` (the n-th send of that email today), and
+// carries `out: <id>` and `n`, which is how it finds its email again after a reload.
+
+const skey = (x) => 'sent:' + x.id, tkey = (x) => 'told:' + x.id;
+const val = (v, d) => (typeof v === 'function' ? v(d) : v);
+
+export const outbox = {
+  list: OUTBOX, // the same list, for the smoke run to add to
+  last: null, // the last one sent, for the smoke run: { id, n, fell, thread }
+
+  init() {
+    this.last = null;
+    // a reply made before a reload has lost its functions: fuses.js asks here for them
+    fuses.owner = (x) => this.owned(x);
+  },
+
+  /** The day, as an email's `when`, `send` and `reply.fuse` see it. */
+  facts(more) {
+    return {
+      flag: (f) => story.get(f), job: (j) => !!save.tasks[j], done: (e) => errands.state(e).st === 2, act: story.act,
+      burning: fuses.burning(), // the threads he can see burning, most urgent first
+      errand: errands.tracked(), // the errand he is on (the one on the tracker), or null
+      sent: (id) => story.get('sent:' + id) || 0,
+      set: (f, v) => story.set(f, v), clear: (f) => story.clear(f),
+      G,
+      ...more,
+    };
+  },
+
+  /** The email that can be sent right now, in the order written. */
+  listed() {
+    const d = this.facts();
+    return OUTBOX.filter((x) => !x.when || x.when(d));
+  },
+
+  /** What the computer says can be done at it, while there is something to send. */
+  prompt(touch) { return SEND.prompt(touch); },
+
+  /** F at the computer: Compose, or a word about there being nothing to send. */
+  compose() {
+    const can = this.listed(), d = this.facts();
+    if (!can.length) {
+      G.sound.sfx('blip');
+      G.ui.toast(SEND.none[0], SEND.none[1]);
+      return;
+    }
+    begin(null);
+    G.sound.sfx('select');
+    G.ui.dialog({
+      who: SEND.who, role: SEND.role, text: SEND.text, onType: null,
+      options: [...can.map((x) => ({ label: SEND.label(x.to, val(x.subj, d)) })), { label: SEND.close, leave: true }],
+      onPick: (i) => {
+        closeDialog();
+        if (can[i]) this.send(can[i]);
+        else G.sound.sfx('blip');
+      },
+    });
+  },
+
+  /** Send. It feels good; then whatever the email does; then its reply is on its way. */
+  send(x) {
+    const n = (story.get(skey(x)) || 0) + 1, was = G.rage;
+    story.set(skey(x), n);
+    addRage(-SEND.relief);
+    G.sound.sfx('task');
+    const d = this.facts({ n });
+    G.ui.toast(...(val(x.toast, d) || SEND.sent(x.to)), 'ach');
+    if (x.send) x.send(d);
+    const thread = this.queue(x, n, d);
+    achieve('sent');
+    saveGame();
+    this.last = { id: x.id, n, fell: was - G.rage, thread };
+  },
+
+  /** The reply to the n-th send of `x`, as a thread on its way. Returns its id, or null if nobody writes back. */
+  queue(x, n, d) {
+    const r = val(x.reply, d);
+    if (!r) return null;
+    const plain = Object.fromEntries(Object.entries(r).filter(([, v]) => typeof v !== 'function'));
+    const def = { ...SEND.reply, from: x.to, who: x.who, ...plain, id: `re:${x.id}:${n}`, out: x.id, n, subj: val(r.subj, d) || SEND.re(val(x.subj, d)), fuse: r.notches };
+    story.set('outQ', [...(story.get('outQ') || []), def]);
+    return def.id;
+  },
+
+  /**
+   * He has left the office and email has come in: the replies come with it.
+   * They arrive burning (or wait behind the sign, with everything else).
+   * Returns how many.
+   */
+  deliver() {
+    const q = story.get('outQ') || [];
+    if (!q.length) return 0;
+    story.clear('outQ');
+    for (const def of q) fuses.create(def);
+    return q.length;
+  },
+
+  /** What a reply does when its fuse runs out: its email's `reply.fuse`, or null for the usual rule. */
+  owned(x) {
+    const e = x.out && OUTBOX.find((o) => o.id === x.out);
+    if (!e || !e.reply || (typeof e.reply !== 'function' && !e.reply.fuse)) return null;
+    return () => {
+      // a reply worked out at the time of sending is worked out again here: what was decided then is on the thread (d.thread)
+      const d = this.facts({ thread: x, n: x.n }), fn = (val(e.reply, d) || {}).fuse; // n: the send this is the reply to
+      if (fn) fn(d);
+    };
+  },
+
+  /** The recipient has something to say about it, once for each send, the next time he meets them. */
+  lineFor(npc) {
+    const d = this.facts();
+    for (const x of OUTBOX) {
+      const n = story.get(skey(x)) || 0;
+      if (x.who !== npc.id || !x.line || n <= (story.get(tkey(x)) || 0)) continue;
+      story.set(tkey(x), n);
+      return { t: val(x.line, { ...d, n }), s: 0 };
+    }
+    return null;
+  },
+
+  /** The ending cards the day's email brought with it: they compete with the rest. */
+  cards() { return OUTBOX.flatMap((x) => x.cards || []); },
+};

@@ -1824,6 +1824,8 @@ export const ACT_NOT_YET = ['Not yet.', 'Marge does not call places at two in th
 //          wrong are worth more than things that went right, and how somebody's
 //          story came out is worth most), and they are shown in the order
 //          written here.
+//   last   shown after the cards an email he sent brings with it (OUTBOX in
+//          missions.js: `cards`), which otherwise come after everything here.
 //
 // `after` come once HR has had its say (TIERS, by the day's record), and
 // before the thank-yous: THANKS[who] for everybody in the day's story.thanks.
@@ -1859,7 +1861,7 @@ export const ENDING = {
     { t: (d) => `${d.flag('odAnswered')} wrote to the technical director and got an answer within the hour.\nThe technical director was Other Dustin.`, secs: 5, pri: 3, when: (d) => !!d.flag('odAnswered') },
     { t: 'Dustin reached inbox zero today.\nIt lasted until he left the room.', secs: 4.4, pri: 2, when: (d) => d.flag('zero') === true },
     { t: (d) => `Dustin reached inbox zero today.\n${d.flag('zero') === 1 ? 'One of them was' : d.flag('zero') + ' of them were'} still burning.`, secs: 4.6, pri: 3, when: (d) => typeof d.flag('zero') === 'number' },
-    { t: (d) => `There are ${d.inbox} unread emails.`, secs: 3.2, pri: 0 },
+    { t: (d) => `There are ${d.inbox} unread emails.`, secs: 3.2, pri: 0, last: true },
   ],
   after: [
     // how he left his performance review, if he left it (src/game/wanted.js)

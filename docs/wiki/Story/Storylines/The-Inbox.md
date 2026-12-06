@@ -4,7 +4,7 @@
 
 Dustin's email, as story. The monitor in his office shows the unread count: it starts at 247, reading one takes it down by one, and leaving the room puts it up by 20 to 150. How the inbox works for a player: [Errands and the Notebook](../../How-to-Play/Errands-and-the-Notebook.md).
 
-Source: `STORY_MAIL`, `IMPORTANT`, `TRIAGE`, `FUSE`, `ZERO`, `ARCHIVE`, `OOO`, `EMAILS` and `INBOX` in `src/data/missions.js`; `src/game/office.js` and `src/game/fuses.js`.
+Source: `STORY_MAIL`, `IMPORTANT`, `TRIAGE`, `FUSE`, `ZERO`, `ARCHIVE`, `OOO`, `EMAILS` and `INBOX` in `src/data/missions.js`; `OUTBOX` and `SEND` there too; `src/game/office.js`, `src/game/fuses.js` and `src/game/outbox.js`.
 
 ## Reading order
 
@@ -60,7 +60,7 @@ The consequence is the first of these that holds. It follows from the state of t
 | The sender is Marge or Mrs. Pennington-Voss | **A complaint to HR:** one mark on the [HR file](The-HR-File.md), and on the record. |
 | Otherwise | **The sender replies all:** 20 to 40 more unread, and a new thread from them, `Re: {subject} (adding everyone)`, burning from the start. |
 
-Other parts of the game can make a thread of their own, with its own consequence, and close, step or list threads (`fuses.create`, `close`, `step`, `burning` in `src/game/fuses.js`). Nothing does yet: it is there for sending email. The numbers and the shared lines are `FUSE` in `src/data/missions.js`. All of it is the day's flags (`imp:{id}`, `fuse:{id}`), so it is gone the next morning.
+Other parts of the game can make a thread of their own, with its own consequence, and close, step or list threads (`fuses.create`, `close`, `step`, `burning` in `src/game/fuses.js`). Sending email does (below). The numbers and the shared lines are `FUSE` in `src/data/missions.js`. All of it is the day's flags (`imp:{id}`, `fuse:{id}`), so it is gone the next morning.
 
 ## Inbox zero
 
@@ -144,6 +144,20 @@ See [Errand Catalogue](Errand-Catalogue.md).
 
 </details>
 
+## Sending
+
+At the computer E reads and F sends (SHOVE on a phone), even while he is holding something: nothing is thrown. F opens **Compose**, a numbered list of the email that can be sent right now, each as who it goes to and its subject, and a way out. With nothing to send it says so: "Nothing to send. For once, nobody needs anything from you that you could ask for." While something can be sent, the prompt at the computer reads "E read · F send". While HR has him in his office, F is still a shove.
+
+| Step | What happens |
+| --- | --- |
+| **Send** | 10 patience back, a sound, a toast in his voice, and whatever that email does. The first one is the achievement **Per My Last Email**. |
+| **The reply** | Every send is answered. The reply is an email that wants an answer, from whoever he wrote to. It is not in the inbox when he sends: it arrives the next time leaving the office brings email (behind the sign, if the sign is up), and its fuse starts then. |
+| **Answering it** | It comes up first in the queue, with the usual three choices. Reply closes it, and leaves him a little better off. |
+| **Leaving it** | It burns like any other: a follow-up, the sender in person, and then that email's own consequence, read from the day as it stands at that moment. Never a roll. |
+| **In person** | The one he wrote to has a line about it the next time they meet, once for each send, and it is in what they are told about the day when they improvise. |
+
+There is no limit on sending and nothing to wait out: the reply is the cost. The emails are a list, `OUTBOX` in `src/data/missions.js` (when each can be sent, what it does, its reply, its line, its ending cards), and the loop is `src/game/outbox.js`. The list is empty for now: the four emails are designed ([sending email](../../Mechanics/Design-Notes/Email-and-HR-Sending.md)) and not built. What was sent today is the day's flags (`sent:{id}`, `told:{id}`, `outQ`), so it is gone the next morning.
+
 ## Junk
 
 There are 24 junk emails (`EMAILS`), from most of the [Cast](../Cast/Cast.md). A few hint at the story: *Morty (Talent)*: "Lyza LOVES the casino. Do not correct her."; *Marge*: "Rehearsal report #212 (it is about you)"; *Lou*: "Your tab. No rush. Really." (which helps).
@@ -154,7 +168,7 @@ The last competing card is always available: "There are {n} unread emails." Five
 
 ## Planned / ideas
 
-Triage (reply, ignore, reply all), ignored email burning down, inbox zero, the big red key and the Out of Office sign are built, as above. The rest is designed, not built: pre-reads and sending. See [the inbox](../../Mechanics/Design-Notes/Email-and-HR-Inbox.md), [threads and fuses](../../Mechanics/Design-Notes/Email-and-HR-Threads.md) and [sending email](../../Mechanics/Design-Notes/Email-and-HR-Sending.md) in the design notes.
+Triage (reply, ignore, reply all), ignored email burning down, inbox zero, the big red key and the Out of Office sign are built, as above. So is the loop for sending email (Compose, the reply, its fuse). The rest is designed, not built: pre-reads, and the four emails that can be sent. See [the inbox](../../Mechanics/Design-Notes/Email-and-HR-Inbox.md), [threads and fuses](../../Mechanics/Design-Notes/Email-and-HR-Threads.md) and [sending email](../../Mechanics/Design-Notes/Email-and-HR-Sending.md) in the design notes.
 
 <!-- backlinks:start -->
 ## Linked from
@@ -164,6 +178,7 @@ Triage (reply, ignore, reply all), ignored email burning down, inbox zero, the b
 - [Errands and the Notebook](../../How-to-Play/Errands-and-the-Notebook.md)
 - [Gets The Credit](Gets-The-Credit.md)
 - [HR as a boss: the file and the record](../../Mechanics/Design-Notes/Email-and-HR-HR-Boss.md)
+- [Sending email](../../Mechanics/Design-Notes/Email-and-HR-Sending.md)
 - [Storylines](Storylines.md)
 - [The HR File](The-HR-File.md)
 - [The inbox: triage, pre-reads, inbox zero](../../Mechanics/Design-Notes/Email-and-HR-Inbox.md)

@@ -35,6 +35,9 @@ Everything the game records about the day's story, for checking a page against t
 | `imp:{id}` | `open`, `replied`, `all`, `met`, `od`, `hr`, `everyone`, `spent`, `closed` | `office.triage`, `fuses` | An email that wants an answer: seen and ignored (burning), replied to, replied all, answered in person, answered by Other Dustin, gone to HR, replied all by its sender, ended by a consequence of its own, or closed by another system | `office.check` (the queue), the monitor, `office.lineFor`, `fuses`, `BRIEF`, ending |
 | `fuse:{id}` | `{ step, notch, mail }` | `fuses` | How far along an ignored email is: the step (0 to 2), the notches burnt in it, and, for a thread made during the day, what it is | `fuses`, `office.triage` (the follow-up) |
 | `odAnswered` | the sender's name | `fuses.spend` | Other Dustin answered an ignored email in the evening; whose was first | `BRIEF` (Other Dustin), ending |
+| `sent:{id}` | a number | `outbox.send` | Times that email (`OUTBOX`) has been sent today | Compose (`when`), `outbox.lineFor`, `story.brief`, the email's own rules |
+| `told:{id}` | a number | `outbox.lineFor` | How many of those sends its recipient has brought up in person | `outbox.lineFor` |
+| `outQ` | a list of threads | `outbox.send` | Replies to what he has sent, on their way: they arrive (as `imp:re:{id}:{n}`) the next time leaving the office brings email | `outbox.deliver` (from `office.update`) |
 | `said:{id}` | 1 | `office.lineFor` | Its sender has mentioned it in person | `office.lineFor` |
 | `hrPass` | 1, or 2 once he has been told | `wanted.end` | An HR scene has ended: the next walk out of his office brings no email and burns nothing | `office.update` (which clears it) |
 | `dark:{id}` | 1 | `fuses.darken` (the big red key) | An email that wants an answer was archived unanswered: it burns on, out of the queue and off the monitor, and skips its follow-up | `fuses.burning`, `fuses.dark`, `fuses.step` |

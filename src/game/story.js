@@ -1,5 +1,6 @@
 import { G, save, saveGame } from '../state.js';
 import { BRIEF } from '../data/cast.js';
+import { OUTBOX } from '../data/missions.js';
 
 const BRIEF_MAX = 600; // characters: the relay caps a whole request, and the rules matter more than this does
 
@@ -50,6 +51,12 @@ export const story = {
       if (!mine(who) || !when(facts)) continue;
       if (out.length + text.length + 1 > BRIEF_MAX) break;
       out += (out ? ' ' : '') + text;
+    }
+    // and the email Dustin has sent them today (OUTBOX: `brief`)
+    for (const x of OUTBOX) {
+      if (!x.brief || x.who !== npc.id || !this.get('sent:' + x.id)) continue;
+      if (out.length + x.brief.length + 1 > BRIEF_MAX) break;
+      out += (out ? ' ' : '') + x.brief;
     }
     return out;
   },

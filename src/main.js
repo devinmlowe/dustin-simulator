@@ -21,6 +21,7 @@ import { Beacons } from './game/beacons.js';
 import { Attract } from './game/attract.js';
 import { errands } from './game/errands.js';
 import { office } from './game/office.js';
+import { outbox } from './game/outbox.js';
 import { fuses } from './game/fuses.js';
 import { MiniHost } from './game/minigames.js';
 import { llm } from './game/llm.js';
@@ -138,6 +139,7 @@ async function boot() {
   office.init(gfx.scene);
   G.office = office;
   G.fuses = fuses;
+  G.outbox = outbox;
   wanted.init(gfx.scene);
   G.wanted = wanted;
   rats = new Rats(gfx.scene, imageTexture(markImg, 128, 128));
@@ -175,7 +177,7 @@ async function boot() {
   errands.init();
   threads.init();
   G.threads = threads;
-  G.hooks.storyLine = (npc) => threads.lineFor(npc) || office.lineFor(npc) || casino.lineFor(npc);
+  G.hooks.storyLine = (npc) => threads.lineFor(npc) || office.lineFor(npc) || outbox.lineFor(npc) || casino.lineFor(npc);
   G.hooks.act.push((n) => { for (const p of G.npcs) p.applyAct(n); });
   for (const p of G.npcs) p.applyAct(story.act);
   G.casino = casino;
@@ -582,6 +584,7 @@ function handleInput(dt) {
   // in the production meeting, E is the coffee, while there is any left
   const sip = G.meltdown <= 0 && G.meeting && G.meeting.sips > 0;
   target = G.meltdown > 0 ? null : sip ? { kind: 'sip' } : findTarget();
+  const atComputer = !!target && target.kind === 'fixture' && target.obj.id === 'email' && !wanted.busy; // (with HR in the room, F is still a shove)
   if (!target) {
     const h = G.meltdown > 0 ? null : player.ladderHint();
     if (h) ui.setPrompt(h.up ? '▲' : '▼', h.text, h.sub, false);
@@ -593,10 +596,16 @@ function handleInput(dt) {
   else if (target.kind === 'dog') ui.setPrompt(key, wanted.dogLabel(target.obj) || 'Talk to ' + target.obj.name, target.obj.def.role);
   else if (target.kind === 'prop') ui.setPrompt(key, 'Pick up ' + target.obj.def.name);
   else if (target.kind === 'ghost') ui.setPrompt(key, THREADS.ghost.asks[2].label);
-  else ui.setPrompt(key, errands.fixtureLabel(target.obj) || threads.fixtureLabel(target.obj) || target.obj.label);
+  else {
+    const label = errands.fixtureLabel(target.obj) || threads.fixtureLabel(target.obj) || target.obj.label;
+    // at his computer E reads and F sends, when there is anything he could send
+    if (atComputer && outbox.listed().length) ui.setPrompt(key, outbox.prompt(input.touch));
+    else ui.setPrompt(key, label);
+  }
 
   if (input.pressed('interact') && target) interact(target);
-  if (input.pressed('shove') && shoveCd <= 0) {
+  if (input.pressed('shove') && atComputer) outbox.compose(); // whatever he is holding stays in his hand
+  else if (input.pressed('shove') && shoveCd <= 0) {
     shoveCd = 0.35;
     if (player.held) throwHeld(15);
     else shove();
@@ -878,7 +887,8 @@ function endingLines(tier) {
   const d = dayFacts();
   const t = TIERS[tier] || TIERS.neutral;
   const on = (l) => !l.when || l.when(d);
-  const fits = ENDING.lines.filter(on);
+  // the email he sent brings cards of its own (OUTBOX), ahead of whatever the script says comes last (`last`: the unread count)
+  const fits = [...ENDING.lines.filter((l) => !l.last), ...outbox.cards(), ...ENDING.lines.filter((l) => l.last)].filter(on);
   // the ones that compete: the best few, still in the order they were written
   const best = fits.filter((l) => !l.keep).sort((a, b) => (b.pri || 0) - (a.pri || 0)).slice(0, ENDING.most);
   const cards = [
