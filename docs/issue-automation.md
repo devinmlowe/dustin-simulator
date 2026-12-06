@@ -54,6 +54,8 @@ still runs on every new issue, before deep triage looks at it.
   whoever opened it; the owner adds `approved` to the ones worth building.
 - `tracking`: collects sub-issues; never built. The dispatcher closes it when
   every sub-issue is closed.
+- `run-log`: on issue #124 only, where sessions leave their entries. It is
+  also `no-pipeline`: never triaged, queued or built.
 - `no-pipeline`: the owner handles it by hand, usually because the change is
   under `.github/`, which work sessions never touch. Deep triage, dispatch
   and the work task all leave it alone. The owner adds it.
@@ -121,10 +123,19 @@ next issue if nothing is being built.
 - Two parked issues pause the queue. It starts again when one of them is
   merged or released.
 
+## The run log
+
+Every task session ends by adding one short entry to issue #124: what it
+did, what went well, what cost time, and whether its guide was the reason
+(`docs/issue-run-log.md`). The session that just did the work knows why it
+went the way it did; the labels and check runs only show that it did. The
+entries are raw material. Nothing acts on one alone: the weekly retro reads
+them together, keeps a digest in its ledger, and looks for what repeats.
+
 ## How the guides change
 
 The retro is the feedback loop. Each week it counts wins and losses from
-GitHub's own record, writes them to `docs/retro/<date>.md`, and changes a
+GitHub's own record, reads the run log beside it, writes them to `docs/retro/<date>.md`, and changes a
 guide only when the same cause lies behind losses on two or more issues. Its
 pull request merges by itself, like the docs audit's: the owner does not
 approve changes to the guides. What keeps it in bounds is in

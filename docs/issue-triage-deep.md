@@ -99,10 +99,17 @@ Then labels:
 - **Settled, opened by anyone else:** remove `needs-info` if present, and say
   in the comment that it waits for the owner to approve it.
 
+## 5. Log the run
+
+Before the session ends, however it ends, add its entry to the run log:
+`docs/issue-run-log.md` says when, where and what. This is the one comment
+this task makes outside the issues it is working on.
+
 ## Never
 
 - Close, assign, retitle or edit an issue's body.
-- Comment on or label an issue labelled `no-pipeline`.
+- Comment on or label an issue labelled `no-pipeline`, other than the entry
+  in the run log.
 - Add `agent-ready`; add `approved` to an issue the owner did not open, to
   one labelled `review-followup`, `docs-audit` or `retro`, or to one sent
   from the game.
