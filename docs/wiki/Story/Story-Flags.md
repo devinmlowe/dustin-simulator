@@ -14,7 +14,7 @@ Everything the game records about the day's story, for checking a page against t
 | `fog` | `fixed` \| `covered` \| `left` | `threads.setFog`; `kyleTold` sets `left` if unset | What was done about the fog machine | Kyle's thread, ghost light, ending, THANKS, `newDay` (→ `last.fog`) |
 | `kyleTold` | `1` \| `later` | Kyle's evening scene | Kyle has owned up, or was told "not now" | `kyleStep`, BRIEF, ghost light |
 | `metSat` | 1 | the production meeting, sat through | A meeting sat through to the end | `report` errand |
-| `walkout` | 1 (cleared by `metSat`) | the production meeting, walked out of | Dustin walked out | Marge's gap line, ending |
+| `walkout` | 1 (cleared by `metSat`) | the production meeting, walked out of; or the meeting by email left unread (`meetMail` `walk`) | Dustin walked out | Marge's gap line, ending |
 | `margeGap` | 1 | `threads.lineFor` | Marge has mentioned the gap | `threads.lineFor` |
 | `recorded` | 1 | `wanted.note` | Something has gone on the record today, and the toast has said so | `wanted.note` |
 | `review` | `sat` \| `writeup` \| `conga` \| `blackout` \| `dogs` \| `swat` | the performance review, however it ended | There has been a review today, and how it went | `wanted.reviewDue`, ending (the card for how he left) |
@@ -38,6 +38,9 @@ Everything the game records about the day's story, for checking a page against t
 | `sent:{id}` | a number | `outbox.send` | Times that email (`OUTBOX`) has been sent today | Compose (`when`), `outbox.lineFor`, `story.brief`, the email's own rules |
 | `kyleAsk` | a number | `OUTBOX` (`kyle`: `send`) | Times Dustin has asked Kyle for a favour today | The outcome of the next ask, Kyle's ending cards |
 | `kyleOut` | `fine`, `way`, `broke` | `OUTBOX` (`kyle`: `send`) | How the latest favour went | Kyle's reply thread, his ending cards |
+| `meetMail` | `sent`, `read`, `other`, `snow`, `walk` | `OUTBOX` (`meet`) | He asked Marge for the production meeting to be an email: on its way or unread; read to the end; or how its fuse ran out (Other Dustin read it, the reply-all snowball, a walkout) | Compose (`when`), Marge's line, the snowball, its ending cards |
+| `meetSnow` | a number (up to 3) | `OUTBOX` (`meet`: `exit`) | Reply-alls the snowball has sent so far (threads `imp:meet:all:{n}`) | The snowball's cap |
+| `page:{id}` | a number | `outbox.turn` | Emails read so far in a thread to read (the meeting by email: `re:meet:1`) | `outbox.page`, `office.page` |
 | `told:{id}` | a number | `outbox.lineFor` | How many of those sends its recipient has brought up in person | `outbox.lineFor` |
 | `outQ` | a list of threads | `outbox.send` | Replies to what he has sent, on their way: they arrive (as `imp:re:{id}:{n}`) the next time leaving the office brings email | `outbox.deliver` (from `office.update`) |
 | `said:{id}` | 1 | `office.lineFor` | Its sender has mentioned it in person | `office.lineFor` |

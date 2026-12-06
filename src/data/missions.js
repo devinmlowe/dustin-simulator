@@ -38,6 +38,8 @@
 //           d.done(id) another errand, d.act the act.
 // ============================================================================
 
+import { MEETING } from './cast.js';
+
 export const ERRANDS = [
   {
     id: 'cupcake', title: 'Something Sweet', reward: 300, who: 'gravy',
@@ -403,9 +405,17 @@ export const FUSE = {
 //             notches  per step (1-3; 2 if not given). Never shown.
 //             from, s, back, all, line, saw, bump, visit, thanks: as IMPORTANT;
 //                      SEND.reply for what is not given
+//             pages    it is a thread to read, not one to answer: how many emails
+//                      are in it, on the one fuse. At the computer each E reads the
+//                      next, for `s`, and no choice comes up; the last closes it.
+//             page     (d, i) => { from, subj, text } for the i-th of them (from 0)
+//             read     (d) => what follows the last of them being read
 //   line    what the recipient says the next time he meets them, once for each
 //           send: a string, or (d) => string. Scripted: it works with AI lines off.
+//           Nothing (false) while there is nothing to say yet: it keeps.
 //   brief   a sentence for BRIEF (cast.js), for the recipient, once it has been sent
+//   exit    (d) => what it does each time he walks out of his office, once it
+//           has been sent today (when email arrives: not when it is HR he is leaving)
 //   cards   ENDING.lines entries (cast.js) of its own: they compete as the rest do
 // d, for every function here: flag(id), job(id), done(errand), act, as an errand's
 // `needs`; burning, the threads he can see burning, most urgent first; errand, the
@@ -413,7 +423,10 @@ export const FUSE = {
 // send's number today (in `send`, `toast`, `reply`, `line`, and in `reply.fuse` the
 // send that thread answers); on(errand), started and not finished;
 // finish(errand, how), somebody finishes one for him (errands.finish); set(flag, value) and
-// clear(flag), to make the story remember; G, the game.
+// clear(flag), to make the story remember; inbox, how many are unread; tick(job, by),
+// a job is done (`by` somebody else: no points for Dustin); mail(thread), another
+// email that wants an answer arrives, burning (fuses.create); toast(title, sub, kind);
+// G, the game.
 // Everything a send remembers is a story flag, so a new day forgets it.
 
 // A favour, from Kyle: he finishes the errand Dustin is on. It is done, for
@@ -476,6 +489,61 @@ const KYLE = {
   },
 };
 
+// "Can this be an email?", to Marge. The production meeting only happens when
+// he sits down to it, so there is nothing to postpone: he asks for it to be an
+// email, Marge agrees, and it arrives in his inbox as a reply-all thread, one
+// email for each line of MEETING (cast.js) from whoever says it, on one fuse.
+// Read to the end, the `meeting` job is done. `metSat` is not set: Marge logs
+// attendance by email in italics, so her report and her thank-you still want a
+// meeting sat through, which he can still do.
+//   flags  meetMail  sent (the thread is on its way, or unread) | read |
+//                    other | snow | walk: how its fuse ran out (`fuse` below).
+//                    Not set: he has not asked today.
+//          meetSnow  reply-alls the snowball has sent so far
+// Left to its fuse, the first of these that holds: by the evening Other Dustin
+// reads it instead, and the job is done by him, for no points; with `snow.at`
+// or more unread it snowballs (each walk out of the office brings a reply all
+// from somebody at the table, a thread of its own, `snow.all` of them at most);
+// otherwise it counts as walking out of the meeting. If he has sat through a
+// real one in the meantime, nothing happens.
+const MEET = {
+  subj: 'Can this be an email?',
+  toast: ['Sent: "Can this be an email?"', 'Marge: "It can. Tentatively."'],
+  thread: 'Production meeting (by email)',
+  re: (i, n) => `Re: Production meeting (by email) (${i} of ${n})`,
+  s: 6, // to read one of them: less than half of sitting through the line
+  from: { director: 'Bartholomew', marge: 'Marge', sven: 'Sven', fabrizio: 'Fabrizio', board: 'Mrs. Pennington-Voss' },
+  line: 'Your attendance has been logged. In italics. Italics are not a status.',
+  brief: "Dustin asked for today's production meeting to be an email. You agreed. You do not approve.",
+  bump: 'Per my last seven emails ↑. The meeting is still in session. In your inbox.',
+  visit: 'The meeting is in your inbox. All seven of it. You asked for it to be there. I am here because it is still there.',
+  back: "Logged. As 'answered in a corridor'. That is not a status either.",
+  other: 'Other Dustin',
+  walked: ['You walked out. Of an email.', 'They did not notice. Marge did.'],
+  snowing: ['The production meeting is still going. By email.', 'Somebody at the table has found Reply All.'],
+  snow: {
+    at: 300, // unread, when the fuse runs out
+    // somebody at the table replies all, each time he walks out of his office: this many, and these
+    all: [
+      {
+        from: 'Bartholomew', who: 'director', subj: 'Re: Re: Production meeting (by email) (a thought) (1 of 31)', s: 7,
+        back: 'Marvellous. That is one thought answered. I have had the other thirty since.',
+        all: 'To all of you: this was a meeting. I made it an email. Stop making it a meeting.',
+      },
+      {
+        from: 'Sven', who: 'sven', subj: 'Re: Re: Re: Production meeting (by email) (no body) (attachment: an agenda, blank)', s: 5,
+        back: 'Thank you. I have not started my reply, but it is almost done.',
+        all: 'To all of you: Sven has attached nothing. Please do not open it.',
+      },
+      {
+        from: 'Mrs. Pennington-Voss', who: 'board', subj: 'Re: Re: Re: Re: Production meeting (by email). Could the email be shorter? Or half?', s: 8,
+        back: 'Thank you. The board notes that your reply was also an email. It will be discussed. At a meeting.',
+        all: 'To all of you: the email cannot be half. It is already instead of something.',
+      },
+    ],
+  },
+};
+
 export const OUTBOX = [
   {
     id: 'kyle', to: 'Kyle', who: 'kyle',
@@ -496,6 +564,52 @@ export const OUTBOX = [
       { t: "Kyle ran an errand for Dustin today.\nHe has printed the email. It is on his mom's fridge.", secs: 4.4, pri: 1, when: (d) => d.flag('kyleOut') === 'fine' },
       { t: 'Kyle ran an errand his way.\nIt is done. Nobody can say how.', secs: 4.2, pri: 2, when: (d) => d.flag('kyleOut') === 'way' },
       { t: 'Kyle broke something while running an errand for Dustin.\nHe has not said what. He will. On headset.', secs: 4.8, pri: 3, when: (d) => KYLE.left(d) },
+    ],
+  },
+  {
+    id: 'meet', to: 'Marge', who: 'marge',
+    subj: MEET.subj,
+    when: (d) => !d.job('meeting') && !d.flag('meetMail'),
+    toast: MEET.toast,
+    send: (d) => d.set('meetMail', 'sent'),
+    reply: {
+      subj: MEET.thread, s: MEET.s, bump: MEET.bump, visit: MEET.visit, back: MEET.back,
+      pages: MEETING.length,
+      page: (d, i) => ({ from: MEET.from[MEETING[i][0]], subj: MEET.re(i + 1, MEETING.length), text: MEETING[i][1] }),
+      // all of it read: the job is done, and the meeting has still not been sat through
+      read(d) {
+        d.set('meetMail', 'read');
+        d.tick('meeting');
+      },
+      fuse(d) {
+        if (d.job('meeting')) return; // he has sat through a real one since
+        if (d.act >= 2) {
+          d.set('meetMail', 'other');
+          d.tick('meeting', MEET.other);
+        } else if (d.inbox >= MEET.snow.at) {
+          d.set('meetMail', 'snow');
+          d.toast(...MEET.snowing, 'bad');
+        } else {
+          d.set('meetMail', 'walk');
+          d.set('walkout');
+          d.toast(...MEET.walked, 'bad');
+        }
+      },
+    },
+    // the snowball: one more reply all from the table each time he walks out
+    exit(d) {
+      const n = d.flag('meetSnow') || 0;
+      if (d.flag('meetMail') !== 'snow' || n >= MEET.snow.all.length) return;
+      d.set('meetSnow', n + 1);
+      d.mail({ id: `meet:all:${n + 1}`, ...MEET.snow.all[n] });
+    },
+    // she says it once his attendance is something she has had to log
+    line: (d) => d.flag('meetMail') === 'read' && MEET.line,
+    brief: MEET.brief,
+    cards: [
+      { t: 'The production meeting happened by email.\nIt was seven emails long. It could have been a meeting.', secs: 4.4, pri: 1, when: (d) => d.flag('meetMail') === 'read' },
+      { t: 'Other Dustin attended the production meeting by email.\nHe replied YES to all seven.', secs: 4.4, pri: 3, when: (d) => d.flag('meetMail') === 'other' },
+      { t: 'The production meeting is still going, by email.\nIt is on reply two hundred and eleven.', secs: 4.4, pri: 3, when: (d) => d.flag('meetMail') === 'snow' },
     ],
   },
 ];

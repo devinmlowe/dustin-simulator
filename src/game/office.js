@@ -48,6 +48,9 @@ import { HR } from '../data/cast.js';
 //
 // He can send email too (F at the computer: outbox.js). Every one sent is
 // answered, and the answer arrives with the email the next walk out brings.
+// An answer can be a thread to read (`pages`): while it burns where he can see
+// it, each E reads the next email in it, ahead of everything else, and no
+// choice comes up. Its follow-up arrives as a toast with the next one read.
 //
 // Leaving brings email, except when it is HR's training he is leaving: a walk
 // out of the room while HR has him, and the first one after, cost nothing and
@@ -65,6 +68,7 @@ export const office = {
   sitting: 0, // read without leaving the room
   deck: [],
   passed: {}, // important email already offered since he sat down: { id: 1 }
+  bumped: {}, // threads to read whose follow-up he has been shown: { id: 1 }
   last: null, // the last choice made, for the smoke run: { id, pick, rose, fell }
   spared: 0, // exits that cost nothing because it was HR he was leaving, for the smoke run
   wasZero: false, // it was inbox zero the last time anybody looked: the moment comes once each time he gets there
@@ -81,6 +85,7 @@ export const office = {
     m.position.set(-18.15, 1.08, -18.74);
     scene.add(m);
     this.passed = {};
+    this.bumped = {};
     this.door = G.world.fixtures.find((f) => f.id === 'ooo');
     if (!this.signTex) {
       // the sign, on the outside of the door: his name, and whether he is in
@@ -159,7 +164,7 @@ export const office = {
   tally() {
     const a = arrived();
     return {
-      answered: a.length > 0 && a.every((x) => story.get(key(x)) === 'replied' || story.get(key(x)) === 'met'),
+      answered: a.length > 0 && a.every((x) => ['replied', 'met', 'read'].includes(story.get(key(x)))),
       all: a.filter((x) => story.get(key(x)) === 'all').length,
     };
   },
@@ -208,8 +213,8 @@ export const office = {
       // order; a pre-read, while it can still help; the next that wants an answer; then
       // anybody whose errand starts with one
       const open = this.open();
-      const again = fuses.burning().find((x) => !this.passed[x.id]);
-      if (again) return this.triage(again);
+      const again = fuses.burning().find((x) => x.pages || !this.passed[x.id]);
+      if (again) return again.pages ? this.page(again) : this.triage(again);
       const s = this.due(), pre = s ? null : prereads.waiting()[0];
       if (pre) return this.preread(pre);
       const fresh = s ? null : open.find((x) => !story.get(key(x)));
@@ -449,6 +454,27 @@ export const office = {
         this.last = { id: x.id, pick: 'ignore', ...moved };
       }
     });
+  },
+
+  /**
+   * A thread to read (outbox.js: `pages`): the next email in it. One press, as
+   * junk is, and it costs what reading costs. The last one closes the thread.
+   */
+  page(x) {
+    const m = outbox.page(x);
+    if (!m) { fuses.close(x.id); return this.read(); } // nothing in it to read (its email is gone): it is done with
+    if (fuses.at(x.id).step >= 1 && !this.bumped[x.id]) {
+      // ignored long enough: the follow-up, the one warning, on top of the one he is reading
+      this.bumped[x.id] = 1;
+      G.ui.toast('From: ' + x.from, x.bump || FUSE.bump, 'bad');
+    }
+    const r = G.rage;
+    addRage(m.s);
+    const done = outbox.turn(x);
+    G.ui.toast(`From: ${m.from}  ·  ${m.subj}`, `${m.text}  ·  ${this.count()}`, m.s > 0 ? 'bad' : 'ach');
+    G.sound.sfx(m.s > 0 ? 'error' : 'sip');
+    this.last = { id: x.id, pick: 'page', page: m.i + 1, of: m.of, done, rose: G.rage - r, fell: 0 };
+    this.read();
   },
 
   /**

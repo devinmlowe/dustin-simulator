@@ -155,6 +155,16 @@ time of day, and what that person must not give away yet. The story's own scenes
   goes one step better. Kyle writes back to ask how he did. Left unanswered, he comes to
   find Dustin about it, and that is all, unless something broke: that one goes the whole
   way, and is in the ending.
+  The second is **"Can this be an email?", to Marge**, offered while the production meeting
+  job is open, once a day. It can. Tentatively. The meeting arrives in his inbox as a
+  reply-all thread of seven emails, one for each line of it from whoever says it, on one
+  fuse: each E at the computer reads the next, for less than sitting through the line would
+  have cost. Read all seven and the job is done, though Marge has logged his attendance in
+  italics, and her report still wants a meeting sat through. Left unread until its fuse
+  runs out, one of three things happens: by the evening Other Dustin reads it for him, and
+  the job is ticked by Other Dustin, for no points; with 300 or more unread it snowballs,
+  and each walk out of the office brings another reply all from somebody at the table (three
+  at most); otherwise it counts as walking out of the meeting.
 - **The roof** (the ladder up the outside of the east wall): an air handler to kick,
   somebody's lunch, a way up onto the shop roof, and a dumpster a long way below.
 - Tall-guy problems: Dustin hits his head on every door unless you duck, and now and then

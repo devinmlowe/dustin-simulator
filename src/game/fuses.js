@@ -27,6 +27,7 @@ import { begin, closeDialog, dialogOpen, show, dustinThen, npcThen } from './dia
 //
 //   flags  imp:<id>   the email: open (burning) | replied | all | met (answered
 //                     in person) | od | hr | everyone | spent (its consequence)
+//                     | read (a thread to read, read to the end: outbox.js)
 //                     | closed (by another system)
 //          fuse:<id>  { step, notch, mail: what a thread made during the day
 //                     is, so it survives a reload }

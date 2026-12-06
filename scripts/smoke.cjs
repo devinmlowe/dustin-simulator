@@ -960,8 +960,10 @@ async function first(browser) {
   await page.keyboard.press('KeyF');
   await until(() => { const g = window.__dustin; return g.mode === 'dialogue' && !!g.ui._dlg && g.ui._dlg.who === 'Compose'; }, null, 5000);
   const sf1 = await W(() => { const d = window.__dustin.ui._dlg || {}; return { who: d.who, opts: (d.options || []).map((o) => o.label) }; });
-  check(/read.*F.*send/.test(sf0) && sf1.who === 'Compose' && sf1.opts.length === 2 && /^To: Nobody .* A test$/.test(sf1.opts[0] || ''), 'at the computer E reads and F sends: F opens Compose, with what can be sent', JSON.stringify({ prompt: sf0, ...sf1 }));
-  await page.keyboard.press('Digit1');
+  // (whatever else the day lets him send is listed too: the test email is the last, ahead of the way out)
+  const sfAt = sf1.opts.findIndex((o) => /^To: Nobody .* A test$/.test(o));
+  check(/read.*F.*send/.test(sf0) && sf1.who === 'Compose' && sfAt >= 0 && sfAt === sf1.opts.length - 2 && /^Not now\./.test(sf1.opts[sf1.opts.length - 1]), 'at the computer E reads and F sends: F opens Compose, with what can be sent', JSON.stringify({ prompt: sf0, ...sf1 }));
+  await page.keyboard.press('Digit' + (sfAt + 1));
   await until(() => { const g = window.__dustin; return g.mode === 'play' && !!g.outbox.last; }, null, 5000);
   const sf2 = await W(() => { const g = window.__dustin, f = g.save.story.flags; return { sent: f['sent:smokefast'], queued: (f.outQ || []).map((x) => x.id).join(' '), ach: !!g.save.achievements.sent, mode: g.mode }; });
   check(sf2.sent === 1 && sf2.queued === 're:smokefast:1' && sf2.ach && sf2.mode === 'play', 'and sending one is saved: the day remembers it, its reply is on its way, and it is an achievement', JSON.stringify(sf2));
@@ -1638,13 +1640,16 @@ async function house(browser) {
   section('sending email');
   // At the computer E reads and F sends. A send gives patience back, does what it says, and plants a reply: a thread
   // that arrives the next time he leaves the office, and burns from then. The loop is checked with two emails of this
-  // run's own, on the game's own list; the ones in the game (each an issue of its own) follow, Kyle's first.
+  // run's own, on the game's own list; the ones in the game (each an issue of its own) follow, Kyle's first, then Marge's.
   await calm();
   await E(() => {
     const g = window.__dustin, L = g.outbox.list, f = g.save.story.flags;
     window.__fz.hold(null);
     window.__fz.day(0);
     const mine = (k) => /^(sent|told):/.test(k) || ['outQ', 'obOn', 'obDid', 'obSpent', 'ooo', 'oooHeld'].includes(k);
+    // (the production meeting is done, for now: Marge's "Can this be an email?" is off the list until its own checks, last)
+    const met = g.save.tasks.meeting;
+    g.save.tasks.meeting = 1;
     window.__ob = {
       n0: L.length, spent: [], ach: g.save.achievements.sent,
       see: () => ({
@@ -1655,7 +1660,7 @@ async function house(browser) {
         mode: g.mode, held: g.player.held ? g.player.held.type : '', prompt: document.querySelector('#prompt').textContent, toasts: document.querySelector('#toasts').textContent,
       }),
       clear() { for (const k of Object.keys(f)) if (mine(k) || /^(imp|fuse|obSaid):re:/.test(k)) delete f[k]; g.outbox.last = null; g.office.draw(); },
-      back() { this.clear(); L.length = this.n0; if (!this.ach) delete g.save.achievements.sent; },
+      back() { this.clear(); L.length = this.n0; if (!this.ach) delete g.save.achievements.sent; if (met) g.save.tasks.meeting = met; else delete g.save.tasks.meeting; },
     };
     L.push({
       id: 'smoke', to: 'Steve (Rentals)', who: 'steve', subj: (d) => `A test (act ${d.act})`,
@@ -1898,6 +1903,127 @@ async function house(browser) {
   // with the fog machine settled, every ask is one step kinder
   const kyFog = await E(() => { const K = window.__ky; K.day([], 'fixed'); const fixed = K.asks(['coffee', 'cupcake', 'sandwich', 'form']); K.day([], 'covered'); const covered = K.asks(['coffee', 'cupcake', 'sandwich']); K.day([], 'left'); return { fixed, covered, left: K.asks(['coffee', 'cupcake', 'sandwich']) }; });
   check(outs(kyFog.fixed) === 'fine fine way way' && outs(kyFog.covered) === 'fine fine way' && outs(kyFog.left) === 'fine way broke' && halves(kyFog.fixed), 'once the fog machine is settled (fixed, or covered for) asks one to three go fine, fine and his way; left alone, it is no help', JSON.stringify({ fixed: outs(kyFog.fixed), covered: outs(kyFog.covered), left: outs(kyFog.left) }));
+  // --- "Can this be an email?", to Marge: the production meeting arrives as a thread of seven emails, one for each
+  // line of it, on one fuse. Read to the end, the job is done (and the meeting has not been sat through). Left to its
+  // fuse: Other Dustin reads it (act 2 on), it snowballs (300 unread or more), or it counts as walking out.
+  await E(() => {
+    const g = window.__dustin, s = g.save, f = s.story.flags, F = g.fuses;
+    const mine = (k) => /^(imp|fuse|said|page|dark):(re:meet|meet:all)|^(sent|told):meet$|^meet(Mail|Snow)$|^outQ$|^walkout$|^metSat$|^margeGap$/.test(k);
+    const put = (into, from) => { for (const k of Object.keys(into)) delete into[k]; Object.assign(into, from); };
+    const meet = g.outbox.list.find((x) => x.id === 'meet'), marge = g.npcs.find((x) => x.id === 'marge');
+    const T = 're:meet:1';
+    window.__mt = {
+      was: { flags: Object.fromEntries(Object.entries(f).filter(([k]) => mine(k))), early: s.story.early.meeting, score: s.score, inbox: s.inbox, ach: JSON.stringify(s.achievements), stats: JSON.stringify(s.stats) },
+      // a day in `act` with `inbox` unread, the meeting not had and nothing asked of Marge
+      day(act, inbox) {
+        for (const k of Object.keys(f)) if (mine(k)) delete f[k];
+        delete s.tasks.meeting; delete s.story.early.meeting;
+        window.__fz.day(act);
+        s.inbox = inbox;
+        g.outbox.last = null; g.office.last = null; F.last = null;
+        g.office.draw();
+      },
+      listed: () => g.outbox.listed().map((x) => x.id).join(' '),
+      toasts: () => [...document.querySelectorAll('#toasts .toast')].map((t) => t.firstChild.textContent + ' / ' + (t.querySelector('small') || {}).textContent),
+      // the cards for a day with nothing else in it but this
+      cards() {
+        const t = s.tasks, all = s.story.flags;
+        s.tasks = { diva: 1, cable: 1, ghost: 1, pigeons: 1, ...(t.meeting ? { meeting: 1 } : null) };
+        s.story.flags = Object.fromEntries(Object.entries(all).filter(([k]) => mine(k)));
+        try { return g.hooks.endingLines('good').join(' | '); } finally { s.tasks = t; s.story.flags = all; }
+      },
+      see: () => ({
+        mail: f.meetMail, job: !!s.tasks.meeting, sat: !!f.metSat, walkout: !!f.walkout, imp: f['imp:' + T], pages: f['page:' + T] || 0, score: s.score,
+        burning: F.burning().map((x) => x.id).join(' '), monitor: g.office.shown, queued: (f.outQ || []).map((x) => x.id).join(' '),
+        snow: Object.keys(f).filter((k) => k.startsWith('imp:meet:all:')).map((k) => F.def(k.slice(4)).who + ' ' + f[k]).join(', '), snowed: f.meetSnow || 0,
+        last: F.last, mode: g.mode,
+      }),
+      said: () => { const l = g.outbox.lineFor(marge); return l ? l.t : null; },
+      brief: () => g.story.brief(marge),
+      // sent, arrived, and left until its fuse runs out, on a day like that. `sat`: he sits through a real one in between
+      spend(act, inbox, sat) {
+        this.day(act, inbox);
+        g.outbox.send(meet);
+        g.outbox.deliver();
+        if (sat) { s.tasks.meeting = 1; f.metSat = 1; }
+        const score = s.score;
+        F.step(T); F.step(T);
+        const at = F.at(T).step, visit = F.def(T).visit;
+        F.step(T);
+        return { ...this.see(), at, visit, rose: s.score - score, toasts: this.toasts().join(' | '), cards: this.cards() };
+      },
+      back() {
+        for (const k of Object.keys(f)) if (mine(k)) delete f[k];
+        Object.assign(f, this.was.flags);
+        if (this.was.early) s.story.early.meeting = this.was.early; else delete s.story.early.meeting;
+        s.score = this.was.score; g.ui.setScore(s.score);
+        s.inbox = this.was.inbox;
+        put(s.achievements, JSON.parse(this.was.ach));
+        put(s.stats, JSON.parse(this.was.stats));
+        g.outbox.last = null; g.office.last = null;
+        g.office.draw();
+      },
+    };
+  });
+  const mt = () => E(() => window.__mt.see());
+  // Compose lists it while the meeting job is open and he has not asked today
+  const mtList = await E(() => {
+    const M = window.__mt, g = window.__dustin, out = {};
+    M.day(1, 100); out.open = M.listed(); out.brief = M.brief(); out.said = M.said();
+    g.save.tasks.meeting = 1; out.done = M.listed(); delete g.save.tasks.meeting;
+    g.story.set('meetMail', 'sent'); out.asked = M.listed(); g.story.clear('meetMail');
+    g.rage = 40;
+    return out;
+  });
+  check(mtList.open === 'meet' && mtList.done === '' && mtList.asked === '', 'Compose offers "Can this be an email?" while the meeting job is open and no meeting thread exists today, and not otherwise', JSON.stringify(mtList));
+  // sent at the computer: 10 off the meter, Marge agrees, and the meeting is on its way
+  await tp(-18.1, 0.2, -16.6, 0, -0.4);
+  await until(() => window.__dustin.office.inside && /send/.test(document.querySelector('#prompt').textContent), null, 5000);
+  await page.keyboard.press('KeyF');
+  await until(() => { const g = window.__dustin; return g.mode === 'dialogue' && !!g.ui._dlg && g.ui._dlg.who === 'Compose'; }, null, 5000);
+  const mtCmp = await E(() => (window.__dustin.ui._dlg.options || []).map((o) => o.label));
+  await gsleep(0.3); await shot('53g-can-this-be-an-email');
+  await page.keyboard.press('Digit1');
+  await until(() => { const g = window.__dustin; return g.mode === 'play' && !!g.outbox.last; }, null, 5000);
+  const mtSnt = await E(() => { const M = window.__mt; return { ...M.see(), fell: window.__dustin.outbox.last.fell, listed: M.listed(), toasts: M.toasts().join(' | '), said: M.said(), brief: M.brief(), cards: M.cards() }; });
+  check(mtCmp.length === 2 && mtCmp[0] === 'To: Marge  ·  Can this be an email?', 'Compose lists it: to Marge, "Can this be an email?"', mtCmp.join(' | '));
+  check(mtSnt.fell === 10 && /Sent: "Can this be an email\?" \/ Marge: "It can\. Tentatively\."/.test(mtSnt.toasts) && mtSnt.mail === 'sent' && mtSnt.queued === 're:meet:1' && mtSnt.listed === '' && !mtSnt.job, 'sending it takes 10 off the meter, Marge agrees (tentatively), the meeting thread is on its way, and it cannot be asked for twice', JSON.stringify({ fell: mtSnt.fell, mail: mtSnt.mail, queued: mtSnt.queued, toasts: mtSnt.toasts }));
+  check(!/production meeting to be an email/.test(mtList.brief) && /Dustin asked for today's production meeting to be an email\. You agreed\. You do not approve\./.test(mtSnt.brief) && mtSnt.said === null && !/production meeting/.test(mtSnt.cards), 'Marge is told so for when she makes a line up; she has nothing to say about his attendance yet, and no card is earned', mtSnt.brief.slice(-110));
+  // it arrives with the next walk out, as one burning thread; each E reads the next of the seven, with no choice to make
+  await leave();
+  const mtArr = await mt();
+  check(mtArr.burning === 're:meet:1' && mtArr.monitor === 1 && mtArr.queued === '' && mtArr.pages === 0, 'the meeting arrives with the next walk out of the office: one thread, burning, for all seven', JSON.stringify({ burning: mtArr.burning, monitor: mtArr.monitor }));
+  const mtReads = [];
+  for (let i = 1; i <= 7; i++) {
+    // (a reload after the third: the thread is put back together from the save, and is still one to read)
+    await E((n) => { const g = window.__dustin; g.rage = 20; g.office.last = null; if (n === 4) g.fuses.init(); }, i);
+    await page.keyboard.press('KeyE');
+    await until((n) => { const l = window.__dustin.office.last; return !!l && l.id === 're:meet:1' && l.page === n; }, i, 5000);
+    mtReads.push(await E(() => { const M = window.__mt, g = window.__dustin; return { ...M.see(), pick: g.office.last, dlg: !!g.ui._dlg, toast: M.toasts().filter((t) => /Production meeting \(by email\)/.test(t)).pop() || '' }; }));
+    if (i === 1) { await gsleep(0.3); await shot('53h-the-meeting-by-email'); }
+  }
+  const mtFrom = mtReads.map((r) => (r.toast.match(/^From: (.*?) {2}· {2}Re: Production meeting \(by email\) \((\d) of 7\)/) || []).slice(1).join(' ')).join(', ');
+  check(mtFrom === 'Bartholomew 1, Marge 2, Sven 3, Fabrizio 4, Mrs. Pennington-Voss 5, Bartholomew 6, Marge 7' && /Before we start, I'd like to restart the design process\./.test(mtReads[0].toast) && /Which was nothing\./.test(mtReads[6].toast), 'each E reads the next: one email for each line of the meeting, from whoever says it, numbered of 7', mtFrom);
+  check(mtReads.every((r) => r.pick.rose === 6 && r.mode === 'play' && !r.dlg) && mtReads.slice(0, 6).every((r, i) => !r.job && r.mail === 'sent' && r.imp === 'open' && r.pages === i + 1 && !r.pick.done), 'each read costs what reading costs (6) with no choice to make, and until the last the thread still burns and the job is still open', JSON.stringify(mtReads.map((r) => [r.pick.rose, r.pages, r.imp, r.job])));
+  const mtRead = await E(() => { const M = window.__mt; return { ...M.see(), said: M.said(), again: M.said(), listed: M.listed(), cards: M.cards() }; });
+  check(mtRead.job && !mtRead.sat && mtRead.mail === 'read' && mtRead.imp === 'read' && mtRead.burning === '' && mtReads[6].pick.done && mtRead.score - mtReads[5].score === 250, 'reading all seven ticks the meeting job, for its points, and closes the thread; `metSat` is not set: the meeting has not been sat through', JSON.stringify({ job: mtRead.job, sat: mtRead.sat, mail: mtRead.mail, imp: mtRead.imp, rose: mtRead.score - mtReads[5].score }));
+  check(mtRead.said === 'Your attendance has been logged. In italics. Italics are not a status.' && mtRead.again === null && mtRead.listed === '', 'Marge has her line about it the next time they meet, once', String(mtRead.said));
+  check(/The production meeting happened by email\.\nIt was seven emails long\. It could have been a meeting\./.test(mtRead.cards) && !/Other Dustin attended|still going, by email|marked as tentative/.test(mtRead.cards), 'and its ending card is the one for a meeting read to the end', mtRead.cards.slice(0, 200));
+  // left to its fuse, by the evening: Other Dustin reads it. The job is done, by him, and there are no points in it
+  const mtFuse = await E(() => { const M = window.__mt; return { other: M.spend(2, 100), walk: M.spend(1, 299), sat: M.spend(1, 100, true), snow: M.spend(1, 300) }; });
+  check(mtFuse.other.at === 2 && /still there/.test(mtFuse.other.visit) && mtFuse.other.last && mtFuse.other.last.id === 're:meet:1' && mtFuse.other.last.how === 'spent', '(left alone it burns as any thread does: a follow-up, Marge in person with a line of her own, then its own consequence)', JSON.stringify({ at: mtFuse.other.at, last: mtFuse.other.last }));
+  check(mtFuse.other.mail === 'other' && mtFuse.other.job && mtFuse.other.rose === 0 && !mtFuse.other.sat && !mtFuse.other.walkout && /Survive the production meeting ☑ \(by Other Dustin\)/.test(mtFuse.other.toasts), 'its fuse running out in act 2 or later: Other Dustin reads it, and the job is ticked by him, with nothing added to Dustin\'s score', JSON.stringify({ mail: mtFuse.other.mail, job: mtFuse.other.job, rose: mtFuse.other.rose, toasts: mtFuse.other.toasts }));
+  check(/Other Dustin attended the production meeting by email\.\nHe replied YES to all seven\./.test(mtFuse.other.cards) && !/happened by email|still going|marked as tentative/.test(mtFuse.other.cards), 'and the card says who attended', mtFuse.other.cards.slice(0, 200));
+  // before the evening, with under 300 unread: it counts as walking out
+  check(mtFuse.walk.mail === 'walk' && mtFuse.walk.walkout && !mtFuse.walk.job && !mtFuse.walk.sat && mtFuse.walk.snow === '' && /You walked out\. Of an email\./.test(mtFuse.walk.toasts) && /A follow-up meeting has been scheduled about the meeting Dustin left\.\nHe is marked as tentative\./.test(mtFuse.walk.cards), 'earlier in the day with under 300 unread it counts as a walkout: `walkout` is set, the job stays open, and the card is the walkout\'s', JSON.stringify({ mail: mtFuse.walk.mail, walkout: mtFuse.walk.walkout, job: mtFuse.walk.job }));
+  check(mtFuse.sat.mail === 'sent' && !mtFuse.sat.walkout && mtFuse.sat.imp === 'spent' && !/marked as tentative|by email/.test(mtFuse.sat.cards), '(if he sat through a real meeting in the meantime, the thread running out changes nothing)', JSON.stringify({ mail: mtFuse.sat.mail, walkout: mtFuse.sat.walkout }));
+  // with 300 or more unread: the snowball. Each walk out of the office brings one more reply all from the table, three at most
+  check(mtFuse.snow.mail === 'snow' && !mtFuse.snow.walkout && !mtFuse.snow.job && mtFuse.snow.snow === '' && /still going\. By email\./.test(mtFuse.snow.toasts) && /The production meeting is still going, by email\.\nIt is on reply two hundred and eleven\./.test(mtFuse.snow.cards) && !/marked as tentative/.test(mtFuse.snow.cards), 'with 300 or more unread it snowballs instead: no walkout, the job stays open, and its card is in the ending', JSON.stringify({ mail: mtFuse.snow.mail, walkout: mtFuse.snow.walkout, snow: mtFuse.snow.snow }));
+  const mtSnow = [];
+  for (let i = 0; i < 5; i++) { await leave(); mtSnow.push(await mt()); }
+  check(mtSnow.map((x) => x.snowed).join(' ') === '1 2 3 3 3' && mtSnow[0].snow === 'director open' && mtSnow[0].burning === 'meet:all:1' && mtSnow[0].monitor === 1, 'each walk out of the office while it snowballs adds one reply all from somebody at the table, as a new burning thread', JSON.stringify(mtSnow.map((x) => x.snow)));
+  check(mtSnow[4].snow.split(', ').length === 3 && /^director \w+, sven \w+, board \w+$/.test(mtSnow[4].snow) && mtSnow[4].mail === 'snow', 'and the snowball stops at three', mtSnow[4].snow);
+  await E(() => window.__mt.back());
   await E(() => window.__ky.back());
   await E(() => { window.__ob.back(); window.__fz.back(); });
   const obEnd = await E(() => ({ ...window.__fz.see(), list: window.__dustin.outbox.list.length, n0: window.__ob.n0, queued: (window.__dustin.story.get('outQ') || []).length, ach: !!window.__dustin.save.achievements.sent }));

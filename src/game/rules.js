@@ -99,7 +99,11 @@ export function achieve(id) {
   addScore(100);
 }
 
-export function completeTask(id) {
+/**
+ * A job is done. `by`: somebody else did it for him (their name). It is ticked
+ * all the same, the toast says who, and there are no points in it for Dustin.
+ */
+export function completeTask(id, by) {
   if (save.tasks[id]) return false;
   const t = TASKS.find((x) => x.id === id);
   if (!t) return false;
@@ -111,9 +115,10 @@ export function completeTask(id) {
     return true;
   }
   saveGame();
-  G.ui.toast('☑ Done: ' + jobName(t), '', 'ach');
-  G.sound.sfx('task');
-  addScore(250);
+  if (by) G.ui.toast(`${jobName(t)} ☑ (by ${by})`, '', 'bad');
+  else G.ui.toast('☑ Done: ' + jobName(t), '', 'ach');
+  G.sound.sfx(by ? 'error' : 'task');
+  if (!by) addScore(250);
   toldPlaces();
   refreshTasks();
   return true;
