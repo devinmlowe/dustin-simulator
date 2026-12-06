@@ -4,7 +4,7 @@
 
 Dustin's email, as story. The monitor in his office shows the unread count: it starts at 247, reading one takes it down by one, and leaving the room puts it up by 20 to 150. How the inbox works for a player: [Errands and the Notebook](../../How-to-Play/Errands-and-the-Notebook.md).
 
-Source: `STORY_MAIL`, `IMPORTANT`, `TRIAGE`, `EMAILS` and `INBOX` in `src/data/missions.js`; `src/game/office.js`.
+Source: `STORY_MAIL`, `IMPORTANT`, `TRIAGE`, `FUSE`, `EMAILS` and `INBOX` in `src/data/missions.js`; `src/game/office.js` and `src/game/fuses.js`.
 
 ## Reading order
 
@@ -12,7 +12,7 @@ The very first email Dustin ever reads is junk: Marge's "Per my last email (see 
 
 1. an errand step that ends at the computer (the second step of *Wrong Dustin*);
 2. email from the dogs, if they are waiting for him (see [The Dog Situation](The-Dog-Situation.md));
-3. email that wants an answer and was **ignored**, oldest first, each offered once every time he sits down after coming back into the office;
+3. email that wants an answer and was **ignored**, the furthest along its fuse first (below), each offered once every time he sits down after coming back into the office, and again at once when it becomes a follow-up;
 4. the next **story mail** that has arrived (in the order below, each once its act has opened);
 5. the next new email that **wants an answer** (below);
 6. **errand mail** for an errand that is available and not yet started;
@@ -28,9 +28,36 @@ Eight emails from named colleagues (`IMPORTANT`), arriving by act. They are the 
 | **Ignore** | Free. Nothing is read; the unread count does not move. Walking away from the choice is the same thing. | It is first in line the next time he sits down after leaving the office. |
 | **Reply All** | Without opening it: 20 patience back, the email closes, and 10 to 30 junk emails go with it. "Everyone saw it." | One mark on the [HR file](The-HR-File.md) that cannot wear off until the act changes. The sender's line in person is about the reply all. Does **not** count toward the "answered every email" card: the email is closed, not answered. |
 
-The monitor shows, in red under the unread count, how many want an answer: every one whose act has opened and that is not closed, including email he has **not yet seen**. A Reply takes an email off the count, and so does a Reply All (closed, though not answered). Ignoring one leaves it there. Story mail, errand mail and junk are still one press each. Nobody says thank you for a reply: thank-yous stay with the five stories.
+The monitor shows, in red under the unread count, how many are **burning**: every one he has been offered and has not answered (below). Email he has not yet seen is not counted. A Reply takes an email off the count, and so does a Reply All (closed, though not answered). Ignoring one leaves it there. Story mail, errand mail and junk are still one press each. Nobody says thank you for a reply: thank-yous stay with the five stories.
 
 The first Reply All earns the achievement *Reply All*. The numbers are `TRIAGE` in `src/data/missions.js`.
+
+## Ignored email burns
+
+An email that wants an answer and has been offered and ignored is a **thread**, and it burns. There is no clock, so it burns on what Dustin does:
+
+- each time he **walks out of his office**, one notch on every burning thread;
+- each time an **act opens**, a whole step on every burning thread.
+
+Each email has its own notches to a step (`fuse`: 1 to 3, 2 if it does not say). Marge's are long, the board's and Bartholomew's last one are short. The number is shown nowhere. The monitor says how many threads are burning, never how far along one is or what it will do.
+
+| Step | What happens | What he can do |
+| --- | --- | --- |
+| **1. Follow-up** | The thread is at the front of the queue as a follow-up, in its sender's words, over the original subject. The one warning. | The same three choices as the original. |
+| **2. Visit** | Unannounced, the sender walks over and finds him, wherever he is, and says one line about the email. The visit waits while they cannot reach him (a conversation, the production meeting, HR, a meltdown, the map open, or they are busy or on the floor). The fuse does not. | **Answer it** there: the thread closes, for 10 patience. It counts as answered. **Brush them off** (or walk away): on to the consequence, as soon as they have gone. |
+| **3. Consequence** | Unannounced, when he brushes the sender off, or after another step's notches (or an act opening) if they never reached him. The thread closes. | Nothing. |
+
+A Reply (or Reply All) at the computer closes a thread at any step.
+
+The consequence is the first of these that holds. It follows from the state of the day, never from chance:
+
+| When | What happens |
+| --- | --- |
+| The evening (act 2) | **Other Dustin answers it.** The sender thanks the technical director: a toast, their next line in person, and one ending card however many he answered. |
+| The sender is Marge or Mrs. Pennington-Voss | **A complaint to HR:** one mark on the [HR file](The-HR-File.md), and on the record. |
+| Otherwise | **The sender replies all:** 20 to 40 more unread, and a new thread from them, `Re: {subject} (adding everyone)`, burning from the start. |
+
+Other parts of the game can make a thread of their own, with its own consequence, and close, step or list threads (`fuses.create`, `close`, `step`, `burning` in `src/game/fuses.js`). Nothing does yet: it is there for sending email. The numbers and the shared lines are `FUSE` in `src/data/missions.js`. All of it is the day's flags (`imp:{id}`, `fuse:{id}`), so it is gone the next morning.
 
 <details>
 <summary>Spoiler: the emails that want an answer</summary>
@@ -92,11 +119,11 @@ There are 24 junk emails (`EMAILS`), from most of the [Cast](../Cast/Cast.md). A
 
 ## In the ending
 
-The last competing card is always available: "There are {n} unread emails." Two more can be earned: one for answering every email that wanted an answer, and one for replying all. "Answering" means Reply, on every such email whose act has opened; one Reply All, or one left open, and the card is not earned. See [Endings](../Endings.md).
+The last competing card is always available: "There are {n} unread emails." Three more can be earned: one for answering every email that wanted an answer, one for replying all, and one when Other Dustin has answered an ignored email in the evening. "Answering" means Reply, or answering its sender in person, on every such email whose act has opened; one Reply All, one left open or one that ran out, and the card is not earned. See [Endings](../Endings.md).
 
 ## Planned / ideas
 
-Triage (reply, ignore, reply all) is built, as above. The rest is designed, not built: ignored email burning down, pre-reads, inbox zero and sending. See [the inbox](../../Mechanics/Design-Notes/Email-and-HR-Inbox.md), [threads and fuses](../../Mechanics/Design-Notes/Email-and-HR-Threads.md) and [sending email](../../Mechanics/Design-Notes/Email-and-HR-Sending.md) in the design notes.
+Triage (reply, ignore, reply all) and ignored email burning down are built, as above. The rest is designed, not built: pre-reads, inbox zero and sending. See [the inbox](../../Mechanics/Design-Notes/Email-and-HR-Inbox.md), [threads and fuses](../../Mechanics/Design-Notes/Email-and-HR-Threads.md) and [sending email](../../Mechanics/Design-Notes/Email-and-HR-Sending.md) in the design notes.
 
 <!-- backlinks:start -->
 ## Linked from
@@ -108,6 +135,7 @@ Triage (reply, ignore, reply all) is built, as above. The rest is designed, not 
 - [Storylines](Storylines.md)
 - [The HR File](The-HR-File.md)
 - [The inbox: triage, pre-reads, inbox zero](../../Mechanics/Design-Notes/Email-and-HR-Inbox.md)
+- [Threads and fuses](../../Mechanics/Design-Notes/Email-and-HR-Threads.md)
 - [Timeline](../Timeline.md)
 - [What Kyle Did](What-Kyle-Did.md)
 <!-- backlinks:end -->

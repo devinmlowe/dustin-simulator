@@ -1574,6 +1574,7 @@ export const BRIEF = [
   ['marge', (d) => !d.flag('report'), 'You have written a 94-page report about today. Nobody has read it. You do not say what is on the last page.'],
   ['lou', (d) => !d.thanked('lou'), "You have never seen one of Dustin's shows. You would not ask for a ticket."],
   ['lou', (d) => d.thanked('lou'), 'You are closing the bar tonight to see the show. You are not making a fuss about it.'],
+  ['otherdustin', (d) => !!d.flag('odAnswered'), 'You answered an email for Dustin today that he had been ignoring. The sender thanked you. You are very pleased.'],
   ['otherdustin', (d) => d.act >= 2, 'Somebody has given you a headset and people think you are the technical director. You are delighted and understand none of it.'],
   ['dogs', (d) => d.thanked('dogs'), 'You are going to the show tonight. You have been told about sitting.'],
   ['steve', mailed('replied', 'truck'), 'Dustin answered your email about signing for the truck. Nobody ever does.'],
@@ -1814,6 +1815,8 @@ export const ACT_NOT_YET = ['Not yet.', 'Marge does not call places at two in th
 //          d.inbox     unread email
 //          d.mail      the email that wanted an answer: { answered: every one
 //                      that arrived got a reply, all: how many went to everybody }
+//                      (and the flag `odAnswered`: whose email Other Dustin answered
+//                      first, when one was ignored into the evening)
 //   keep   always shown when it applies. The rest compete: at most
 //          ENDING.most of them make it, highest `pri` first (things that went
 //          wrong are worth more than things that went right, and how somebody's
@@ -1851,6 +1854,7 @@ export const ENDING = {
     { t: "Four dogs live in the technical director's office now.\nNobody has asked. Nobody is going to.", secs: 4.6, pri: 2, when: (d) => d.pack && !d.thanked('dogs') },
     { t: 'Dustin answered every email that needed an answer.\nNobody noticed. That is how you know.', secs: 4.4, pri: 2, when: (d) => d.mail.answered },
     { t: 'Dustin replied all.\nIt has been printed and put up in the green room.', secs: 4.2, pri: 3, when: (d) => d.mail.all > 0 },
+    { t: (d) => `${d.flag('odAnswered')} wrote to the technical director and got an answer within the hour.\nThe technical director was Other Dustin.`, secs: 5, pri: 3, when: (d) => !!d.flag('odAnswered') },
     { t: (d) => `There are ${d.inbox} unread emails.`, secs: 3.2, pri: 0 },
   ],
   after: [

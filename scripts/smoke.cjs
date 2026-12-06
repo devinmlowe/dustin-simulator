@@ -1254,7 +1254,7 @@ async function house(browser) {
     const t = await E(() => {
       const g = window.__dustin, d = g.ui._dlg;
       if (g.mode !== 'dialogue' || !d) return null;
-      return { who: d.who, role: d.role, text: d.text, opts: d.options.map((o) => o.label), inbox: g.save.inbox, read: g.save.mailI, story: Object.keys(g.story.mail).length, open: g.office.open().length };
+      return { who: d.who, role: d.role, text: d.text, opts: d.options.map((o) => o.label), inbox: g.save.inbox, read: g.save.mailI, story: Object.keys(g.story.mail).length, open: g.office.open().length, monitor: g.office.shown };
     });
     if (!t) continue;
     tri.push(t);
@@ -1275,16 +1275,17 @@ async function house(browser) {
   check(!!tri[0] && tri[0].who === 'From: Steve (Rentals)' && /sign for the truck/.test(tri[0].text) && tri[0].opts.length === 3 && /^Reply\./.test(tri[0].opts[0]) && /^Ignore\./.test(tri[0].opts[1]) && /^Reply All\./.test(tri[0].opts[2]), 'it shows its sender and subject, and offers Reply, Ignore and Reply All', JSON.stringify(tri[0]));
   const tRep = tri[0] && tri[0].after;
   check(!!tRep && tRep.flag === 'replied' && tRep.last.id === 'truck' && tRep.last.rose === 5 && tRep.last.fell === 4, 'Reply opens it (patience pays the read tax), then answers it (and gets 4 back)', JSON.stringify(tRep));
-  check(!!tRep && tRep.inbox === tri[0].inbox - 1 && tRep.read === tri[0].read + 1 && tri[0].open === 8, 'and it counts as read; until then it was one of the eight on the monitor', JSON.stringify(tri[0]));
+  check(!!tRep && tRep.inbox === tri[0].inbox - 1 && tRep.read === tri[0].read + 1 && tri[0].open === 8, 'and it counts as read; until then it was one of the eight waiting', JSON.stringify(tri[0]));
+  check(tri.length === 8 && tri[0].monitor === 1 && tri[1].monitor === 1 && tri.slice(2).every((t) => t.monitor === 2), 'the monitor counts the one he ignored and the one in front of him, and not the ones he has yet to see', JSON.stringify(tri.map((t) => t.monitor)));
   const tIgn = tri[1] && tri[1].after;
   check(!!tIgn && tIgn.flag === 'open' && tIgn.inbox === tri[1].inbox && tIgn.read === tri[1].read && tIgn.last.rose === 0 && tIgn.last.fell === 0, 'Ignore is free: nothing is read and nothing is felt', JSON.stringify(tIgn));
   check(!!tri[2] && /Your availability/.test(tri[2].text), 'and an ignored email is not offered again while he sits there', tri[2] && tri[2].text);
   const tSaid = await E(() => {
     const g = window.__dustin, n = g.npcs.find((x) => x.id === 'steve'), l = g.hooks.storyLine(n), again = g.hooks.storyLine(n);
-    return { first: l && l.t, again: again && again.t, open: g.office.open().map((x) => x.id).join(' '), brief: g.story.brief(n) };
+    return { first: l && l.t, again: again && again.t, open: g.office.open().map((x) => x.id).join(' '), burning: g.fuses.burning().map((x) => x.id).join(' '), monitor: g.office.shown, brief: g.story.brief(n) };
   });
   check(/You answered the truck email/.test(tSaid.first || '') && !/truck email/.test(tSaid.again || '') && /answered your email/.test(tSaid.brief), 'whoever was answered says so in person, once, and knows it when improvising', JSON.stringify(tSaid));
-  check(tSaid.open === 'favour', 'the monitor counts the one left unanswered', tSaid.open);
+  check(tSaid.open === 'favour' && tSaid.burning === 'favour' && tSaid.monitor === 1, 'the monitor counts the one he ignored: it is burning', JSON.stringify([tSaid.open, tSaid.burning, tSaid.monitor]));
   const mail = await E(() => { const g = window.__dustin; return { order: Object.keys(g.story.mail).join(' '), form: (g.save.errands.form || {}).st, read: g.save.mailI, inbox: g.save.inbox }; });
   check(mail.order === 'five0 unsend loadin thought2 five1 technotes tech halfhour five2 headset thought31', 'the story\'s email arrives in order', mail.order);
   check(mail.form === 1, 'and after it, an email is an errand', JSON.stringify(mail));
@@ -1324,8 +1325,10 @@ async function house(browser) {
   await E(() => { window.__dustin.rage = 50; });
   await page.keyboard.press('KeyE');
   await until(() => { const g = window.__dustin; return g.mode === 'dialogue' && !!g.ui._dlg && g.ui._dlg.options.length === 3; }, null, 5000);
-  const tBack = await E(() => { const g = window.__dustin, d = g.ui._dlg || {}; return { who: d.who, text: d.text, inbox: g.save.inbox, file: g.save.wanted, record: g.save.hr.record, act: g.story.act }; });
+  const tBack = await E(() => { const g = window.__dustin, d = g.ui._dlg || {}; return { who: d.who, role: d.role, text: d.text, inbox: g.save.inbox, file: g.save.wanted, record: g.save.hr.record, act: g.story.act, fuse: JSON.stringify(g.fuses.at('favour')) }; });
   check(tBack.who === 'From: Bartholomew' && /A quick favour/.test(tBack.text || ''), 'an ignored email is the first one offered after leaving the office and coming back', JSON.stringify(tBack));
+  // (the evening opened on it above, which is a whole step, and he has walked out on it once since, which is a notch)
+  check(tBack.fuse === '{"step":1,"notch":1}' && tBack.role === 'following up' && /^Just bumping this ↑ \(a gentle bump\)/.test(tBack.text || ''), 'by now it is a follow-up', JSON.stringify(tBack));
   await page.keyboard.press('Digit3');
   await until(() => window.__dustin.mode === 'play' && window.__dustin.office.last && window.__dustin.office.last.pick === 'all', null, 5000);
   const tAll = await E(() => {
@@ -1373,6 +1376,193 @@ async function house(browser) {
   });
   check(tFloor.both === 2 && tFloor.capped === 3 && tFloor.after === tFloor.was, 'a write-up and a reply all hold a mark each, and together they stop at three', JSON.stringify(tFloor));
   check(/answered every email that needed an answer/.test(tLater.cards) && !/Dustin replied all/.test(tLater.cards), 'answering every one of them is a card in the ending too', tLater.cards);
+  section('fuses');
+  // An ignored email that wants an answer burns: a notch each time he leaves the office, a whole step each time
+  // an act opens. This group's day is its own, so the day these checks want is set here and put back at the end.
+  await calm();
+  await E(() => {
+    const g = window.__dustin, F = g.fuses, f = g.save.story.flags, IDS = ['truck', 'favour', 'avail', 'lights', 'mylight', 'ladder', 'house', 'change'];
+    const mine = (k) => /^(imp|fuse|said):/.test(k) || k === 'odAnswered';
+    const who = ['steve', 'director', 'marge', 'board', 'chadwick', 'kyle'].map((id) => g.npcs.find((x) => x.id === id));
+    window.__fz = {
+      was: { flags: { ...f }, act: g.story.act, inbox: g.save.inbox, at: who.map((n) => [n.pos.x, n.pos.y, n.pos.z]) },
+      // the day in `act`, with every email answered but these: { id: true | where its fuse stands }
+      day(act, open = {}) {
+        for (const k of Object.keys(f)) if (mine(k)) delete f[k];
+        (g.actT = 1e6, g.story.setAct(act));
+        for (const id of IDS) { f['imp:' + id] = open[id] ? 'open' : 'replied'; if (typeof open[id] === 'object') f['fuse:' + id] = open[id]; }
+        F.last = null;
+        g.office.draw();
+      },
+      // the senders stay where they are (a visit waits for them) except the one a check is about
+      hold(free) { for (const n of who) { if (n.rag) continue; if (n.id === free) n.release(999); else n.state = 'scripted'; } },
+      see: () => ({ burning: F.burning().map((x) => x.id).join(' '), monitor: g.office.shown, last: F.last, fuse: Object.fromEntries(Object.keys(f).filter((k) => k.startsWith('fuse:')).map((k) => [k.slice(5), [f[k].step, f[k].notch].join('.')])), imp: Object.fromEntries(Object.keys(f).filter((k) => k.startsWith('imp:') && f[k] !== 'replied').map((k) => [k.slice(4), f[k]])) }),
+      // the cards for a day with nothing else in it (as g.mailDay above, which would drop the flag these need)
+      cards() {
+        const t = g.save.tasks, all = g.save.story.flags;
+        g.save.tasks = { diva: 1, cable: 1, ghost: 1, pigeons: 1 };
+        g.save.story.flags = Object.fromEntries(Object.entries(all).filter(([k]) => mine(k)));
+        try { return g.hooks.endingLines('good').join(' | '); } finally { g.save.tasks = t; g.save.story.flags = all; }
+      },
+      back() {
+        for (const k of Object.keys(f)) if (mine(k)) delete f[k];
+        Object.assign(f, this.was.flags);
+        (g.actT = 1e6, g.story.setAct(this.was.act));
+        g.save.inbox = this.was.inbox;
+        who.forEach((n, i) => { if (n.rag) return; n.pos.set(...this.was.at[i]); n.release(999); });
+        g.office.draw();
+      },
+    };
+  });
+  const fz = () => E(() => window.__fz.see());
+  // out of the office door and back to the desk: what the exit added that was not the usual email
+  const leave = async () => {
+    const b = await E(() => window.__dustin.save.inbox);
+    await tp(-16.4, 0.2, -10, 0);
+    await until(() => !window.__dustin.office.inside, null, 5000);
+    const a = await E(() => ({ inbox: window.__dustin.save.inbox, add: window.__dustin.office.lastAdd }));
+    await tp(-18.1, 0.2, -16.6, 0, -0.4);
+    await until(() => window.__dustin.office.inside, null, 5000);
+    return a.inbox - b - a.add;
+  };
+  // the afternoon, with three of them ignored: the truck (the usual two notches a step), the lights (one), Marge's (three)
+  await E(() => { window.__fz.hold(null); window.__fz.day(1, { truck: true, lights: true, avail: true }); });
+  await tp(-18.1, 0.2, -16.6, 0, -0.4);
+  await until(() => window.__dustin.office.inside, null, 5000);
+  const fz0 = await fz();
+  check(fz0.burning === 'truck avail lights' && fz0.monitor === 3, 'an ignored email that wants an answer is burning, and the monitor counts the ones that are', JSON.stringify(fz0));
+  await leave();
+  const fz1 = await fz();
+  check(fz1.fuse.truck === '0.1' && fz1.fuse.avail === '0.1', 'leaving the office burns a notch on each of them', JSON.stringify(fz1.fuse));
+  check(fz1.fuse.lights === '1.0' && fz1.burning.split(' ')[0] === 'lights', 'one with a short fuse is a whole step on already, and first in the list of what is burning', JSON.stringify(fz1));
+  await leave();
+  const fz2 = await fz();
+  check(fz2.fuse.truck === '1.0' && fz2.fuse.avail === '0.2' && fz2.fuse.lights === '2.0', 'each email has its own notches to a step: two for most, one for the board, three for Marge', JSON.stringify(fz2.fuse));
+  check(fz2.monitor === 3 && fz2.burning === 'lights truck avail', 'the monitor still says three: how many, not how far', JSON.stringify(fz2));
+  // the board is due in person and cannot get away. The fuse does not wait for her: from the board, that is HR
+  await E(() => { const g = window.__dustin; g.save.wanted = 0; g.save.hr.record = 0; });
+  const hrRose = await leave();
+  const fz3 = await E(() => { const g = window.__dustin, out = { ...window.__fz.see(), file: g.save.wanted, record: g.save.hr.record, visit: !!g.fuses.visit }; g.save.wanted = 0; g.save.hr.record = 0; return out; });
+  check(fz3.imp.lights === 'hr' && fz3.last.how === 'hr' && !fz3.visit && fz3.fuse.truck === '1.1' && fz3.fuse.avail === '1.0', 'a sender who cannot get to him does not stop the fuse: the next exit is the end of it', JSON.stringify(fz3));
+  check(fz3.file === 1 && fz3.record === 1 && hrRose === 0 && fz3.burning === 'truck avail' && fz3.monitor === 2, 'from the board (or Marge) the consequence is a complaint: a mark on the HR file, and no reply all', JSON.stringify(fz3));
+  // the follow-up: at the front of the queue, as a follow-up
+  await E(() => { window.__dustin.rage = 20; });
+  await page.keyboard.press('KeyE');
+  await until(() => { const g = window.__dustin; return g.mode === 'dialogue' && !!g.ui._dlg && g.ui._dlg.options.length === 3; }, null, 5000);
+  const fUp = await E(() => { const d = window.__dustin.ui._dlg || {}; return { who: d.who, role: d.role, text: d.text, opts: (d.options || []).map((o) => o.label) }; });
+  check(fUp.who === 'From: Steve (Rentals)' && fUp.role === 'following up' && /^Bumping this ↑\. Truck's still out front/.test(fUp.text || '') && /> Can you sign for the truck/.test(fUp.text || ''), 'after its notches an ignored email is back at the front of the queue as a follow-up, in its sender\'s words', JSON.stringify(fUp));
+  check(fUp.opts.length === 3 && /^Reply\./.test(fUp.opts[0]) && /^Ignore\./.test(fUp.opts[1]) && /^Reply All\./.test(fUp.opts[2]) && !/\d/.test(fUp.text + fUp.opts.join('')), 'it offers the same three things, and says nothing of how long is left', JSON.stringify(fUp));
+  await gsleep(0.3); await shot('53b-follow-up');
+  await page.keyboard.press('Digit2');
+  await until(() => window.__dustin.mode === 'play' && window.__dustin.office.last && window.__dustin.office.last.pick === 'ignore', null, 5000);
+  await page.keyboard.press('KeyE');
+  await until(() => { const g = window.__dustin; return g.mode === 'dialogue' && !!g.ui._dlg && g.ui._dlg.options.length === 3; }, null, 5000);
+  const fUp2 = await E(() => { const g = window.__dustin, d = g.ui._dlg || {}; return { who: d.who, role: d.role, text: d.text, n: g.save.mailI, at: JSON.stringify(g.fuses.at('avail')) }; });
+  check(fUp2.who === 'From: Marge' && fUp2.role === 'following up' && /^Per my last email ↑/.test(fUp2.text || ''), 'the next most urgent follow-up comes after it', JSON.stringify(fUp2));
+  // a reply at the follow-up stops the fuse
+  await page.keyboard.press('Digit1');
+  await until((n) => window.__dustin.mode === 'play' && window.__dustin.save.mailI > n && window.__dustin.office.last && window.__dustin.office.last.pick === 'reply', fUp2.n, 10000);
+  check(await until(() => window.__dustin.office.shown === 1, null, 5000), 'a reply at the follow-up takes it off the count on the monitor', String(await E(() => window.__dustin.office.shown)));
+  await leave();
+  const fz4 = await fz();
+  check(fz4.imp.avail === undefined && fz4.burning === 'truck' && fz4.monitor === 1 && JSON.stringify(await E(() => window.__dustin.fuses.at('avail'))) === fUp2.at, 'and stops the fuse: leaving the office burns it no further', JSON.stringify(fz4));
+  check(fz4.fuse.truck === '2.0', 'while the other burns on', JSON.stringify(fz4.fuse));
+  // an act opening moves every thread a whole step on, wherever its notches stood
+  await E(() => { window.__fz.day(0, { truck: { step: 0, notch: 1 }, avail: true }); window.__dustin.story.setAct(1); });
+  const fz5 = await fz();
+  check(fz5.fuse.truck === '1.0' && fz5.fuse.avail === '1.0', 'an act opening moves each of them a whole step on', JSON.stringify(fz5.fuse));
+  // the visit: unannounced, and it waits while he cannot be reached
+  await E(() => { const g = window.__dustin; window.__fz.day(0, { truck: { step: 1, notch: 1 } }); g.rage = 20; });
+  await leave();
+  const vis0 = await E(() => {
+    const g = window.__dustin, F = g.fuses, n = g.npcs.find((x) => x.id === 'steve'), out = { at: JSON.stringify(F.at('truck')), held: !F.visit };
+    // mid-meltdown nobody can walk up to him
+    n.pos.set(-13.5, 0.05, -19.5); window.__fz.hold('steve');
+    F.coolT = 0; g.meltdown = 1; F.update(1); out.melt = !F.visit; g.meltdown = 0;
+    return out;
+  });
+  check(vis0.at === '{"step":2,"notch":0}' && vis0.held && vis0.melt, 'after the follow-up\'s notches its sender is due in person; while they or he cannot be reached, the visit waits', JSON.stringify(vis0));
+  check(await until(() => { const g = window.__dustin, v = g.fuses.visit; return !!v && v.phase === 'talk' && g.mode === 'dialogue' && !!g.ui._dlg && g.ui._dlg.options.length === 2; }, null, 60000), 'then the sender walks over and finds him', await E(() => { const g = window.__dustin, n = g.npcs.find((x) => x.id === 'steve'); return `visit ${JSON.stringify(g.fuses.visit && g.fuses.visit.phase)}, mode ${g.mode}, steve ${n.state} at ${n.pos.x.toFixed(1)}, ${n.pos.z.toFixed(1)}`; }));
+  const vis1 = await E(() => { const g = window.__dustin, d = g.ui._dlg || {}; return { who: d.who, text: d.text, opts: (d.options || []).map((o) => o.label), inbox: g.save.inbox, read: g.save.mailI }; });
+  check(/^Steve/.test(vis1.who || '') && /I'm here about the truck email/.test(vis1.text || '') && /^Answer it\./.test(vis1.opts[0] || '') && /^Brush them off\./.test(vis1.opts[1] || ''), 'a dialogue opens with their line about the email: answer it here, or brush them off', JSON.stringify(vis1));
+  await shot('53c-visit');
+  const vis2 = await E(() => { const g = window.__dustin, r = g.rage; g.ui._dlg.onPick(0); return { rose: Math.round((g.rage - r) * 1e6) / 1e6, imp: g.story.get('imp:truck'), burning: g.fuses.burning().length, monitor: g.office.shown, inbox: g.save.inbox }; });
+  check(vis2.rose === 10 && vis2.imp === 'met' && vis2.burning === 0 && vis2.monitor === 0 && vis2.inbox === vis1.inbox, 'Answer closes the thread there, for 10 patience: more than a reply would have cost', JSON.stringify(vis2));
+  check(await until(() => { const g = window.__dustin; return g.mode === 'play' && !g.fuses.visit; }, null, 60000), 'and they say their piece and go');
+  const vis3 = await E(() => { const g = window.__dustin, n = g.npcs.find((x) => x.id === 'steve'); return { cards: window.__fz.cards(), state: n.state, said: (n.lastLine || {}).t }; });
+  check(/answered every email that needed an answer/.test(vis3.cards) && /That's the truck signed for/.test(vis3.said || ''), 'answering in person counts as answering it', JSON.stringify(vis3));
+  // brushed off: on to the consequence
+  await E(() => { const g = window.__dustin, n = g.npcs.find((x) => x.id === 'director'); window.__fz.day(0, { favour: { step: 2, notch: 0 } }); n.pos.set(-13.5, 0.05, -19.5); window.__fz.hold('director'); g.fuses.coolT = 0; });
+  check(await until(() => { const g = window.__dustin, v = g.fuses.visit; return !!v && v.phase === 'talk' && !!g.ui._dlg && g.ui._dlg.options.length === 2; }, null, 60000), 'the next one due comes to find him too');
+  const br0 = await E(() => ({ inbox: window.__dustin.save.inbox, who: window.__dustin.ui._dlg.who, rage: window.__dustin.rage }));
+  await page.click('#dialog .dlg-opts button:nth-child(2)');
+  check(await until(() => { const g = window.__dustin; return g.story.get('imp:favour') !== 'open' && g.mode === 'play' && !g.fuses.visit; }, null, 60000), 'Brush off, and they say their piece and go');
+  const br3 = await E(() => ({ ...window.__fz.see(), child: (window.__dustin.fuses.def('favour+') || {}), inbox: window.__dustin.save.inbox }));
+  check(/^Bartholomew/.test(br0.who) && br3.imp.favour === 'everyone' && br3.last && br3.last.how === 'everyone' && br3.inbox - br0.inbox >= 20 && br3.inbox - br0.inbox <= 40, 'which goes to the consequence. From anybody else in the day, the sender replies all: 20 to 40 more unread', JSON.stringify({ ...br3, child: undefined, rose: br3.inbox - br0.inbox }));
+  check(br3.imp['favour+'] === 'open' && br3.fuse['favour+'] === '0.0' && br3.burning === 'favour+' && br3.monitor === 1 && br3.child.subj === 'Re: A quick favour (not quick) (not a favour) (adding everyone)' && br3.child.from === 'Bartholomew', 'and a new thread from them, burning from the start', JSON.stringify(br3.child));
+  await E(() => window.__fz.hold(null));
+  // Marge goes to HR, as the board did
+  const hr = await E(() => {
+    const g = window.__dustin, F = g.fuses;
+    window.__fz.day(0, { avail: { step: 2, notch: 0 } });
+    g.save.wanted = 0; g.save.hr.record = 0;
+    const inbox = g.save.inbox;
+    F.step('avail');
+    const out = { ...window.__fz.see(), file: g.save.wanted, record: g.save.hr.record, rose: g.save.inbox - inbox };
+    g.save.wanted = 0; g.save.hr.record = 0;
+    return out;
+  });
+  check(hr.file === 1 && hr.record === 1 && hr.imp.avail === 'hr' && hr.last.how === 'hr' && hr.rose === 0 && hr.burning === '', 'Marge\'s runs out the same way: a mark on the HR file, and on the record', JSON.stringify(hr));
+  // by the evening Other Dustin answers it, whoever sent it
+  const odA = await E(() => {
+    const g = window.__dustin, F = g.fuses, f = g.save.story.flags, n = g.npcs.find((x) => x.id === 'chadwick');
+    window.__fz.day(2, { mylight: { step: 2, notch: 0 }, avail: { step: 2, notch: 0 }, ladder: { step: 0, notch: 0 } });
+    const file = g.save.wanted, inbox = g.save.inbox;
+    F.step('mylight'); F.step('avail');
+    const one = window.__fz.cards();
+    // an act opening is the deadline for one whose sender never reached him, too
+    f['fuse:ladder'] = { step: 2, notch: 0 };
+    (g.actT = 1e6, g.story.setAct(1)); g.story.setAct(2);
+    const l = g.hooks.storyLine(n), again = g.hooks.storyLine(n);
+    return { ...window.__fz.see(), flag: g.story.get('odAnswered'), cards: window.__fz.cards(), one, n: (window.__fz.cards().match(/wrote to the technical director/g) || []).length, line: l && l.t, again: again && again.t, file: g.save.wanted - file, rose: g.save.inbox - inbox, brief: g.story.brief(g.npcs.find((x) => x.id === 'otherdustin')) };
+  });
+  check(odA.imp.mylight === 'od' && odA.imp.avail === 'od' && odA.imp.ladder === 'od' && odA.file === 0 && odA.rose === 0 && odA.burning === '', 'in the evening Other Dustin answers it instead, Marge\'s included: no mark and no reply all', JSON.stringify(odA.imp) + ` file +${odA.file}, inbox +${odA.rose}`);
+  check(/Chadwick wrote to the technical director and got an answer within the hour\.\nThe technical director was Other Dustin\./.test(odA.one) && odA.n === 1 && odA.flag === 'Chadwick', 'that is a card in the ending: one, however many he answered', odA.cards);
+  check(/He said I could have all of it/.test(odA.line || '') && !/all of it/.test(odA.again || '') && /answered an email for Dustin/.test(odA.brief), 'and the sender thanks the technical director for it in person, once', JSON.stringify([odA.line, odA.again, odA.brief]));
+  // for other systems: make a thread, with its own consequence; step it; close it; list what is burning
+  const api = await E(() => {
+    const g = window.__dustin, F = g.fuses;
+    window.__fz.day(0, { truck: { step: 1, notch: 0 } });
+    const inbox = g.save.inbox, file = g.save.wanted;
+    let got = null;
+    F.create({ id: 'smoke', from: 'A Test', who: 'nobody', subj: 'A thread of its own', fuse: 1, consequence: (d) => { got = { act: d.act, id: d.thread.id, burning: d.burning, flag: d.flag('imp:smoke') }; } });
+    F.create({ id: 'smoke2', from: 'A Test', who: 'nobody', subj: 'Another' });
+    const out = { made: window.__fz.see() };
+    F.step('smoke'); F.step('smoke');
+    out.list = F.burning().map((x) => x.id).join(' ');
+    out.closed = [F.close('smoke2'), F.close('smoke2')];
+    out.stepped = window.__fz.see();
+    F.step('smoke');
+    return { ...out, got, end: window.__fz.see(), rose: g.save.inbox - inbox, file: g.save.wanted - file, kids: !!F.def('smoke+') };
+  });
+  check(api.made.burning === 'truck smoke smoke2' && api.made.monitor === 3 && api.list === 'smoke truck smoke2', 'another system can make a thread, which arrives burning; the list is the most urgent first', JSON.stringify([api.made, api.list]));
+  check(api.closed[0] === true && api.closed[1] === false && api.stepped.imp.smoke2 === 'closed' && api.stepped.fuse.smoke === '2.0' && api.stepped.monitor === 2, 'and step one, or close one', JSON.stringify(api.stepped));
+  check(!!api.got && api.got.id === 'smoke' && api.got.act === 0 && api.end.imp.smoke === 'spent' && api.rose === 0 && api.file === 0 && !api.kids && api.end.last.how === 'spent', 'a thread with a consequence of its own runs that instead of the rule', JSON.stringify(api));
+  // a thread made during the day is still there after the game is loaded again, burning where it was
+  const kept = await E(() => {
+    const g = window.__dustin, F = g.fuses;
+    window.__fz.day(0, { truck: { step: 2, notch: 1 } });
+    window.__fz.hold(null);
+    F.step('truck'); F.burn();
+    F.init();
+    const x = F.def('truck+');
+    return { ...window.__fz.see(), subj: x && x.subj, who: x && x.who, back: x && x.back };
+  });
+  check(kept.burning === 'truck+' && kept.fuse['truck+'] === '0.1' && kept.who === 'steve' && /^Re: Can you sign for the truck/.test(kept.subj || '') && /truck signed for/.test(kept.back || ''), 'a thread made during the day survives a reload, with its sender and its fuse', JSON.stringify(kept));
+  await E(() => window.__fz.back());
+  const fzEnd = await fz();
+  check(fzEnd.burning === '' && fzEnd.monitor === 0 && fzEnd.imp.favour === 'all', '(and the day is as it was)', JSON.stringify(fzEnd));
+  await calm();
   const cat = await E(() => window.__dustin.catPos());
   await tp(cat.x, cat.y, cat.z + 1.3, 0, -0.6);
   const atCat = await E(() => { const g = window.__dustin; return `prompt "${document.querySelector('#prompt').textContent}", mode ${g.mode}, busy: ${g.npcs.filter((n) => n.busy).map((n) => n.id + ' ' + n.state).join(', ') || 'nobody'}`; });
@@ -1907,6 +2097,9 @@ async function ending(browser) {
   check(await page.waitForFunction((c) => window.__dustin.endingCard > c, card, { timeout: 1500 }).then(() => true).catch(() => false), 'a press moves the ending on to the next card', `card ${card}`);
   await page.waitForSelector('#btn-ending:not([hidden])', { timeout: 90000 });
   check(/ending: Professional/.test(await E(() => document.getElementById('ending-text').textContent)), 'a clean record earns the good ending', await E(() => window.__dustin.endingTier));
+  // something left burning overnight (nobody's: there is nobody to come and find him about it)
+  await E(() => { const g = window.__dustin; g.story.set('imp:truck', 'open'); g.story.set('fuse:truck', { step: 1, notch: 1 }); g.fuses.create({ id: 'smoke', from: 'A Test', who: 'nobody', subj: 'Left overnight' }); });
+  const lit = await E(() => window.__dustin.fuses.burning().map((x) => x.id).join(' '));
   await page.click('#btn-ending');
   // after the credits: Marge reads the show report in his office, and nothing in it is played
   check(await until(() => window.__dustin.mode === 'report', null, 5000), 'after the credits comes the show report');
@@ -1938,6 +2131,8 @@ async function ending(browser) {
   const again = await E(() => { const g = window.__dustin; const redone = ['coffee', 'gaff', 'pigeons', 'break', 'arcade', 'diva'].filter((id) => g.save.tasks[id]); return { jobs: redone.length, which: redone.join(), held: g.heldName, act: g.story.act, n: g.hooks.taskList().length, card: document.getElementById('wake').textContent, pigeons: g.pigeonsOut }; });
   // (a job whose thing is still where he left it, like the ghost light on its mark or a stage with no actors on it, is quietly done again at once)
   check(again.jobs === 0 && again.act === 0 && again.n === 5 && /9:00 AM\. LOAD-IN\./.test(again.card) && again.pigeons === 0, 'and it is the morning again, with a clear list', JSON.stringify(again));
+  const unlit = await E(() => { const g = window.__dustin; return { burning: g.fuses.burning().length, monitor: g.office.shown, flags: Object.keys(g.save.story.flags).filter((k) => /^(imp|fuse):/.test(k)).join(' ') }; });
+  check(lit === 'truck smoke' && unlit.burning === 0 && unlit.monitor === 0 && unlit.flags === '', 'and nothing is burning: the threads and their fuses went with the day', `${lit} -> ${JSON.stringify(unlit)}`);
 
   // the same day, and the set remembers
   const day2 = await E(() => {

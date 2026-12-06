@@ -21,6 +21,7 @@ import { Beacons } from './game/beacons.js';
 import { Attract } from './game/attract.js';
 import { errands } from './game/errands.js';
 import { office } from './game/office.js';
+import { fuses } from './game/fuses.js';
 import { MiniHost } from './game/minigames.js';
 import { llm } from './game/llm.js';
 import * as feedback from './game/feedback.js';
@@ -136,6 +137,7 @@ async function boot() {
   attract = new Attract(gfx.scene, world.fixtures);
   office.init(gfx.scene);
   G.office = office;
+  G.fuses = fuses;
   wanted.init(gfx.scene);
   G.wanted = wanted;
   rats = new Rats(gfx.scene, imageTexture(markImg, 128, 128));
@@ -442,6 +444,7 @@ function updateWorld(dt, playing) {
     });
     updateRules(dt);
     office.update();
+    fuses.update(dt);
     wanted.update(dt);
     errands.update(dt);
     gameHints(dt);

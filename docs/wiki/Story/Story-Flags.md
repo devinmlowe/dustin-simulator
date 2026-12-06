@@ -32,7 +32,9 @@ Everything the game records about the day's story, for checking a page against t
 | `show` | number of cues \| `skipped` | `show.finish()` (show.js); `callPlaces()` (main.js) when he goes straight to the bows | How many cues Dustin called on time, or that he skipped the show | ending (the show card), `report.js` |
 | `od1`, `od2`, `od3` | 1 | `threads.lineFor` | Other Dustin's afternoon and evening lines said | `threads.lineFor` |
 | `again-{id}` | 1 | `threads.lineFor` | That person's "again" line said today (Lou, Marge, Kyle) | `threads.lineFor` |
-| `imp:{id}` | `open`, `replied`, `all` | `office.triage` | An email that wants an answer: seen (and ignored), replied to, or replied all | `office.check` (the queue), the monitor, `office.lineFor`, `BRIEF`, ending |
+| `imp:{id}` | `open`, `replied`, `all`, `met`, `od`, `hr`, `everyone`, `spent`, `closed` | `office.triage`, `fuses` | An email that wants an answer: seen and ignored (burning), replied to, replied all, answered in person, answered by Other Dustin, gone to HR, replied all by its sender, ended by a consequence of its own, or closed by another system | `office.check` (the queue), the monitor, `office.lineFor`, `fuses`, `BRIEF`, ending |
+| `fuse:{id}` | `{ step, notch, mail }` | `fuses` | How far along an ignored email is: the step (0 to 2), the notches burnt in it, and, for a thread made during the day, what it is | `fuses`, `office.triage` (the follow-up) |
+| `odAnswered` | the sender's name | `fuses.spend` | Other Dustin answered an ignored email in the evening; whose was first | `BRIEF` (Other Dustin), ending |
 | `said:{id}` | 1 | `office.lineFor` | Its sender has mentioned it in person | `office.lineFor` |
 | `allFloor` | a number (cleared when the act changes) | `wanted.hold` (Reply All) | Marks held on the HR file: it cannot go below this, up to 3 counted together with the day's write-ups | `wanted.level` |
 
