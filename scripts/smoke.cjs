@@ -481,6 +481,20 @@ async function first(browser) {
   check([`NOW LOADING IN: ${bill.show}!`, `${bill.show}!`].includes(bill.lines[0]) && bill.lines[1] === `ONE NIGHT ONLY: ${bill.star.toUpperCase()}`, 'the marquee has tonight\'s show and headliner on it', bill.lines.join(' / '));
   check(bill.diva === bill.star && bill.persona.startsWith(bill.star + ','), 'and the star in the lobby is whoever the marquee says she is', bill.diva);
 
+  section('analytics');
+  // Visit counts load only on the published site: never here, on file://, and never without a token.
+  const an = await E(() => {
+    const a = window.__dustin.analytics, d = a.decide, gh = { protocol: 'https:', hostname: 'devinmlowe.github.io' }, hosts = ['devinmlowe.github.io'];
+    return {
+      status: a.status, tags: document.querySelectorAll('script[src*="cloudflareinsights"]').length,
+      on: d(gh, {}, 'tok', hosts), noToken: d(gh, {}, '', hosts), other: d({ protocol: 'https:', hostname: 'example.com' }, {}, 'tok', hosts),
+      http: d({ protocol: 'http:', hostname: 'devinmlowe.github.io' }, {}, 'tok', hosts), gpc: d(gh, { globalPrivacyControl: true }, 'tok', hosts), dnt: d(gh, { doNotTrack: '1' }, 'tok', hosts),
+    };
+  });
+  check(an.status !== 'on' && an.tags === 0, 'no analytics beacon on a local copy of the game', JSON.stringify(an));
+  check(an.on === 'on' && an.noToken === 'no token' && an.other !== 'on' && an.http !== 'on', 'the beacon is for the published site, over https, with a token', JSON.stringify(an));
+  check(an.gpc !== 'on' && an.dnt !== 'on', 'and not for a browser that asked not to be tracked', JSON.stringify(an));
+
   section('feedback');
   // a key in Settings, to be sure it never leaves with the feedback; AI lines are off on this page, so nothing uses it
   await page.click('#btn-settings');

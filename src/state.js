@@ -26,6 +26,10 @@ export const BUILD = {
   version: typeof __BUILD_VERSION__ !== 'undefined' ? __BUILD_VERSION__ : 'dev',
   proxyUrl: (env.VITE_LLM_PROXY_URL || 'https://dustin-sim-llm.devinmlowe.workers.dev').replace(/\/+$/, ''),
   model: env.VITE_LLM_MODEL || 'mistralai/mistral-small-24b-instruct-2501',
+  // Cloudflare Web Analytics (src/analytics.js). The site token is public: it ends up in the page
+  // either way. Empty means no analytics. The hosts are the only ones whose visits are counted.
+  analyticsToken: env.VITE_CF_ANALYTICS_TOKEN || '',
+  analyticsHosts: (env.VITE_ANALYTICS_HOSTS || 'devinmlowe.github.io').split(',').map((h) => h.trim()).filter(Boolean),
 };
 
 export const settings = read(SETTINGS_KEY, {
