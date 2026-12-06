@@ -43,6 +43,13 @@ Everything the game records about the day's story, for checking a page against t
 | `odFwd` | a number | `OUTBOX` (`od`: `send`) | Times Dustin has forwarded a burning thread to Other Dustin today | Whether the next forward gets a YES (the first two) or comes back (the third on) |
 | `odYes:{key}` | `thread`, `card`, `undone` | `OUTBOX` (`od`: `send`), `outbox.settle` | What Other Dustin said YES to, by sender (`director`, `board`, `marge`, `steve`, or `parade` for anybody else): coming back as a thread (`odyes:{key}:{n}`), happened, or walked back | Its ending card (`card`) |
 | `odYesQ` | `[{ act, def }]` | `OUTBOX` (`od`: `send`) | YES threads waiting for the next act to open | `outbox.opened` |
+| `hrLast` | an id | `G.hooks.heard` (rules.js), the dogs' loud lines (dogs.js) | The last one whose line cost Dustin patience today (never an HR rep; Lou never does) | `wanted.victim`: who a complaint names |
+| `hrComplain` | a number | `OUTBOX` (`hr`: `send`) | Complaints to HR today | Diverted (the first two) or a mediation (the third on) |
+| `hrNamed:{key}` | `stands`, `owned`, `told` | `OUTBOX` (`hr`) | He named them to HR (`key` is their id, or `dogs` for any dog): it stands, he owned up (replied to their thread), or they told everybody (the thread ran out) | `story.thank` (refused for them while `stands` or `told`) |
+| `hrWho` | `{ id, key, name }` | `OUTBOX` (`hr`: `send`) | The latest one he named | Compose's reply thread, their line, `BRIEF` |
+| `hrShun` | an act number | `OUTBOX` (`hr`: the reply's fuse) | Everybody knows he complained: in this act nobody walks over to talk to him | `wanted.shunned`, `NPC.canNotice` |
+| `hrTold` | a name | `OUTBOX` (`hr`: the reply's fuse) | The latest one who told everybody | ending |
+| `hrMediated` | 1 | `OUTBOX` (`hr`: `send`) | A complaint today was a mediation | ending |
 | `page:{id}` | a number | `outbox.turn` | Emails read so far in a thread to read (the meeting by email: `re:meet:1`) | `outbox.page`, `office.page` |
 | `told:{id}` | a number | `outbox.lineFor` | How many of those sends its recipient has brought up in person | `outbox.lineFor` |
 | `outQ` | a list of threads | `outbox.send` | Replies to what he has sent, on their way: they arrive (as `imp:re:{id}:{n}`) the next time leaving the office brings email | `outbox.deliver` (from `office.update`) |

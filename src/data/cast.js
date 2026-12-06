@@ -1928,6 +1928,14 @@ export const HR = {
   ],
   coming: ['Dustin? Do you have a minute?', 'Dustin. A word. Several words, actually. There are slides.', 'There you are. I have booked your office.'],
   call: ['Human Resources would like a word.', 'Thirty seconds on professionalism. Sit through it, or do not.'],
+  // he has complained about somebody (OUTBOX `hr`): she turns round, and gives it to them instead
+  divert: {
+    turn: 'Oh! A concern. About a colleague. I will take this one in person. Right now.',
+    open: 'Hi. Have you got a minute? You have thirty seconds. Somebody has raised a concern.',
+    done: 'Thank you for your time. Somebody cared enough to raise it. I will not say who. I will not need to.',
+  },
+  // the third complaint of the day: the presentation anyway, with the one he named sat next to him
+  mediate: 'Hi Dustin. Hi. Both of you, sit. This is a mediation. It is about the complaints. Mostly about who makes them.',
   open: 'Hi Dustin. Have a seat. This will only take thirty seconds. That is a lie. It will feel much longer.',
   // the title slide: the record is kept where people would keep it
   record: { title: 'YOUR RECORD', sub: '{n} INCIDENTS TODAY', one: '{n} INCIDENT TODAY' },

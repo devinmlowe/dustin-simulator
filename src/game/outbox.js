@@ -33,6 +33,7 @@ import { fuses } from './fuses.js';
 
 const skey = (x) => 'sent:' + x.id, tkey = (x) => 'told:' + x.id, pkey = (x) => 'page:' + x.id;
 const val = (v, d) => (typeof v === 'function' ? v(d) : v);
+const ANSWERED = ['replied', 'all', 'met']; // how a thread is closed when he has answered it
 
 export const outbox = {
   list: OUTBOX, // the same list, for the smoke run to add to
@@ -69,6 +70,11 @@ export const outbox = {
 
   /** A YES thread is dealt with: replied to (or answered at all), it is walked back; run out, the YES happened. */
   settle(x, how) {
+    // a reply is answered (at his desk, to everybody, or to their face): its email may have something to say about that (`reply.answered`)
+    if (x.out && ANSWERED.includes(how)) {
+      const a = this.about(x);
+      if (a && a.r.answered) a.r.answered(a.d);
+    }
     if (!x.yes || x.of) return; // (a reply all it set off is not the YES)
     story.set('odYes:' + x.yes, ['od', 'hr', 'everyone', 'spent'].includes(how) ? 'card' : 'undone');
   },
@@ -208,7 +214,7 @@ export const outbox = {
     const d = this.facts();
     for (const x of OUTBOX) {
       const n = story.get(skey(x)) || 0;
-      if (x.who !== npc.id || !x.line || n <= (story.get(tkey(x)) || 0)) continue;
+      if (val(x.who, d) !== npc.id || !x.line || n <= (story.get(tkey(x)) || 0)) continue;
       const t = val(x.line, { ...d, n });
       if (!t) continue; // nothing to say about it yet: it keeps
       story.set(tkey(x), n);

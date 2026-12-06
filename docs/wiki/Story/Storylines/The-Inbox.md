@@ -198,17 +198,34 @@ If he has sat through a real meeting before the fuse runs out, nothing happens. 
 
 Forwarded in the morning or afternoon, the YES comes back when the next act opens, as a new burning thread from that sender. Reply to it (or answer them in person) and it is walked back: no card. Leave it to the end of its fuse and the YES happened: its ending card, on top of what the fuse does anyway (a reply all, HR, or Other Dustin answering it). Forwarded in the evening, there is no next act, and the YES goes straight to the ending. From the third forward of the day on, Other Dustin forwards it back, CC'd to everyone ("I said yes to you too!"): the thread stays burning, one step further along its fuse, and nobody agreed to anything (`odFwd`). The next time they meet: "Dustin! I said yes for us! Everybody was so happy. What did we agree to?"
 
+**"A concern about {name}", to Human Resources**, is listed only while HR is looking for him (four marks, before she reaches him: `wanted.seek`), and only when there is somebody to name: whoever last cost him patience today (`hrLast`). HR reps are never counted, Lou's lines never cost patience, and a dog can be named. He does not pick. Getting to the computer before she gets to him is the point.
+
+The first two complaints of the day turn her round ("HR has changed direction."): the file drops to 3, and the rep walks to the one he named and stands over them with the clipboard for a presentation's length, saying the slides at them. Naming Kyle, Marge or the dogs closes their thank-you for the day (`hrNamed:{key}`). From the third, "HR has noticed a pattern. The pattern is you.": a mediation, the presentation in his office anyway with the one he named sat beside him, nothing off the file after it, and the renegade exits as from any visit.
+
+Either way the one he named writes to him:
+
+| Named | Subject |
+| --- | --- |
+| Kyle | "HR says I'm a hostile gesture?? is that bad" |
+| Marge | "Re: Incident report (filed against me) (by you?)" |
+| Bartholomew | "I have been to HR. It was a journey." |
+| a dog | "who told the clipboard lady. please advise" |
+| Other Dustin | "HR came to see me! I said yes to everything!" |
+| anybody else | "Did you send HR to me" |
+
+Answering it (at his desk, to everybody, or to their face) is owning up: a mark on the file, and a thank-you the complaint closed opens again ("You told them. ... Okay. Thank you for telling me you told them."). Left to the end of its fuse, they tell everybody: for the rest of the act nobody walks over to talk to him, as at three marks, and the thank-you stays closed. The next time they meet they have a line about it (Kyle: "HR says I'm a hostile gesture. Is that bad? It sounds bad.").
+
 ## Junk
 
 There are 24 junk emails (`EMAILS`), from most of the [Cast](../Cast/Cast.md). A few hint at the story: *Morty (Talent)*: "Lyza LOVES the casino. Do not correct her."; *Marge*: "Rehearsal report #212 (it is about you)"; *Lou*: "Your tab. No rush. Really." (which helps).
 
 ## In the ending
 
-The last competing card is always available: "There are {n} unread emails." Five more can be earned: one for answering every email that wanted an answer, one for replying all, one when Other Dustin has answered an ignored email in the evening, and one of two for reaching inbox zero (honestly, or with archived threads still burning). "Answering" means Reply, or answering its sender in person (or, for the meeting by email, reading it to the end), on every such email whose act has opened; one Reply All, one left open or one that ran out, and the card is not earned. The meeting by email brings one of three cards of its own (read to the end, read by Other Dustin, or still going), or the walkout's. Each YES that happened (forwarded to Other Dustin and never walked back) brings its own card. See [Endings](../Endings.md).
+The last competing card is always available: "There are {n} unread emails." Five more can be earned: one for answering every email that wanted an answer, one for replying all, one when Other Dustin has answered an ignored email in the evening, and one of two for reaching inbox zero (honestly, or with archived threads still burning). "Answering" means Reply, or answering its sender in person (or, for the meeting by email, reading it to the end), on every such email whose act has opened; one Reply All, one left open or one that ran out, and the card is not earned. The meeting by email brings one of three cards of its own (read to the end, read by Other Dustin, or still going), or the walkout's. Each YES that happened (forwarded to Other Dustin and never walked back) brings its own card, and so does a complaint to HR that the one named told everybody about, and a mediation. See [Endings](../Endings.md).
 
 ## Planned / ideas
 
-Triage (reply, ignore, reply all), ignored email burning down, inbox zero, the big red key and the Out of Office sign are built, as above. So is the loop for sending email (Compose, the reply, its fuse). So are the first three emails to send: a favour to Kyle, "Can this be an email?" to Marge, and forwarding to Other Dustin. The rest is designed, not built: complaining to HR. See [the inbox](../../Mechanics/Design-Notes/Email-and-HR-Inbox.md), [threads and fuses](../../Mechanics/Design-Notes/Email-and-HR-Threads.md) and [sending email](../../Mechanics/Design-Notes/Email-and-HR-Sending.md) in the design notes.
+Triage (reply, ignore, reply all), ignored email burning down, inbox zero, the big red key and the Out of Office sign are built, as above. So is the loop for sending email (Compose, the reply, its fuse). So are all four emails to send: a favour to Kyle, "Can this be an email?" to Marge, forwarding to Other Dustin, and complaining to HR. See [the inbox](../../Mechanics/Design-Notes/Email-and-HR-Inbox.md), [threads and fuses](../../Mechanics/Design-Notes/Email-and-HR-Threads.md) and [sending email](../../Mechanics/Design-Notes/Email-and-HR-Sending.md) in the design notes.
 
 <!-- backlinks:start -->
 ## Linked from

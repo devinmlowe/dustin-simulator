@@ -2143,6 +2143,140 @@ async function house(browser) {
   check(fwAny.a.yes.parade === 'thread' && fwAny.from === 'Chadwick' && fwAny.subj === "Re: the parade (we're doing a parade!)" && fwAny.yes.parade === 'card' && /There was a parade\. Nobody knows whose\.\nOther Dustin led it, in a headset\./.test(fwAny.cards), 'a sender not in the table gets the fallback YES, the parade: a thread from them next act, and its card when ignored', JSON.stringify({ from: fwAny.from, yes: fwAny.yes }));
   check(fwAny.said === 'Dustin! I said yes for us! Everybody was so happy. What did we agree to?' && fwAny.again === null && /Dustin forwarded you his email today and you said yes to it\. You are proud of this\./.test(fwAny.brief), 'Other Dustin has his line about it the next time they meet, once, and is told so for when he makes one up', String(fwAny.said));
   await E(() => { window.__od.back(); window.__fz.day(0); });
+  // --- "A concern about {name}", to Human Resources: listed only while HR is on her way to him and there is somebody
+  // to name (whoever last cost him patience today; never HR, never Lou). The first two of the day turn her round: the
+  // file drops to 3 and she gives the presentation to them. The third is a mediation. The one he named writes to him.
+  await E(() => {
+    const g = window.__dustin, s = g.save, f = s.story.flags, w = g.wanted;
+    const mine = (k) => /^hr(Last|Complain|Who|Shun|Mediated|Told)$|^hrNamed:|^(sent|told):hr$|^(imp|fuse|said):re:hr:|^outQ$/.test(k);
+    const hr = g.outbox.list.find((x) => x.id === 'hr');
+    const ids = ['kyle', 'marge', 'director', 'lou'], at = ids.map((id) => { const n = g.npcs.find((x) => x.id === id); return [n.pos.x, n.pos.y, n.pos.z, n.state]; });
+    window.__hc = {
+      was: { flags: Object.fromEntries(Object.entries(f).filter(([k]) => mine(k))), thanks: { ...s.story.thanks }, file: s.wanted, hr: JSON.stringify(s.hr), len: w.len, inbox: s.inbox, act: g.story.act, at },
+      npc: (id) => g.npcs.find((x) => x.id === id),
+      // a day with nothing complained about, HR nowhere, and these the last to cost him patience
+      day(last) {
+        for (const k of Object.keys(f)) if (mine(k)) delete f[k];
+        for (const k of ['kyle', 'marge', 'dogs']) delete s.story.thanks[k];
+        w.reset(); s.wanted = 0; w.coolT = 0; w.quietT = 1e6; w.len = 6;
+        if (last) f.hrLast = last;
+        g.outbox.last = null;
+      },
+      send() { g.outbox.send(hr); return this.see(); },
+      listed: () => g.outbox.listed().map((x) => x.id).includes('hr'),
+      subj: () => hr.subj(g.outbox.facts()),
+      toasts: () => [...document.querySelectorAll('#toasts .toast')].map((t) => t.firstChild.textContent + ' / ' + (t.querySelector('small') || {}).textContent).join(' | '),
+      cards() {
+        const t = s.tasks, all = s.story.flags;
+        s.tasks = { diva: 1, cable: 1, ghost: 1, pigeons: 1, meeting: 1 };
+        s.story.flags = Object.fromEntries(Object.entries(all).filter(([k]) => mine(k)));
+        try { return g.hooks.endingLines('good').join(' | '); } finally { s.tasks = t; s.story.flags = all; }
+      },
+      see: () => {
+        const v = w.diverted, sc = w.scene;
+        return {
+          file: s.wanted, seek: !!w.seek, busy: w.busy, n: f.hrComplain || 0, last: f.hrLast,
+          named: Object.fromEntries(Object.keys(f).filter((k) => k.startsWith('hrNamed:')).map((k) => [k.slice(8), f[k]])),
+          diverted: v ? { id: v.v.id, phase: v.phase, rep: v.rep.name, state: v.rep.state, far: Math.hypot(v.rep.pos.x - v.v.who.pos.x, v.rep.pos.z - v.v.who.pos.z) } : null,
+          pair: sc && sc.pair ? sc.pair.v.id : null,
+          queued: (f.outQ || []).map((x) => x.id + ' ' + x.from).join(', '), shunned: w.shunned, mode: g.mode,
+        };
+      },
+      back() {
+        for (const k of Object.keys(f)) if (mine(k)) delete f[k];
+        Object.assign(f, this.was.flags);
+        s.story.thanks = this.was.thanks;
+        w.reset(); s.wanted = this.was.file; s.hr = JSON.parse(this.was.hr); w.len = this.was.len; w.quietT = 0; w.coolT = 0;
+        s.inbox = this.was.inbox;
+        (g.actT = 1e6, g.story.setAct(this.was.act));
+        ids.forEach((id, i) => { const n = this.npc(id), a = this.was.at[i]; if (n.rag) return; n.pos.set(a[0], a[1], a[2]); n.state = a[3]; });
+        g.outbox.last = null;
+        g.office.draw();
+      },
+    };
+  });
+  // who he would name: the last line that cost him patience. Lou's never do, and HR's are never counted
+  const hcWho = await E(() => {
+    const H = window.__hc, g = window.__dustin, p = g.player.pos, out = {};
+    H.day(null);
+    const near = (n) => { n.pos.set(p.x + 1.5, p.y, p.z); };
+    for (const id of ['marge', 'lou']) near(H.npc(id));
+    g.hooks.heard(H.npc('marge'), { t: 'Per my last email.', s: 8 }); out.marge = g.story.get('hrLast');
+    g.hooks.heard(H.npc('lou'), { t: 'Rough one?', s: 8 }); out.lou = g.story.get('hrLast');
+    const rep = g.wanted.reps[0]; rep.pos.set(p.x + 1.5, p.y, p.z);
+    g.hooks.heard(rep, { t: 'A word.', s: 8 }); out.rep = g.story.get('hrLast');
+    rep.pos.set(0, -50, 0);
+    // and with nobody to name, or a name that is not allowed, it is not on the list even with HR on her way
+    g.wanted.seek = g.wanted.reps[0];
+    H.day('lou'); g.wanted.seek = g.wanted.reps[0]; out.lou2 = H.listed();
+    H.day(null); g.wanted.seek = g.wanted.reps[0]; out.nobody = H.listed();
+    H.day('kyle'); out.noSeek = H.listed();
+    g.wanted.seek = null;
+    g.rage = 40;
+    return out;
+  });
+  check(hcWho.marge === 'marge' && hcWho.lou === 'marge' && hcWho.rep === 'marge', 'the last one whose line cost him patience is remembered for the day: Lou\'s never do, and HR\'s are not counted', JSON.stringify(hcWho));
+  check(!hcWho.lou2 && !hcWho.nobody && !hcWho.noSeek, 'the complaint is not on the list with HR not on her way, or with nobody to name (or only Lou)', JSON.stringify(hcWho));
+  // HR on her way, Kyle the last: at the computer, Compose names him
+  await tp(-18.1, 0.2, -16.6, 0, -0.4);
+  await until(() => window.__dustin.office.inside, null, 5000);
+  await E(() => { const g = window.__dustin; window.__hc.day('kyle'); g.save.wanted = 4.2; });
+  await until(() => !!window.__dustin.wanted.seek && /send/.test(document.querySelector('#prompt').textContent), null, 5000);
+  await page.keyboard.press('KeyF');
+  await until(() => { const g = window.__dustin; return g.mode === 'dialogue' && !!g.ui._dlg && g.ui._dlg.who === 'Compose'; }, null, 5000);
+  const hcCmp = await E(() => (window.__dustin.ui._dlg.options || []).map((o) => o.label));
+  const hcAt = hcCmp.indexOf('To: Human Resources  ·  A concern about Kyle');
+  await gsleep(0.3); await shot('53j-complain-to-hr');
+  check(hcAt >= 0, 'with HR on her way, Compose offers the complaint, and names the last one who cost him patience', hcCmp.join(' | '));
+  await page.keyboard.press('Digit' + (hcAt + 1));
+  await until(() => { const g = window.__dustin; return g.mode === 'play' && !!g.outbox.last; }, null, 5000);
+  const hc1 = await E(() => ({ ...window.__hc.see(), toasts: window.__hc.toasts(), fell: window.__dustin.outbox.last.fell, thank: window.__dustin.story.thank('kyle') }));
+  check(hc1.file === 3 && !hc1.seek && !hc1.busy && hc1.diverted && hc1.diverted.id === 'kyle' && hc1.fell === 10 && /Sent: "A concern about Kyle\." \/ HR has changed direction\./.test(hc1.toasts), 'the first complaint: the file drops to 3, she stops looking for him, and goes to Kyle instead; no presentation for Dustin', JSON.stringify(hc1));
+  check(hc1.n === 1 && hc1.named.kyle === 'stands' && !hc1.thank && hc1.queued === 're:hr:1 Kyle', 'Kyle\'s thank-you is closed while it stands, and his reply is on its way', JSON.stringify({ named: hc1.named, thank: hc1.thank, queued: hc1.queued }));
+  // she reaches him, stands over him with the clipboard for a presentation's length, and goes
+  check(await until(() => { const v = window.__dustin.wanted.diverted; return !!v && v.phase === 'talk'; }, null, 30000), 'the rep walks to the one he named and starts the presentation on them', JSON.stringify(await E(() => window.__hc.see().diverted)));
+  check(await until(() => !window.__dustin.wanted.diverted && window.__dustin.wanted.reps[0].gone, null, 30000) && !(await E(() => window.__dustin.wanted.busy)), 'and when it is over she goes, and Dustin never sat through anything', JSON.stringify(await E(() => window.__hc.see())));
+  // (Kyle may have something still to say about the favour he was asked earlier in this group: that comes first)
+  const hcSaid = await E(() => { const H = window.__hc, g = window.__dustin, k = H.npc('kyle'), said = []; for (let i = 0; i < 4; i++) { const l = g.outbox.lineFor(k); if (!l) break; said.push(l.t); } return { said, brief: g.story.brief(k), other: g.story.brief(H.npc('marge')) }; });
+  check(hcSaid.said.filter((t) => t === "HR says I'm a hostile gesture. Is that bad? It sounds bad.").length === 1 && hcSaid.said.length < 4 && /Somebody complained about you\. You do not know who yet\./.test(hcSaid.brief) && !/complained about you/.test(hcSaid.other), 'Kyle has his line about it, once, and is told so for when he makes one up; nobody else is', JSON.stringify(hcSaid));
+  // his reply arrives; answering it is owning up: a mark on the file, and his thank-you is open again
+  await leave();
+  await E(() => { const g = window.__dustin; g.wanted.quietT = 1e6; window.__hc.file = g.save.wanted; g.office.triage(g.fuses.def('re:hr:1')); });
+  await until(() => { const g = window.__dustin; return g.mode === 'dialogue' && !!g.ui._dlg && /hostile gesture/.test(g.ui._dlg.text || ''); }, null, 5000);
+  await page.keyboard.press('Digit1');
+  await until(() => { const l = window.__dustin.office.last; return window.__dustin.mode === 'play' && !!l && l.id === 're:hr:1'; }, null, 10000);
+  const hcOwn = await E(() => { const H = window.__hc, g = window.__dustin, a = { ...H.see(), before: H.file, toasts: H.toasts(), thank: g.story.thank('kyle'), cards: H.cards() }; delete g.save.story.thanks.kyle; g.wanted.reset(); g.save.wanted = 0; return a; });
+  check(hcOwn.named.kyle === 'owned' && Math.abs(hcOwn.file - hcOwn.before - 1) < 0.01 && hcOwn.thank && /You owned up\./.test(hcOwn.toasts) && !/complained to HR about/.test(hcOwn.cards), 'replying to his thread owns up: the file goes up by one, and Kyle\'s thank-you is open again', JSON.stringify({ named: hcOwn.named, file: hcOwn.file, before: hcOwn.before, thank: hcOwn.thank }));
+  // the second, about Marge, and her thread ignored to the end of its fuse: everybody knows, and nobody comes over for the rest of the act
+  const hcTold = await E(() => {
+    const H = window.__hc, g = window.__dustin, F = g.fuses;
+    g.story.set('hrLast', 'marge'); g.save.wanted = 4.2;
+    const sent = H.send();
+    const thank = g.story.thank('marge');
+    g.outbox.deliver();
+    F.step('re:hr:2'); F.step('re:hr:2'); F.step('re:hr:2');
+    const out = { sent, thank, ...H.see(), how: F.last, toasts: H.toasts(), cards: H.cards(), again: g.story.thank('marge') };
+    (g.actT = 1e6, g.story.setAct(g.story.act + 1)); out.later = g.wanted.shunned;
+    g.wanted.reset(); g.save.wanted = 0;
+    return out;
+  });
+  check(hcTold.sent.n === 2 && hcTold.sent.file === 3 && hcTold.sent.diverted && hcTold.sent.diverted.id === 'marge' && !hcTold.thank, 'the second complaint of the day turns her round as well, and closes Marge\'s thank-you', JSON.stringify(hcTold.sent));
+  check(hcTold.how && hcTold.how.id === 're:hr:2' && hcTold.how.how === 'spent' && hcTold.named.marge === 'told' && hcTold.shunned && !hcTold.again && hcTold.later === false, 'her thread ignored to the end of its fuse: she tells everybody, nobody walks over to him for the rest of the act, and her thank-you stays closed', JSON.stringify({ how: hcTold.how, named: hcTold.named, shunned: hcTold.shunned, later: hcTold.later }));
+  check(/Somebody complained to HR about Marge today\.\nEverybody knows who\. Nobody has said\./.test(hcTold.cards), 'and the ending has a card for it', hcTold.cards.slice(0, 300));
+  // the third: HR sees a pattern. The presentation anyway, with the one he named sat beside him, and the file the same after
+  const hc3 = await E(() => {
+    const H = window.__hc, g = window.__dustin, w = g.wanted, b = H.npc('director');
+    g.story.set('hrLast', 'director'); g.save.wanted = 4.2;
+    const out = { ...H.send(), toasts: H.toasts(), at: Math.hypot(b.pos.x - -16.8, b.pos.z - -16.5) };
+    window.__hc.file = g.save.wanted;
+    w.sat(); // (as if he had sat through it)
+    return out;
+  });
+  check(hc3.n === 3 && hc3.busy && hc3.pair === 'director' && hc3.at < 0.5 && !hc3.diverted && /HR has noticed a pattern\. \/ The pattern is you\./.test(hc3.toasts) && hc3.queued.includes('re:hr:3 Bartholomew'), 'the third complaint is a mediation: the presentation starts, with Bartholomew sat beside him, and his reply is on its way all the same', JSON.stringify(hc3));
+  check(await until(() => !window.__dustin.wanted.busy, null, 10000), 'the mediation ends');
+  const hc3b = await E(() => { const H = window.__hc, g = window.__dustin; return { file: g.save.wanted, before: H.file, state: H.npc('director').state, cards: H.cards() }; });
+  check(Math.abs(hc3b.file - hc3b.before) < 0.01 && hc3b.state !== 'post' && /HR held a mediation in Dustin's office\./.test(hc3b.cards), 'sat through, nothing comes off the file for it; Bartholomew goes back where he belongs; and the ending has a card for it', JSON.stringify({ file: hc3b.file, before: hc3b.before, state: hc3b.state }));
+  await E(() => { window.__hc.back(); window.__fz.day(0); });
   await E(() => window.__ky.back());
   await E(() => { window.__ob.back(); window.__fz.back(); });
   const obEnd = await E(() => ({ ...window.__fz.see(), list: window.__dustin.outbox.list.length, n0: window.__ob.n0, queued: (window.__dustin.story.get('outQ') || []).length, ach: !!window.__dustin.save.achievements.sent }));
