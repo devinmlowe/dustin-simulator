@@ -31,10 +31,18 @@ import { begin, closeDialog, dialogOpen, show, dustinThen, npcThen } from './dia
 //          fuse:<id>  { step, notch, mail: what a thread made during the day
 //                     is, so it survives a reload }
 //          odAnswered whose email Other Dustin answered first (the ending card)
+//          dark:<id>  archived with the big red key (office.archive) while it
+//                     still wanted an answer. It burns on, where he cannot see
+//                     it: not in the queue, not in burning() or on the monitor.
+//                     It skips its follow-up, so the next he hears is the visit.
+//
+// While the Out of Office sign is up (flag `ooo`, office.js) nothing new
+// arrives: a thread made then waits behind the sign, and so does the pile
+// from a sender's reply all. The fuses themselves go on burning.
 //
 // For other systems: create(def), close(id), step(id), burning().
 
-const key = (id) => 'imp:' + id, fkey = (id) => 'fuse:' + id;
+const key = (id) => 'imp:' + id, fkey = (id) => 'fuse:' + id, dkey = (id) => 'dark:' + id;
 const made = {}; // threads made today, by id, with whatever functions they came with
 const FREE = ['idle', 'wander', 'accost', 'talk', 'wait', 'deflated', 'getup']; // an NPC nobody else is using
 const short = (x) => x.from.replace(/ \(.*\)$/, ''); // "Steve (Rentals)" in a sentence
@@ -57,7 +65,7 @@ export const fuses = {
       const on = n > this.act;
       this.act = n;
       if (!on) return;
-      for (const x of this.burning()) this.step(x.id);
+      for (const x of this.live()) this.step(x.id);
     });
   },
 
@@ -86,11 +94,30 @@ export const fuses = {
   at(id) { return story.get(fkey(id)) || { step: 0, notch: 0 }; },
   per(x) { return Math.min(3, Math.max(1, x.fuse || FUSE.notches)); },
 
-  /** The burning threads, most urgent (furthest along) first. */
-  burning() {
+  /** Every thread with a fuse going, seen or not, most urgent (furthest along) first. */
+  live() {
     const far = (x) => { const f = this.at(x.id); return f.step + f.notch / this.per(x) / 2; };
     return this.threads().filter((x) => story.get(key(x.id)) === 'open').map((x, i) => [x, far(x), i])
       .sort((a, b) => b[1] - a[1] || a[2] - b[2]).map((a) => a[0]);
+  },
+
+  /** The burning threads he can see: what the monitor counts and the queue brings back. */
+  burning() { return this.live().filter((x) => !story.get(dkey(x.id))); },
+  /** The ones burning where he cannot: archived, and never answered. */
+  dark() { return this.live().filter((x) => story.get(dkey(x.id))); },
+
+  /**
+   * Everything that wants an answer is archived: what is burning, and what
+   * has arrived and not been offered yet (its fuse starts here). Returns how many went.
+   */
+  darken() {
+    const went = [...this.burning(), ...this.threads().filter((x) => !story.get(key(x.id)))];
+    for (const x of went) {
+      story.set(key(x.id), 'open');
+      story.set(dkey(x.id));
+    }
+    this.redraw();
+    return went.length;
   },
 
   /**
@@ -102,6 +129,7 @@ export const fuses = {
   create(def) {
     const x = (made[def.id] = this.whole(def));
     if (story.get(key(def.id))) return x;
+    if (G.office && G.office.keep(def)) return x; // the sign is on his door: it arrives when that comes down
     story.set(fkey(def.id), { step: 0, notch: 0, mail: Object.fromEntries(Object.entries(def).filter(([, v]) => typeof v !== 'function')) });
     story.set(key(def.id), 'open');
     this.redraw();
@@ -124,7 +152,7 @@ export const fuses = {
 
   /** One notch on every burning thread: he has walked out of his office. */
   burn() {
-    for (const x of this.burning()) {
+    for (const x of this.live()) {
       const f = this.at(x.id);
       if (f.notch + 1 >= this.per(x)) this.step(x.id);
       else story.set(fkey(x.id), { ...f, notch: f.notch + 1 });
@@ -135,7 +163,8 @@ export const fuses = {
   step(id) {
     const x = this.def(id);
     if (!x || story.get(key(id)) !== 'open') return;
-    const f = this.at(id), step = f.step + 1;
+    // one that was archived never sends its follow-up: the next step is the visit
+    const f = this.at(id), step = story.get(dkey(id)) ? Math.max(2, f.step + 1) : f.step + 1;
     if (step >= 3) return this.spend(x);
     story.set(fkey(id), { ...f, step, notch: 0 });
     if (step === 1 && G.office) delete G.office.passed[id]; // the follow-up is at the front, even if he has just ignored it
@@ -145,7 +174,7 @@ export const fuses = {
   facts(x) {
     return {
       flag: (f) => story.get(f), job: (j) => !!save.tasks[j], done: (e) => errands.state(e).st === 2,
-      act: story.act, burning: this.burning().length, thread: x,
+      act: story.act, burning: this.burning().length, dark: this.dark().length, thread: x,
     };
   },
 
@@ -170,10 +199,10 @@ export const fuses = {
       else w.add(1, 'an email escalated');
     } else {
       const [a, b] = FUSE.all, n = a + Math.floor(Math.random() * (b - a + 1));
-      save.inbox += n;
+      const came = G.office.arrive(n); // or it waits behind the sign, with the thread
       const root = x.root || x.subj;
       this.create({ id: x.id + '+', of: x.id, root, subj: FUSE.re(root) });
-      G.ui.toast(...FUSE.everyone(short(x), n, save.inbox), 'bad');
+      G.ui.toast(...(came ? FUSE.everyone(short(x), n, save.inbox) : FUSE.everyoneHeld(short(x))), 'bad');
       G.sound.sfx('error');
     }
     saveGame();
@@ -197,7 +226,7 @@ export const fuses = {
     if (!v) {
       this.coolT -= dt;
       if (this.coolT > 0 || !this.reachable()) return;
-      for (const x of this.burning()) {
+      for (const x of this.live()) {
         const n = this.at(x.id).step === 2 && G.npcs.find((p) => p.id === x.who);
         if (!n || n.gone || n.rag || !FREE.includes(n.state)) continue; // they cannot get away just now: the visit waits
         this.visit = { id: x.id, npc: n, phase: 'walk' };

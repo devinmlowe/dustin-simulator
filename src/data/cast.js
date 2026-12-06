@@ -1817,6 +1817,8 @@ export const ACT_NOT_YET = ['Not yet.', 'Marge does not call places at two in th
 //                      that arrived got a reply, all: how many went to everybody }
 //                      (and the flag `odAnswered`: whose email Other Dustin answered
 //                      first, when one was ignored into the evening)
+//                      (and the flag `zero`: he reached inbox zero today; true, or how
+//                      many archived threads were still burning when he did)
 //   keep   always shown when it applies. The rest compete: at most
 //          ENDING.most of them make it, highest `pri` first (things that went
 //          wrong are worth more than things that went right, and how somebody's
@@ -1855,6 +1857,8 @@ export const ENDING = {
     { t: 'Dustin answered every email that needed an answer.\nNobody noticed. That is how you know.', secs: 4.4, pri: 2, when: (d) => d.mail.answered },
     { t: 'Dustin replied all.\nIt has been printed and put up in the green room.', secs: 4.2, pri: 3, when: (d) => d.mail.all > 0 },
     { t: (d) => `${d.flag('odAnswered')} wrote to the technical director and got an answer within the hour.\nThe technical director was Other Dustin.`, secs: 5, pri: 3, when: (d) => !!d.flag('odAnswered') },
+    { t: 'Dustin reached inbox zero today.\nIt lasted until he left the room.', secs: 4.4, pri: 2, when: (d) => d.flag('zero') === true },
+    { t: (d) => `Dustin reached inbox zero today.\n${d.flag('zero') === 1 ? 'One of them was' : d.flag('zero') + ' of them were'} still burning.`, secs: 4.6, pri: 3, when: (d) => typeof d.flag('zero') === 'number' },
     { t: (d) => `There are ${d.inbox} unread emails.`, secs: 3.2, pri: 0 },
   ],
   after: [

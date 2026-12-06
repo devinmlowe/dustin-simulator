@@ -4,7 +4,7 @@
 
 Dustin's email, as story. The monitor in his office shows the unread count: it starts at 247, reading one takes it down by one, and leaving the room puts it up by 20 to 150. How the inbox works for a player: [Errands and the Notebook](../../How-to-Play/Errands-and-the-Notebook.md).
 
-Source: `STORY_MAIL`, `IMPORTANT`, `TRIAGE`, `FUSE`, `EMAILS` and `INBOX` in `src/data/missions.js`; `src/game/office.js` and `src/game/fuses.js`.
+Source: `STORY_MAIL`, `IMPORTANT`, `TRIAGE`, `FUSE`, `ZERO`, `ARCHIVE`, `OOO`, `EMAILS` and `INBOX` in `src/data/missions.js`; `src/game/office.js` and `src/game/fuses.js`.
 
 ## Reading order
 
@@ -16,7 +16,7 @@ The very first email Dustin ever reads is junk: Marge's "Per my last email (see 
 4. the next **story mail** that has arrived (in the order below, each once its act has opened);
 5. the next new email that **wants an answer** (below);
 6. **errand mail** for an errand that is available and not yet started;
-7. **junk**, shuffled, which costs (or now and then restores) a little patience.
+7. **junk**, shuffled, which costs (or now and then restores) a little patience. With no unread email left there is no junk to read: "No new email."
 
 ## Email that wants an answer
 
@@ -40,7 +40,7 @@ An email that wants an answer and has been offered and ignored is a **thread**, 
 - each time an **act opens**, a whole step on every burning thread;
 - each time he **sits through an HR presentation** (or is written up in one), one notch on every burning thread when it ends.
 
-**HR's presentation and the inbox.** The presentation is in his office, so leaving it is not leaving his email. Walking out of the room while HR has him (any of the renegade exits), and the first walk out of the office after the scene has ended, bring no email and burn nothing: "You left the training. Your inbox did not notice. Your inbox is the only one." Sitting through it is what costs: 12 more unread on every slide (`INBOX.slide`; an extra slide for a wrong answer costs too, and so does the performance review), shown on a badge in the slide's corner (`INBOX 247 → 259`) because the monitor is behind his chair, and then the notch above. With the flag `ooo` set (the Out of Office sign, #63, not built yet) the slides bring no email; the notch still burns.
+**HR's presentation and the inbox.** The presentation is in his office, so leaving it is not leaving his email. Walking out of the room while HR has him (any of the renegade exits), and the first walk out of the office after the scene has ended, bring no email and burn nothing: "You left the training. Your inbox did not notice. Your inbox is the only one." Sitting through it is what costs: 12 more unread on every slide (`INBOX.slide`; an extra slide for a wrong answer costs too, and so does the performance review), shown on a badge in the slide's corner (`INBOX 247 → 259`) because the monitor is behind his chair, and then the notch above. With the flag `ooo` set (the Out of Office sign, below) the slides bring no email; the notch still burns.
 
 Each email has its own notches to a step (`fuse`: 1 to 3, 2 if it does not say). Marge's are long, the board's and Bartholomew's last one are short. The number is shown nowhere. The monitor says how many threads are burning, never how far along one is or what it will do.
 
@@ -61,6 +61,34 @@ The consequence is the first of these that holds. It follows from the state of t
 | Otherwise | **The sender replies all:** 20 to 40 more unread, and a new thread from them, `Re: {subject} (adding everyone)`, burning from the start. |
 
 Other parts of the game can make a thread of their own, with its own consequence, and close, step or list threads (`fuses.create`, `close`, `step`, `burning` in `src/game/fuses.js`). Nothing does yet: it is there for sending email. The numbers and the shared lines are `FUSE` in `src/data/missions.js`. All of it is the day's flags (`imp:{id}`, `fuse:{id}`), so it is gone the next morning.
+
+## Inbox zero
+
+Zero is no unread email, none of the day's own email (story or errand) still waiting to come up, no email that wants an answer still to be offered, and nothing burning that he can see. It lasts until he steps out of his office.
+
+| | |
+| --- | --- |
+| **The moment** | The monitor flashes, and Dustin says "Zero." and then "I am going to stand here." **Once an act:** his patience meter goes back to nothing, and +500. **Once ever:** the achievement *Inbox Zero*. |
+| **The flag** | `zero` is set for the day, whether or not it lasts: `true`, or the number of dark threads (below) still burning when he got there. |
+
+Two things in the office help him get there. Both are used with E (USE on phones). The numbers and lines are `ZERO`, `ARCHIVE` and `OOO` in `src/data/missions.js`.
+
+### The big red key
+
+On his keyboard, beside the monitor: *Archive everything*.
+
+- **All the junk goes at once.** The unread count drops to the story mail and errand mail still waiting, which stay to be read. No patience either way: nothing was read. "Archived {n} emails. Some of them were probably fine."
+- **Everything that wants an answer goes with it**, burning or not yet offered, and goes **dark**: out of the queue and off the monitor's burning count, and still burning. One not yet offered starts burning there. A dark thread never sends its follow-up: its next step is the visit, where Answer still works, and after that the consequence. The monitor reads nothing burning, and it is lying.
+
+### The sign on his door
+
+On the outside of his office door, on the dressing-room side: *Hang the sign: OUT*, and E again to take it down. It comes down by itself when the act changes.
+
+- **While it is up, leaving the office brings no email.** What would have arrived is held (the junk, a sender's reply-all pile, and any new thread), and all of it arrives at once when the sign comes down. HR's slides bring none either.
+- **Fuses keep burning.** A walk out of the office still burns a notch on everything ignored.
+- **HR notices.** One mark on the [HR file](The-HR-File.md) that cannot wear off until the act changes; two marks the second time (and any later time) in a day. "Out of Office. HR has read the sign. HR reads every sign."
+
+All of it is the day's flags (`zero`, `zeroAct`, `ooo`, `oooHeld`, `oooUses`, `dark:{id}`), so it is gone the next morning.
 
 <details>
 <summary>Spoiler: the emails that want an answer</summary>
@@ -122,11 +150,11 @@ There are 24 junk emails (`EMAILS`), from most of the [Cast](../Cast/Cast.md). A
 
 ## In the ending
 
-The last competing card is always available: "There are {n} unread emails." Three more can be earned: one for answering every email that wanted an answer, one for replying all, and one when Other Dustin has answered an ignored email in the evening. "Answering" means Reply, or answering its sender in person, on every such email whose act has opened; one Reply All, one left open or one that ran out, and the card is not earned. See [Endings](../Endings.md).
+The last competing card is always available: "There are {n} unread emails." Five more can be earned: one for answering every email that wanted an answer, one for replying all, one when Other Dustin has answered an ignored email in the evening, and one of two for reaching inbox zero (honestly, or with archived threads still burning). "Answering" means Reply, or answering its sender in person, on every such email whose act has opened; one Reply All, one left open or one that ran out, and the card is not earned. See [Endings](../Endings.md).
 
 ## Planned / ideas
 
-Triage (reply, ignore, reply all) and ignored email burning down are built, as above. The rest is designed, not built: pre-reads, inbox zero and sending. See [the inbox](../../Mechanics/Design-Notes/Email-and-HR-Inbox.md), [threads and fuses](../../Mechanics/Design-Notes/Email-and-HR-Threads.md) and [sending email](../../Mechanics/Design-Notes/Email-and-HR-Sending.md) in the design notes.
+Triage (reply, ignore, reply all), ignored email burning down, inbox zero, the big red key and the Out of Office sign are built, as above. The rest is designed, not built: pre-reads and sending. See [the inbox](../../Mechanics/Design-Notes/Email-and-HR-Inbox.md), [threads and fuses](../../Mechanics/Design-Notes/Email-and-HR-Threads.md) and [sending email](../../Mechanics/Design-Notes/Email-and-HR-Sending.md) in the design notes.
 
 <!-- backlinks:start -->
 ## Linked from

@@ -12,7 +12,7 @@ The script files a writer edits: cast.js, missions.js, marquee.js.
 - CAST, POOLS, DUSTIN, DIVA, CASINO, MEETING
 - THREADS, BRIEF, ENDING, TIERS, THANKS, SEEN, HR
 - DOGS, DOG_POOLS, PACK
-- ERRANDS, STORY_MAIL, IMPORTANT, TRIAGE, EMAILS, HEARD
+- ERRANDS, STORY_MAIL, IMPORTANT, TRIAGE, FUSE, ZERO, ARCHIVE, OOO, EMAILS, HEARD
 - Replacing the in-joke placeholders
 
 ## `IMPORTANT`: email that wants an answer
@@ -36,7 +36,7 @@ Written so far: this one list. `IMPORTANT` in `src/data/missions.js` is the emai
 | `visit` | What the sender says when they come to find him about it. |
 | `thanks` | What the sender says the next time Dustin meets them, after Other Dustin has answered it. |
 
-The numbers the choices share (patience back, how much junk a Reply All archives, the mark on the HR file) and the choice's text are `TRIAGE`, beside it. What an ignored one does is `FUSE`, after that: the default notches, the cost of answering in person, the junk when a sender replies all, who goes to HR instead, and the lines any thread falls back on when it has none of its own.
+The numbers the choices share (patience back, how much junk a Reply All archives, the mark on the HR file) and the choice's text are `TRIAGE`, beside it. What an ignored one does is `FUSE`, after that: the default notches, the cost of answering in person, the junk when a sender replies all, who goes to HR instead, and the lines any thread falls back on when it has none of its own. `ZERO` (the score and the lines for inbox zero), `ARCHIVE` (the big red key) and `OOO` (the sign on his door, and the marks it costs) follow.
 
 ## See also
 

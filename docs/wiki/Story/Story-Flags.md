@@ -37,7 +37,13 @@ Everything the game records about the day's story, for checking a page against t
 | `odAnswered` | the sender's name | `fuses.spend` | Other Dustin answered an ignored email in the evening; whose was first | `BRIEF` (Other Dustin), ending |
 | `said:{id}` | 1 | `office.lineFor` | Its sender has mentioned it in person | `office.lineFor` |
 | `hrPass` | 1, or 2 once he has been told | `wanted.end` | An HR scene has ended: the next walk out of his office brings no email and burns nothing | `office.update` (which clears it) |
-| `allFloor` | a number (cleared when the act changes) | `wanted.hold` (Reply All) | Marks held on the HR file: it cannot go below this, up to 3 counted together with the day's write-ups | `wanted.level` |
+| `dark:{id}` | 1 | `fuses.darken` (the big red key) | An email that wants an answer was archived unanswered: it burns on, out of the queue and off the monitor, and skips its follow-up | `fuses.burning`, `fuses.dark`, `fuses.step` |
+| `zero` | `true`, or a number | `office.zero` | He reached inbox zero today: honestly, or with that many dark threads still burning | ending |
+| `zeroAct` | the act, plus one | `office.zero` | The act whose calm and +500 for inbox zero he has had | `office.zero` |
+| `ooo` | 1 (cleared when the sign comes down: by hand, or when the act changes) | `office.sign` | The Out of Office sign is on his door: no email arrives | `office.update`, `office.arrive`, `fuses.create`, `wanted.mail` |
+| `oooHeld` | `{ junk, mail }` | `office.arrive`, `office.keep` | What is waiting behind the sign: how much junk, and the threads made meanwhile | `office.signDown` |
+| `oooUses` | a number | `office.sign` | Times he has hung the sign today: the second costs two marks | `office.sign` |
+| `allFloor` | a number (cleared when the act changes) | `wanted.hold` (Reply All, the Out of Office sign) | Marks held on the HR file: it cannot go below this, up to 3 counted together with the day's write-ups | `wanted.level` |
 
 </details>
 

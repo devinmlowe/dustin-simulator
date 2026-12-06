@@ -41,11 +41,13 @@ Sources: `ENDING`, `showCard()`, `TIERS`, `THANKS`, `SEEN` and `REPORT` in `src/
 | 3 | "A follow-up meeting has been scheduled about the meeting Dustin left…" | walked out of the meeting | [The Production Meeting](Storylines/The-Production-Meeting.md) |
 | 3 | "Dustin replied all. It has been printed and put up in the green room." | at least one Reply All today | [The Inbox](Storylines/The-Inbox.md) |
 | 3 | "{sender} wrote to the technical director and got an answer within the hour. The technical director was Other Dustin." | `odAnswered`: an ignored email ran out in the evening | [The Inbox](Storylines/The-Inbox.md) |
+| 3 | "Dustin reached inbox zero today. {n} of them were still burning." | `zero` is a number: he reached inbox zero with archived threads still burning | [The Inbox](Storylines/The-Inbox.md) |
 | 2 | "Ms. {last} tipped the dealers. There were dealers. Deb had made them vests." | `casino = house` | [The Casino](Storylines/The-Casino.md) |
 | 2 | "The cast found the stage on the first try, having been thrown off it that afternoon." | actors job done | — |
 | 2 | "Dustin had fifteen seconds to himself today. He is still thinking about them." | break job done | — |
 | 2 | "Every errand was handled. Three more arrived during the bows." | every errand done | [Errand Catalogue](Storylines/Errand-Catalogue.md) |
 | 2 | "Four dogs live in the technical director's office now…" | pack done, dogs not invited | [The Dog Situation](Storylines/The-Dog-Situation.md) |
+| 2 | "Dustin reached inbox zero today. It lasted until he left the room." | `zero = true`: he reached inbox zero with nothing archived still burning | [The Inbox](Storylines/The-Inbox.md) |
 | 2 | "Dustin answered every email that needed an answer. Nobody noticed. That is how you know." | every email that wanted an answer and had arrived got a Reply | [The Inbox](Storylines/The-Inbox.md) |
 | 1 | "Kyle coiled one cable correctly. He does not know which one." | cable job done | — |
 | 1 | "The ghost light stayed on all night. It had notes." | ghost job done | [Three Small Things](Storylines/Three-Small-Things.md) |

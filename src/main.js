@@ -676,6 +676,10 @@ function useFixture(f) {
     startMeeting();
   } else if (f.id === 'email') {
     office.check(f);
+  } else if (f.id === 'archive') {
+    office.archive();
+  } else if (f.id === 'ooo') {
+    office.sign();
   } else if (f.id === 'files') {
     if (!errands.useFixture(f)) { sound.sfx('blip'); ui.toast('Nothing to file.', 'For once.'); }
   } else if (f.id === 'hvac') {
