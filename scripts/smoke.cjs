@@ -3075,6 +3075,18 @@ async function ending(browser) {
   check(/pointing at the exit sign/.test(cards.other) && !/left a review/.test(cards.other) && !/tentative/.test(cards.other), 'a different day gets different cards', cards.other);
   check(!/unread emails/.test(cards.wrong) && /A short man in a headset stood up and waved/.test(cards.wrong), 'only the best four of the cards that compete are shown, and the fixed ones always are', cards.wrong);
   check(/its own file/.test(cards.bad) && /ending: A File Of Its Own/.test(cards.bad), 'what HR thinks still follows the file', cards.bad);
+  // The meltdown throws people and furniture about, and whatever is dead centre under the crosshair
+  // takes the prompt, nearest first (findTarget's first rule). So stand whoever and whatever landed
+  // by the desk a few paces upstage of it before looking at it: this check is about the desk.
+  await E(() => {
+    const g = window.__dustin, near = (x, z) => Math.hypot(x - 10.6, z + 17.2) < 4;
+    for (const n of g.npcs) {
+      if (n.id === 'kyle' || n.gone || !near(n.pos.x, n.pos.z)) continue;
+      if (n.rag) n.getUp();
+      n.pos.x -= 6; n.target = { x: n.pos.x, z: n.pos.z }; n.sync();
+    }
+    for (const q of g.props.list) { const t = q.body.translation(); if (!q.held && near(t.x, t.z)) q.body.setTranslation({ x: t.x - 6, y: t.y + 0.2, z: t.z }, true); }
+  });
   await tp(10.6, 1.1, -17.2, 0, -0.2);
   // whatever the meltdown threw over here, the desk is what USE means once the day can be ended
   const atDesk = await E(() => { const g = window.__dustin, p = g.player.pos; return `prompt "${document.querySelector('#prompt').textContent}", mode ${g.mode}, holding ${g.player.held ? g.player.held.type : 'nothing'}, props near: ${g.props.list.filter((q) => { const t = q.body.translation(); return Math.hypot(t.x - p.x, t.z - p.z) < 3; }).map((q) => q.type).join(' ') || 'none'}`; });
@@ -3596,6 +3608,9 @@ async function presentation(browser) {
   check(one.board, 'the theory board is in The Dead Mic', JSON.stringify(one));
   const corner = await E(() => { const k = window.__dustin.npcs.find((n) => n.id === 'kyle'); return [+k.pos.x.toFixed(1), +k.pos.z.toFixed(1), k.state]; });
   check(corner[0] < 10 && corner[1] < 36.5 && corner[2] === 'scripted', 'and Kyle has gone and stood in a corner of it', JSON.stringify(corner));
+  // somebody thrown out of the bar gets up and says so: not over this
+  const heckle = await E(() => { const g = window.__dustin, t = g.npcs.find((n) => n.id === 'trent'); const dur = t.say('Anyway.', { stupid: false }); return { dur, subs: document.getElementById('subs').textContent }; });
+  check(heckle.dur === 0 && !/Trent/.test(heckle.subs), 'and nobody but Lou is heard over it: a bystander with something to say is not subtitled', JSON.stringify(heckle));
   check(one.shot === 'one' && one.locked && one.lou[0] > 12 && one.lou[1] < 41, 'over Lou\'s shoulder: Lou stands where the shot needs him, and the controls are held', JSON.stringify(one));
   check(/Dustin: True, THAT could have been written by AI\./.test(one.subs) && one.pen, 'the first line of the quote is on screen, verbatim, and the Sharpie is in his mouth', one.subs);
   await gsleep(0.6);
