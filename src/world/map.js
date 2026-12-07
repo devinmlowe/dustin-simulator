@@ -505,6 +505,11 @@ export function buildWorld(scene, phys, assets) {
   for (let x = 11; x <= 19; x += 2) B.box(M.metal, x - 0.2, S, 41.2, x + 0.2, 0.75, 41.6, { tint: 0.5 });
   for (const [x, z] of [[10.5, 37], [13.5, 38.5], [19, 36.5]]) B.box(M.wood, x - 0.5, S, z - 0.5, x + 0.5, 0.78, z + 0.5, { tint: 0.5 });
   arcade(B, fixtures, 'arcade2', 23.2, S, 38, -1);
+  // the jukebox, in the corner by the end of the bar. Nobody has put a coin in it since the bar opened. It is still lit.
+  B.box(M.wood, 8.1, S, 43.7, 8.8, 1.45, 44.75, { tint: [0.55, 0.3, 0.3] });
+  B.geo(M.wood, new THREE.CylinderGeometry(0.525, 0.525, 0.7, 10).rotateZ(Math.PI / 2).scale(1, 0.45, 1).translate(8.45, 1.45, 44.225), [0.55, 0.3, 0.3]);
+  B.glow(new THREE.PlaneGeometry(0.75, 0.5).rotateY(Math.PI / 2).translate(8.81, 1.05, 44.225), [1.4, 1.0, 0.5]);
+  B.glow(new THREE.PlaneGeometry(0.85, 0.12).rotateY(Math.PI / 2).translate(8.81, 0.55, 44.225), [1.4, 0.45, 0.9]);
   raulkBoard(B, fixtures, 'raulk1', 13.5, 0.78, 38.5, 'Lou');
   B.sign(signMaterial(['NO DIRECTORS', 'NO NOTES', 'NO KYLE'], { w: 128, h: 128, bg: '#101018', fg: '#f33', border: '#f33', font: 'bold 22px Impact, "Arial Black", sans-serif' }), 8.17, 2.6, 40, 1.4, 1.4, Math.PI / 2);
 

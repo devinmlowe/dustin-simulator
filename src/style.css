@@ -58,6 +58,7 @@ html, body {
 #tracker.new b { animation: flashin 1.2s ease-out; }
 @keyframes flashin { 0%, 30% { color: #fff; text-shadow: 0 0 8px #ff9ad8, 1px 1px 0 #000; } }
 body.talking #tracker { display: none; }
+body.scene #tracker, body.scene #cross, body.scene #held, body.scene #area { display: none; }
 #banner { left: 50%; top: 17%; transform: translateX(-50%); text-align: center; white-space: nowrap; text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
 #banner b { display: block; font: italic 400 clamp(34px, 8vw, 74px)/1 var(--hud-font); color: var(--gold); letter-spacing: 2px; }
 #banner span { display: block; font: 400 clamp(15px, 2.8vw, 24px) var(--hud-font); color: #fff; letter-spacing: 2px; text-transform: uppercase; margin-top: 4px; }

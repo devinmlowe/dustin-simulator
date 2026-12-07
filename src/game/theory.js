@@ -1,0 +1,475 @@
+// The presentation. Dustin wheels the theory board into The Dead Mic and
+// explains the universe to Lou, in two fixed shots modelled on a two-panel
+// conspiracy-board picture everybody has seen: over Lou's shoulder, one arm
+// flung at the string and a Sharpie in his mouth; then close, both hands on his
+// head. Each sentence costs him patience, the way a stupid line he hears does,
+// and the bar is pulled, a little more each sentence, toward a point behind
+// the jukebox. Then a choice, with no timer: finish the quote, to the camera,
+// or stop.
+//
+// It is a scene, in the manner of the show: the player's controls are held,
+// the camera is placed, and the lines play on the scene's own clock, which is
+// game time, so pausing pauses it. Every line is written (THEORY in
+// src/data/cast.js); nothing here is improvised.
+//
+// What it leaves behind is save.story.theory: `stage`, how far the theory has
+// got (nothing sets it yet; at 4 Lou can be asked), and `end`, 'bit' or
+// 'landfill', for the day. Each end has its ending cards (ENDING in cast.js)
+// and a hidden achievement. G.hooks.theory.present() starts it from anywhere.
+
+import * as THREE from 'three';
+import { G, rand, clamp, saveGame } from '../state.js';
+import { THEORY } from '../data/cast.js';
+import { BRAND, makeBrand } from '../assets/brand.js';
+import { setLayer, poseHumanoid } from './models.js';
+import { story } from './story.js';
+import { addRage, achieve, dustinSays } from './rules.js';
+import { closeDialog } from './dialogue.js';
+
+// The Dead Mic: [x0, z0, x1, z1]. Its door is in the front wall, at z 34, from x 15 to 16.2, and 2.1 high.
+const BAR = [8, 34, 24, 46];
+const DOOR_Z = 34;
+// the board against the west wall, facing the room; Dustin in front of it, facing Lou; Lou with his back to the camera
+const BOARD = { x: 9.0, z: 39.2 };
+const MARK = { x: 10.25, z: 39.05 };
+const LOU = { x: 14.4, z: 39.0 };
+const HOME = { x: 15, z: 44.4 }; // behind the bar, where he goes back to
+// the shots: [where the camera is], [what it looks at]
+const SHOT = {
+  door: [[18.6, 1.75, 40.4], [15.4, 1.35, 34.6]],
+  one: [[16.0, 1.62, 39.95], [9.7, 1.55, 39.35]],
+  two: [[11.95, 1.98, 39.2], [10.2, 1.8, 39.04]],
+  third: [[11.6, 2.3, 42.0], [10.25, 1.9, 39.05]],
+};
+// what the room is pulled toward: the corner behind the jukebox
+const PULL_AT = new THREE.Vector3(8.15, 1.15, 44.35);
+const PULL_MAX = 0.65, PULL_LEFT = 0.12; // at "the cosmic landfill", and what stays on the picture after "That's it."
+const RAGE_AT = 95; // where the meter is at "the cosmic landfill", whatever it was when he started
+const RAGE_MAX = 97; // and never past this, in the scene: it cannot set off a meltdown
+const W = 3.4, H = 2.4, FOOT = 0.35; // the flat, and how high its casters hold it
+
+const _v = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
+
+function fade(to, secs = 0.25) {
+  const el = document.getElementById('fade');
+  if (!el) return;
+  el.style.transitionDuration = secs + 's';
+  el.style.opacity = String(to);
+}
+
+/** A sheet of paper with marker on it, on a 64-pixel canvas like every other texture. */
+function sheet(text, { bg = '#f2ecd8', fg = '#1a1a1a', h = 64, cross = false, font = 'bold {s}px "Arial Narrow", Arial, sans-serif' } = {}) {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = h;
+  const g = c.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0, 0, 64, h);
+  // a little grubby, and a fold
+  g.fillStyle = 'rgba(0,0,0,0.06)';
+  for (let i = 0; i < 18; i++) g.fillRect((Math.random() * 64) | 0, (Math.random() * h) | 0, 2, 1);
+  g.fillRect(0, (h / 2) | 0, 64, 1);
+  const lines = Array.isArray(text) ? text : wrap(g, text, font);
+  let s = lines.length > 3 ? 10 : lines.length > 2 ? 12 : 15;
+  const fit = () => { g.font = font.replace('{s}', s); return lines.every((l) => g.measureText(l).width < 58); };
+  while (!fit() && s > 7) s--;
+  g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const lh = s + 1, y0 = h / 2 - ((lines.length - 1) * lh) / 2;
+  lines.forEach((l, i) => {
+    g.fillText(l, 32, y0 + i * lh);
+    if (cross) {
+      // crossed out, hard
+      const w = g.measureText(l).width;
+      g.strokeStyle = '#c41e1e'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(32 - w / 2 - 2, y0 + i * lh + 1); g.lineTo(32 + w / 2 + 2, y0 + i * lh - 1); g.stroke();
+    }
+  });
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  return t;
+}
+
+/** Break a line of marker into what fits across a sheet. */
+function wrap(g, text, font) {
+  g.font = font.replace('{s}', 12);
+  const out = [];
+  let cur = '';
+  for (const w of text.split(' ')) {
+    const t = cur ? cur + ' ' + w : w;
+    if (g.measureText(t).width > 56 && cur) { out.push(cur); cur = w; } else cur = t;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+export const theory = {
+  on: false, pace: 1, t: 0, shot: null, line: -1, choosing: false, ev: [], pull: 0, pullTo: 0, pullUv: new THREE.Vector2(0.5, 0.5),
+
+  /** What the day knows about it: { stage, end }. */
+  get state() { return story.theory; },
+  /** Lou can be asked: the theory is ready, it has not been presented today, and he is on his feet. */
+  ready() {
+    const s = this.state, lou = this.lou();
+    return (s.stage || 0) >= 4 && !s.end && !this.on && !!lou && !lou.rag;
+  },
+  lou() { return G.npcs.find((n) => n.id === 'lou'); },
+
+  /** The finished board: a flat on casters, pinned sheets and red string. Made the first time it is wanted. */
+  rig() {
+    if (this.board) return;
+    const g = (this.board = new THREE.Group());
+    const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
+    const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); g.add(m); return m; };
+    // the flat: muslin over a frame, painted a tired cork colour, with the frame showing at the edges
+    box(W, H, 0.06, lam(0xa98458), 0, FOOT + H / 2, 0);
+    const wood = lam(0x5a4028);
+    box(W + 0.08, 0.07, 0.09, wood, 0, FOOT + H, 0);
+    box(W + 0.08, 0.07, 0.09, wood, 0, FOOT, 0);
+    for (const sx of [-1, 1]) box(0.07, H, 0.09, wood, sx * (W / 2), FOOT + H / 2, 0);
+    // braces and feet, on casters
+    for (const sx of [-1, 1]) {
+      box(0.08, 0.08, 0.9, wood, sx * (W / 2 - 0.3), FOOT - 0.12, 0);
+      for (const sz of [-1, 1]) {
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 8).rotateZ(Math.PI / 2), lam(0x141414));
+        c.position.set(sx * (W / 2 - 0.3), 0.07, sz * 0.38);
+        g.add(c);
+      }
+    }
+    // the sheets, where they are on the board: [x, y, w, h] in metres from the middle of its foot, and a tilt
+    const pins = [];
+    const pinMat = new THREE.MeshBasicMaterial({ color: 0xd42020 });
+    for (const s of THEORY.sheets) {
+      const text = s.text === '{brand}' ? [BRAND.name, makeBrand().name, makeBrand().name] : s.text;
+      const map = sheet(text, { ...s.paint, h: Math.max(16, Math.min(64, Math.round((64 * s.h) / s.w))) });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), new THREE.MeshBasicMaterial({ map, color: 0xb8b4ac })); // paper: it catches what light there is
+      m.position.set(s.x, FOOT + s.y, 0.035 + Math.random() * 0.004);
+      m.rotation.z = s.tilt || rand(-0.07, 0.07);
+      g.add(m);
+      const pin = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 4), pinMat);
+      pin.position.set(s.x, FOOT + s.y + s.h / 2 - 0.05, 0.05);
+      g.add(pin);
+      pins.push(pin.position);
+    }
+    // red string, pin to pin: everything to the middle, and a mess besides
+    const pts = [];
+    const mid = pins[THEORY.sheets.findIndex((s) => s.middle)];
+    for (const p of pins) if (p !== mid) pts.push(mid, p);
+    for (const [a, b] of THEORY.string) pts.push(pins[a], pins[b]);
+    const geo = new THREE.BufferGeometry().setFromPoints(pts.map((p) => new THREE.Vector3(p.x, p.y, 0.055)));
+    g.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xe01818 })));
+    g.visible = false;
+    G.gfx.scene.add(g);
+
+    // and the Sharpie, in his mouth: only ever seen from outside his head, like the rest of him
+    const pen = (this.pen = new THREE.Group());
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.15, 6), new THREE.MeshLambertMaterial({ color: 0x1a1a1e }));
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.05, 6), new THREE.MeshLambertMaterial({ color: 0xe8e8e8 }));
+    cap.position.y = 0.09;
+    pen.add(barrel, cap);
+    pen.rotation.set(Math.PI / 2, 0, -0.55); // out of the corner of his mouth, pointing forward and off to one side
+    pen.position.set(0.05, 0.1, 0.24);
+    pen.visible = false;
+    G.player.model.parts.head.add(pen);
+    setLayer(pen, 1);
+  },
+
+  /** Put the board somewhere, facing `yaw` (0: its face toward +z). */
+  place(x, z, yaw, tilt = 0) {
+    const b = this.board;
+    b.position.set(x, 0.08, z);
+    b.rotation.set(0, yaw, tilt);
+    b.visible = true;
+  },
+
+  /** The scene. False if it cannot start now (a meltdown, a show, a minigame). */
+  present() {
+    if (this.on || G.meltdown > 0 || !['play', 'dialogue'].includes(G.mode)) return false;
+    const lou = this.lou();
+    if (!lou) return false;
+    closeDialog(false);
+    this.rig();
+    this.on = true;
+    this.t = 0; this.ev = []; this.line = -1; this.choosing = false; this.picked = null; this.shot = null; this.talk = 0;
+    this.wasThird = G.player.third;
+    G.mode = 'theory';
+    document.body.classList.add('scene'); // no crosshair, no errand at the top of the screen: it is a scene
+    G.player.locked = true;
+    G.voice.hush();
+    G.ui.setPrompt(null);
+    if (G.showTasks && G.hooks.foldMap) G.hooks.foldMap();
+    // whatever he was carrying, he puts down: he needs both hands for this
+    const held = G.player.held;
+    if (held) { G.player.held = null; const p = G.player.pos; G.props.release(held, { x: p.x, y: p.y + 0.6, z: p.z }, { x: 0, y: 0, z: 0 }, false); }
+    if (this.col) { G.phys.world.removeCollider(this.col, false); this.col = null; }
+    fade(1, 0.4);
+
+    const at = (t, fn) => this.ev.push({ t, fn });
+    const T = THEORY;
+    at(0.45, () => this.setup());
+    at(0.6, () => fade(0, 0.6));
+    // the board comes in, and it does not duck
+    at(1.0, () => { this.wheel = { t: 0, scraped: false, ducked: false }; });
+    at(5.3, () => this.louSays(T.wall));
+    let t = 7.2;
+    at(t, () => this.cut('one'));
+    const rage0 = G.rage, n = T.quote.length, cost = Math.max(0.6, (RAGE_AT - rage0) / n);
+    T.quote.forEach((text, i) => {
+      at(t, () => {
+        this.line = i;
+        if (i === T.cut) this.cut('two');
+        this.say(text);
+        // it costs him, the way a stupid line does
+        addRage(Math.min(cost, Math.max(0, RAGE_MAX - G.rage)));
+        G.spike = 1;
+        // and from the second sentence the room starts to go
+        if (i >= 1) this.pullTo = PULL_MAX * (0.15 + 0.85 * (i - 1) / Math.max(1, n - 2));
+      });
+      t += G.voice.estimate(text, 0.9) + 0.35;
+    });
+    at(t + 0.5, () => this.choose());
+    this.ev.sort((a, b) => a.t - b.t);
+    return true;
+  },
+
+  /** Under the fade: everybody to their places. */
+  setup() {
+    const P = G.player, lou = this.lou();
+    this.clear();
+    this.loustate = { base: lou.baseState };
+    lou.baseState = 'post';
+    if (lou.rag) lou.getUp();
+    lou.state = 'post';
+    lou.pos.set(HOME.x, 0.08, HOME.z);
+    lou.yaw = Math.PI;
+    P.setThird(true);
+    P.crouch = 0;
+    this.place(BOARD.x + 6.4, DOOR_Z - 3.6, 0);
+    this.wheel = null;
+    this.dustinAt(15.6, DOOR_Z - 5.7, 0, 'push');
+    this.cut('door');
+  },
+
+  /** Anybody else in the bar is somewhere else for the length of it: it is a private showing. Run every frame. */
+  clear() {
+    const lou = this.lou(), inBar = (p) => p.x > BAR[0] - 1 && p.x < BAR[2] + 1 && p.z > BAR[1] - 4 && p.z < BAR[3] + 1;
+    for (const n of G.npcs) {
+      if (n === lou || n.gone || n.def.statue) continue;
+      const p = n.rag ? n.rag.bodies.torso.translation() : n.pos;
+      if (!inBar(p) && n.id !== 'kyle') continue;
+      if (n.id === 'kyle' && !inBar(p) && Math.hypot(p.x - MARK.x, p.z - MARK.z) > 16) continue;
+      if (n.rag) n.getUp();
+      n.pos.set(rand(-4, 4), 0.05, rand(23, 26));
+      n.target = { x: n.pos.x, z: n.pos.z };
+      n.release(60);
+    }
+    for (const d of (G.dogs && G.dogs.list) || []) if (inBar(d.pos)) d.snapTo(rand(2, 6), rand(23, 26), 0.5);
+  },
+
+  /** Dustin, from outside his own head: where he stands, which way he faces (a yaw, as the player has it), and how. */
+  dustinAt(x, z, yaw, pose) {
+    const P = G.player;
+    P.teleport(x, 0.1, z, yaw);
+    this.pose = pose;
+  },
+
+  cut(name) {
+    this.shot = name;
+    this.swing = null;
+    const [eye, look] = SHOT[name];
+    if (name === 'one') {
+      // the board in its place, and the people in theirs
+      this.place(BOARD.x, BOARD.z, Math.PI / 2);
+      this.dustinAt(MARK.x, MARK.z, -Math.PI / 2, 'theory');
+      this.pen.visible = true;
+      const lou = this.lou();
+      if (lou.rag) lou.getUp();
+      lou.state = 'post';
+      lou.pos.set(LOU.x, 0.08, LOU.z);
+      lou.yaw = Math.atan2(MARK.x - LOU.x, MARK.z - LOU.z);
+    }
+    if (name === 'two') this.pose = 'horizon';
+    this.cam = { eye: new THREE.Vector3(...eye), look: new THREE.Vector3(...look) };
+  },
+
+  say(text) {
+    this.talk = dustinSays(text) * 0.9;
+  },
+  louSays(text) {
+    const lou = this.lou();
+    if (lou) lou.say({ t: text, s: 0 }, { stupid: false });
+  },
+
+  /** The end of "the cosmic landfill": two replies, and all the time in the world. */
+  choose() {
+    const C = THEORY.choice;
+    this.choosing = true;
+    G.input.releaseLock();
+    G.ui.dialog({
+      who: 'Dustin', role: C.role, text: C.text,
+      options: [{ label: C.bit }, { label: C.stop }],
+      onPick: (i) => this.pick(i),
+      onType: null,
+    });
+  },
+
+  /** 0: finish the quote, to the camera. 1: stop there. */
+  pick(i) {
+    if (!this.on || !this.choosing) return;
+    this.choosing = false;
+    this.picked = i ? 'landfill' : 'bit';
+    G.ui.dialog(null);
+    G.input.requestLock();
+    const T = THEORY, at = (dt, fn) => this.ev.push({ t: this.t + dt, fn });
+    if (i === 0) {
+      // the camera swings round to where the player's own would be, and he turns to it
+      at(0.2, () => { this.swing = { t: 0, from: this.cam, to: SHOT.third }; this.shot = 'third'; });
+      at(1.3, () => { this.turn = { t: 0 }; });
+      at(2.0, () => {
+        this.line = T.quote.length;
+        this.say(T.bit);
+        this.snap = 0.25; // the room comes back in a quarter of a second
+        this.pullTo = 0;
+        G.rage = 0;
+      });
+      const d = G.voice.estimate(T.bit, 0.9);
+      at(2.4 + d, () => this.louSays(T.usual));
+      at(4.2 + d, () => {
+        // and he gets one
+        G.louAt = G.time;
+        G.sound.sfx('sip');
+        G.ui.toast(T.poured[0], T.poured[1]);
+        achieve('lou');
+      });
+      at(6.2 + d, () => this.finish('bit'));
+    } else {
+      at(0.3, () => this.say(T.choice.stop));
+      const d = G.voice.estimate(T.choice.stop, 0.9);
+      at(0.9 + d, () => { this.pullTo = PULL_LEFT; this.louSays(T.huh); });
+      at(3.4 + d, () => this.finish('landfill'));
+    }
+    this.ev.sort((a, b) => a.t - b.t);
+  },
+
+  update(dt) {
+    if (!this.on) return;
+    this.clear();
+    this.t += dt * this.pace; // (the smoke run turns it up)
+    while (this.ev.length && this.ev[0].t <= this.t) this.ev.shift().fn();
+    if (!this.on) return;
+    for (let i = 0; i < 4; i++) if (this.choosing && G.input.pressed('opt' + (i + 1))) G.ui.dialogPick(i);
+    const P = G.player, model = P.model;
+
+    // the board on its way in, Dustin behind it
+    const wh = this.wheel;
+    if (wh && this.shot === 'door') {
+      wh.t += dt;
+      const k = clamp(wh.t / 3.6, 0, 1), z = DOOR_Z - 3.6 + k * 6.6;
+      const lead = z + W / 2, scraping = lead > DOOR_Z && z - W / 2 < DOOR_Z + 0.1;
+      if (scraping && !wh.scraped) { wh.scraped = true; G.sound.sfx('thud'); G.gfx.fx.bonk = 0.6; }
+      this.place(15.6, z, Math.PI / 2, scraping ? Math.sin(wh.t * 40) * 0.012 : 0);
+      const dz = z - 2.1;
+      P.teleport(15.6, 0.1, dz, Math.PI);
+      // he ducks under the door; the board does not
+      const duck = Math.abs(dz - DOOR_Z) < 0.7;
+      if (duck && !wh.ducked) { wh.ducked = true; G.sound.sfx('bonk', 0.4); }
+      P.crouch += ((duck ? 0.5 : 0) - P.crouch) * Math.min(1, dt * 10);
+    } else P.crouch = 0;
+
+    // the camera: fixed, or on its way round
+    const cam = G.gfx.camera;
+    if (this.swing) {
+      const s = this.swing;
+      s.t = Math.min(1, s.t + dt / 1.0);
+      const e = s.t * s.t * (3 - 2 * s.t);
+      _a.lerpVectors(s.from.eye, _v.set(...s.to[0]), e);
+      _b.lerpVectors(s.from.look, _v.set(...s.to[1]), e);
+      cam.position.copy(_a);
+      cam.lookAt(_b);
+      if (s.t >= 1) this.cam = { eye: _a.clone(), look: _b.clone() };
+    } else if (this.cam) {
+      cam.position.copy(this.cam.eye);
+      cam.lookAt(this.cam.look);
+    }
+    if (this.turn) {
+      // round to face the camera, which is to say, you
+      this.turn.t = Math.min(1, this.turn.t + dt / 0.6);
+      const to = Math.atan2(cam.position.x - P.pos.x, cam.position.z - P.pos.z) + Math.PI; // a player's yaw looks along -z
+      let d = to - P.yaw;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      P.yaw += d * Math.min(1, dt * 9);
+      this.pose = 'still';
+    }
+
+    // Dustin himself, posed: the player's own update is not running
+    const mg = model.group;
+    mg.position.copy(P.pos);
+    mg.rotation.y = P.yaw + Math.PI;
+    mg.scale.setScalar(model.scale);
+    mg.scale.y = model.scale * (1 - P.crouch * 0.36);
+    poseHumanoid(model, this.pose, this.pose === 'push' ? (wh ? wh.t * 7 : 0) : G.time);
+    this.talk -= dt;
+    if (model.faces) model.faceMat.map = model.faces[this.talk > 0 && ((G.time * 9) | 0) % 2 ? 1 : 0];
+
+    G.ui.setMeter(G.rage, false);
+  },
+
+  /**
+   * Every frame, in the scene or not: how far the picture is pulled, and toward
+   * where on it. Out of the scene, only "That's it." leaves any.
+   */
+  frame(dt) {
+    if (!this.on) this.pullTo = this.state.end === 'landfill' ? PULL_LEFT : 0;
+    // slowly in, a little faster out, and all at once when he snaps it back
+    const step = (this.snap > 0 ? PULL_MAX / 0.25 : this.pullTo > this.pull ? 0.25 : 0.4) * dt;
+    if (this.snap > 0) this.snap -= dt;
+    this.pull += clamp(this.pullTo - this.pull, -step, step);
+    const fx = G.gfx.fx;
+    fx.pull = this.pull;
+    if (this.pull <= 0.001) return;
+    // where the point is on the picture; when it is behind him, the middle of it
+    const cam = G.gfx.camera;
+    _v.copy(PULL_AT).project(cam);
+    const on = _v.z < 1 && Math.abs(_v.x) < 1.6 && Math.abs(_v.y) < 1.6;
+    const tx = on ? (_v.x + 1) / 2 : 0.5, ty = on ? (_v.y + 1) / 2 : 0.5;
+    const k = this.on ? 1 : Math.min(1, dt * 2);
+    this.pullUv.x += (tx - this.pullUv.x) * k;
+    this.pullUv.y += (ty - this.pullUv.y) * k;
+    fx.pullX = this.pullUv.x;
+    fx.pullY = this.pullUv.y;
+  },
+
+  /** Over. The day remembers how it ended, and everybody goes back to what they were doing. */
+  finish(end) {
+    const s = this.state;
+    s.end = end;
+    saveGame();
+    achieve(end === 'bit' ? 'bit' : 'horizon');
+    this.on = false;
+    this.choosing = false;
+    this.swing = null; this.turn = null; this.wheel = null;
+    this.ev = [];
+    this.pen.visible = false;
+    G.ui.dialog(null);
+    const P = G.player, lou = this.lou();
+    P.crouch = 0;
+    P.yaw = -Math.PI / 2; // facing Lou, or where Lou was
+    P.pitch = 0;
+    P.setThird(this.wasThird);
+    P.locked = false;
+    // the board stays where he left it, for the rest of the day, and it is solid
+    this.col = G.phys.staticBox(BOARD.x, FOOT + H / 2 + 0.08, BOARD.z, 0.12, H / 2 + FOOT / 2, W / 2);
+    if (lou) {
+      lou.baseState = this.loustate ? this.loustate.base : lou.baseState;
+      if (!lou.rag) lou.pos.set(HOME.x, 0.08, HOME.z);
+      lou.release(20);
+    }
+    G.mode = 'play';
+    document.body.classList.remove('scene');
+    G.input.requestLock();
+  },
+
+  /** A new day: the board comes down. (It is the same board. It will be back.) */
+  newDay() {
+    if (this.board) this.board.visible = false;
+    if (this.col) { G.phys.world.removeCollider(this.col, false); this.col = null; }
+  },
+};

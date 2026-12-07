@@ -71,6 +71,8 @@ export const story = {
   /** That ending has been had. The day goes on repeating; the ordinary endings come back. */
   seenDone() { S().seenDone = 1; saveGame(); },
   get last() { return S().last; },
+  /** The Cosmic Landfill (src/game/theory.js): { stage, end }. The stage carries over; `end` is today's. */
+  get theory() { const s = S(); return s.theory || (s.theory = { stage: 0 }); },
 
   /**
    * The same day, again. The day's own flags and thank-yous go; who has ever
@@ -85,6 +87,7 @@ export const story = {
     s.thanks = {};
     s.early = {};
     s.mail = {};
+    if (s.theory) delete s.theory.end;
     saveGame();
     for (const fn of G.hooks.act || []) fn(0);
   },

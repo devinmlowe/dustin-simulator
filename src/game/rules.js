@@ -76,6 +76,8 @@ export const ACH = [
   { id: 'steal', name: 'Technically A Felony', sub: "Take somebody else's dog.", hidden: true },
   { id: 'alldogs', name: 'No Dog Left Behind', sub: 'Collect every dog in town.', hidden: true },
   { id: 'fleas', name: 'Lord Of The Fleas', sub: 'Be the adult in your own office.', hidden: true },
+  { id: 'bit', name: 'Over Commits To The Bit', sub: 'Finish the quote.', hidden: true },
+  { id: 'horizon', name: 'Event Horizon', sub: 'Stop at the cosmic landfill.', hidden: true },
 ];
 
 export function addScore(n, why) {

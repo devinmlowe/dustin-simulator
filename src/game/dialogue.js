@@ -1,5 +1,5 @@
 import { G, save, saveGame, pick, stat, rand } from '../state.js';
-import { DUSTIN, POOLS, DIVA, MEETING, MEETING_CALLOUT, MEETING_COFFEE, MEETING_STRIKE, MEETING_STRUCK } from '../data/cast.js';
+import { DUSTIN, POOLS, DIVA, THEORY, MEETING, MEETING_CALLOUT, MEETING_COFFEE, MEETING_STRIKE, MEETING_STRUCK } from '../data/cast.js';
 import { prereads } from './prereads.js';
 import { POINTS, ZONES, inRect } from '../world/map.js';
 import { llm } from './llm.js';
@@ -134,6 +134,8 @@ function renderReply() {
   for (const o of errands.optionsFor(npc.id)) opts.push({ label: o.label, fn: () => runErrand(npc, o) });
   const sp = specials(npc);
   if (sp) opts.push({ label: sp[0], fn: sp[1] });
+  // the theory, once it is ready to be presented (src/game/theory.js): he goes and gets the board
+  if (npc.id === 'lou' && G.hooks.theory && G.hooks.theory.ready()) opts.push({ label: THEORY.ask, fn: () => dustinThen(THEORY.ask, () => G.hooks.theory.present()) });
   // the answers written for this line
   const pairs = line.r && line.r.length ? line.r : [];
   for (const [say, answer] of pairs.slice(0, 3)) opts.push({ label: say, fn: () => sayReply(say, answer, true) });
