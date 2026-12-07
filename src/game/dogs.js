@@ -85,6 +85,7 @@ class Dog {
     return this.def.lines[this.lineI];
   }
   say(line, { quiet = false } = {}) {
+    if (G.mode === 'narrator') return 0; // nobody is heard over the Narrator (src/game/narrator.js)
     const text = typeof line === 'string' ? line : line.t;
     const v = this.def.voice || {};
     const dur = G.voice.say({ who: this.name, text, pitch: v.pitch ?? 1.5, rate: v.rate ?? 1.2, seed: 20 + this.i, color: this.color, quiet });

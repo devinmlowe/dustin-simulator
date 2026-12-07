@@ -5,7 +5,7 @@ import { HR } from '../data/cast.js';
 import { INBOX, PREREAD } from '../data/missions.js';
 import { prereads } from './prereads.js';
 import { NPC } from './npc.js';
-import { makeHumanoid, poseHumanoid } from './models.js';
+import { makeHumanoid, poseHumanoid, seatHumanoid } from './models.js';
 import { achieve, addScore, addRage } from './rules.js';
 import { closeDialog } from './dialogue.js';
 import { story } from './story.js';
@@ -919,8 +919,12 @@ export const wanted = {
     }
   },
 
-  /** A full house: plain figures in the seats, made the first time they are needed. */
-  crowd(on) {
+  /**
+   * A full house: plain figures in the seats, made the first time they are
+   * needed. For the show they sit (`seated`); HR's review has them on their
+   * feet, cheering.
+   */
+  crowd(on, seated = false) {
     if (on && !this.crowdG) {
       const g = (this.crowdG = new THREE.Group()), rnd = mulberry(1998);
       const shirts = ['#8a2b2b', '#2b4a8a', '#3a6a3a', '#c9a040', '#6a3a7a', '#d0d0d0', '#222', '#b06a30'];
@@ -940,7 +944,10 @@ export const wanted = {
       }
       G.gfx.scene.add(g);
     }
-    if (this.crowdG) this.crowdG.visible = on;
+    if (this.crowdG) {
+      this.crowdG.visible = on;
+      if (on) for (const o of this.crowdG.children) { poseHumanoid(o.userData.h, 'still', 0); seatHumanoid(o.userData.h, seated); }
+    }
   },
 
   /** Pat From HR in row A for the show, with the clipboard, or at [x, y, z, yaw]. Off puts Pat away again. */

@@ -72,7 +72,8 @@ in it. From the second day it can be skipped, and the crawl says so.
 
 The stage is cleared for it: the headliner's guards stop circling her and stand in front of the stage,
 facing the house, and anybody who is not in the show is sent back to wherever they belong. Kyle, who
-belongs on the stage, stands by the desk. Afterwards the guards pick up where they left off.
+belongs on the stage, stands by the desk. The house is full and seated, and anybody out in it at places
+takes an empty seat and stays in it until the show is over. Afterwards the guards pick up where they left off.
 
 On it are the headliner and the three actors who live there: Chadwick, Brynleigh and Gerald. Every cue
 has a stage picture, a pool of light and a pose for each of them, and when the cue runs right they walk
@@ -121,9 +122,12 @@ scene from the browser console, from anywhere (`src/game/theory.js`, `THEORY` in
 
 On the night the theory reaches one of its endings, the show does not end in a blackout, once for each ending.
 The colour drains out of the picture, the screen closes in to an old 4:3 television with round corners, and the
-camera leaves Dustin's eyes to find him at the desk. A host from an older kind of television walks on, turns to
-camera and closes the episode, while the drop behind him shows a studio camera's own feed: real video feedback,
-a spiral of him inside himself, each copy a frame behind the one in front. He is that night's show report, and
+camera leaves Dustin's eyes to find him at the desk. The show's red drop flies out, a studio camera is pushed in
+from behind the shot, and a host from an older kind of television walks on, turns to camera and closes the
+episode, while the drop that has flown in behind him shows that camera's own feed: real video feedback, a spiral
+of him inside himself, each copy a frame behind the one in front. As he talks the camera pushes in on Dustin and
+the host strolls over to him, until it is close on Dustin's face and he looks into the lens. Then black, as a
+cut. The house stays in its seats throughout. He is that night's show report, and
 the next day Marge has a word about him. `__dustin.hooks.theory.narrator('bit')` starts him from anywhere
 (`src/game/narrator.js`, `NARRATOR` in `src/data/cast.js`).
 

@@ -413,6 +413,25 @@ export function poseHumanoid(h, mode, t, amt = 1) {
   }
 }
 
+/**
+ * In a seat in the house (the seats are half a metre high), facing where the
+ * group faces, or back on its feet. Put the group's x, z and facing first:
+ * this sets its height and the limbs. The figures in the seats sit for the
+ * show (src/game/wanted.js), and so does anyone in the house at places
+ * (src/game/show.js).
+ */
+export function seatHumanoid(h, seated) {
+  h.group.position.y = seated ? SEAT_HIP - 0.77 * h.scale : 0;
+  if (!seated) return;
+  const P = h.parts;
+  P.torso.rotation.set(0, 0, 0);
+  P.legL.rotation.set(-Math.PI / 2, 0, 0);
+  P.legR.rotation.set(-Math.PI / 2, 0, 0);
+  P.armL.rotation.set(-0.5, 0, 0);
+  P.armR.rotation.set(-0.5, 0, 0);
+}
+const SEAT_HIP = 0.6; // the hips, just above the cushion
+
 // ----------------------------------------------------------------- props ---
 
 const cyl = (r, h, seg = 8) => new THREE.CylinderGeometry(r, r, h, seg);

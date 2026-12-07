@@ -3,9 +3,16 @@
 // blackout does not come. Instead the colour drains out of the picture, the
 // picture becomes an old television's, the camera leaves Dustin's eyes and
 // finds him at the desk, and a host from an older kind of television walks on,
-// turns to camera and closes the episode. Behind him the drop flies in, and it
-// shows what a studio camera at the front of the house is seeing: the drop,
-// which shows what the camera is seeing. Then black, and the ending cards.
+// turns to camera and closes the episode. The show's red drop flies out and
+// his flies in where it hung, and it shows what a studio camera at the front
+// of the house is seeing: the drop, which shows what the camera is seeing. The
+// house stays in its seats throughout. From the fourth line the camera pushes
+// in on Dustin and the Narrator strolls over to him as he talks, until the
+// camera passes him; on the last line Dustin looks into the lens. Then black,
+// as a cut, and the ending cards.
+//
+// Nothing simply appears: the red drop flies, the studio camera is pushed in
+// from behind the viewer by its operator, and the Narrator walks on.
 //
 // The feedback is real. Each frame the scene is drawn once more, from the
 // studio camera, into a small picture, with the drop showing the picture made
@@ -27,6 +34,7 @@ import { ZONES } from '../world/map.js';
 import { makeHumanoid, poseHumanoid, setLayer, headset } from './models.js';
 import { show } from './show.js';
 import { story } from './story.js';
+import { wanted } from './wanted.js';
 
 // From Dustin's eyes at the desk (as the show has them) to a fixed place in the house, looking back at the stage.
 const DESK = { eye: [9.4, 2.75, -17.9], look: [-1.5, 1.9, -12.6] };
@@ -34,10 +42,20 @@ const SHOT = { eye: [-1.4, 2.3, -2.2], look: [3.2, 2.0, -12.5] };
 const STAGE_Y = 1.0;
 const DUSTIN = { x: 9.55, z: -17.95 }; // at the desk, on headset, facing the stage
 const WALK = { from: [-8.7, -9.3], to: [0.7, -9.0], speed: 1.7 }; // on from stage right, behind the curtain, downstage of the actors
+// and from there, as he talks, over to Dustin: downstage of Chadwick's bow, and up to just downstage of the desk
+const STROLL = [WALK.to, [5.6, -10.6], [8.2, -15.2]];
+// how far the push in on Dustin has got by the end of each line from NARRATOR.push on (the last ends it); the camera
+// passes the Narrator's shoulder at about 0.88, so it has lost him before the last line
+const PUSH = [0.3, 0.58, 0.86, 1];
+// where it ends: in front of Dustin's face, toward the stage and a little to the house side of it, close
+const CLOSE = { fwd: 0.95, side: 0.5 };
 // the drop: out of sight, and in behind the actors (where the show's own hangs)
 const DROP = { out: 11.5, in: 3.6, z: -14.4, w: 8, h: 5 };
-// the studio camera, on the house floor at the front, its lens at an operator's eye, pointed at the drop and rolled
-const CAM = { x: 0.25, z: -4.1, lens: 1.72, look: [0.15, 3.3, -14.4], roll: (9 * Math.PI) / 180, fov: 36 };
+// the studio camera, on the house floor at the front, its lens at an operator's eye, pointed at the drop and rolled;
+// it is pushed there down the centre aisle from behind the shot (`from`), in `secs`
+const CAM = { x: 0.25, z: -4.1, lens: 1.72, look: [0.15, 3.3, -14.4], roll: (9 * Math.PI) / 180, fov: 36, from: [0, 1.8], secs: 2.6 };
+// the show's red drop flies out from where it hangs
+const RED = { out: 11.6 };
 const FEED = { w: 384, h: 240 }; // the game's 240 lines, at the drop's own shape
 const WARM = [0xc8781e, 0xe08a26, 0xc8781e]; // the bows' light: amber, in all three pools
 const AMBER = new THREE.Color(1.0, 0.66, 0.3);
@@ -76,6 +94,20 @@ void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _q = new THREE.Quaternion();
 const smooth = (x) => { const k = clamp(x, 0, 1); return k * k * (3 - 2 * k); };
+
+/** The point `f` of the way along a path of [x, z] points, by length, and the way it is heading there. */
+function along(path, f) {
+  const seg = [];
+  let total = 0;
+  for (let i = 1; i < path.length; i++) { const l = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); seg.push(l); total += l; }
+  let d = clamp(f, 0, 1) * total;
+  for (let i = 0; i < seg.length; i++) {
+    const [ax, az] = path[i], [bx, bz] = path[i + 1], dir = Math.atan2(bx - ax, bz - az);
+    if (d <= seg[i] || i === seg.length - 1) { const u = Math.min(1, d / seg[i]); return [ax + (bx - ax) * u, az + (bz - az) * u, dir]; }
+    d -= seg[i];
+  }
+  return [path[0][0], path[0][1], 0];
+}
 
 function fade(to, secs = 0.25) {
   const el = document.getElementById('fade');
@@ -183,6 +215,10 @@ export const narrator = {
     quad.frustumCulled = false;
     this.tubeScene.add(quad);
 
+    // a light on Dustin's face for the close-up (the desk is in the wing, in the dark), coming up with the push
+    this.key = new THREE.PointLight(0xffffff, 0, 7, 0);
+    scene.add(this.key);
+
     // Dustin's headset, for the shot of him at the desk
     this.phones = headset(G.player.model.parts.head);
     setLayer(this.phones, 1);
@@ -196,6 +232,8 @@ export const narrator = {
     this.op.group.visible = false;
     this.drop.visible = false;
     this.phones.visible = false;
+    this.key.visible = false;
+    this.key.intensity = 0;
   },
 
   /**
@@ -209,6 +247,7 @@ export const narrator = {
     this.on = true; this.end = end; this.done = done;
     this.t = 0; this.ev = []; this.line = -1; this.step = 'bows'; this.lookAt = 0; this.glance = 0; this.glanceAmt = 0; this.feedOn = false;
     this.walk = null; this.dropY = DROP.out; this.talk = 0; this.headYaw = 0; this.black = 0;
+    this.redOut = false; this.dolly = null; this.push = { a: 0, b: 0, from: 0, len: 1 }; this.stroll = { a: 0, b: 0, from: 0, len: 1 }; this.strollHead = 0;
     const P = G.player;
     this.wasThird = P.third;
     G.mode = 'narrator';
@@ -219,10 +258,12 @@ export const narrator = {
     P.locked = true;
     fade(0, 0.3);
 
-    // the bows, as the last cue left them, and they stay lit
+    // the bows, as the last cue left them, and they stay lit, with the red drop in and the house in its seats
     show.rig();
     show.g.visible = true;
-    show.drop.visible = false;
+    show.fly('in', true);
+    show.drop.visible = true;
+    wanted.crowd(true, true);
     show.pools.forEach((p, i) => p.material.color.setHex(WARM[i]));
     show.exit.material.color.setHex(0x000000);
     show.lamp.material.color.setHex(0x1a1a1a);
@@ -233,6 +274,7 @@ export const narrator = {
     P.teleport(DUSTIN.x, STAGE_Y + 0.05, DUSTIN.z, Math.atan2(DESK.look[0] - DUSTIN.x, DESK.look[2] - DUSTIN.z) + Math.PI);
     P.crouch = 0;
     this.phones.visible = true;
+    this.key.visible = true;
     G.gfx.camera.position.set(...DESK.eye);
     G.gfx.camera.lookAt(...DESK.look);
 
@@ -240,11 +282,14 @@ export const narrator = {
     lines.push(NARRATOR.last[end] || NARRATOR.last.bit);
     this.lines = lines;
     const at = (t, fn) => this.ev.push({ t, fn });
+    // the colour goes from 1 s over eight; the rest happens while it goes, so the first line comes once it has gone
     at(1.0, () => { this.step = 'grey'; });
-    at(6.5, () => { this.step = 'camera'; });
-    at(10.0, () => { this.step = 'enter'; this.walk = { x: WALK.from[0], z: WALK.from[1] }; this.host.group.visible = true; });
-    at(12.6, () => { this.step = 'drop'; this.feedOn = true; this.cam.visible = true; this.op.group.visible = true; G.gfx.before = (r) => this.feedPass(r); G.sound.sfx('thud', 0.3); });
-    at(17.4, () => { this.step = 'talk'; this.say(0); });
+    at(2.0, () => { this.step = 'camera'; });
+    at(2.5, () => { this.redOut = true; });
+    at(3.4, () => { this.dolly = 0; this.cam.visible = true; this.op.group.visible = true; });
+    at(3.6, () => { this.step = 'enter'; this.walk = { x: WALK.from[0], z: WALK.from[1] }; this.host.group.visible = true; });
+    at(6.0, () => { this.step = 'drop'; this.feedOn = true; G.gfx.before = (r) => this.feedPass(r); G.sound.sfx('thud', 0.3); });
+    at(10.0, () => { this.step = 'talk'; this.say(0); });
     this.ev.sort((a, b) => a.t - b.t);
     return true;
   },
@@ -256,23 +301,44 @@ export const narrator = {
     const d = G.voice.say({ who: NARRATOR.who, text: this.lines[i], pitch: 0.62, rate: 0.86, color: '#d6d6d6', seed: 12 });
     this.talk = d * 0.9;
     const at = (dt, fn) => { this.ev.push({ t: this.t + dt, fn }); this.ev.sort((a, b) => a.t - b.t); };
-    if (i === NARRATOR.look) at(d * 0.45, () => { this.lookAt = 2.2; });
-    if (i === NARRATOR.glance) {
-      // he looks back at the drop, and then back to us
+    const last = i === this.lines.length - 1, glance = i === NARRATOR.glance;
+    const next = glance ? d + 3.1 : last ? d + 1.0 : d + 0.55; // when the next line, or the black, comes
+    if (i >= NARRATOR.push) {
+      // the camera pushes in on Dustin over the rest of it, and the Narrator strolls over to him, until the last line
+      const k = i - NARRATOR.push, n = this.lines.length - 1 - NARRATOR.push;
+      this.ease(this.push, PUSH[Math.min(k, PUSH.length - 1)], next);
+      if (!last) this.ease(this.stroll, Math.min(1, (k + 1) / n), d); // he stops at the end of the line, and for the glance
+    }
+    // Dustin does not move until the last line, and on it he turns his head and looks into the lens
+    if (last) at(d * 0.55, () => { this.lookAt = 99; });
+    if (glance) {
+      // he stops and looks back at the drop, and then walks on
       at(d + 0.5, () => { this.step = 'glance'; this.glance = 1; });
       at(d + 2.4, () => { this.glance = 0; });
-      at(d + 3.1, () => { this.step = 'talk'; this.say(i + 1); });
-    } else if (i < this.lines.length - 1) at(d + 0.55, () => this.say(i + 1));
+      at(next, () => { this.step = 'talk'; this.say(i + 1); });
+    } else if (!last) at(next, () => this.say(i + 1));
     else {
-      at(d + 1.2, () => { this.step = 'black'; this.black = 0; });
-      at(d + 3.0, () => this.finish());
+      // black, as a cut
+      at(next, () => { this.step = 'black'; this.black = 1; });
+      at(next + 1.0, () => this.finish());
     }
+  },
+
+  /** Move `e` (the push, or the stroll) from where it is now to `to`, over the next `secs` of the scene. */
+  ease(e, to, secs) {
+    e.a = this.eased(e); e.b = to; e.from = this.t; e.len = Math.max(0.01, secs);
+  },
+
+  /** Where `e` is now: 0 to 1. */
+  eased(e) {
+    return e.a + (e.b - e.a) * clamp((this.t - e.from) / e.len, 0, 1);
   },
 
   /**
    * The stage is for the bows and the Narrator, and the front of the house is
-   * for the studio camera: whoever else is there waits out of the shot. The
-   * show's own clearing does the bookkeeping (and puts it all back after).
+   * for the studio camera: whoever else is there waits out of the shot, except
+   * whoever is in a seat. The show's own clearing seats the house and does the
+   * bookkeeping (and puts it all back after).
    */
   clear() {
     show.clear();
@@ -284,7 +350,8 @@ export const narrator = {
       const p = n.rag ? n.rag.bodies.torso.translation() : n.pos;
       if (n.home === ZONES.stage) { if (!n.rag) out(n, i++); continue; }
       // in the house, in front of the seats, or anywhere the shot can see
-      if (p.x > -12 && p.x < 12 && p.z > -20 && p.z < 4) {
+      // (the house is in its seats, and stays there)
+      if (!n.seated && p.x > -12 && p.x < 12 && p.z > -20 && p.z < 4) {
         if (n.rag) n.getUp();
         n.pos.set(rand(-4, 4), 0.05, rand(23, 26));
         n.target = { x: n.pos.x, z: n.pos.z };
@@ -314,16 +381,27 @@ export const narrator = {
     document.body.style.setProperty('--tvw', Math.round(innerWidth * G.gfx.boxW() * 0.9) + 'px');
 
     // the camera: out of his eyes, back, and round, to the house
-    const e = smooth((this.t - 6.5) / 4);
+    const e = smooth((this.t - 2.0) / 4);
     _a.set(...DESK.eye).lerp(_c.set(...SHOT.eye), e);
     _a.y += Math.sin(e * Math.PI) * 1.1; // it lifts as it goes
     _b.set(...DESK.look).lerp(_c.set(...SHOT.look), e);
+    // and from the fourth line, slowly in on him, ending close on his face from the house side of it
+    const push = this.eased(this.push);
+    if (push > 0) {
+      const m = smooth(push) * 0.6 + push * 0.4;
+      const fx0 = DUSTIN.x, fy = DESK.eye[1] - 0.04, fz = DUSTIN.z, dl = Math.hypot(DESK.look[0] - fx0, DESK.look[2] - fz);
+      const ux = (DESK.look[0] - fx0) / dl, uz = (DESK.look[2] - fz) / dl; // the way he faces
+      _a.lerp(_c.set(fx0 + ux * CLOSE.fwd + uz * CLOSE.side, fy + 0.03, fz + uz * CLOSE.fwd - ux * CLOSE.side), m);
+      _b.lerp(_c.set(fx0, fy, fz), Math.min(1, m * 1.6));
+      this.key.position.set(fx0 + ux * 1.6 + uz * 0.8, fy + 0.7, fz + uz * 1.6 - ux * 0.8);
+      this.key.intensity = 0.9 * m;
+    }
     cam.position.copy(_a);
     cam.lookAt(_b);
     if (e > 0.1 && !P.third) P.setThird(true); // once it is out of his head
     cam.layers.disable(2);
 
-    // Dustin, at the desk: still, facing the stage, and once, at the camera
+    // Dustin, at the desk: still, facing the stage, and on the last line, at the camera
     const mg = P.model.group;
     mg.position.copy(P.pos);
     mg.rotation.y = P.yaw + Math.PI;
@@ -340,11 +418,26 @@ export const narrator = {
     const hm = this.host, hg = hm.group;
     if (this.walk) {
       const w = this.walk, dx = WALK.to[0] - w.x, dz = WALK.to[1] - w.z, d = Math.hypot(dx, dz);
-      if (d > 0.02) {
+      const sv = this.eased(this.stroll);
+      if (d > 0.02 && !w.there) {
         const s = Math.min(d, WALK.speed * k);
         w.x += (dx / d) * s; w.z += (dz / d) * s;
         hg.rotation.y = Math.atan2(dx, dz);
         poseHumanoid(hm, 'walk', this.t * 7.5);
+      } else if (sv > 0 && !w.done) {
+        // over to Dustin, as he talks, his head to the camera; he stops to look back at the drop
+        w.there = true;
+        const [x, z, dir] = along(STROLL, sv), moving = Math.hypot(x - w.x, z - w.z) > 1e-4;
+        w.x = x; w.z = z;
+        if (sv >= 1) w.done = true;
+        let r = dir - hg.rotation.y;
+        hg.rotation.y += Math.atan2(Math.sin(r), Math.cos(r)) * Math.min(1, k * 3);
+        poseHumanoid(hm, moving ? 'walk' : 'still', this.t * 3.2, 0.4);
+        const to = this.glance ? Math.atan2(0 - w.x, DROP.z - w.z) : Math.atan2(cam.position.x - w.x, cam.position.z - w.z);
+        r = to - hg.rotation.y;
+        this.strollHead = (this.strollHead || 0) + (clamp(Math.atan2(Math.sin(r), Math.cos(r)), -1.4, 1.4) - (this.strollHead || 0)) * Math.min(1, k * 6);
+        hm.parts.head.rotation.y = this.strollHead;
+        hm.parts.armR.rotation.set(-1.1, 0, 0.25); // the cigarette, held up
       } else {
         w.there = true;
         const to = Math.atan2(cam.position.x - w.x, cam.position.z - w.z);
@@ -361,15 +454,27 @@ export const narrator = {
       this.puff(k);
     }
 
-    // the drop flies in behind them
+    // the show's red drop flies out, and then his flies in where it hung
+    const rd = show.drop.position;
+    if (this.redOut) rd.y += (RED.out - rd.y) * Math.min(1, k * 1.5);
+    show.drop.visible = rd.y < 10.5;
     if (this.feedOn) this.dropY += (DROP.in - this.dropY) * Math.min(1, k * 1.6);
     this.drop.position.set(0, this.dropY, DROP.z);
     this.drop.visible = this.dropY < 10.5;
 
-    if (this.step === 'black') {
-      this.black = Math.min(1, this.black + k / 1.5);
-      fx.dark = this.black;
+    // the studio camera, pushed down the aisle from behind us to its place at the front of the house
+    if (this.dolly != null) {
+      this.dolly = Math.min(1, this.dolly + k / CAM.secs);
+      const m = smooth(this.dolly), sc = this.cam, og = this.op.group;
+      sc.position.set(CAM.from[0] + (CAM.x - CAM.from[0]) * m, 0, CAM.from[1] + (CAM.z - CAM.from[1]) * m);
+      sc.updateMatrixWorld(true);
+      og.position.copy(sc.localToWorld(_a.set(0, 0.02, 0.95)));
+      if (this.dolly < 1) poseHumanoid(this.op, 'push', this.t * 7.5, 0.6);
+      else poseHumanoid(this.op, 'push', 0, 0);
     }
+
+    // a cut to black
+    if (this.step === 'black') fx.dark = this.black;
   },
 
   /** The smoke from his cigarette: a few wisps that rise, drift and go. */
@@ -423,6 +528,7 @@ export const narrator = {
     G.voice.hush();
     G.gfx.before = null;
     this.feedOn = false;
+    this.dolly = null; this.redOut = false;
     this.hide();
     const fx = G.gfx.fx;
     fx.grey = 0; fx.tv = 0; fx.dark = 0;

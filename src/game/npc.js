@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { G, rand, pick, clamp, lerp } from '../state.js';
 import { G_NPC, G_RAG } from '../engine/phys.js';
 import { ZONES, QUIET, inRect } from '../world/map.js';
-import { makeHumanoid, poseHumanoid, headset, PART_DIMS } from './models.js';
+import { makeHumanoid, poseHumanoid, seatHumanoid, headset, PART_DIMS } from './models.js';
 import { POOLS } from '../data/cast.js';
 
 // NPC brain: wander around a home zone, notice Dustin, walk over, say
@@ -102,6 +102,8 @@ export class NPC {
   say(line, { quiet = false, stupid = true, onEnd = null } = {}) {
     // the presentation is a private showing: nobody but Lou is heard, or subtitled, over it
     if (G.mode === 'theory' && this.id !== 'lou') { if (onEnd) onEnd(false); return 0; }
+    // and nobody is heard over the Narrator either (src/game/narrator.js)
+    if (G.mode === 'narrator') { if (onEnd) onEnd(false); return 0; }
     const l = norm(line);
     const v = this.def.voice || {};
     const dur = this.ctx.voice.say({ who: this.name, text: l.t, pitch: v.pitch, rate: v.rate, seed: this.seed, color: this.color, quiet, onEnd });
@@ -374,6 +376,12 @@ export class NPC {
     }
     if (this.h.faces) this.h.faceMat.map = this.h.faces[this.talkT > 0 && ((this.anim * 9) | 0) % 2 ? 1 : 0];
     this.sync();
+    if (this.seated && this.state !== 'getup') {
+      // in a seat in the house, for the show (src/game/show.js), facing the stage
+      this.yaw = Math.PI;
+      this.group.rotation.y = Math.PI;
+      seatHumanoid(this.h, true);
+    }
   }
 
   sync() {

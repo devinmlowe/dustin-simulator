@@ -3655,6 +3655,16 @@ async function ending(browser) {
   });
   const before = await stagePicture();
   check(before.extras.includes('kyle') && before.extras.includes('deb') && before.guards.every((q) => q.state === 'escort'), 'before places, Kyle and Deb are on the stage and her guards are circling her', JSON.stringify(before));
+  // and somebody out in the house, on their feet, in front of the seats
+  const goer = await E(() => { const g = window.__dustin, n = g.npcs.find((q) => q.def.zone === 'house' && !q.gone && !window.__held.includes(q.id)); if (n.rag) n.getUp(); n.pos.set(3.2, 0.05, -5.2); n.state = 'idle'; n.stateT = 99; return n.id; });
+  // Is the house seated? The figures in the seats, and anybody out there who is not one of her guards: [all seated, what is not]
+  const houseSeated = () => E(() => {
+    const g = window.__dustin, sat = (h) => h.group.position.y < 0 && Math.abs(h.parts.legL.rotation.x + Math.PI / 2) < 0.01 && Math.abs(h.parts.legR.rotation.x + Math.PI / 2) < 0.01;
+    const figures = g.wanted.crowdG.visible && g.wanted.crowdG.children.every((o) => sat(o.userData.h));
+    const out = g.npcs.filter((n) => !n.gone && !n.def.entourage && !n.rag && n.pos.x > -10.5 && n.pos.x < 10.5 && n.pos.z > -6.5 && n.pos.z < 10 && n.pos.y < 1.2);
+    const standing = out.filter((n) => !n.seated || !sat(n.h) || Math.hypot(n.pos.x - n.seated[0], n.pos.z - n.seated[1]) > 0.01).map((n) => `${n.id} ${n.state} (${n.pos.x.toFixed(1)}, ${n.pos.z.toFixed(1)})`);
+    return [figures && !standing.length, `figures ${figures ? 'seated' : 'not seated'}; on their feet: ${standing.join(', ') || 'nobody'}`];
+  });
   await page.keyboard.press('KeyE');
   // the show: sixteen cues on headset, with the window widened and the pace picked up for the run
   check(await until(() => window.__dustin.mode === 'show', null, 8000), 'calling places starts the show', atDesk);
@@ -3663,6 +3673,23 @@ async function ending(browser) {
   const during = await stagePicture();
   check(during.extras.length === 0 && during.debHome && during.kyle === 'scripted', 'during the show nobody but the performers is on the stage: Deb is back in the lobby and Kyle is by the desk', JSON.stringify(during));
   check(during.guards.every((q) => q.state === 'post' && q.z > -6.5 && q.z < -4 && q.y < 0.5 && q.out > 0.95), 'her guards are in front of the stage, facing the house', JSON.stringify(during.guards));
+  // the house sits: the figures in the seats, and whoever was out there at places, in an empty seat (and stays in it)
+  check(await until(() => { const n = window.__dustin.npcs.find((q) => q.def.zone === 'house' && q.seated); return !!n && n.group.position.y < 0; }, null, 8000), 'whoever is in the house at places takes a seat');
+  const sat0 = await houseSeated();
+  check(sat0[0], 'during the show nobody in the house is on their feet: the figures in the seats sit, and so does whoever was out there', sat0[1]);
+  const seatOf = await E((id) => { const n = window.__dustin.npcs.find((q) => q.id === id); return n.seated && [n.seated[0], n.seated[1]]; }, goer);
+  // (at the last cue, as it goes to standby: where they are, and the house)
+  await E((id) => {
+    const g = window.__dustin, s = g.show;
+    const f = () => {
+      if (!s.on) return;
+      const c = s.cues[s.cues.length - 1];
+      if (c.state === 'wait') return requestAnimationFrame(f);
+      const n = g.npcs.find((q) => q.id === id);
+      window.__atLast = { seated: n.seated && [n.seated[0], n.seated[1]], pos: [n.pos.x, n.pos.z], y: n.group.position.y };
+    };
+    requestAnimationFrame(f);
+  }, goer);
   // and it stays cleared: somebody who walks on in the middle of it is sent home again
   await E(() => { const g = window.__dustin, n = g.npcs.find((q) => q.id === 'deb'); n.pos.set(3, 1, -11.5); });
   check(await until(() => { const g = window.__dustin, p = g.npcs.find((q) => q.id === 'deb').pos; return g.mode !== 'show' || p.z > -6.5; }, null, 8000) && (await stagePicture()).extras.length === 0, 'and anybody who wanders on mid-show is sent off again', JSON.stringify(await stagePicture()));
@@ -3787,6 +3814,10 @@ async function ending(browser) {
   check(show1.fake.length > 0 && show1.fake.every((l) => l !== 'green'), 'the cue light is never green on Other Dustin\'s "go"', JSON.stringify(show1.fake.slice(0, 12)));
   const clean = await E(() => { const g = window.__dustin; return { ...g.showResult, ach: !!g.save.achievements.go, flag: g.story.get('show') }; });
   check(clean.total === 16 && clean.on === 16 && clean.his === 0 && clean.wrong.length === 0 && clean.ach && clean.flag === 16, 'every cue on time is a clean show, and earns Go.', JSON.stringify(clean));
+  const atLast = await E(() => window.__atLast);
+  check(!!atLast && JSON.stringify(atLast.seated) === JSON.stringify(seatOf) && Math.hypot(atLast.pos[0] - seatOf[0], atLast.pos[1] - seatOf[1]) < 0.01 && atLast.y < 0, 'and at the last cue they are still in the same seat', JSON.stringify([seatOf, atLast]));
+  const letGo = await E((id) => { const g = window.__dustin, n = g.npcs.find((q) => q.id === id); return { seated: n.seated, y: +n.group.position.y.toFixed(2), state: n.state, crowd: g.wanted.crowdG.visible }; }, goer);
+  check(!letGo.seated && letGo.y >= 0 && letGo.state !== 'scripted' && !letGo.crowd, 'after the show they are let go, on their feet, and the house is empty again', JSON.stringify(letGo));
   // afterwards the guards go back to circling her (they catch up in their own time) and Kyle is let go
   const backToHer = () => until(() => { const g = window.__dustin, d = g.diva; return g.guards.every((q) => q.state === 'escort' && Math.hypot(q.pos.x - d.pos.x, q.pos.z - d.pos.z) < 2.5); }, null, 20000);
   check(await backToHer() && (await stagePicture()).kyle !== 'scripted', 'after the show her guards are circling her again, and Kyle is his own man', JSON.stringify(await stagePicture()));
@@ -4243,15 +4274,49 @@ async function presentation(browser) {
   await calm();
   await E(() => { const t = window.__dustin.save.story.theory; t.end = 'bit'; delete t.narrated; });
   check(await E(() => window.__dustin.narrator.due()), 'with the theory ended today, and no Narrator for that ending yet, he is due tonight');
-  const nStarted = await E(() => window.__dustin.hooks.theory.narrator('bit'));
+  const nStarted = await E(() => {
+    const g = window.__dustin, n = g.narrator;
+    if (!g.hooks.theory.narrator('bit')) return false;
+    // What the scene does, frame by frame, on its own clock: the red drop, the studio camera, the house, when the first
+    // line came, where the glance fell, the sixth line, Dustin's head before and during the last line, and the last shot.
+    const w = (window.__nar = { red: 0, redGone: false, cam: null, camMark: false, crowd: true, line0: null, glance: null, sixth: '', headBefore: 0, headLast: 0, end: null });
+    const last = n.lines.length - 1, head = g.player.model.parts.head, CAM = [0.25, -4.1];
+    const f = () => {
+      if (!n.on) return;
+      const rd = g.show.drop;
+      if (rd.visible && rd.position.y > 3.7 && rd.position.y < 10.5) w.red = Math.max(w.red, rd.position.y);
+      if (w.red && !rd.visible) w.redGone = true;
+      const cp = n.cam.position, atMark = Math.hypot(cp.x - CAM[0], cp.z - CAM[1]) < 0.01;
+      if (n.cam.visible && !w.cam) w.cam = { x: cp.x, z: cp.z, atMark };
+      if (w.cam && atMark) w.camMark = true;
+      w.crowd = w.crowd && g.wanted.crowdG.visible;
+      if (n.line >= 0 && w.line0 == null) w.line0 = n.t;
+      if (n.step === 'glance' && w.glance == null) w.glance = n.line;
+      if (n.line === 5) w.sixth = document.getElementById('subs').textContent;
+      if (n.line < last) w.headBefore = Math.max(w.headBefore, Math.abs(head.rotation.y));
+      else if (n.step !== 'black') {
+        w.headLast = Math.max(w.headLast, Math.abs(head.rotation.y));
+        const c = g.gfx.camera.position, e = head.matrixWorld.elements;
+        w.end = +Math.hypot(c.x - e[12], c.y - e[13], c.z - e[14]).toFixed(2);
+      }
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+    return true;
+  });
   check(nStarted && await until(() => window.__dustin.mode === 'narrator', null, 5000), 'the hook starts the Narrator from anywhere', nStarted);
   check(await until(() => window.__dustin.gfx.fx.grey >= 1, null, 180000), 'the colour goes: the grey amount reaches 1');
   const box = await E(() => { const g = window.__dustin, r = g.gfx.post.uniforms.uRes.value; return { tv: g.gfx.fx.tv, aspect: +((g.gfx.boxW() * r.x) / r.y).toFixed(3), subs: getComputedStyle(document.getElementById('subs')).width, meter: getComputedStyle(document.getElementById('meter')).display }; });
   check(box.tv >= 0.99 && Math.abs(box.aspect - 4 / 3) < 0.01 && box.meter === 'none', 'the picture is an old television\'s: a 4:3 box, and nothing on it but the subtitles', JSON.stringify(box));
-  check(await until(() => window.__dustin.narrator.t > 11, null, 120000), 'the camera has had time to leave him');
+  check(await until(() => window.__dustin.narrator.line === 0, null, 120000), 'the Narrator begins');
+  // (and until the fourth line, the shot is the wide one, from the house)
   const away = await E(() => { const g = window.__dustin, c = g.gfx.camera.position, p = g.player.pos; return { d: +Math.hypot(c.x - p.x, c.y - p.y - 1.8, c.z - p.z).toFixed(1), third: g.player.third, z: +c.z.toFixed(1) }; });
   check(away.d > 8 && away.third && away.z > -6.5, 'the camera is no longer his: it is out in the house, and he is in the shot', JSON.stringify(away));
-  check(await until(() => window.__dustin.narrator.line === 0, null, 120000), 'the Narrator begins');
+  const opening = await E(() => window.__nar);
+  check(opening.line0 != null && opening.line0 < 12, 'his first line comes once the picture has changed, at about ten seconds on the scene\'s clock (it was seventeen)', opening.line0);
+  check(opening.red > 3.7 && opening.redGone, 'the show\'s red drop flies out: it is seen above where it hung, then it is gone', JSON.stringify([opening.red, opening.redGone]));
+  check(!!opening.cam && !opening.cam.atMark && opening.cam.z > -2 && opening.camMark, 'the studio camera is pushed in from behind the shot to its mark, not switched on there', JSON.stringify([opening.cam, opening.camMark]));
+  check(opening.crowd && await E(() => window.__dustin.wanted.crowdG.visible), 'the house stays in its seats');
   const on = await E(() => {
     const g = window.__dustin, n = g.narrator, h = n.host.group.position;
     return { host: n.host.group.visible, at: [+h.x.toFixed(1), +h.y.toFixed(1), +h.z.toFixed(1)], drop: +n.drop.position.y.toFixed(2), dropOn: n.drop.visible, feed: n.feedOn, cam: n.cam.visible, subs: document.getElementById('subs').textContent };
@@ -4262,9 +4327,13 @@ async function presentation(browser) {
   await gsleep(0.5);
   await shot('30-narrator');
   await E(() => { window.__dustin.narrator.pace = 3; });
-  check(await until(() => window.__dustin.narrator.step === 'glance', null, 180000), 'after his last-but-one line he glances back at the drop');
+  check(await until(() => window.__dustin.narrator.step === 'glance', null, 180000) && (await E(() => window.__nar.glance)) === 4, 'after the fifth line ("He may be right.") he stops and glances back at the drop', await E(() => window.__nar.glance));
   await shot('31-narrator-glance');
   check(await until(() => window.__dustin.mode === 'ending' && !window.__dustin.narrator.on, null, 120000), 'then black, and the ending cards follow');
+  const closing = await E(() => window.__nar);
+  check(/The Narrator: Or he may simply be a man who has been awake since load-in\./.test(closing.sixth), 'the sixth line is the new one', closing.sixth);
+  check(closing.headBefore < 0.02 && closing.headLast > 0.2, 'Dustin does not turn his head before the last line, and on it he looks into the lens', JSON.stringify([closing.headBefore, closing.headLast]));
+  check(closing.end != null && closing.end < 2, 'the camera has pushed in on him: the shot ends close on his face', closing.end);
   const told = await E(() => { const g = window.__dustin; return { narrated: g.save.story.theory.narrated, grey: g.gfx.fx.grey, tv: g.gfx.fx.tv, dark: g.gfx.fx.dark, tvClass: document.body.classList.contains('tv') }; });
   check(JSON.stringify(told.narrated) === '["bit"]' && !told.grey && !told.tv && !told.dark && !told.tvClass, 'narrated holds "bit", and the picture is itself again', JSON.stringify(told));
   await cards();
