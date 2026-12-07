@@ -12,6 +12,8 @@ When you press START the game takes over the mouse, so moving it looks around. I
 | --- | --- |
 | W A S D, or the arrow keys | Walk |
 | Mouse | Look |
+| J and L (hold) | Turn left and right on the spot, without a mouse |
+| I and K (hold) | Look up and down, without a mouse |
 | Shift (hold) | Hurry |
 | Space | Jump |
 | C or left Ctrl (hold) | Duck |
@@ -25,6 +27,8 @@ When you press START the game takes over the mouse, so moving it looks around. I
 | 1, 2, 3, 4 | Pick a reply in a conversation |
 
 The first click after the game has let go of the mouse only takes the mouse back; it does not shove. If your browser will not hand over the mouse, hold the button and drag to look.
+
+The game plays from the keyboard alone: press Enter on START, turn with **J** and **L**, look down at something with **K** until the prompt names it, and press **E**. The arrow keys walk, the same as W A S D; they do not turn the view. A held look key turns at the same speed whatever the frame rate, and Look speed in Settings changes it.
 
 ## Phone
 

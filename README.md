@@ -294,7 +294,7 @@ time of day, and what that person must not give away yet. The story's own scenes
 
 | Desktop | Phone | Does |
 | --- | --- | --- |
-| W A S D, mouse | left stick, drag right side | Walk, look |
+| W A S D or arrows, mouse or I J K L | left stick, drag right side | Walk, look |
 | Shift / Space / C | JUMP, DUCK | Hurry / jump / duck |
 | Click or F | SHOVE | Shove, or throw what you are holding |
 | E | USE | Talk back, pick up, use, pet |

@@ -9,6 +9,8 @@ const R = 0.35;
 const STAND_H = 1.9; // collision height. His eyes are at 1.93 and doors are 2.05: he fits, his forehead does not.
 const CROUCH_H = 1.25;
 const EYE = 1.93;
+const KEY_TURN = 2.4; // radians a second while J or L is held: half a turn in about 1.3 s at the default look speed
+const KEY_TILT = 1.4; // and while I or K is held
 const _v = new THREE.Vector3();
 
 export class Player {
@@ -117,6 +119,18 @@ export class Player {
     else if (Math.random() < 0.5) G.hooks.dustinSays(pick(DUSTIN.bonks));
   }
 
+  /**
+   * Turn the view: by however far the mouse or look pad moved this frame, and, while a look key is held, at a
+   * steady rate per second of game time, so a held key turns as far at 30 frames a second as at 60. Look speed
+   * scales both. Invert flips the mouse only: I always looks up.
+   */
+  look(dt) {
+    const inp = this.input, d = inp.down, k = 0.0023 * settings.sens;
+    const turn = (d.turnL ? 1 : 0) - (d.turnR ? 1 : 0), tilt = (d.lookU ? 1 : 0) - (d.lookD ? 1 : 0);
+    this.yaw += -inp.lookX * k + turn * KEY_TURN * settings.sens * dt;
+    this.pitch = clamp(this.pitch - inp.lookY * k * (settings.invertY ? -1 : 1) + tilt * KEY_TILT * settings.sens * dt, -1.45, 1.45);
+  }
+
   update(dt) {
     const inp = this.input;
     const can = !this.locked;
@@ -124,11 +138,7 @@ export class Player {
     if (this.hop) return this.updateHop(dt);
 
     // look
-    if (can) {
-      const k = 0.0023 * settings.sens;
-      this.yaw -= inp.lookX * k;
-      this.pitch = clamp(this.pitch - inp.lookY * k * (settings.invertY ? -1 : 1), -1.45, 1.45);
-    }
+    if (can) this.look(dt);
 
     // crouch (hold)
     const wantCrouch = can && inp.down.crouch;
@@ -273,11 +283,7 @@ export class Player {
     h.t = Math.min(1, h.t + dt / 0.28);
     const k = h.t * h.t * (3 - 2 * h.t);
     // he can still look about while it happens
-    if (!this.locked) {
-      const s = 0.0023 * settings.sens;
-      this.yaw -= inp.lookX * s;
-      this.pitch = clamp(this.pitch - inp.lookY * s * (settings.invertY ? -1 : 1), -1.45, 1.45);
-    }
+    if (!this.locked) this.look(dt);
     this.pos.set(lerp(h.x, h.to[0], k), lerp(h.y, h.to[1], k) + Math.sin(k * Math.PI) * 0.25, lerp(h.z, h.to[2], k));
     if (h.t >= 1) {
       this.hop = null;

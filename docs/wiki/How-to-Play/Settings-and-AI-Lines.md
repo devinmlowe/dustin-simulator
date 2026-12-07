@@ -15,9 +15,9 @@ Everything on the Settings screen, what the optional AI lines change and how to 
 | --- | --- | --- |
 | Volume | Everything: music, sound effects and voices | 0.7 |
 | Music | The music only | 0.6 |
-| Look speed | How far the view turns for a given mouse move or drag (0.3 to 2.5) | 1 |
+| Look speed | How far the view turns for a given mouse move or drag, and how fast the look keys (I J K L) turn it (0.3 to 2.5) | 1 |
 | Robot voices (off = mumbling) | On: people speak with your browser's text-to-speech. Off: they mumble in beeps. Subtitles show either way | On |
-| Invert look up/down | Moving the mouse or dragging up looks down | Off |
+| Invert look up/down | Moving the mouse or dragging up looks down. I still looks up and K down | Off |
 | Expansion Pak (sharper picture) | Renders the picture at 480 lines instead of 240 | Off |
 | Let NPCs improvise new stupid things | The AI lines. See below | On |
 | Your OpenRouter key | Your own key for the AI lines. See below | Empty |
