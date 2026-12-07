@@ -130,7 +130,7 @@ The *Seen* ending ignores the tier. See [Endings](../Endings.md).
 
 ## Planned / ideas
 
-The design this was built from, and what is still to come around it (the inbox, complaints, the pre-read): [HR as a boss](../../Mechanics/Design-Notes/Email-and-HR-HR-Boss.md) in the design notes.
+The design this was built from: [HR as a boss](../../Mechanics/Design-Notes/Email-and-HR-HR-Boss.md) in the design notes. The pieces it named around HR (the inbox, complaints, the pre-read) are built: see [HR File System](../../Mechanics/HR-File-System.md) and [Email System](../../Mechanics/Email-System.md).
 
 ## Open questions
 
@@ -150,6 +150,7 @@ The design this was built from, and what is still to come around it (the inbox, 
 - [Marge](../Cast/Marge.md)
 - [Patience and Meltdowns](../../How-to-Play/Patience-and-Meltdowns.md)
 - [Story](../Story.md)
+- [Story: lines, flags and ending cards](../../Mechanics/Design-Notes/Email-and-HR-Story.md)
 - [Storylines](Storylines.md)
 - [The Day](../The-Day.md)
 - [The Dog Situation](The-Dog-Situation.md)

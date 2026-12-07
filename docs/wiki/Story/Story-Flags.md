@@ -95,6 +95,7 @@ See [Save Data](../Mechanics/Save-Data.md).
 ## Linked from
 
 - [Data Files](../Mechanics/Data-Files.md)
+- [Email System](../Mechanics/Email-System.md)
 - [Gets The Credit](Storylines/Gets-The-Credit.md)
 - [Mechanics](../Mechanics/Mechanics.md)
 - [Story](Story.md)

@@ -19,7 +19,7 @@ src/game/story.js and threads.js: acts, flags, thank-yous, and the repeating day
 - [Story Flags](../Story/Story-Flags.md)
 - [The Loop](../Story/The-Loop.md)
 - [Errand System](Errand-System.md)
-- [Email and HR: story](Design-Notes/Email-and-HR-Story.md): the lines, flags and ending cards the email and HR redesign adds, not built yet
+- [Email System](Email-System.md#story-hooks): the lines, flags and ending cards email adds
 
 <!-- backlinks:start -->
 ## Linked from

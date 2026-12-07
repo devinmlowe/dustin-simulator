@@ -233,11 +233,12 @@ Triage (reply, ignore, reply all), ignored email burning down, inbox zero, the b
 ## Linked from
 
 - [Data Files](../../Mechanics/Data-Files.md)
+- [Email System](../../Mechanics/Email-System.md)
 - [Endings](../Endings.md)
 - [Errands and the Notebook](../../How-to-Play/Errands-and-the-Notebook.md)
 - [Gets The Credit](Gets-The-Credit.md)
-- [HR as a boss: the file and the record](../../Mechanics/Design-Notes/Email-and-HR-HR-Boss.md)
 - [Sending email](../../Mechanics/Design-Notes/Email-and-HR-Sending.md)
+- [Story: lines, flags and ending cards](../../Mechanics/Design-Notes/Email-and-HR-Story.md)
 - [Storylines](Storylines.md)
 - [Talking to People](../../How-to-Play/Talking-to-People.md)
 - [The HR File](The-HR-File.md)

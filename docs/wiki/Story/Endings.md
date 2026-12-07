@@ -127,6 +127,7 @@ Getting through the day earns *Fine.* (the achievement). See [Achievements](../H
 - [Patience and Meltdowns](../How-to-Play/Patience-and-Meltdowns.md)
 - [Story](Story.md)
 - [Story Open Questions](Story-Open-Questions.md)
+- [Story: lines, flags and ending cards](../Mechanics/Design-Notes/Email-and-HR-Story.md)
 - [Storylines](Storylines/Storylines.md)
 - [The Casino](Storylines/The-Casino.md)
 - [The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md)

@@ -7,10 +7,15 @@ Reading costs rage, answering gives some back, and anything left unanswered
 *burns*: it bumps, its sender comes to find Dustin, and then something happens.
 Dustin can push back by sending email, but every send plants a reply that comes
 back later. HR becomes the day's recurring boss, and what it writes down (the
-**record**) decides the ending. Nothing here is built yet: this is the agreed
-design, issue by issue.
+**record**) decides the ending. This was the agreed design, issue by issue, and
+the game now does all but one detail of it.
 
-Status: **designed, not built** (December 2026). Tracking issue: #67.
+Status: **built**. Triage (#60), fuses (#61), pre-reads (#62), inbox zero, the
+big red key and Out of Office (#63), Compose (#64) and its four emails (#70,
+#71, #72, #73), HR as a boss (#57) and HR and the inbox (#58) all ship. How they
+work is on [Email System](../Email-System.md) and [HR File System](../HR-File-System.md);
+the one piece of the design not built is on [the inbox](Email-and-HR-Inbox.md#still-unbuilt).
+Tracking issue: #67.
 
 ## The principles
 
@@ -32,68 +37,34 @@ should say so.
 
 ## The map
 
-How the systems feed each other. Solid arrows are the main flow; dotted arrows
-are what comes back later.
-
-```mermaid
-flowchart LR
-  subgraph Office["Dustin's office"]
-    Q["Inbox queue<br/>(#60)"]
-    T["Triage<br/>Reply / Ignore / Reply All<br/>(#60)"]
-    PR["Pre-reads<br/>Read / Skip<br/>(#62)"]
-    C["Compose (F)<br/>(#64)"]
-    KEY["Big red key<br/>archive everything<br/>(#63)"]
-    SIGN["Door sign<br/>Out of Office<br/>(#63)"]
-  end
-
-  TH["Burning threads<br/>(#61)"]
-  V["Visit<br/>answer or brush off<br/>(#61)"]
-  CQ["Consequence<br/>(#61, or the send's own)"]
-  FILE["HR file<br/>decays<br/>(today + #57)"]
-  REC["HR record<br/>never decays<br/>(#57)"]
-  HR["HR presentation<br/>the boss<br/>(#57, #58)"]
-  END["Ending<br/>tier + cards"]
-  RAGE["Rage meter"]
-
-  Q --> T
-  Q --> PR
-  T -- "Ignore" --> TH
-  T -- "Reply" --> RAGE
-  T -- "Reply All" --> FILE
-  C -. "every send" .-> TH
-  KEY -- "threads go dark" --> TH
-  SIGN --> FILE
-  TH --> V --> CQ
-  CQ --> FILE
-  CQ --> END
-  FILE --> REC
-  FILE -- "4 marks: HR looks<br/>5: HR finds him" --> HR
-  HR --> REC
-  HR -- "sitting burns a notch" --> TH
-  REC -- "tier, review" --> END
-  PR -.-> HR
-```
+How the systems feed each other, as built: [Email System](../Email-System.md#the-map).
 
 ## The pieces
 
-| Issue | Title (short) | Kind | Page |
-| --- | --- | --- | --- |
-| #60 | Triage: reply, ignore, or reply all | foundation | [inbox](Email-and-HR-Inbox.md) |
-| #61 | Fuses: follow-up, visit, consequence | foundation | [threads](Email-and-HR-Threads.md) |
-| #62 | Pre-reads: the agenda and the HR pre-read | feature | [inbox](Email-and-HR-Inbox.md) |
-| #63 | Inbox zero, the big red key, Out of Office | feature | [inbox](Email-and-HR-Inbox.md) |
-| #64 | Compose: E reads, F sends, sending begets email | foundation | [sending](Email-and-HR-Sending.md) |
-| #70 | Ask Kyle for a favour | send | [sending](Email-and-HR-Sending.md) |
-| #71 | Can this be an email? (the meeting) | send | [sending](Email-and-HR-Sending.md) |
-| #72 | Forward to Other Dustin (he says YES) | send | [sending](Email-and-HR-Sending.md) |
-| #73 | Complain to HR about someone else | send | [sending](Email-and-HR-Sending.md), [hr](Email-and-HR-HR-Boss.md) |
-| #57 | HR as a boss: the record, the quiz, the review | foundation | [hr](Email-and-HR-HR-Boss.md) |
-| #58 | Escaping HR costs no email; sitting does | fix | [hr](Email-and-HR-HR-Boss.md), [threads](Email-and-HR-Threads.md) |
+| Issue | Title (short) | Kind | Built in | Described on |
+| --- | --- | --- | --- | --- |
+| #60 | Triage: reply, ignore, or reply all | foundation | `src/game/office.js` | [Email System](../Email-System.md#triage) |
+| #61 | Fuses: follow-up, visit, consequence | foundation | `src/game/fuses.js` | [Email System](../Email-System.md#fuses) |
+| #62 | Pre-reads: the agenda and the HR pre-read | feature | `src/game/prereads.js` | [Email System](../Email-System.md#pre-reads) |
+| #63 | Inbox zero, the big red key, Out of Office | feature | `src/game/office.js` | [Email System](../Email-System.md#inbox-zero-the-big-red-key-the-sign) |
+| #64 | Compose: E reads, F sends, sending begets email | foundation | `src/game/outbox.js` | [Email System](../Email-System.md#sending) |
+| #70 | Ask Kyle for a favour | send | `OUTBOX` `kyle` | [Email System](../Email-System.md#sending) |
+| #71 | Can this be an email? (the meeting) | send | `OUTBOX` `meet` | [Email System](../Email-System.md#sending) |
+| #72 | Forward to Other Dustin (he says YES) | send | `OUTBOX` `od` | [Email System](../Email-System.md#sending) |
+| #73 | Complain to HR about someone else | send | `OUTBOX` `hr`, `src/game/wanted.js` | [Email System](../Email-System.md#sending), [HR File System](../HR-File-System.md) |
+| #57 | HR as a boss: the record, the quiz, the review | foundation | `src/game/wanted.js` | [HR File System](../HR-File-System.md) |
+| #58 | Escaping HR costs no email; sitting does | fix | `src/game/wanted.js`, `src/game/office.js` | [Email System](../Email-System.md#hrs-presentation-and-the-inbox) |
 
-## Build order
+The pages that held each piece's design ([inbox](Email-and-HR-Inbox.md),
+[threads](Email-and-HR-Threads.md), [sending](Email-and-HR-Sending.md),
+[HR](Email-and-HR-HR-Boss.md), [economy](Email-and-HR-Economy.md),
+[story](Email-and-HR-Story.md)) now keep only what is left unbuilt.
 
-Arrows point from a blocker to what it unblocks (GitHub's "blocked by" links
-are the source of truth). #57 and #60 can start at once.
+## The design's proposed order
+
+The order the pieces were planned to be built in, kept as a record of the
+design, not as work outstanding: all of it is built. Arrows point from a
+blocker to what it unblocked (GitHub's "blocked by" links).
 
 ```mermaid
 flowchart TD
@@ -124,11 +95,11 @@ flowchart TD
   I64 --> I73
 ```
 
-## Words used on these pages
+## Words used here
 
 | Word | Meaning |
 | --- | --- |
-| **Important email** | One from #60's `IMPORTANT` list: a request from a named colleague. Only these are triaged and burn. |
+| **Important email** | One from #60's `IMPORTANT` list: a request from a named colleague. Only these, and the threads other systems make, are triaged and burn. |
 | **Thread** | An important email that is open: ignored, or created by a send. It has a fuse. |
 | **Notch, step** | A fuse burns a notch per office exit; a few notches make a step (follow-up, visit, consequence). An act change moves a whole step. |
 | **Dark** | A thread archived by the big red key: out of the queue and the count, still burning. |
@@ -142,5 +113,6 @@ flowchart TD
 ## Linked from
 
 - [Design Notes](Design-Notes.md)
+- [Email System](../Email-System.md)
 - [Mechanics](../Mechanics.md)
 <!-- backlinks:end -->
