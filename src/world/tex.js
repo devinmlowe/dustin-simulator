@@ -598,8 +598,17 @@ export function bodyTexture(look, { dustin = false } = {}) {
     g.fillStyle = dustin ? '#5a3a1e' : tone(pants, 0.55); g.fillRect(0, 47, 64, 4);
     g.fillStyle = '#d8b24a'; g.fillRect(FX - 2, 47, 4, 4);
     g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(FX - 0.5, 52, 1.2, 12); // the fly, the seam
-    // collar: an open neck with a bit of skin, lapels either side
-    const neck = look.extra === 'scarf' || dustin ? null : look.skin;
+    // collar: an open neck with a bit of skin, lapels either side (a suit has a shirt and tie in there instead)
+    const neck = look.extra === 'scarf' || look.extra === 'suit' || dustin ? null : look.skin;
+    if (look.extra === 'suit') {
+      // narrow lapels, a white shirt front, a thin dark tie, and a pocket square
+      g.fillStyle = '#e8e6e0'; g.beginPath(); g.moveTo(FX - 6, 0); g.lineTo(FX, 22); g.lineTo(FX + 6, 0); g.fill();
+      g.fillStyle = '#0c0c10'; g.fillRect(FX - 1, 2, 2, 22); g.fillRect(FX - 1.5, 1, 3, 3);
+      g.strokeStyle = tone(shirt, 1.8); g.lineWidth = 1;
+      g.beginPath(); g.moveTo(FX - 7, 0); g.lineTo(FX - 1, 24); g.moveTo(FX + 7, 0); g.lineTo(FX + 1, 24); g.stroke();
+      g.fillStyle = tone(shirt, 1.6); for (const y of [30, 37]) g.fillRect(FX - 0.8, y, 1.6, 1.6);
+      g.fillStyle = '#e8e6e0'; g.fillRect(FX + 7, 15, 4, 2);
+    }
     if (neck) {
       g.fillStyle = neck; g.beginPath(); g.moveTo(FX - 5, 0); g.lineTo(FX, 9); g.lineTo(FX + 5, 0); g.fill();
       g.strokeStyle = tone(shirt, dark ? 1.6 : 0.72); g.lineWidth = 1.6;

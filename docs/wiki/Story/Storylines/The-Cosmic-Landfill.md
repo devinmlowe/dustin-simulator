@@ -2,7 +2,7 @@
 
 # The Cosmic Landfill
 
-> **Partly built.** This storyline was designed and agreed with the owner on 7 December 2026. Built so far: the presentation at The Dead Mic and its two endings (the climax, built first so that it can be filmed). The thread that leads to it is not built yet, so for now the presentation is reached only through a hook. The GitHub issues that build it are the source of truth; as each one merges, move its part of this page out of **Planned / ideas** and into the sections above it, and cite the source files.
+> **Partly built.** This storyline was designed and agreed with the owner on 7 December 2026. Built so far: the presentation at The Dead Mic and its two endings (the climax, built first so that it can be filmed), and the Narrator after the show. The thread that leads to it is not built yet, so for now the presentation is reached only through a hook. The GitHub issues that build it are the source of truth; as each one merges, move its part of this page out of **Planned / ideas** and into the sections above it, and cite the source files.
 
 **Summary (spoiler-free):** Dustin starts to notice that some things about the Plimpton Civic Playhouse do not add up. If the player lets him, he builds a theory. It is optional, it fits in one day, and it is his.
 
@@ -13,7 +13,7 @@
 | Spans | Morning (the seed) → evening (the presentation) → after the show |
 | Notebook title | *THE THEORY* |
 | Thank-you | No: it is outside the five who can notice, and does not count toward *Seen* |
-| Sources | `src/game/theory.js` (the scene); `THEORY` and the theory cards in `ENDING`, `src/data/cast.js`; `story.theory`, `src/game/story.js`; the poses `push`, `theory` and `horizon` in `poseHumanoid()`, `src/game/models.js`; the pull (`uPull`) in `src/engine/gfx.js`; the achievements in `ACH`, `src/game/rules.js`; Lou's reply in `renderReply()`, `src/game/dialogue.js`; the jukebox in `src/world/map.js` |
+| Sources | `src/game/theory.js` (the scene); `src/game/narrator.js` (after the show), `NARRATOR` in `src/data/cast.js`, the grey and the old television (`uGrey`, `uTv`) in `src/engine/gfx.js`, `afterBows()` in `src/main.js`, the poses `host` and `glance`; `THEORY` and the theory cards in `ENDING`, `src/data/cast.js`; `story.theory`, `src/game/story.js`; the poses `push`, `theory` and `horizon` in `poseHumanoid()`, `src/game/models.js`; the pull (`uPull`) in `src/engine/gfx.js`; the achievements in `ACH`, `src/game/rules.js`; Lou's reply in `renderReply()`, `src/game/dialogue.js`; the jukebox in `src/world/map.js` |
 
 ## How it starts
 
@@ -21,6 +21,7 @@
 <summary>Spoiler: how the presentation is reached</summary>
 
 - **Through Lou.** Once `save.story.theory.stage` is 4 or more, and the theory has not been presented today, Lou's replies include **"Lou. I need to present something."** Dustin says it and goes to get the board. Nothing in the game sets the stage yet: the thread that builds the theory is still to come.
+- **After the show.** On the night of an ending, the Narrator follows the bows by himself (see **Beats**). `G.hooks.theory.narrator(end)` starts him from anywhere, for the smoke run and for filming (`npm run film -- --scene=narrator --end=landfill`).
 - **Through the hook.** `G.hooks.theory.present()` starts the scene from anywhere (not during a meltdown, the show or a minigame): for the smoke run, and for filming it (`npm run film`: [Filming Cutscenes](../../Mechanics/Filming-Cutscenes.md)). Nothing is locked; the player simply has not been told.
 
 </details>
@@ -43,6 +44,25 @@ The finished board: pinned sheets, each painted on a 64-pixel canvas, reading *W
 
 </details>
 
+<details>
+<summary>Spoiler: after the show, the Narrator</summary>
+
+On the night the theory reached an ending, if that ending has not had him before (`theory.narrated`), he follows the show, in place of Marge's show report; the ending cards still follow him. If the show was skipped ("Straight to the bows."), he follows the bows. Its clock is the scene's own, like the presentation's; a press skips it after its first two seconds, as it does the report.
+
+1. **The bows.** The last cue runs as usual and the cast bows into the light, but the blackout does not come: the three pools stay amber.
+2. **The colour goes,** over eight seconds, from the edges of the frame in, one family of hues at a time: blues and greens, then reds, and last the bright warm amber of the stage light, which holds a beat alone. It is done on the post-process shader (`uGrey`), before the 5-bit dither, so the grey is banded and grainy like everything else.
+3. **The frame becomes an old television** over the same seconds (`uTv`): the picture closes in to a 4:3 box, cropped, never squashed, with corners rounded to about a sixth of its height, edges that bow outward like a tube face, a thin grey bezel, darker corners and a faint glare. On a screen narrower than 4:3 it keeps the width and gets only the corners, bezel and glare. The HUD goes; the subtitles stay, inside the box.
+4. **The camera leaves Dustin.** It lifts out of his eyes at the desk, pulls back and turns to a fixed place in the house, and he is in the shot: at the desk, headset on, facing the stage.
+5. **The Narrator enters** from behind the stage-right curtain, walks downstage of the actors into their light, and turns to camera: a dark narrow suit, a thin tie, a cigarette with a wisp of smoke (pose `host`).
+6. **The drop flies in** behind them, and shows the feed of a period studio camera on a tripod at the front of the house, its operator behind it on headset and its red tally light lit, in the shot throughout. The feed is real video feedback: every frame the scene is drawn once more from that camera (rolled 9 degrees) into a 384 by 240 picture, with the drop showing the previous one, then put through a tube (grey, a little fainter each time round, a jitter on each scanline, every other line darker, bright things trailing, a little noise). The result is a spiral tunnel of the Narrator inside the Narrator.
+7. **The monologue,** to camera, one line to a subtitle (`NARRATOR.lines`). On a first day the second line is "A man who lived one opening night, and noticed." Dustin does not react, except to look at the camera once, on "over commits to the bit".
+8. **The glance.** After that line the Narrator looks back at the drop (pose `glance`). The feed is a frame late at each level, so each copy of him in the tunnel looks back after the one in front of it. Then the last line.
+9. **Black.** A full fade from the grey, then the ending cards, and after them the next morning (no report tonight).
+
+The studio camera stands on the house floor just in front of the first row, slightly right of centre, lens at an operator's eye: large in the lower right of the shot, with the drop filling most of its view, so the tunnel reads as a spiral. Where exactly is to tune by eye.
+
+</details>
+
 ## Branches and outcomes
 
 <details>
@@ -55,6 +75,8 @@ The finished board: pinned sheets, each painted on a 64-pixel canvas, reading *W
 
 The cards are written ahead of every other competing card, so they are always among the four shown. See [Endings](../Endings.md).
 
+After the show, the Narrator's last line follows the ending: after *The Bit*, "Either way, strike is at nine."; after *Cosmic Landfill*, "And the archive runs at midnight. Either way, strike is at nine."
+
 </details>
 
 ## Effects on other storylines
@@ -64,6 +86,7 @@ The cards are written ahead of every other competing card, so they are always am
 
 - **Lou** offers the presentation as a reply at stage 4, and pours the usual after the bit.
 - **Endings:** the theory's cards outrank every other competing card on the day it is presented.
+- **Marge:** on the night of a new ending, the Narrator takes the place of her show report. The next day, ahead of anything else she says: "Someone else was on my stage after the bows. He smoked. It is in the report."
 
 Summarised in [Interactions](../Interactions.md).
 
@@ -78,6 +101,8 @@ Summarised in [Interactions](../Interactions.md).
 | --- | --- | --- |
 | `save.story.theory.stage` | 0 to 4 | How far the theory has got. Carries over from day to day. At 4 Lou can be asked. Nothing sets it yet. |
 | `save.story.theory.end` | `bit` \| `landfill` | How the presentation ended today. Cleared by a new day. |
+| `save.story.theory.narrated` | a list of `bit`, `landfill` | The endings the Narrator has followed. Each gets him once. Carries over. |
+| `save.story.theory.stranger` | a number of endings | Set when he has been on (to how many days had ended then); Marge's line clears it on a later day. |
 
 Also in [Story Flags](../Story-Flags.md).
 
@@ -242,29 +267,7 @@ Afterwards the loop goes on. THE THEORY keeps its evidence and gains a last line
 <details>
 <summary>Spoiler: after the show (the Narrator)</summary>
 
-On the night one of these endings is reached, once, in place of Marge's show report:
-
-1. **The bows.** The last cue runs as usual. The blackout does not come.
-2. **The colour goes,** the reverse of a film that opens a door from sepia into colour. It drains from the edges of the frame in, over about eight seconds, one family of hues at a time: blues and greens, then reds, and last the warm amber of the stage light on the actors, which holds for a beat alone. The 5-bit dither stays on, so the grey is the cartridge's own.
-3. **The frame becomes an old television.** While the colour drains, the full-screen picture closes in to a 4:3 box, cropped rather than squashed. The corners round off and the edges bow outward like a tube face; a thin bezel, dark corners and a faint glare come in with it.
-4. **The camera leaves Dustin.** The view lifts out of his eyes at the stage manager's desk, pulls back and turns, so that he is in the frame, headset on, facing the stage.
-5. **The Narrator enters** from the side of the stage: a 1960s television host in a dark narrow suit and thin tie, a cigarette between two fingers. He walks into the light where the actors were and turns to camera. Dustin stays in shot behind him.
-6. **The drop flies in** behind them. A period studio camera on a tripod stands at the front of the house, operator behind it, tally light on, in shot throughout. It is pointed at the drop, and the drop shows its feed: real video feedback, a spiral tunnel of the Narrator inside the Narrator, with scanlines and tube persistence.
-7. **The monologue,** to camera. Dustin looks at the camera once, on "over commits to the bit".
-8. **The glance.** The Narrator glances back at the drop, and each copy of him in the feed glances back a frame later than the one in front of it.
-9. **Black.** Then the credit card.
-
-First draft of the monologue (original text):
-
-> Consider one Dustin. Technical director. Six foot five, in a world built to six foot four. A man who has lived the same opening night some number of times, and on this one, noticed. He went looking for the edge of the world and found it painted on a ring. He found the error messages, and read them. He built a board, ran string between the facts, and reached the only conclusion available to a reasonable man in an unreasonable building.
->
-> Our Dustin believes he is in a simulation. He may be right. Or he may simply be a man who over commits to the bit.
->
-> Either way, strike is at nine.
-
-The last paragraph changes with the ending: after *Cosmic Landfill*, "...and the archive runs at midnight. Either way, strike is at nine."; after *Struck at Nine*, "Every set is a world somebody built and somebody strikes. This one was well lit."
-
-The next day Marge mentions it: "Someone else was on my stage after the bows. He smoked. It is in the report."
+*(Built: see **Beats**, "after the show, the Narrator". Still to come: the last paragraph after *Struck at Nine*, which comes with the ghost light's ending: "Every set is a world somebody built and somebody strikes. This one was well lit.")*
 
 </details>
 
@@ -283,7 +286,7 @@ The next day Marge mentions it: "Someone else was on my stage after the bows. He
 
 ## Open questions
 
-- Where the studio camera stands: close to the Narrator (large in shot, the tunnel swirls off to one side) or further back (a rounder spiral, a smaller camera). To tune when it is built.
+- Where the studio camera stands: built at the front of the house, near enough to be large in the shot (see **Beats**). The owner may move it.
 
 </content>
 

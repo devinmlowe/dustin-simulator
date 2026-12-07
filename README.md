@@ -104,6 +104,14 @@ which, in its ending cards and a hidden achievement. Nothing in the game builds 
 scene is started with `__dustin.hooks.theory.present()` from the browser console (`src/game/theory.js`, `THEORY`
 in `src/data/cast.js`).
 
+On the night the theory reaches one of its endings, the show does not end in a blackout, once for each ending.
+The colour drains out of the picture, the screen closes in to an old 4:3 television with round corners, and the
+camera leaves Dustin's eyes to find him at the desk. A host from an older kind of television walks on, turns to
+camera and closes the episode, while the drop behind him shows a studio camera's own feed: real video feedback,
+a spiral of him inside himself, each copy a frame behind the one in front. He is that night's show report, and
+the next day Marge has a word about him. `__dustin.hooks.theory.narrator('bit')` starts him from anywhere
+(`src/game/narrator.js`, `NARRATOR` in `src/data/cast.js`).
+
 With AI lines on, an improvised line is told where the day stands (`BRIEF` in `src/data/cast.js`): the
 time of day, and what that person must not give away yet. The story's own scenes are never improvised.
 - **Floating arrows** over anything worth walking up to: gold for a job on the list (it goes

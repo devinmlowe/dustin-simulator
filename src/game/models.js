@@ -287,7 +287,7 @@ export function setLayer(obj, layer) {
 /** The poses a stage picture can ask for (SHOW.cues in src/data/cast.js), and the two a wrong cue gets (SHOW.react). */
 export const POSES = ['still', 'talk', 'sad', 'jazz', 'reach', 'present', 'bow', 'look', 'duck'];
 
-/** Pose the limbs. mode: 'idle' | 'walk' | 'talk' | 'tpose' | 'sad' | 'jazz' | 'still' | 'reach' | 'present' | 'bow' | 'look' | 'duck', and Dustin's own: 'push' | 'theory' | 'horizon' (src/game/theory.js) */
+/** Pose the limbs. mode: 'idle' | 'walk' | 'talk' | 'tpose' | 'sad' | 'jazz' | 'still' | 'reach' | 'present' | 'bow' | 'look' | 'duck', Dustin's own: 'push' | 'theory' | 'horizon' (src/game/theory.js), and the Narrator's: 'host' | 'glance' (src/game/narrator.js) */
 export function poseHumanoid(h, mode, t, amt = 1) {
   const P = h.parts;
   const s = Math.sin(t), c = Math.cos(t);
@@ -381,6 +381,22 @@ export function poseHumanoid(h, mode, t, amt = 1) {
     P.armR.rotation.set(-0.6, 0, 3.6);
     P.torso.rotation.x = -0.04;
     P.head.rotation.set(0.12 + Math.sin(t * 0.6) * 0.03, 0, 0);
+  } else if (mode === 'host') {
+    // to camera: weight on one leg, a slight lean, the cigarette hand up by the chest, the other hand in a pocket
+    P.legL.rotation.set(0, 0, -0.05);
+    P.legR.rotation.set(0.06, 0, 0.1);
+    P.armR.rotation.set(-0.95 + Math.sin(t * 0.4) * 0.04, 0, -0.42);
+    P.armL.rotation.set(0.16, 0, 0.1);
+    P.torso.rotation.set(0.02, 0, -0.045);
+    P.head.rotation.set(0.04, 0, 0.05 + Math.sin(t * 0.3) * 0.015);
+  } else if (mode === 'glance') {
+    // a look back over his shoulder, at the drop, and nothing else moves
+    P.legL.rotation.set(0, 0, -0.05);
+    P.legR.rotation.set(0.06, 0, 0.1);
+    P.armR.rotation.set(-0.95, 0, -0.42);
+    P.armL.rotation.set(0.16, 0, 0.1);
+    P.torso.rotation.set(0.02, 0.38 * amt, -0.045);
+    P.head.rotation.set(0.04, 1.55 * amt, 0.05);
   } else if (mode === 'bow') {
     P.legL.rotation.set(0, 0, 0);
     P.legR.rotation.set(0, 0, 0);

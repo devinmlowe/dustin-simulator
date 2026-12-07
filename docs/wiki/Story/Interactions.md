@@ -21,7 +21,7 @@ Read across: the row storyline **affects** the column storyline. A blank cell me
 | **[The Production Meeting](Storylines/The-Production-Meeting.md)** | | P1 | | | | | | | | P2 | |
 | **[The HR File](Storylines/The-HR-File.md)** | | H1 | | | | | | | | H2 | |
 | **[Errand Catalogue](Storylines/Errand-Catalogue.md)** | | E1 | | | E2 | | E3 | | | E4 | |
-| **[The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md)** | | | X1 | | | | | | | X2 | X3 |
+| **[The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md)** | | X4 | X1 | | | | | | | X2 | X3 |
 | **Talking to Marge** | | | | | | | | | T1 | | |
 
 </details>
@@ -87,6 +87,7 @@ Read across: the row storyline **affects** the column storyline. A blank cell me
 - **X1 → Lou.** At `theory.stage` 4 Lou's replies include "Lou. I need to present something.", which starts the presentation. Finishing the quote gets Dustin the usual (and *The Usual*), on the house, the same as asking for it.
 - **X2 → endings.** `theory.end = bit` adds three cards, `landfill` two, all at priority 4 and written before every other competing card, so they are always shown.
 - **X3 → next day.** `theory.stage` carries over; `theory.end` does not. After "That's it." the picture stays a little pulled for the rest of the day, not the next.
+- **X4 → Marge.** On the night of an ending that has not had the Narrator, he takes the stage after the bows, in place of Marge's show report (the ending cards still follow). The next day, ahead of anything else she says, Marge: "Someone else was on my stage after the bows. He smoked. It is in the report."
 
 ### Talking to Marge
 
