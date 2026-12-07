@@ -95,7 +95,7 @@ export const ui = {
     }
   },
 
-  toast(title, sub = '', kind = '') {
+  toast(title, sub = '', kind = '', ms = 0) {
     const d = document.createElement('div');
     d.className = 'toast ' + kind;
     d.textContent = title;
@@ -107,7 +107,21 @@ export const ui = {
     this.el.toasts.append(d);
     const phone = document.body.classList.contains('touch');
     while (this.el.toasts.children.length > (phone ? 2 : 3)) this.el.toasts.firstChild.remove();
-    setTimeout(() => d.remove(), phone ? 3800 : 5000);
+    setTimeout(() => d.remove(), ms || (phone ? 3800 : 5000));
+  },
+
+  /** Read out by a screen reader, where focus is: nothing moves, nothing waits for an answer. */
+  announce(text) {
+    const a = document.getElementById('announce');
+    a.textContent = '';
+    requestAnimationFrame(() => { a.textContent = text; }); // emptied first, so the same words twice are still read twice
+  },
+
+  /** The browser refused a save (src/state.js onSaveRefused): said once a session, and play goes on. */
+  saveRefused() {
+    const sub = 'Your browser is not letting the game save. Play on, but anything new is lost when the page reloads.';
+    this.toast('NOT SAVED', sub, 'bad', 12000);
+    this.announce('Not saved. ' + sub);
   },
 
   /** The errand on screen: its name, what to do, and which way (ang: radians clockwise from straight ahead; null for nowhere in particular). */
@@ -334,16 +348,19 @@ export const ui = {
     });
     this.el['llm-status'].textContent = llmStatus();
     let armed = false;
-    const reset = document.getElementById('btn-reset');
+    const reset = document.getElementById('btn-reset'), resetStatus = document.getElementById('reset-status');
     reset.addEventListener('click', () => {
       if (!armed) {
         armed = true;
         reset.textContent = 'REALLY ERASE?';
+        resetStatus.textContent = '';
         setTimeout(() => { armed = false; reset.textContent = 'ERASE SAVE'; }, 3000);
         return;
       }
-      onReset();
-      reset.textContent = 'ERASED';
+      // what this erase came to, whatever was said about saving before it
+      const ok = onReset();
+      reset.textContent = ok ? 'ERASED' : 'NOT ERASED';
+      resetStatus.textContent = ok ? 'Save erased.' : 'Your browser would not let the game change the save, so nothing was erased. Your old save is still there.';
     });
   },
 

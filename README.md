@@ -326,6 +326,12 @@ time of day, and what that person must not give away yet. The story's own scenes
   to pin it.
 - Synthesised 90s-console music and sound effects, generated in code. No audio files.
 - Optional AI improvisation for NPC lines (see below). The game is complete without it.
+- The game saves as you go, in the browser. If the browser will not let it (a private
+  window, storage turned off, a full disk), the first save that fails says **NOT SAVED**,
+  once, and a screen reader reads it out: play goes on, but anything new is gone on a
+  reload. **ERASE SAVE** in Settings says what its own attempt came to: **ERASED** only
+  when the empty save was stored, and **NOT ERASED**, with the old save left as it was, when
+  it was not.
 
 ## Controls
 
