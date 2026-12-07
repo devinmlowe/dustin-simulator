@@ -2,9 +2,16 @@
 
 # Endings
 
-**Spoiler-free:** Call places at Marge's desk (stage left) in the evening with 10 listed jobs done, and Dustin runs the show on headset (see [Games in the Game](../How-to-Play/Games-in-the-Game.md); from the second day he can go straight to the bows). Then the day ends in a run of cards about the day you had. A press moves to the next card. After the cards, Marge reads the show report in Dustin's office. Then the same day starts again: see [The Loop](The-Loop.md).
+**Spoiler-free:** Call places at Marge's desk (stage left) in the evening with 10 listed jobs done, and Dustin runs the show on headset (see [Games in the Game](../How-to-Play/Games-in-the-Game.md); from the second day he can go straight to the bows). Then the day ends in a run of cards about the day you had. A press moves to the next card. After the cards, Marge reads the show report in Dustin's office (on one night in a while, somebody else has already given it). Then the same day starts again: see [The Loop](The-Loop.md).
 
-Sources: `ENDING`, `showCard()`, `TIERS`, `THANKS`, `SEEN` and `REPORT` in `src/data/cast.js`; `OUTBOX` (`cards`) in `src/data/missions.js` and `outbox.cards()` in `src/game/outbox.js`; `callPlaces()`, `endingLines()`, `startEnding()` and `endEnding()` in `src/main.js`; `src/game/report.js`.
+Sources: `ENDING`, `showCard()`, `TIERS`, `THANKS`, `SEEN` and `REPORT` in `src/data/cast.js`; `OUTBOX` (`cards`) in `src/data/missions.js` and `outbox.cards()` in `src/game/outbox.js`; `callPlaces()`, `afterBows()`, `endingLines()`, `startEnding()` and `endEnding()` in `src/main.js`; `src/game/report.js`; `src/game/narrator.js`.
+
+<details>
+<summary>Spoiler: the night the theory ends</summary>
+
+On a day [The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md) reached an ending (`theory.end`) that has not had him before, the Narrator takes the stage after the bows, before the cards: the colour drains out, the picture becomes an old television, and he closes the episode to camera. Then black, then the cards as usual. He is that night's show report: after the cards, the next morning comes straight away. Once per ending (`theory.narrated`); on a later night with the same ending, the curtain call and Marge's report are as usual.
+
+</details>
 
 ## How the cards are chosen
 

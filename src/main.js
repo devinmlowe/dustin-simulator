@@ -45,12 +45,14 @@ import { casino } from './game/casino.js';
 import { show } from './game/show.js';
 import { report } from './game/report.js';
 import { theory } from './game/theory.js';
+import { narrator } from './game/narrator.js';
 import { wanted, TROUBLE } from './game/wanted.js';
 
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
 let gfx, phys, input, sound, voice, player, props, mini, cat, pigeons, rats, traffic, mirror, world, beacons, attract;
 let hvacAt = -99, hintT = 0;
 const _cam = new THREE.Vector3(), _mood = { sky: [0, 0, 0], ground: [0, 0, 0], key: [0, 0, 0], dir: [0, 1, 0], fog: [0, 0, 0], near: 16, far: 120 };
+const _warm = new THREE.Color(1.0, 0.62, 0.26); // the amber of the bows' light
 let last = 0, modeAt = 0, target = null, shoveCd = 0, sighCd = 0, llmT = 0, ghostT = 20, smooth = 0, mapT = 0, mapView = null, hemi = null, sun = null;
 
 // tiny scheduler so "after he finishes talking" survives pausing
@@ -180,7 +182,7 @@ async function boot() {
   errands.init();
   threads.init();
   G.threads = threads;
-  G.hooks.storyLine = (npc) => threads.lineFor(npc) || office.lineFor(npc) || outbox.lineFor(npc) || casino.lineFor(npc);
+  G.hooks.storyLine = (npc) => narrator.margeLine(npc) || threads.lineFor(npc) || office.lineFor(npc) || outbox.lineFor(npc) || casino.lineFor(npc);
   G.hooks.act.push((n) => { for (const p of G.npcs) p.applyAct(n); });
   for (const p of G.npcs) p.applyAct(story.act);
   G.casino = casino;
@@ -192,7 +194,8 @@ async function boot() {
   G.report = report;
   G.theory = theory;
   // the presentation, from anywhere: Lou's reply calls it, and so do the smoke run and anybody filming it
-  G.hooks.theory = { present: () => theory.present(), ready: () => theory.ready() };
+  G.hooks.theory = { present: () => theory.present(), ready: () => theory.ready(), narrator: (end) => narrator.start(end || story.theory.end, startEnding) };
+  G.narrator = narrator;
   G.hooks.act.push(timeOfDay);
   G.hooks.lightAt = (...a) => [...lightAt(...a)]; // and what the light is doing, for the smoke run
   G.hooks.now = () => ({ ...NOW });
@@ -242,7 +245,8 @@ function wireUi() {
   on('btn-pause-feedback', () => ui.openFeedback('pause'));
   on('btn-resume', resume);
   on('btn-pause-cam', () => { player.setThird(!player.third); sound.sfx('blip'); resume(); });
-  on('btn-ending', () => report.start(endEnding)); // after the credits, the show report; then the morning
+  // after the credits, the show report; then the morning. (Not on a night the Narrator had the stage: he was the report.)
+  on('btn-ending', () => { if (narrator.tonight) { narrator.tonight = false; endEnding(); } else report.start(endEnding); });
   // any press on the ending moves it along a card
   ui.el['ending-text'].parentElement.addEventListener('pointerdown', (e) => { if (e.target.id !== 'btn-ending' && G.endingSkip) G.endingSkip(); });
   addEventListener('keydown', (e) => { if (G.mode === 'ending' && G.endingSkip && !e.repeat && (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE')) G.endingSkip(); });
@@ -298,6 +302,7 @@ function setMood(dt, snap = false) {
   hemi.color.setRGB(c.sky[0], c.sky[1], c.sky[2]);
   hemi.groundColor.setRGB(c.ground[0], c.ground[1], c.ground[2]);
   sun.color.setRGB(c.key[0], c.key[1], c.key[2]);
+  if (G.warmKey) { sun.color.lerp(_warm, G.warmKey * 0.75); hemi.color.multiplyScalar(1 - 0.35 * G.warmKey); } // the bows' amber, for the Narrator
   sun.position.set(_cam.x + c.dir[0] * 40, _cam.y + c.dir[1] * 40, _cam.z + c.dir[2] * 40);
   sun.target.position.copy(_cam);
   if (G.meltdown > 0) return;
@@ -405,6 +410,10 @@ function frame(now) {
     G.time += dt;
     updateWorld(dt, false);
     theory.update(dt);
+  } else if (mode === 'narrator') {
+    G.time += dt;
+    updateWorld(dt, false);
+    narrator.update(dt);
   } else if (mode === 'minigame') {
     mini.update(dt);
   }
@@ -517,17 +526,23 @@ function callPlaces() {
     if (!wanted.review(callPlaces)) ui.toast(HR.review.busy[0], HR.review.busy[1], 'bad');
     return;
   }
-  if (!save.endings) return show.start(startEnding);
+  if (!save.endings) return show.start(afterBows);
   const A = SHOW.ask;
   beginDialog(null);
   ui.dialog({
     who: A.who, role: A.role, text: A.text, options: A.opts.map((label) => ({ label })), onType: null,
     onPick: (i) => {
       closeDialog();
-      if (i === 0) show.start(startEnding);
-      else if (i === 1) { story.set('show', 'skipped'); startEnding(); }
+      if (i === 0) show.start(afterBows);
+      else if (i === 1) { story.set('show', 'skipped'); afterBows(); }
     },
   });
+}
+
+/** After the bows: the curtain call, or, on the night the theory reached an ending it has not had before, the Narrator first. */
+function afterBows() {
+  if (narrator.due() && narrator.start(story.theory.end, startEnding)) return;
+  startEnding();
 }
 
 function ghostVoice(text) {
@@ -982,6 +997,7 @@ function endEnding() {
 /** The same morning again: the list is clear, and whatever the jobs moved is back where it was. */
 function newDay() {
   save.tasks = {};
+  narrator.tonight = false;
   save.errands = {}; // the errands start again; the notebook does not
   save.track = null;
   story.newDay();

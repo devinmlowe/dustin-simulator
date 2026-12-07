@@ -2,6 +2,7 @@
 //   npm run build
 //   npm run film -- --scene=presentation                # film/presentation-bit.mp4
 //   npm run film -- --scene=presentation --end=landfill  # film/presentation-landfill.mp4
+//   npm run film -- --scene=narrator --end=landfill      # film/narrator-landfill.mp4
 //   npm run film                                         # every scene below, every ending
 //   npm run film -- --fps=24                             # fewer frames, sooner (default 30)
 //
@@ -29,7 +30,8 @@ const { spawn, spawnSync } = require('child_process');
 const { chromium } = require('playwright');
 
 // The scenes it knows. Each runs in the page, with `G` the game's debug handle:
-// `start` begins it (true if it did), `over` says it has finished, and where it
+// `start` begins it (true if it did; a function of the ending when the scene
+// follows one), `over` says it has finished, and where it
 // stops for a choice, `choosing` says so and `ends` names each reply's index.
 // The first of `ends` is the default.
 const SCENES = {
@@ -38,6 +40,12 @@ const SCENES = {
     choosing: 'return G.theory.choosing;',
     pick: (i) => `G.ui.dialogPick(${i});`,
     over: 'return !G.theory.on && G.mode === "play";',
+    ends: { bit: 0, landfill: 1 },
+  },
+  // after the show, following one of the theory's endings: --end picks which, and its last line
+  narrator: {
+    start: (end) => `G.save.story.theory.end = ${JSON.stringify(end)}; return G.hooks.theory.narrator(${JSON.stringify(end)});`,
+    over: 'return !G.narrator.on && G.mode === "ending";',
     ends: { bit: 0, landfill: 1 },
   },
 };
@@ -171,7 +179,7 @@ async function film(browser, name, end) {
   await E('G.rage = 0; G.save.wanted = 0; G.save.hr.record = 0; G.showTasks = false; for (const n of G.npcs) n.cool = 999;');
 
   // the mark: picture and sound both start here
-  if (!(await E(S.start))) throw new Error(`"${name}" would not start`);
+  if (!(await E(typeof S.start === 'function' ? S.start(end) : S.start))) throw new Error(`"${name}" would not start`);
   const from = await page.evaluate(() => window.__film.now());
   const enc = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', file + '.video.mp4'], { stdio: ['pipe', 'inherit', 'inherit'] });
   const encoded = new Promise((res, rej) => enc.on('exit', (c) => (c ? rej(new Error('ffmpeg could not encode the picture')) : res())));

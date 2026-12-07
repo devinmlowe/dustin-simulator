@@ -1772,6 +1772,37 @@ export const THEORY = {
   string: [[1, 7], [7, 8], [8, 2], [2, 9], [9, 4], [4, 6], [6, 5], [5, 3], [3, 10], [10, 1], [1, 8], [3, 6], [10, 9], [2, 4], [7, 5]],
 };
 
+// ------------------------------------------------------------- NARRATOR ---
+// After the show, on the night the theory reached one of its endings, once for
+// each ending (src/game/narrator.js): the colour goes, the picture becomes an
+// old television's, and a host from an older kind of television closes the
+// episode, to camera. He is a type, not anybody: nobody's name, nobody's show.
+// One line to a subtitle.
+//   lines: the monologue. `glance` is the line after which he looks back at the
+//     drop; `look` is the one on which Dustin looks at the camera.
+//   first: the third line, on a first day (nothing has been repeated yet).
+//   last: the last line, by ending.
+//   marge: the next day, once, ahead of anything else she says.
+export const NARRATOR = {
+  who: 'The Narrator',
+  lines: [
+    'Consider one Dustin. Technical director. Six foot five, in a world built to six foot four.',
+    'A man who has lived the same opening night some number of times, and on this one, noticed.',
+    'He went looking for the edge of the world and found it painted on a ring. He found the error messages, and read them.',
+    'He built a board, ran string between the facts, and reached the only conclusion available to a reasonable man in an unreasonable building.',
+    'Our Dustin believes he is in a simulation. He may be right.',
+    'Or he may simply be a man who over commits to the bit.',
+  ],
+  first: 'A man who lived one opening night, and noticed.',
+  look: 5,
+  glance: 5,
+  last: {
+    bit: 'Either way, strike is at nine.',
+    landfill: 'And the archive runs at midnight. Either way, strike is at nine.',
+  },
+  marge: 'Someone else was on my stage after the bows. He smoked. It is in the report.',
+};
+
 // --------------------------------------------------------------- REPORT ---
 // After the credits (src/game/report.js): Marge reads the show report to
 // Dustin in his office. most: how many wrong cues she reads before "and others".

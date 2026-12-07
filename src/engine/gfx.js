@@ -21,6 +21,9 @@ uniform float uBonk;    // short hit wobble 0..1
 uniform float uDark;    // fade to black 0..1
 uniform float uPull;    // the picture pulled toward a point on it, 0..1 (the theory: src/game/theory.js)
 uniform vec2 uPullAt;   // that point, 0..1 across the picture
+uniform float uGrey;    // the colour going, 0..1: from the edges in, blues and greens first, the stage's amber last (src/game/narrator.js)
+uniform float uTv;      // the picture as an old television's, 0..1: a 4:3 box, round corners, a bezel, a glare
+uniform float uBoxW;    // how much of the picture's width a 4:3 box is (1 on a screen narrower than that)
 uniform float uTime;
 uniform vec2 uRes;      // size of the low-res picture, in its own pixels
 varying vec2 vUv;
@@ -36,6 +39,33 @@ vec3 tap(vec2 q) {
 }
 
 float hash(float n) { return fract(sin(n) * 43758.5453); }
+
+// a box with round corners: less than 0 inside, in the units p is in
+float roundBox(vec2 p, vec2 hb, float r) {
+  vec2 q = abs(p) - hb + r;
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
+// How far the colour has gone from this pixel, 0..1, at progress uGrey. Each
+// pixel waits by its family of hue and by how far in from the edge it is.
+float greyAt(vec3 col, vec2 uv) {
+  float mx = max(col.r, max(col.g, col.b)), mn = min(col.r, min(col.g, col.b));
+  float sat = (mx - mn) / (mx + 1e-4);
+  float h = 0.0;
+  if (mx - mn > 1e-4) {
+    if (mx == col.r) h = mod((col.g - col.b) / (mx - mn), 6.0);
+    else if (mx == col.g) h = (col.b - col.r) / (mx - mn) + 2.0;
+    else h = (col.r - col.g) / (mx - mn) + 4.0;
+    h /= 6.0;
+  }
+  // blues and greens (and anything with little colour in it) go first; then the reds; last, bright saturated warm light
+  float red = step(h, 0.17) + step(0.86, h);
+  float amber = step(0.03, h) * step(h, 0.17) * step(0.4, mx) * step(0.3, sat);
+  float fam = sat < 0.12 ? 0.0 : amber > 0.5 ? 0.5 : red > 0.5 ? 0.22 : 0.0;
+  float edge = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)) * 2.0; // 0 at the edge, 1 in the middle
+  float wait = fam + edge * 0.2;
+  return clamp((uGrey - wait) / 0.3, 0.0, 1.0);
+}
 float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
 
 void main() {
@@ -109,6 +139,23 @@ void main() {
   // vignette darkening at high rage
   col *= 1.0 - edge * uRage * 0.35;
 
+  // the colour going, and the old television's glass: its own glare, and darker toward the corners
+  vec2 tq = vec2(0.0);
+  float tvD = -1.0;
+  if (uGrey > 0.0) col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))), greyAt(col, vUv));
+  if (uTv > 0.0) {
+    float bh = mix(1.0, 0.94, uTv), bw = mix(1.0, uBoxW * 0.94, uTv);
+    float asp = uRes.x / uRes.y;
+    tq = (vUv - 0.5) / vec2(bw, bh); // -0.5..0.5 across the box
+    // the edges bow outward, like the face of a tube: the corners are drawn in
+    vec2 bq = tq * (1.0 + uTv * 0.06 * vec2(4.0 * tq.y * tq.y, 4.0 * tq.x * tq.x));
+    vec2 size = vec2(bw * asp, bh);
+    tvD = roundBox(bq * size, size * 0.5, uTv * bh / 6.0);
+    col *= 1.0 - uTv * 0.5 * pow(clamp(length(tq * 2.0) / 1.42, 0.0, 1.0), 2.5);
+    vec2 gl = (tq - vec2(-0.2, 0.25)) * vec2(4.5, 7.0);
+    col += uTv * 0.07 * exp(-dot(gl, gl));
+  }
+
   // 5 bits a channel, with the 4x4 ordered dither that hid it (laid out in low-res pixels)
   vec2 px = floor(vUv * uRes);
   float bayer = bayer2(0.5 * px) * 0.25 + bayer2(px);
@@ -116,6 +163,12 @@ void main() {
 
   col = mix(col, vec3(1.0), uFlash);
   col *= 1.0 - uDark;
+  if (uTv > 0.0) {
+    // outside the box: a thin grey bezel, then black
+    float bez = smoothstep(-0.002, 0.001, tvD) * (1.0 - smoothstep(0.006, 0.009, tvD));
+    col = mix(col, vec3(0.32 * (1.0 - uDark)), bez * uTv);
+    col *= 1.0 - smoothstep(0.006, 0.009, tvD) * uTv;
+  }
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -141,7 +194,8 @@ export class Gfx {
       samples: 4, // edges are anti-aliased at low resolution, then blurred: soft, never jagged
     });
 
-    this.fx = { rage: 0, glitch: 0, flash: 0, bonk: 0, dark: 0, pull: 0, pullX: 0.5, pullY: 0.5 };
+    this.fx = { rage: 0, glitch: 0, flash: 0, bonk: 0, dark: 0, pull: 0, pullX: 0.5, pullY: 0.5, grey: 0, tv: 0 };
+    this.before = null; // (renderer) => void: anything that has to be drawn first, each frame (the studio camera's feed)
     this.post = new THREE.ShaderMaterial({
       vertexShader: POST_VERT,
       fragmentShader: POST_FRAG,
@@ -156,6 +210,9 @@ export class Gfx {
         uDark: { value: 0 },
         uPull: { value: 0 },
         uPullAt: { value: new THREE.Vector2(0.5, 0.5) },
+        uGrey: { value: 0 },
+        uTv: { value: 0 },
+        uBoxW: { value: 1 },
         uTime: { value: 0 },
         uRes: { value: new THREE.Vector2(320, 240) },
       },
@@ -259,6 +316,12 @@ export class Gfx {
     this.sky.add(ring);
   }
 
+  /** How much of the picture's width a 4:3 box takes: the old television's (fx.tv). All of it on a screen narrower than 4:3. */
+  boxW() {
+    const r = this.post.uniforms.uRes.value;
+    return Math.min(1, (4 / 3) / (r.x / r.y));
+  }
+
   setHires(on) {
     this.lines = on ? 480 : 240;
     this.resize();
@@ -286,8 +349,12 @@ export class Gfx {
     u.uDark.value = this.fx.dark;
     u.uPull.value = this.fx.pull;
     u.uPullAt.value.set(this.fx.pullX, this.fx.pullY);
+    u.uGrey.value = this.fx.grey;
+    u.uTv.value = this.fx.tv;
+    u.uBoxW.value = this.boxW();
     u.uTime.value = time % 1000;
     if (this.sky) this.camera.getWorldPosition(this.sky.position);
+    if (this.before) this.before(this.renderer);
     this.renderer.setRenderTarget(this.rt);
     this.renderer.render(this.scene, this.camera);
     this.renderer.setRenderTarget(null);

@@ -3575,7 +3575,7 @@ async function others(browser) {
 // The end of the others group, on a page and a day of its own, so --section can start here.
 async function presentation(browser) {
   const page = await open(browser);
-  const k = kit(page), { shot, E, until, gsleep, calm, talkTo } = k;
+  const k = kit(page), { shot, E, until, gsleep, calm, talkTo, mode } = k;
   await begin(page, k);
 
   section('the presentation');
@@ -3661,6 +3661,60 @@ async function presentation(browser) {
   check(land.pull > 0.05 && land.pull < 0.3, 'a little of the pull stays on the picture', land.pull);
   check(/Lou said 'Huh\.'/.test(land.cards) && /at the speed of a production meeting\.\nThe show opened anyway\./.test(land.cards) && !/looked straight at you/.test(land.cards), 'and the day\'s ending cards are the landfill\'s two', land.cards);
   await shot('29-theory-landfill');
+
+  section('the narrator');
+  // After the show, on the night the theory reached an ending, once for each ending (src/game/narrator.js). The hook
+  // starts it from anywhere; every wait is on the scene's own clock (narrator.t, its step, its line).
+  const cards = async () => {
+    for (let i = 0; i < 20 && !(await E(() => !document.getElementById('btn-ending').hidden)); i++) {
+      const c = await E(() => window.__dustin.endingCard);
+      await sleep(450);
+      await page.keyboard.press('Space');
+      await page.waitForFunction((c) => window.__dustin.endingCard > c || !document.getElementById('btn-ending').hidden, c, { timeout: 8000 }).catch(() => {});
+    }
+    await page.click('#btn-ending');
+  };
+  await calm();
+  await E(() => { const t = window.__dustin.save.story.theory; t.end = 'bit'; delete t.narrated; });
+  check(await E(() => window.__dustin.narrator.due()), 'with the theory ended today, and no Narrator for that ending yet, he is due tonight');
+  const nStarted = await E(() => window.__dustin.hooks.theory.narrator('bit'));
+  check(nStarted && await until(() => window.__dustin.mode === 'narrator', null, 5000), 'the hook starts the Narrator from anywhere', nStarted);
+  check(await until(() => window.__dustin.gfx.fx.grey >= 1, null, 180000), 'the colour goes: the grey amount reaches 1');
+  const box = await E(() => { const g = window.__dustin, r = g.gfx.post.uniforms.uRes.value; return { tv: g.gfx.fx.tv, aspect: +((g.gfx.boxW() * r.x) / r.y).toFixed(3), subs: getComputedStyle(document.getElementById('subs')).width, meter: getComputedStyle(document.getElementById('meter')).display }; });
+  check(box.tv >= 0.99 && Math.abs(box.aspect - 4 / 3) < 0.01 && box.meter === 'none', 'the picture is an old television\'s: a 4:3 box, and nothing on it but the subtitles', JSON.stringify(box));
+  check(await until(() => window.__dustin.narrator.t > 11, null, 120000), 'the camera has had time to leave him');
+  const away = await E(() => { const g = window.__dustin, c = g.gfx.camera.position, p = g.player.pos; return { d: +Math.hypot(c.x - p.x, c.y - p.y - 1.8, c.z - p.z).toFixed(1), third: g.player.third, z: +c.z.toFixed(1) }; });
+  check(away.d > 8 && away.third && away.z > -6.5, 'the camera is no longer his: it is out in the house, and he is in the shot', JSON.stringify(away));
+  check(await until(() => window.__dustin.narrator.line === 0, null, 120000), 'the Narrator begins');
+  const on = await E(() => {
+    const g = window.__dustin, n = g.narrator, h = n.host.group.position;
+    return { host: n.host.group.visible, at: [+h.x.toFixed(1), +h.y.toFixed(1), +h.z.toFixed(1)], drop: +n.drop.position.y.toFixed(2), dropOn: n.drop.visible, feed: n.feedOn, cam: n.cam.visible, subs: document.getElementById('subs').textContent };
+  });
+  check(on.host && on.at[0] > -8.5 && on.at[0] < 8.5 && on.at[2] > -14 && on.at[2] < -6.5 && on.at[1] > 0.9, 'the Narrator is on the stage, downstage of the actors', JSON.stringify(on));
+  check(on.dropOn && on.drop < 4 && on.feed && on.cam, 'the drop is in, showing the studio camera\'s feed, and the studio camera is in the shot', JSON.stringify(on));
+  check(/The Narrator: Consider one Dustin\. Technical director\./.test(on.subs), 'his first line is on screen', on.subs);
+  await gsleep(0.5);
+  await shot('30-narrator');
+  await E(() => { window.__dustin.narrator.pace = 3; });
+  check(await until(() => window.__dustin.narrator.step === 'glance', null, 180000), 'after his last-but-one line he glances back at the drop');
+  await shot('31-narrator-glance');
+  check(await until(() => window.__dustin.mode === 'ending' && !window.__dustin.narrator.on, null, 120000), 'then black, and the ending cards follow');
+  const told = await E(() => { const g = window.__dustin; return { narrated: g.save.story.theory.narrated, grey: g.gfx.fx.grey, tv: g.gfx.fx.tv, dark: g.gfx.fx.dark, tvClass: document.body.classList.contains('tv') }; });
+  check(JSON.stringify(told.narrated) === '["bit"]' && !told.grey && !told.tv && !told.dark && !told.tvClass, 'narrated holds "bit", and the picture is itself again', JSON.stringify(told));
+  await cards();
+  check(await until(() => window.__dustin.mode === 'play', null, 20000) && !(await E(() => window.__dustin.report.on)), 'he was the show report: the next morning comes without Marge\'s', await mode());
+  const marge = await E(() => { const g = window.__dustin; return g.hooks.storyLine(g.npcs.find((n) => n.id === 'marge')); });
+  check(/^Someone else was on my stage after the bows\. He smoked\. It is in the report\.$/.test(marge || ''), 'the next day, ahead of anything else she says, Marge mentions him', marge);
+  // the same ending again: no Narrator, and Marge's report as usual
+  await calm();
+  await E(() => { window.__dustin.save.story.theory.end = 'bit'; });
+  check(!(await E(() => window.__dustin.narrator.due())), 'an ending that has had its Narrator does not get him again');
+  await E(() => window.__dustin.hooks.callPlaces());
+  await until(() => !!window.__dustin.ui._dlg, null, 5000);
+  await E(() => window.__dustin.ui.dialogPick(1)); // straight to the bows
+  check(await until(() => window.__dustin.mode === 'ending', null, 20000) && !(await E(() => window.__dustin.narrator.on)), 'straight to the bows, on the same ending: the curtain call, no Narrator', await mode());
+  await cards();
+  check(await until(() => window.__dustin.mode === 'report', null, 10000), 'and after it, Marge\'s report as usual', await mode());
   await page.context().close();
 }
 

@@ -72,12 +72,15 @@ export class Input {
     document.addEventListener('pointerlockchange', () => {
       const was = this.locked;
       this.locked = document.pointerLockElement === canvas;
+      // a lock asked for just before something let it go (a reply that goes straight to the ending) arrives late: let it go too
+      if (this.locked && this.unwanted) { this.unwanted = false; this.locked = false; document.exitPointerLock(); return; }
       if (this.locked) this._lockAt = performance.now();
       if (was && !this.locked && this.enabled && this.onLockLost) this.onLockLost();
     });
   }
 
   requestLock() {
+    this.unwanted = false;
     if (this.touch || this.locked) return;
     try {
       const p = this.canvas.requestPointerLock();
@@ -87,6 +90,7 @@ export class Input {
     }
   }
   releaseLock() {
+    this.unwanted = !document.pointerLockElement; // if one is on its way, it is not wanted now
     if (document.pointerLockElement) document.exitPointerLock();
   }
 

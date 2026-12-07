@@ -21,6 +21,7 @@ A small table, `SCENES`, at the top of the script. Each row says, as code run in
 | Scene | Started by | Endings |
 | --- | --- | --- |
 | `presentation` | `G.hooks.theory.present()` | `bit` (the default), `landfill` |
+| `narrator` | `G.hooks.theory.narrator(end)`, with `theory.end` set to the ending | `bit` (the default), `landfill`: which ending he follows, and so his last line |
 
 ## How it keeps time
 

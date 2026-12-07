@@ -364,14 +364,16 @@ export const show = {
     if (this.cur === c) this.cur = null;
     const right = how === 'on', good = right && !c.his;
     const part = c.def.part, last = part === 'last';
-    if (c.k === 'lights') this.look(c, right);
+    // on the night the Narrator is due, the last cue leaves the bows lit: the blackout does not come (src/game/narrator.js)
+    const bows = last && G.narrator && G.narrator.due();
+    if (c.k === 'lights') { if (!bows) this.look(c, right); }
     else if (c.k === 'sound') G.sound.sfx(right ? c.def.sfx : S.wrongSfx);
     else if (right) this.fly(c.def.fly);
     else { this.fly('on'); G.sound.sfx('thud'); G.after(3, () => { if (this.on && this.dropTo === 'on') this.fly(c.def.fly); }); }
     const hit = right ? null : this.react(c);
     if (right) this.block(c.n, S.walk[part]);
     // the blackout is not quite black if somebody was said good night to
-    if (last) fade(story.thanked('ghost') ? 0.9 : 1, 1.6);
+    if (last && !bows) fade(story.thanked('ghost') ? 0.9 : 1, 1.6);
     const run = this.cues.some((x) => x.def.part === 'fast' && x.state === 'standby');
     this.label = last ? '' : run ? H.runLabel : H.wait;
     if (good) { addScore(S.points); if (c.k !== 'sound') G.sound.sfx('select'); G.ui.toast(S.toast.on[0].replace('{cue}', cue), `+${S.points}`); }
