@@ -31,7 +31,7 @@ Only the climax is built. Talking to [Lou](../Cast/Lou.md) offers **"Lou. I need
 
 A scripted scene, like the HR presentation: the game stays in play, so it can be paused, and the scene runs on the game's clock. Dustin's controls are held, nobody walks over, other people in the bar are moved out of shot, and the meter's own rise and fall and the meltdown are held (`G.cutscene`). Lou stands out in front of the bar for the length of it, then goes back.
 
-1. **The board comes in.** A wide shot from the bar. Dustin wheels the theory board in through the door, edge first. It scrapes the frame and sticks for a moment; he ducks; the board does not. Lou: "You brought a wall."
+1. **The board comes in.** A wide shot from the bar, with Dustin on his mark, waiting. [Kyle](../Cast/Kyle.md) wheels the theory board in through the door, edge first. It scrapes the frame and sticks for a moment, and he keeps pushing. Lou: "You brought a wall." Kyle parks it behind Dustin, goes and stands in the corner by the bar, and watches from there until it is over. He has no lines. (The design had Dustin wheel it in himself; the owner changed it on the pull request.)
 2. **Panel one, the theory.** Over Lou's shoulder: Dustin in front of the board, one arm flung wide at the string, the other pointing low, a Sharpie in his mouth (the `theory` pose).
 3. **Panel two, the event horizon.** On "It is beyond our programming." the camera cuts close: both hands on his head (`horizon`), the Sharpie still in his mouth.
 4. **The room.** From the second sentence, the picture is pulled toward a point behind the jukebox in the corner: a swirl, a pinch, a slow tear and the colours coming apart (`uPull` in the post-process shader), growing with every sentence.

@@ -1,6 +1,6 @@
 // The presentation. The climax of The Cosmic Landfill
-// (docs/wiki/Story/Storylines/The-Cosmic-Landfill.md): Dustin wheels the theory
-// board into The Dead Mic and presents the theory to Lou, in the words of the
+// (docs/wiki/Story/Storylines/The-Cosmic-Landfill.md): Kyle wheels the theory
+// board into The Dead Mic for him, and Dustin presents the theory to Lou, in the words of the
 // quote (THEORY in src/data/cast.js), one sentence to a subtitle. Then a
 // choice, with no timer: finish the quote, to the camera, or stop.
 //
@@ -8,8 +8,9 @@
 // in play (so it can be paused, and the scene's clock is the game's), his
 // controls are held, nobody walks over, and the camera is the scene's. Shots:
 //
-//   door      a wide shot from the bar: the board comes in through the door,
-//             edge first. It scrapes the frame; he ducks; the board does not.
+//   door      a wide shot from the bar: Kyle rolls the board in through the
+//             door, edge first. It scrapes the frame and sticks. He parks it
+//             behind Dustin and goes and stands in a corner until it is over.
 //   shoulder  panel one, over Lou's shoulder: Dustin in front of the board,
 //             one arm flung wide at the string, the other pointing low, a
 //             Sharpie in his mouth. Held for the first half of the quote.
@@ -50,6 +51,7 @@ const PARK = { x: 21.0, z: 39.0 }; // where the board stands, its face to the ro
 const FACE = -Math.PI / 2; // the board's turn: face to the west, its width along the street-to-bar line (edge first through the door)
 const MARK = { x: 19.6, z: 39.0 }; // Dustin, in front of it
 const LOU = { x: 16.4, z: 39.45 }; // Lou, out from behind the bar, for the shot over his shoulder
+const CORNER = { x: 23.1, z: 44.6 }; // where Kyle goes when the board is parked
 const HOLE = [23.95, 1.1, 34.7]; // behind the jukebox: where the room is going
 const REST = 0.12; // what is left of the pull for the rest of the day, after he stops
 const SHOTS = {
@@ -59,8 +61,8 @@ const SHOTS = {
   bit: { eye: [17.3, 2.15, 36.8], at: [19.6, 1.8, 39.0] },
 };
 // the entrance, in seconds of the scene: the front edge reaches the lintel, sticks, comes through; the board
-// is in; it is parked and he is on his mark; the cut to panel one; the first sentence
-const IN = { from: 30.4, to: 36.6, scrape: 32.3, stuck: 0.45, leg1: 3.6, park: 2.4, walk: 2.8, cut: 7.6, first: 8.2 };
+// is in; it is parked; Kyle walks to his corner (still on his way at the cut to panel one); the first sentence
+const IN = { from: 30.4, to: 36.6, scrape: 32.3, stuck: 0.6, leg1: 3.6, park: 2.4, walk: 2.4, cut: 7.4, first: 8.0 };
 
 const _v = new THREE.Vector3(), _a = new THREE.Vector3();
 const ease = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
@@ -254,8 +256,15 @@ export const theory = {
       lou.state = 'scripted';
     }
     // whoever else is in the bar goes and stands somewhere out of shot
+    // Kyle has the board, outside
+    const kyle = G.npcs.find((n) => n.id === 'kyle');
+    if (kyle) {
+      if (kyle.rag) kyle.getUp();
+      kyle.state = 'scripted';
+      kyle.pos.set(DOOR.x, FLOOR, IN.from - BOARD.w / 2 - 0.55);
+    }
     for (const n of G.npcs) {
-      if (n === lou || n.gone || n.def.statue) continue;
+      if (n === lou || n === kyle || n.gone || n.def.statue) continue;
       if (n.pos.x > 8 && n.pos.x < 24 && n.pos.z > 34 && n.pos.z < 46) { if (n.rag) n.getUp(); n.pos.set(11 + Math.random() * 2, FLOOR, 44.6); n.release(60); }
     }
     G.cutscene = true;
@@ -264,7 +273,7 @@ export const theory = {
     G.ui.setPrompt(null);
     this.on = true;
     this.shot = 'door';
-    this.s = { t: 0, ev: [], pull: 0, pullTo: 0, rate: 0.7, said: 0, scraped: false, pose: 'push', yaw: Math.PI, cam: null, lou, choice: null, rage0: G.rage };
+    this.s = { t: 0, ev: [], pull: 0, pullTo: 0, rate: 0.7, said: 0, scraped: false, pose: 'idle', yaw: yawTo(MARK.x, MARK.z, DOOR.x, DOOR.z), cam: null, lou, kyle, choice: null, rage0: G.rage };
     // the meter can still go up from wherever it is, and never quite to the top
     G.rage = Math.min(G.rage, 97);
     const at = (t, fn) => this.at(t, fn);
@@ -383,6 +392,7 @@ export const theory = {
   /** It is over: the board stays, Lou goes back, and the day is his again. */
   finish(end) {
     const s = this.s, pl = G.player, lou = s.lou;
+    if (s.kyle && s.kyle.state === 'scripted') s.kyle.release();
     story.theory.end = end;
     saveGame();
     achieve(end === 'bit' ? 'bit' : 'horizon');
@@ -411,35 +421,45 @@ export const theory = {
     G.ui.setPrompt(null);
     if (!pl.third) pl.setThird(true); // (the pause screen's camera button)
 
-    // the board and Dustin, on their way in
-    const t = s.t, b = this.board, mg = pl.model.group;
-    let bx = PARK.x, bz = PARK.z, dx = MARK.x, dz = MARK.z, crouch = 0, walking = false;
-    const leg1 = IN.leg1 + IN.stuck, tScrape = ((IN.scrape - IN.from) / (IN.to - IN.from)) * IN.leg1;
+    // the board on its way in, and Kyle behind it. Dustin is on his mark, watching the door
+    const t = s.t, b = this.board, mg = pl.model.group, ky = s.kyle;
+    let bx = PARK.x, bz = PARK.z;
+    const leg1 = IN.leg1 + IN.stuck, tScrape = ((IN.scrape - IN.from) / (IN.to - IN.from)) * IN.leg1, parked = leg1 + IN.park;
+    const behind = { x: DOOR.x, z: IN.to - BOARD.w / 2 - 0.55 }; // where Kyle is when the board is through the door
+    const side = (x, z) => ({ x: x - 0.6, z: z + 1.1 }); // and where he pushes it from across the room: its face, clear of Dustin
+    let kx = CORNER.x, kz = CORNER.z, kyaw = null, kpose = null, kt = t * 7;
     if (t < leg1) {
       // through the door, edge first, with a moment stuck on the lintel
-      const u = t < tScrape ? t : t < tScrape + IN.stuck ? tScrape : t - IN.stuck;
+      const stuck = t >= tScrape && t < tScrape + IN.stuck;
+      const u = t < tScrape ? t : stuck ? tScrape : t - IN.stuck;
       bx = DOOR.x; bz = lerp(IN.from, IN.to, u / IN.leg1);
-      dx = DOOR.x; dz = bz - BOARD.w / 2 - 0.55;
-      walking = !(t >= tScrape && t < tScrape + IN.stuck);
-      crouch = Math.abs(dz - DOOR.z) < 0.8 ? 1 : 0;
-      s.yaw = Math.PI;
-      s.pose = walking ? 'push' : 'still';
+      kx = DOOR.x; kz = bz - BOARD.w / 2 - 0.55; kyaw = 0; kpose = 'push';
+      if (stuck) kt = tScrape * 7 + Math.sin(t * 40) * 0.3; // he keeps pushing. It does not help
       if (t >= tScrape && !s.scraped) {
         s.scraped = true;
         G.sound.sfx('thud');
         G.sound.sfx('bonk', 0.6);
         G.gfx.fx.bonk = 0.6;
       }
-    } else if (t < IN.cut) {
-      // into the room, and he walks round to his mark and turns to Lou
-      const u = ease((t - leg1) / IN.park);
+    } else if (t < parked) {
+      // across the room, to behind Dustin
+      const u = ease((t - leg1) / IN.park), k = clamp((t - leg1) / 0.7, 0, 1);
       bx = lerp(DOOR.x, PARK.x, u); bz = lerp(IN.to, PARK.z, u);
-      const w = clamp((t - leg1) / IN.walk, 0, 1), from = { x: DOOR.x, z: IN.to - BOARD.w / 2 - 0.55 };
-      dx = lerp(from.x, MARK.x, ease(w)); dz = lerp(from.z, MARK.z, ease(w));
-      walking = w < 1;
-      s.yaw = walking ? yawTo(from.x, from.z, MARK.x, MARK.z) : Math.PI / 2;
-      s.pose = walking ? 'walk' : 'idle';
+      const to = side(bx, bz);
+      kx = lerp(behind.x, to.x, k); kz = lerp(behind.z, to.z, k); kyaw = Math.PI / 2; kpose = 'push';
+    } else if (t < parked + IN.walk) {
+      // and Kyle goes and stands in the corner
+      const from = side(PARK.x, PARK.z), k = (t - parked) / IN.walk;
+      kx = lerp(from.x, CORNER.x, k); kz = lerp(from.z, CORNER.z, k);
+      kyaw = Math.atan2(CORNER.x - from.x, CORNER.z - from.z); kpose = 'walk';
     }
+    if (t >= IN.cut - 0.8 && this.shot === 'door') s.yaw = Math.PI / 2; // Dustin turns to Lou
+    if (ky && ky.state === 'scripted' && !ky.rag) {
+      ky.pos.set(kx, FLOOR, kz);
+      if (kpose) { ky.yaw = kyaw; poseHumanoid(ky.h, kpose, kt, 1); } // in the corner he is his own: he watches
+      ky.sync();
+    }
+    const dx = MARK.x, dz = MARK.z, crouch = 0, walking = false;
     const jolt = s.scraped ? Math.exp(-(t - tScrape) * 4) : 0;
     b.position.set(bx, FLOOR, bz);
     b.rotation.set(0, FACE, Math.sin((t - tScrape) * 28) * 0.06 * jolt);

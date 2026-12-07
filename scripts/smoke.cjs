@@ -3604,6 +3604,8 @@ async function presentation(browser) {
   check(await until(() => window.__dustin.theory.inBar() && window.__dustin.player.locked && window.__dustin.cutscene, null, 10000), 'the board is in the bar, and Dustin is in the scene, not at the controls');
   await until(() => window.__dustin.theory.s && window.__dustin.theory.s.t > 1.6, null, 60000);
   await shot('40-theory-door');
+  const kIn = await E(() => { const g = window.__dustin, k = g.npcs.find((n) => n.id === 'kyle'), b = g.theory.board.position, p = g.player.model.group.position; return { kyle: Math.hypot(k.pos.x - b.x, k.pos.z - b.z), dustin: Math.hypot(p.x - 19.6, p.z - 39), state: k.state }; });
+  check(kIn.kyle < 3 && kIn.state === 'scripted' && kIn.dustin < 0.1, 'it is Kyle who rolls the board in; Dustin is on his mark', JSON.stringify(kIn));
   check(await subs('True, THAT could have been written by AI.'), 'the first line of the quote is on screen');
   const p1 = await sc();
   check(p1.shot === 'shoulder' && p1.said === 1, 'over Lou\'s shoulder', JSON.stringify(p1));
@@ -3617,6 +3619,8 @@ async function presentation(browser) {
   await shot('42-theory-panel-two');
   check(await until(() => window.__dustin.theory.s && window.__dustin.theory.s.choice === 'open', null, 60000), 'then the choice');
   const p4 = await sc();
+  const kCorner = await E(() => { const k = window.__dustin.npcs.find((n) => n.id === 'kyle'); return [k.pos.x, k.pos.z, k.state]; });
+  check(kCorner[0] > 22 && kCorner[1] > 43.5 && kCorner[2] === 'scripted', 'and Kyle has gone and stood in the corner', JSON.stringify(kCorner));
   const said = await E(() => window.__said.join(' '));
   const opts = await E(() => window.__dustin.ui._dlg.options.map((x) => x.label));
   check(p4.rage >= 90 && p4.rage < 99.5 && p4.melt <= 0 && p4.mode === 'dialogue', 'the meter rose to nearly full, and he has not melted down', JSON.stringify(p4));
@@ -3636,6 +3640,7 @@ async function presentation(browser) {
   check(bit.end === 'bit' && bit.ach, 'theory.end is bit, and it is Over Commits To The Bit', JSON.stringify([bit.end, bit.ach]));
   check(bit.lou, 'Lou got him the usual');
   check(bit.mode === 'play' && !bit.locked && !bit.cut && bit.inBar, 'he has his controls back, and the board stays in the bar', JSON.stringify(bit));
+  check(await E(() => window.__dustin.npcs.find((n) => n.id === 'kyle').state !== 'scripted'), 'and Kyle is his own again');
   const flat = (a) => a.map((c) => c.replace(/\n/g, ' '));
   const bitCards = ['Dustin presented the theory at The Dead Mic. Then he turned and looked straight at you.', `"${LAST}"`, 'Lou poured the usual. The universe held. Strike is at 9 AM.'];
   check(bitCards.every((c) => flat(bit.cards).includes(c)), 'the day\'s ending cards have all three', flat(bit.cards).join(' | '));

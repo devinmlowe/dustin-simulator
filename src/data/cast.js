@@ -1736,7 +1736,7 @@ export function showCard(n) {
 export const THEORY = {
   ask: 'Lou. I need to present something.', // the reply to Lou that starts it, from `ready` on
   ready: 4, // save.story.theory.stage
-  wall: 'You brought a wall.', // Lou, as the board comes in
+  wall: 'You brought a wall.', // Lou, as Kyle rolls the board in
   // each sentence is a line Dustin says (one subtitle for each part), and costs him patience like a stupid one
   quote: [
     ['True, THAT could have been written by AI.'],
