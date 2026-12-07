@@ -218,7 +218,11 @@ async function film(browser, name, end) {
   let failed = 0;
   for (const [name, end] of todo) {
     console.log(`filming ${name}, ending "${end}"`);
-    try { await film(browser, name, end); } catch (e) { failed++; console.error(`  ${name}-${end} failed: ${e.message}`); }
+    try { await film(browser, name, end); } catch (e) {
+      failed++;
+      console.error(`  ${name}-${end} failed: ${e.message}`);
+      for (const part of ['.video.mp4', '.wav']) fs.rmSync(path.join(OUT, `${name}-${end}.mp4${part}`), { force: true }); // what a failed take left half-made
+    }
   }
   await browser.close();
   process.exit(failed ? 1 : 0);
