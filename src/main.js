@@ -1,7 +1,7 @@
 import './style.css';
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { G, settings, save, saveGame, resetSave, rand, pick, clamp, stat } from './state.js';
+import { G, settings, save, saveGame, resetSave, rand, pick, clamp, stat, reduced, onSystemMotion } from './state.js';
 import { Gfx } from './engine/gfx.js';
 import { Phys } from './engine/phys.js';
 import { Input } from './engine/input.js';
@@ -73,6 +73,9 @@ async function boot() {
 
   gfx = G.gfx = new Gfx(canvas);
   gfx.setHires(settings.hires);
+  gfx.reduce = G.reduce;
+  applyReduce();
+  onSystemMotion(() => { applyReduce(); if (ui.loadReduce) ui.loadReduce(); });
   // a save that is already past the morning is built lit for the time it has got to
   setTimeOfDay(story.act);
   G.timeOfDay = NOW.act;
@@ -263,12 +266,20 @@ function wireUi() {
   ui.bindSettings({
     onChange: (key) => {
       if (key === 'hires') gfx.setHires(settings.hires);
+      if (key === 'reduceFlash' || key === 'reduceMotion') applyReduce();
       sound.applyVolume();
       if (key === 'llmKey' || key === 'llmModel') llm.fails = 0;
     },
     onReset: () => { resetSave(); ui.setScore(0); refreshTasks(); dogs.spawn(); errands.init(); threads.init(); office.init(gfx.scene); wanted.init(gfx.scene); evidence.init(false); },
     llmStatus: () => 'Status: ' + llm.describe(),
   });
+}
+
+/** What Reduce flashing and Reduce motion come to now: the player's choice, or the system's until there is one. */
+function applyReduce() {
+  G.reduce.flash = reduced('flash');
+  G.reduce.motion = reduced('motion');
+  document.documentElement.classList.toggle('reduce-flash', G.reduce.flash);
 }
 
 function startGame() {
@@ -431,6 +442,11 @@ function frame(now) {
   if (G.flashOut > 0) {
     G.flashOut -= dt;
     fx.flash = clamp(G.flashOut / 1.4, 0, 1);
+  }
+  if (G.blackOut > 0) {
+    // out of a meltdown with Reduce flashing on: out of black, not white (src/game/meltdown.js)
+    G.blackOut -= dt;
+    fx.black = clamp(G.blackOut / 1.4, 0, 1);
   }
   const r = mode === 'title' ? 0 : G.rage / 100;
   smooth += (r - smooth) * clamp(dt * 4, 0, 1);

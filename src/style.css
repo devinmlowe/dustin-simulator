@@ -300,6 +300,8 @@ body.touch #mini-touch { display: flex; }
   .screen button { padding: 6px 20px; font-size: 17px; }
   #title-tip, .fine { display: none; }
 }
+/* Reduce flashing (Settings): the meltdown's HUD keeps its red but stops jittering. The system rule below stays as it was. */
+html.reduce-flash #hud.melt #meter-label, html.reduce-flash #hud.melt #score, html.reduce-flash #hud.melt #area { animation: none; }
 @media (prefers-reduced-motion: reduce) {
   #splash-logo svg, #meter.hot #meter-bar, #wanted.hot i.on, #hud.melt * { animation: none !important; }
 }

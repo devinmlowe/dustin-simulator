@@ -48,6 +48,17 @@ export function saveSettings() {
   write(SETTINGS_KEY, settings);
 }
 
+// Reduce flashing and Reduce motion (Settings). Each follows the system's reduced-motion
+// preference until the player ticks or unticks its box: only then is it stored, as true or
+// false, and a stored choice wins from then on. G.reduce holds what is in effect now.
+const osQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+export const REDUCE = { flash: 'reduceFlash', motion: 'reduceMotion' };
+export const reducedBySystem = () => !!(osQuery && osQuery.matches);
+export const reduced = (k) => (typeof settings[REDUCE[k]] === 'boolean' ? settings[REDUCE[k]] : reducedBySystem());
+export function onSystemMotion(fn) {
+  if (osQuery) osQuery.addEventListener('change', fn);
+}
+
 export const save = read(SAVE_KEY, {
   score: 0,
   tasks: {},
@@ -90,6 +101,7 @@ export const G = {
   critters: [],
   talkers: 0,
   hooks: {}, // late-bound cross-module callbacks
+  reduce: { flash: false, motion: false }, // what Reduce flashing and Reduce motion come to now (reduced(), above)
 };
 
 export const stat = (k, n = 1) => {

@@ -1,4 +1,4 @@
-import { settings, saveSettings, save, BUILD } from './state.js';
+import { settings, saveSettings, save, BUILD, reduced, REDUCE } from './state.js';
 import { logoSvg } from './assets/logo.js';
 import { BRAND } from './assets/brand.js';
 import { LOADING_TIPS } from './data/cast.js';
@@ -273,6 +273,18 @@ export const ui = {
     bind('set-tts', 'tts', 'check');
     bind('set-invert', 'invertY', 'check');
     bind('set-hires', 'hires', 'check');
+    // Reduce flashing and Reduce motion show what is in effect. Unticked or ticked, the box is then the player's
+    // choice and is stored; until then it follows the system (src/state.js reduced()).
+    const comfort = [['set-reduce-flash', 'flash'], ['set-reduce-motion', 'motion']].map(([id, k]) => [document.getElementById(id), k]);
+    this.loadReduce = () => { for (const [el, k] of comfort) el.checked = reduced(k); };
+    this.loadReduce();
+    for (const [el, k] of comfort) {
+      el.addEventListener('input', () => {
+        settings[REDUCE[k]] = el.checked;
+        saveSettings();
+        onChange(REDUCE[k]);
+      });
+    }
     bind('set-key', 'llmKey', 'text');
     bind('set-model', 'llmModel', 'text');
     const llm = document.getElementById('set-llm');

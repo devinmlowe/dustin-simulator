@@ -228,6 +228,13 @@ time of day, and what that person must not give away yet. The story's own scenes
   mirror to see him.
 - A stupidity meter. Fill it and you get a full glitch meltdown, then wake up somewhere odd.
   There is no fail state.
+- **Reduce flashing** and **Reduce motion** in Settings. Reduce flashing keeps a meltdown's
+  sky one steady dim colour, with no torn picture, no inversions and no white: it fades to
+  black instead, and the HUD stops jittering. Reduce motion takes the walking bob and the
+  rage tremble out of the first-person view, stops a bonk wobbling the picture, and holds
+  the rage blur steady instead of throbbing. Neither changes what happens in the game. Until
+  you tick or untick one, it follows the system's reduced-motion setting; after that your
+  choice is kept, through a new day too.
 - An **HR file**: a row of marks under the meter for what everybody else thinks of Dustin.
   Shoving people, throwing things at them, a meltdown, kicking the air handler, throwing
   somebody's lunch off the roof and taking somebody's dog all go on it; taking in a stray takes
