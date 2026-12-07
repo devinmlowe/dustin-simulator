@@ -3584,12 +3584,18 @@ async function presentation(browser) {
   await E(() => { window.__dustin.rage = 20; });
   const started = await E(() => window.__dustin.hooks.theory.present());
   check(started && await until(() => window.__dustin.mode === 'theory', null, 5000), 'the hook starts the presentation from anywhere', started);
+  // it is Kyle who rolls the board in: Dustin is on his mark, waiting
+  check(await until(() => !!window.__dustin.theory.wheel && window.__dustin.theory.wheel.t > 0.5, null, 60000), 'the board is on its way in');
+  const roll = await E(() => { const g = window.__dustin, k = g.npcs.find((n) => n.id === 'kyle'), b = g.theory.board.position, p = g.player.pos; return { kyle: +Math.hypot(k.pos.x - b.x, k.pos.z - b.z).toFixed(1), dustin: +Math.hypot(p.x - b.x, p.z - b.z).toFixed(1), state: k.state, pose: g.theory.pose }; });
+  check(roll.kyle < 3 && roll.dustin > 5 && roll.state === 'scripted' && roll.pose === 'idle', 'with Kyle behind it, and Dustin on his mark', JSON.stringify(roll));
   check(await until(() => window.__dustin.theory.shot === 'one' && window.__dustin.theory.line === 0, null, 120000), 'the board comes in, and the theory begins');
   const one = await E(() => {
     const g = window.__dustin, b = g.theory.board, lou = g.npcs.find((n) => n.id === 'lou'), c = g.gfx.camera.position;
     return { board: b.visible && b.position.x > 8 && b.position.x < 24 && b.position.z > 34 && b.position.z < 46, shot: g.theory.shot, subs: document.getElementById('subs').textContent, lou: [lou.pos.x, lou.pos.z].map((v) => +v.toFixed(1)), cam: [c.x, c.y, c.z], pen: g.theory.pen.visible, locked: g.player.locked };
   });
   check(one.board, 'the theory board is in The Dead Mic', JSON.stringify(one));
+  const corner = await E(() => { const k = window.__dustin.npcs.find((n) => n.id === 'kyle'); return [+k.pos.x.toFixed(1), +k.pos.z.toFixed(1), k.state]; });
+  check(corner[0] < 10 && corner[1] < 36.5 && corner[2] === 'scripted', 'and Kyle has gone and stood in a corner of it', JSON.stringify(corner));
   check(one.shot === 'one' && one.locked && one.lou[0] > 12 && one.lou[1] < 41, 'over Lou\'s shoulder: Lou stands where the shot needs him, and the controls are held', JSON.stringify(one));
   check(/Dustin: True, THAT could have been written by AI\./.test(one.subs) && one.pen, 'the first line of the quote is on screen, verbatim, and the Sharpie is in his mouth', one.subs);
   await gsleep(0.6);
@@ -3621,6 +3627,7 @@ async function presentation(browser) {
   });
   check(after.end === 'bit' && after.ach && after.usual && after.rage === 0 && !after.locked, 'theory.end is "bit", with Over Commits To The Bit, and Lou got him the usual', JSON.stringify({ ...after, cards: undefined }));
   check(after.lou > 43, 'Lou is back behind the bar', after.lou);
+  check(await E(() => window.__dustin.npcs.find((n) => n.id === 'kyle').state !== 'scripted'), 'and Kyle is his own again');
   check(/Then he turned and looked straight at you\./.test(after.cards) && /"OOOOORRRRRR, you are a bit of a lying liar\nthat over commits to the bit\."/.test(after.cards) && /The universe held\.\nStrike is at 9 AM\./.test(after.cards), 'the day\'s ending cards include all three of the bit\'s', after.cards);
 
   // a fresh day: through the ending and the report, to the morning

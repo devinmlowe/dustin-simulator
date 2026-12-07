@@ -1,5 +1,5 @@
-// The presentation. Dustin wheels the theory board into The Dead Mic and
-// explains the universe to Lou, in two fixed shots modelled on a two-panel
+// The presentation. Kyle wheels the theory board into The Dead Mic, goes and
+// stands in a corner, and Dustin explains the universe to Lou, in two fixed shots modelled on a two-panel
 // conspiracy-board picture everybody has seen: over Lou's shoulder, one arm
 // flung at the string and a Sharpie in his mouth; then close, both hands on his
 // head. Each sentence costs him patience, the way a stupid line he hears does,
@@ -34,6 +34,8 @@ const BOARD = { x: 9.0, z: 39.2 };
 const MARK = { x: 10.25, z: 39.05 };
 const LOU = { x: 14.4, z: 39.0 };
 const HOME = { x: 15, z: 44.4 }; // behind the bar, where he goes back to
+const CORNER = { x: 8.9, z: 35.2 }; // where Kyle stands once the board is in: by the window, under the sign that says NO KYLE
+const WALK = 2.6; // seconds of the scene he takes to get there
 // the shots: [where the camera is], [what it looks at]
 const SHOT = {
   door: [[18.6, 1.75, 40.4], [15.4, 1.35, 34.6]],
@@ -112,6 +114,7 @@ export const theory = {
     return (s.stage || 0) >= 4 && !s.end && !this.on && !!lou && !lou.rag;
   },
   lou() { return G.npcs.find((n) => n.id === 'lou'); },
+  kyle() { return G.npcs.find((n) => n.id === 'kyle'); },
 
   /** The finished board: a flat on casters, pinned sheets and red string. Made the first time it is wanted. */
   rig() {
@@ -206,8 +209,8 @@ export const theory = {
     const T = THEORY;
     at(0.45, () => this.setup());
     at(0.6, () => fade(0, 0.6));
-    // the board comes in, and it does not duck
-    at(1.0, () => { this.wheel = { t: 0, scraped: false, ducked: false }; });
+    // Kyle rolls the board in, and it does not fit
+    at(1.0, () => { this.wheel = { t: 0, scraped: false }; });
     at(5.3, () => this.louSays(T.wall));
     let t = 7.2;
     at(t, () => this.cut('one'));
@@ -242,20 +245,29 @@ export const theory = {
     lou.yaw = Math.PI;
     P.setThird(true);
     P.crouch = 0;
-    this.place(BOARD.x + 6.4, DOOR_Z - 3.6, 0);
+    this.place(15.6, DOOR_Z - 3.6, Math.PI / 2);
     this.wheel = null;
-    this.dustinAt(15.6, DOOR_Z - 5.7, 0, 'push');
+    // Dustin is on his mark already, watching the door. The board is Kyle's to bring
+    this.dustinAt(MARK.x, MARK.z, Math.atan2(MARK.x - 15.6, MARK.z - DOOR_Z), 'idle');
+    const kyle = this.kyle();
+    this.walk = null;
+    if (kyle) {
+      if (kyle.rag) kyle.getUp();
+      this.kylestate = { base: kyle.baseState };
+      kyle.state = kyle.baseState = 'scripted';
+      kyle.pos.set(15.6, 0.08, DOOR_Z - 5.7);
+      kyle.yaw = 0;
+    }
     this.cut('door');
   },
 
   /** Anybody else in the bar is somewhere else for the length of it: it is a private showing. Run every frame. */
   clear() {
-    const lou = this.lou(), inBar = (p) => p.x > BAR[0] - 1 && p.x < BAR[2] + 1 && p.z > BAR[1] - 4 && p.z < BAR[3] + 1;
+    const lou = this.lou(), kyle = this.kyle(), inBar = (p) => p.x > BAR[0] - 1 && p.x < BAR[2] + 1 && p.z > BAR[1] - 4 && p.z < BAR[3] + 1;
     for (const n of G.npcs) {
-      if (n === lou || n.gone || n.def.statue) continue;
+      if (n === lou || n === kyle || n.gone || n.def.statue) continue; // (Kyle is in it: he has the board)
       const p = n.rag ? n.rag.bodies.torso.translation() : n.pos;
-      if (!inBar(p) && n.id !== 'kyle') continue;
-      if (n.id === 'kyle' && !inBar(p) && Math.hypot(p.x - MARK.x, p.z - MARK.z) > 16) continue;
+      if (!inBar(p)) continue;
       if (n.rag) n.getUp();
       n.pos.set(rand(-4, 4), 0.05, rand(23, 26));
       n.target = { x: n.pos.x, z: n.pos.z };
@@ -285,6 +297,10 @@ export const theory = {
       lou.state = 'post';
       lou.pos.set(LOU.x, 0.08, LOU.z);
       lou.yaw = Math.atan2(MARK.x - LOU.x, MARK.z - LOU.z);
+      // and Kyle is in his corner by now, however far he had got
+      this.walk = null;
+      const kyle = this.kyle();
+      if (kyle && !kyle.rag) kyle.pos.set(CORNER.x, 0.08, CORNER.z);
     }
     if (name === 'two') this.pose = 'horizon';
     this.cam = { eye: new THREE.Vector3(...eye), look: new THREE.Vector3(...look) };
@@ -358,21 +374,33 @@ export const theory = {
     for (let i = 0; i < 4; i++) if (this.choosing && G.input.pressed('opt' + (i + 1))) G.ui.dialogPick(i);
     const P = G.player, model = P.model;
 
-    // the board on its way in, Dustin behind it
-    const wh = this.wheel;
+    // the board on its way in, Kyle behind it. Then he goes and stands in the corner
+    const wh = this.wheel, kyle = this.kyle(), kyleUp = kyle && !kyle.rag && kyle.state === 'scripted';
     if (wh && this.shot === 'door') {
       wh.t += dt;
       const k = clamp(wh.t / 3.6, 0, 1), z = DOOR_Z - 3.6 + k * 6.6;
       const lead = z + W / 2, scraping = lead > DOOR_Z && z - W / 2 < DOOR_Z + 0.1;
       if (scraping && !wh.scraped) { wh.scraped = true; G.sound.sfx('thud'); G.gfx.fx.bonk = 0.6; }
       this.place(15.6, z, Math.PI / 2, scraping ? Math.sin(wh.t * 40) * 0.012 : 0);
-      const dz = z - 2.1;
-      P.teleport(15.6, 0.1, dz, Math.PI);
-      // he ducks under the door; the board does not
-      const duck = Math.abs(dz - DOOR_Z) < 0.7;
-      if (duck && !wh.ducked) { wh.ducked = true; G.sound.sfx('bonk', 0.4); }
-      P.crouch += ((duck ? 0.5 : 0) - P.crouch) * Math.min(1, dt * 10);
-    } else P.crouch = 0;
+      if (k < 1 && kyleUp) {
+        // (an NPC's yaw looks along +z: he is facing into the bar)
+        kyle.pos.set(15.6, 0.08, z - 2.1);
+        kyle.yaw = 0;
+        poseHumanoid(kyle.h, 'push', wh.t * 7, 1);
+        kyle.sync();
+      } else if (k >= 1 && !this.walk) this.walk = { t: 0, x: 15.6, z: z - 2.1 };
+    }
+    const wk = this.walk;
+    if (wk && kyleUp) {
+      wk.t = Math.min(1, wk.t + (dt * this.pace) / WALK);
+      kyle.pos.set(wk.x + (CORNER.x - wk.x) * wk.t, 0.08, wk.z + (CORNER.z - wk.z) * wk.t);
+      if (wk.t < 1) {
+        kyle.yaw = Math.atan2(CORNER.x - wk.x, CORNER.z - wk.z);
+        poseHumanoid(kyle.h, 'walk', G.time * 8, 1);
+      } else this.walk = null; // there: from here he is his own, and he watches
+      kyle.sync();
+    }
+    P.crouch = 0;
 
     // the camera: fixed, or on its way round
     const cam = G.gfx.camera;
@@ -405,7 +433,7 @@ export const theory = {
     mg.rotation.y = P.yaw + Math.PI;
     mg.scale.setScalar(model.scale);
     mg.scale.y = model.scale * (1 - P.crouch * 0.36);
-    poseHumanoid(model, this.pose, this.pose === 'push' ? (wh ? wh.t * 7 : 0) : G.time);
+    poseHumanoid(model, this.pose, G.time);
     this.talk -= dt;
     if (model.faces) model.faceMat.map = model.faces[this.talk > 0 && ((G.time * 9) | 0) % 2 ? 1 : 0];
 
@@ -445,8 +473,10 @@ export const theory = {
     achieve(end === 'bit' ? 'bit' : 'horizon');
     this.on = false;
     this.choosing = false;
-    this.swing = null; this.turn = null; this.wheel = null;
+    this.swing = null; this.turn = null; this.wheel = null; this.walk = null;
     this.ev = [];
+    const kyle = this.kyle();
+    if (kyle && this.kylestate) { kyle.baseState = this.kylestate.base; if (kyle.state === 'scripted') kyle.release(); this.kylestate = null; }
     this.pen.visible = false;
     G.ui.dialog(null);
     const P = G.player, lou = this.lou();

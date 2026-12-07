@@ -32,7 +32,7 @@
 
 The scene holds the player's controls and places the camera, in the manner of the show; its lines run on game time, so pausing pauses it. Everybody but Lou is cleared out of the bar for its length. Every line is written (`THEORY`); none is improvised.
 
-1. **The board comes in.** A fade, and Dustin wheels the theory board (a 3.4 m by 2.4 m flat on casters) in through the bar's door, seen from inside. It scrapes the frame; he ducks; the board does not. Lou: "You brought a wall."
+1. **The board comes in.** A fade, and [Kyle](../Cast/Kyle.md) wheels the theory board (a 3.4 m by 2.4 m flat on casters) in through the bar's door, seen from inside, while Dustin waits on his mark. It scrapes the frame. Lou: "You brought a wall." Kyle goes and stands in the corner by the window, under the sign that says NO KYLE, and watches from there until it is over. He has no lines. (The design had Dustin wheel it in; the owner changed it after it was built.)
 2. **Panel one, the theory.** A fixed camera over Lou's shoulder, Lou's back in the near right of the frame. Dustin stands in front of the board against the west wall, one arm flung wide at the string, the other pointing low, a Sharpie in his mouth (pose `theory`). He begins the quote, one sentence to a subtitle; the long sentence is split at its natural breaks, with no words changed.
 3. **Panel two, the event horizon.** On "It is beyond our programming." the camera cuts close: both hands on his head, Sharpie still in his mouth (pose `horizon`). Held through "the cosmic landfill."
 4. **The room.** From the second sentence on, the picture is pulled toward a point behind the jukebox in the corner: a slow swirl and pinch, with the colours coming a little apart, that grows with each sentence.
