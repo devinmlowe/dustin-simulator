@@ -610,6 +610,9 @@ function renderDog(dog) {
   // something this dog wants, or something he has brought it
   for (const o of errands.optionsFor(dog.id)) opts.push({ label: o.label, fn: () => exchange(dog, o.say, o.answer, -4, () => { o.then(); if (dialogOpen()) renderDog(dog); }) });
   opts.push({ label: "Who's a good dog.", fn: () => exchange(dog, "Who's a good dog.", pick(DOG_POOLS.good), -8) });
+  // THE THEORY, while it is open: they have their own (src/game/evidence.js)
+  const real = G.evidence && G.evidence.dogReply();
+  if (real) opts.push({ label: real.say, fn: () => exchange(dog, real.say, real.answer, -2, () => { real.then(); dog.rounds++; if (dog.rounds >= 4) closeDialog(); else renderDog(dog); }) });
   opts.push({
     label: 'Who do you belong to?',
     fn: () => exchange(dog, 'Who do you belong to?', dog.def.owner && !dog.collected && dog.def.ownedLine ? dog.def.ownedLine : dog.inPack ? 'The pack! And the office! And a little bit you.' : pick(DOG_POOLS.stray), -2),

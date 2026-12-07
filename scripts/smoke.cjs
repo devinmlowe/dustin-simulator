@@ -3586,6 +3586,7 @@ async function others(browser) {
 
 // The end of the others group, on a page and a day of its own, so --section can start here.
 async function presentation(browser) {
+  if (skipping('the presentation')) return theoryThread(browser);
   const page = await open(browser);
   const k = kit(page), { shot, E, until, gsleep, calm, talkTo, mode } = k;
   await begin(page, k);
@@ -3738,6 +3739,135 @@ async function presentation(browser) {
   await cards();
   check(await until(() => window.__dustin.mode === 'report', null, 10000), 'and after it, Marge\'s report as usual', await mode());
   await page.context().close();
+  return theoryThread(browser);
+}
+
+// THE THEORY, the thread that leads to the presentation (src/game/evidence.js), on a first day of its own. The pieces
+// that are cheap to reach go through the game's own paths; the rest through the thread's own found().
+async function theoryThread(browser) {
+  const page = await open(browser);
+  const k = kit(page), { shot, E, until, gsleep, calm, talkTo, tp } = k;
+  await begin(page, k);
+
+  section('the theory');
+  const th = () => E(() => {
+    const g = window.__dustin, s = g.save.story.theory, b = g.theory.board, bp = b ? b.position : { x: 0, z: 0 }, tr = g.errands.tracker();
+    return { open: !!s.open, stage: s.stage || 0, ev: (s.evidence || []).join(' '), dropped: !!s.dropped, page: !!g.evidence.entry(), board: !!b && b.visible, where: g.theory.where || null, at: [+bp.x.toFixed(1), +bp.z.toFixed(1)], sheets: g.theory.pinned || 0, strings: g.theory.strings || 0, lines: g.evidence.lines(), track: g.save.track, tracker: tr.title, target: tr.target ? tr.target.label || 'a dog' : null };
+  });
+  // walk away from a conversation, whenever it next offers to be walked away from
+  const noReply = async () => {
+    for (let i = 0; i < 4 && (await E(() => window.__dustin.mode)) === 'dialogue'; i++) {
+      await until(() => window.__dustin.mode !== 'dialogue' || !!document.querySelector('#dialog:not([hidden]) .leave'), null, 60000);
+      await E(() => { const b = document.querySelector('#dialog:not([hidden]) .leave'); if (b) b.click(); });
+      await until(() => window.__dustin.mode !== 'dialogue', null, 5000);
+    }
+  };
+  await calm();
+  let t = await th();
+  check(!t.open && !t.page && !t.board && t.stage === 0, 'on a first day there is no theory: no page and no board', JSON.stringify(t));
+  // never opened, a meltdown writes nothing
+  // (the meter is held full until it pops: in a quiet room a slow frame drains it below the line first)
+  check(await until(() => { const g = window.__dustin; if (g.meltdown <= 0) g.rage = 100; return g.meltdown > 0; }, null, 10000), 'a meltdown, with the thread never opened');
+  check(await until(() => window.__dustin.meltdown <= 0 && window.__dustin.mode === 'play', null, 60000), 'he wakes up');
+  await gsleep(2.5);
+  t = await th();
+  check(!t.open && !t.ev && !t.page, 'and nothing is written down', JSON.stringify(t));
+
+  // the seed: Kyle's poem, which comes after his line about the noise
+  await calm();
+  await E(() => { const g = window.__dustin; if (!g.story.has('kyleLine')) g.npcs.find((n) => n.id === 'kyle').nextLine(); });
+  check(await talkTo('kyle'), 'talking to Kyle');
+  const poem = await E(() => { const g = window.__dustin, l = g.npcs.find((n) => n.id === 'kyle').lastLine || {}; return { t: l.t, opts: g.ui._dlg.options.map((o) => o.label) }; });
+  check(/wrote me a poem about fog/.test(poem.t) && poem.opts[0] === 'True. That could have been written by AI.', 'on day 1 Kyle has a poem, and the reply that starts it', JSON.stringify(poem));
+  await page.keyboard.press('Digit1');
+  check(await until(() => /Can I be the good one\?/.test(window.__dustin.npcs.find((n) => n.id === 'kyle').lastLine.t), null, 60000), 'Kyle: "Are WE AI?"');
+  check(await until(() => !!window.__dustin.save.story.theory.open, null, 30000), 'picking it opens THE THEORY');
+  await noReply();
+  check(await until(() => window.__dustin.mode === 'play', null, 10000), 'and the conversation is over', await E(() => window.__dustin.mode));
+  t = await th();
+  check(t.page && t.stage === 1 && t.lines[0] === "Kyle's poem rhymed. Kyle cannot rhyme.", 'a page in the notebook, at stage 1, with its first line', JSON.stringify(t));
+  check(t.board && t.where === 'office' && t.at[0] > -20 && t.at[0] < -12 && t.at[1] > -22 && t.at[1] < -14 && t.sheets === 1 && t.strings === 0, 'the board is up in his office, with one sheet and no string', JSON.stringify(t));
+  check(t.track !== 'theory' && t.tracker !== 'THE THEORY' && !t.target, 'and nothing takes the top of the screen', JSON.stringify(t));
+  const again = await E(() => { const g = window.__dustin, k = g.npcs.find((n) => n.id === 'kyle'); return (g.hooks.storyLine(k) || {}).t || null; });
+  check(!again || !/poem/.test(again), 'the poem is not offered again', again);
+  // the board: E reads out the newest line
+  await calm();
+  await tp(-13.8, 0.2, -17.2, Math.PI, 0.1);
+  await gsleep(0.4);
+  const prompt = await E(() => document.querySelector('#prompt').textContent);
+  check(/The theory/.test(prompt), 'the board can be used', prompt);
+  await shot('30-theory-office');
+  await page.keyboard.press('KeyE');
+  check(await until(() => /Kyle's poem rhymed/.test(document.getElementById('subs').textContent), null, 10000), 'and Dustin reads out the newest line');
+
+  // the evidence. The doors: the third doorframe
+  await E(() => { window.__dustin.hooks.onBonk(false, true); window.__dustin.hooks.onBonk(false, true); });
+  t = await th();
+  check(!/doors/.test(t.ev), 'two doorframes are not evidence', t.ev);
+  await E(() => window.__dustin.hooks.onBonk(false, true));
+  check(await until(() => (window.__dustin.save.story.theory.evidence || []).includes('doors'), null, 5000), 'the third is');
+  // the mirror: standing at it
+  await calm();
+  await tp(-18, 0.2, -8, Math.PI / 2, 0);
+  check(await until(() => (window.__dustin.save.story.theory.evidence || []).includes('mirror'), null, 10000), 'looking in the dressing-room mirror is evidence');
+  check(await until(() => window.__dustin.save.story.theory.stage === 2, null, 10000), 'two pieces: stage 2');
+  t = await th();
+  check(t.lines.includes('Verify reality. Owner: Dustin. Due: before places.') && t.lines.includes('There is less of me from the back.') && t.sheets === 3 && t.strings === 2, 'a line for each, the to-do line, a sheet for each, and red string', JSON.stringify(t));
+  const people = await E(() => { const g = window.__dustin, line = (id) => (g.hooks.storyLine(g.npcs.find((n) => n.id === id)) || {}).t || ''; return { marge: line('marge'), kyle: g.story.brief(g.npcs.find((n) => n.id === 'kyle')), dir: g.story.brief(g.npcs.find((n) => n.id === 'director')) }; });
+  check(people.marge === 'The universe has been minuted.', 'at stage 2 people mention it, once each', people.marge);
+  check(/main character/.test(people.kyle) && !/a phase/.test(people.kyle) && /a phase/.test(people.dir) && /Never say you are an AI/.test(people.dir), 'and the improviser is told about it, and never to settle it', JSON.stringify(people));
+  // a meltdown
+  check(await until(() => { const g = window.__dustin; if (g.meltdown <= 0) g.rage = 100; return g.meltdown > 0; }, null, 10000) && await until(() => window.__dustin.meltdown <= 0 && window.__dustin.mode === 'play', null, 60000), 'another meltdown');
+  check(await until(() => (window.__dustin.save.story.theory.evidence || []).includes('subtitles'), null, 20000), 'and this time waking from it is evidence: the subtitles');
+  // the taxi, watched as it turns at the end of Main Street
+  await calm();
+  await tp(10, 0.2, 21.5, -Math.PI / 2, 0);
+  await E(() => { const tr = window.__dustin.traffic; tr.x = 66; tr.dir = 1; });
+  check(await until(() => (window.__dustin.save.story.theory.evidence || []).includes('taxi'), null, 30000), 'watching the taxi turn at the end of Main Street is evidence', await E(() => window.__dustin.traffic.x.toFixed(1)));
+  check(await until(() => window.__dustin.save.story.theory.stage === 3, null, 10000), 'four pieces: stage 3');
+  t = await th();
+  check(t.sheets === 6 && /It is worse than a simulation/.test(await E(() => window.__dustin.evidence.entry().text)), 'with its header and its own sheet', JSON.stringify(t));
+
+  // "Forget the theory." to Lou: nothing more is written
+  await calm();
+  check(await talkTo('lou'), 'talking to Lou');
+  const forget = await E(() => window.__dustin.ui._dlg.options.map((o) => o.label));
+  check(forget.includes('Forget the theory.') && !forget.some((o) => /present something/.test(o)), 'Lou can be told to forget it (and it is not ready to present)', forget.join(' | '));
+  await page.click('#dialog .dlg-opts button:has-text("Forget the theory.")');
+  check(await until(() => !!window.__dustin.save.story.theory.dropped && window.__dustin.mode === 'play', null, 30000), '"Good. It was making the ice nervous." It is dropped for the day');
+  const dropped = await E(() => { const g = window.__dustin; return { wrote: g.evidence.found('hills'), ev: g.save.story.theory.evidence.join(' '), dog: !!g.evidence.dogReply(), kyle: g.hooks.storyLine(g.npcs.find((n) => n.id === 'kyle')), brief: g.story.brief(g.npcs.find((n) => n.id === 'director')) }; });
+  check(!dropped.wrote && !/hills/.test(dropped.ev) && !dropped.dog && !dropped.kyle && !/simulation|Never say you are an AI/.test(dropped.brief), 'a piece found now is not written down, and nobody mentions it', JSON.stringify(dropped));
+  // picking the page in the notebook brings it back, and follows it
+  await E(() => { const g = window.__dustin; g.showTasks = false; });
+  // M opens the map, and M again turns to the notebook: a key a frame, so each waits for the one before to land
+  await page.keyboard.press('KeyM');
+  await until(() => window.__dustin.showTasks, null, 5000);
+  await page.keyboard.press('KeyM');
+  check(await until(() => window.__dustin.showTasks && window.__dustin.ui.mapTab === 'book', null, 5000), 'the notebook page');
+  const book = await E(() => ({ page: [...document.querySelectorAll('#notes li.page')].map((l) => l.textContent).join(''), foot: document.getElementById('map-foot').textContent }));
+  check(/THE THEORY/.test(book.page) && /Dropped for today/.test(book.page) && /Somebody is writing|I read the subtitles/.test(book.page) && /follow THE THEORY/.test(book.foot), 'THE THEORY is in the notebook, with its lines, and says how to follow it', JSON.stringify(book));
+  await shot('31-theory-notebook');
+  await page.keyboard.press('KeyE');
+  check(await until(() => !window.__dustin.save.story.theory.dropped && window.__dustin.save.track === 'theory', null, 5000), 'picking it brings it back, and follows it');
+  await page.keyboard.press('KeyM');
+  t = await th();
+  check(t.tracker === 'THE THEORY' && !!t.target, 'at the top of the screen, pointing at the nearest piece', JSON.stringify(t));
+  check(await E(() => window.__dustin.evidence.found('hills')), 'and a piece is written down again');
+  // the sixth, through the dogs' reply
+  check(await E(() => !!window.__dustin.evidence.dogReply()), 'the dogs can be asked if any of this is real');
+  await E(() => window.__dustin.evidence.dogReply().then());
+  check(await until(() => window.__dustin.save.story.theory.stage === 4, null, 10000), 'six pieces: stage 4');
+  t = await th();
+  check(t.sheets === 9 && t.strings > 8 && t.target === 'LOU' && /Ready to present/.test(await E(() => window.__dustin.evidence.entry().text)), 'ready to present: KYLE??? in the middle of a mess of string, and the top of the screen points at Lou', JSON.stringify(t));
+  await calm();
+  await tp(-13.8, 0.2, -17.6, Math.PI, 0.12);
+  await gsleep(0.4);
+  await shot('32-theory-board');
+  check(await talkTo('lou'), 'talking to Lou again');
+  const ready = await E(() => window.__dustin.ui._dlg.options.map((o) => o.label));
+  check(ready.includes('Lou. I need to present something.') && ready.includes('Forget the theory.'), 'at stage 4 Lou offers the presentation', ready.join(' | '));
+  await noReply();
+  await page.context().close();
 }
 
 // --parallel: a process for each group, all at once. Each writes its own log beside the screenshots; a
@@ -3796,7 +3926,7 @@ async function withASecondAttempt(names) {
 const GROUPS = { first, house, ending, others, strays: straysAndRaulk };
 // Where a group can begin besides its first section: a function that carries on the group from a section that
 // sets up the day it wants itself, so --section can leave out everything before it.
-const PARTS = { house: [housePreReads], others: [presentation] };
+const PARTS = { house: [housePreReads], others: [presentation, theoryThread] };
 
 // --section="<name>": the sections are the section('...') calls in this file, in the order they are written, each
 // belonging to the group whose function (or part, above) it is written in. The run starts from the nearest place

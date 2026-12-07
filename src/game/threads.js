@@ -248,7 +248,7 @@ export const threads = {
       if (!save.endings) return GH.first;
       // it is the only one who knows
       const A = GH.again, l = story.last;
-      return l.stop ? A.stop : save.endings >= 3 ? A.many.replace('{n}', NUMBERS[save.endings + 1] || save.endings + 1) : l.night ? A.night : l.casino === 'house' ? A.casino : l.fog === 'left' ? A.fog : A.any;
+      return l.stop ? A.stop : l.theory && A[l.theory] ? A[l.theory] : save.endings >= 3 ? A.many.replace('{n}', NUMBERS[save.endings + 1] || save.endings + 1) : l.night ? A.night : l.casino === 'house' ? A.casino : l.fog === 'left' ? A.fog : A.any;
     }
     if (n < 3 && asked <= n && (n < 2 || story.act >= 2)) {
       story.set('ghostAsked', n + 1);

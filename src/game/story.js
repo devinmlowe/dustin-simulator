@@ -44,6 +44,9 @@ export const story = {
     const facts = {
       act: this.act, flag: (f) => this.get(f), thanked: (w) => this.thanked(w),
       town: this.get('casino') === 'house' && this.act > (this.get('foldAct') ?? 9),
+      // THE THEORY (src/game/evidence.js): open, and not dropped for the day
+      theory: { open: !!(S().theory && S().theory.open && !S().theory.dropped), stage: (S().theory && S().theory.stage) || 0 },
+      who: npc.id,
     };
     const mine = (who) => who === 'all' || who === npc.id || (who === 'dogs' && !!d.dog) || (who === 'others' && npc.id !== 'diva');
     let out = '';
@@ -71,7 +74,10 @@ export const story = {
   /** That ending has been had. The day goes on repeating; the ordinary endings come back. */
   seenDone() { S().seenDone = 1; saveGame(); },
   get last() { return S().last; },
-  /** The Cosmic Landfill (src/game/theory.js): { stage, end }. The stage carries over; `end` is today's. */
+  /**
+   * The Cosmic Landfill (src/game/theory.js, src/game/evidence.js): { stage, end, open, evidence, dropped, ... }.
+   * Everything carries over from day to day but `end`, how the presentation went today, and `dropped`.
+   */
   get theory() { const s = S(); return s.theory || (s.theory = { stage: 0 }); },
 
   /**
@@ -87,7 +93,8 @@ export const story = {
     s.thanks = {};
     s.early = {};
     s.mail = {};
-    if (s.theory) delete s.theory.end;
+    s.last.theory = (s.theory && s.theory.end) || null; // the ghost light's first line remembers it
+    if (s.theory) { delete s.theory.end; delete s.theory.dropped; }
     saveGame();
     for (const fn of G.hooks.act || []) fn(0);
   },

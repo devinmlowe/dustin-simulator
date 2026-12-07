@@ -96,13 +96,28 @@ Finishing the day starts it again: the same day, with everybody a quarter more s
 then no worse). The notebook carries over, and so does who has ever said thank you. The ghost light is
 the only one who knows. When all five have said it, over however many days, the ending is a different one.
 
-Dustin has a theory of his own, about the Playhouse and what it is. When it is ready he can tell Lou he needs
-to present something, and Kyle wheels a theory board into The Dead Mic for him: two fixed shots, the theory one sentence at a
+Dustin can have a theory of his own, about the Playhouse and what it is, if the player lets him. On the first
+day Kyle has a poem the computer wrote him, and one reply to it ("True. That could have been written by AI.")
+opens a page in the notebook, THE THEORY (on a later day it is offered on the line Kyle has already asked; after a
+reload, a rat spelled differently from last time opens it too). Never picked, none of it exists. Once it is open,
+things the game already does are evidence: the third doorframe, Kyle coming through a wall, waking from a
+meltdown, the hills from the roof, the dressing-room mirror (or third person), a line heard twice (or an improvised
+one), asking a dog if any of this is real, the taxi turning at the end of Main Street, and, as bonuses, a rat after a
+reload and the truck on a later day. Each is one line on the page and one sheet on a theory board that stands in
+Dustin's office, opposite the monitor, filling up and growing red string as the theory goes through its four
+stages; E on it has him read out the newest line. Two, four and six pieces move it on, and at the second stage the
+town starts mentioning it (the improviser is told never to settle it). It fits in one day, and nothing points at
+it unless the player picks THE THEORY on the notebook page (E, or a tap), when the top of the screen follows it.
+"Forget the theory." to Lou drops it for the day; picking the page again brings it back. The progress carries
+over from day to day (`src/game/evidence.js`, `THEORY_THREAD` in `src/data/cast.js`).
+
+With six pieces it is ready, and Dustin can tell Lou he needs
+to present something, and Kyle wheels the theory board into The Dead Mic for him: two fixed shots, the theory one sentence at a
 time, every sentence costing him patience while the bar is pulled, slowly, toward the corner behind the jukebox.
 At the end there are two replies and no timer: finish the quote, to the camera, or stop there. The day remembers
-which, in its ending cards and a hidden achievement. Nothing in the game builds the theory yet, so for now the
-scene is started with `__dustin.hooks.theory.present()` from the browser console (`src/game/theory.js`, `THEORY`
-in `src/data/cast.js`).
+which, in its ending cards and a hidden achievement, and the theory keeps it: a conclusion on the page, a sheet
+on the board, and a word from the ghost light the next morning. `__dustin.hooks.theory.present()` starts the
+scene from the browser console, from anywhere (`src/game/theory.js`, `THEORY` in `src/data/cast.js`).
 
 On the night the theory reaches one of its endings, the show does not end in a blackout, once for each ending.
 The colour drains out of the picture, the screen closes in to an old 4:3 television with round corners, and the

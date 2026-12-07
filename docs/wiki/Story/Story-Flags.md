@@ -49,6 +49,9 @@ Everything the game records about the day's story, for checking a page against t
 | `hrWho` | `{ id, key, name }` | `OUTBOX` (`hr`: `send`) | The latest one he named | Compose's reply thread, their line, `BRIEF` |
 | `hrShun` | an act number | `OUTBOX` (`hr`: the reply's fuse) | Everybody knows he complained: in this act nobody walks over to talk to him | `wanted.shunned`, `NPC.canNotice` |
 | `hrTold` | a name | `OUTBOX` (`hr`: the reply's fuse) | The latest one who told everybody | ending |
+| `kyleSeed` | 1 | `evidence.lineFor` (evidence.js) | Kyle's poem has been offered (day 1, in the morning, until THE THEORY is open) | `evidence.lineFor` |
+| `th:{id}` | 1 | `evidence.lineFor` | That person has said their line about the theory today (Kyle, Lou, Marge, the headliner, Other Dustin; stage 2 on) | `evidence.lineFor` |
+| `kyleString`, `hrWall` | 1 | `evidence.lineFor`, `evidence.hrWall` | Kyle has asked "Am I the string?"; HR has said "We'll come back to the wall." | the same |
 | `hrMediated` | 1 | `OUTBOX` (`hr`: `send`) | A complaint today was a mediation | ending |
 | `page:{id}` | a number | `outbox.turn` | Emails read so far in a thread to read (the meeting by email: `re:meet:1`) | `outbox.page`, `office.page` |
 | `told:{id}` | a number | `outbox.lineFor` | How many of those sends its recipient has brought up in person | `outbox.lineFor` |
@@ -76,10 +79,10 @@ Everything the game records about the day's story, for checking a page against t
 | `save.story.thanks` | Today's thank-yous: `kyle`, `marge`, `lou`, `ghost`, `dogs` |
 | `save.story.seen` | Everyone who has ever said thank you, on any day |
 | `save.story.seenDone` | The *Seen* ending has been had |
-| `save.story.last` | Yesterday: `{ fog, casino, night, stop }` |
+| `save.story.last` | Yesterday: `{ fog, casino, night, stop, theory }` (`theory`: how the presentation ended, for the ghost light) |
 | `save.story.early` | Jobs done before their act opened |
 | `save.story.mail` | Story emails read today |
-| `save.story.theory` | [The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md): `stage`, how far the theory has got (0 to 4, carried over from day to day; nothing sets it yet), `end`, how the presentation ended today (`bit` or `landfill`; cleared by a new day), `narrated`, the endings the Narrator has followed after the show (a list; each gets him once), and `stranger`, set when he has been on, until Marge has mentioned it the next day. Read and written through `story.theory` |
+| `save.story.theory` | [The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md): `open` (1 once THE THEORY has been opened), `first` (its first line), `stage`, how far the theory has got (0 to 4, from the evidence: 2, 4 and 6 pieces), `evidence` (the pieces found, in order), `script` (`live` or `reused`), `doors` (doorframes since it opened), `brand` (the publisher's spelling on the last load), `ended` (every ending the presentation has had), all carried over from day to day; `dropped` ("Forget the theory.") and `end`, how the presentation ended today (`bit` or `landfill`), both cleared by a new day, `narrated`, the endings the Narrator has followed after the show (a list; each gets him once), and `stranger`, set when he has been on, until Marge has mentioned it the next day. Read and written through `story.theory` |
 | `save.endings` | How many days have ended |
 | `save.notes` | The notebook |
 | `save.errands` | Each errand's state (`st`: 0 not started, 1 under way, 2 done; `step`) |

@@ -512,6 +512,8 @@ export const wanted = {
       : { title: HR.record.title, sub: (n === 1 ? HR.record.one : HR.record.sub).replace('{n}', n) };
     this.drawSlide(s.title);
     G.after(0.6, () => { if (this.scene === s && s.phase === 'talk' && !r.rag) r.say({ t: review ? HR.review.open : s.pair ? HR.mediate : HR.open, s: 0 }, { stupid: false }); });
+    // THE THEORY's board is up behind the presenter (src/game/evidence.js): once
+    G.after(5, () => { const w = this.scene === s && s.phase === 'talk' && !r.rag && G.evidence && G.evidence.hrWall(); if (w) r.say({ t: w, s: 0 }, { stupid: false }); });
   },
 
   /** Which renegade exits the story has unlocked, best first. */

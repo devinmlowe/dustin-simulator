@@ -11,6 +11,8 @@ Sources: `ENDING`, `showCard()`, `TIERS`, `THANKS`, `SEEN` and `REPORT` in `src/
 
 On a day [The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md) reached an ending (`theory.end`) that has not had him before, the Narrator takes the stage after the bows, before the cards: the colour drains out, the picture becomes an old television, and he closes the episode to camera. Then black, then the cards as usual. He is that night's show report: after the cards, the next morning comes straight away. Once per ending (`theory.narrated`); on a later night with the same ending, the curtain call and Marge's report are as usual.
 
+The theory keeps the ending (`theory.ended`): THE THEORY in the notebook gains "Conclusion: the bit." or "Conclusion: landfill.", the board a sheet, and the next morning the ghost light's first line remembers it, ahead of everything but the *Seen* line. The stage carries over, so on a later day Lou can be asked again, for the other ending.
+
 </details>
 
 ## How the cards are chosen

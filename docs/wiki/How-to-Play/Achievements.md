@@ -36,7 +36,7 @@ Achievements are kept from day to day. ERASE SAVE in Settings clears them along 
 | Fly Loft | Launch someone more than 7 metres up. | A shove or a throw that sends someone very high. |
 | Withering | Deflate 10 people with words alone. | Talk back (E). Now and then a reply lands and they wander off to think about it. Ten times. |
 | The Long Exhale | Sigh 40 times. | Q (SIGH on a phone), forty times. |
-| Kyle Is Behind You | Kyle ignored a wall. | Kyle follows you. When he gets stuck, or falls far behind, he turns up behind you anyway. |
+| Kyle Is Behind You | Kyle ignored a wall. | Kyle follows you. When he gets stuck, or falls far behind, he turns up behind you anyway. While [THE THEORY](../Story/Storylines/The-Cosmic-Landfill.md) is open, it is also evidence. |
 | It's The Same Thing | Throw duct tape at Hank. | Hank is the hardware store guy. Throw a roll of duct tape at him. |
 | Booth Snacks | Hit someone with a cupcake. | There are cupcakes in the lighting booth. Throw one at someone. |
 | Right Of Way | Get hit by the only car in town. | A yellow taxi drives up and down Main Street. Get in its way. |
