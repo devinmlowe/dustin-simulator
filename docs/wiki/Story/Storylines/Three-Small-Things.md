@@ -117,6 +117,7 @@ The priority-1 card needs only the job, so it can also be shown when all three a
 - [Errand Catalogue](Errand-Catalogue.md)
 - [Ghost Light](../Cast/Ghost-Light.md)
 - [Interactions](../Interactions.md)
+- [Plot Map](../Plot-Map.md)
 - [Story](../Story.md)
 - [Story Open Questions](../Story-Open-Questions.md)
 - [Storylines](Storylines.md)

@@ -366,7 +366,8 @@ Errands, the notebook and the inbox are next to it in
   **invented placeholders**. Replace them with the real ones.
 - `THREADS` (in `cast.js`) is each person's story across the day: their lines, the scene
   where it comes to a head, and what they say afterwards. `ENDING` and `THANKS` are the cards
-  after places is called.
+  after places is called. The wiki's [Plot Map](https://github.com/devinmlowe/dustin-simulator/wiki/Plot-Map)
+  draws every storyline as a tree: where each branches, and where they meet (spoilers).
 - `DUSTIN` holds his sighs, comebacks and head-bonk noises. `DIVA` is the whole casino
   argument. `MEETING` is the production meeting. `POOLS` are shared one-liners (height,
   hair, getting shoved).

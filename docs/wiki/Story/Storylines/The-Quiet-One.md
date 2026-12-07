@@ -101,6 +101,7 @@ There is no wrong answer in Lou's storyline. The only way to miss it is not to g
 - [Errand Catalogue](Errand-Catalogue.md)
 - [Interactions](../Interactions.md)
 - [Lou](../Cast/Lou.md)
+- [Plot Map](../Plot-Map.md)
 - [Story](../Story.md)
 - [Storylines](Storylines.md)
 - [The Casino](The-Casino.md)

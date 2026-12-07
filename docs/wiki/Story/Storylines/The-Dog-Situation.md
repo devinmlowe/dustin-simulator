@@ -128,6 +128,7 @@ The dogs keep their own save data rather than story flags: `save.dogs` (who has 
 - [Endings](../Endings.md)
 - [Errand Catalogue](Errand-Catalogue.md)
 - [Interactions](../Interactions.md)
+- [Plot Map](../Plot-Map.md)
 - [Story](../Story.md)
 - [Story Open Questions](../Story-Open-Questions.md)
 - [Storylines](Storylines.md)

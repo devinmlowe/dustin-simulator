@@ -359,6 +359,7 @@ Afterwards the loop goes on. THE THEORY keeps its evidence and gains a last line
 - [Achievements](../../How-to-Play/Achievements.md)
 - [Endings](../Endings.md)
 - [Interactions](../Interactions.md)
+- [Plot Map](../Plot-Map.md)
 - [Story Flags](../Story-Flags.md)
 - [Storylines](Storylines.md)
 <!-- backlinks:end -->

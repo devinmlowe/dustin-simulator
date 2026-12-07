@@ -37,6 +37,7 @@ The game calls these "threads", and the notebook tracks them.
 
 ## Reference
 
+- [Plot Map](../Plot-Map.md): every storyline here as a diagram, and where they meet
 - [Errand Catalogue](Errand-Catalogue.md): every errand, who gives it, and what it waits for
 - [The Inbox](The-Inbox.md): the story email, in order
 

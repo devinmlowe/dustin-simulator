@@ -237,6 +237,7 @@ Triage (reply, ignore, reply all), ignored email burning down, inbox zero, the b
 - [Endings](../Endings.md)
 - [Errands and the Notebook](../../How-to-Play/Errands-and-the-Notebook.md)
 - [Gets The Credit](Gets-The-Credit.md)
+- [Plot Map](../Plot-Map.md)
 - [Sending email](../../Mechanics/Design-Notes/Email-and-HR-Sending.md)
 - [Story: lines, flags and ending cards](../../Mechanics/Design-Notes/Email-and-HR-Story.md)
 - [Storylines](Storylines.md)

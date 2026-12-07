@@ -14,6 +14,7 @@
 **[Story](Story/Story.md)** *(spoilers)*
 - [The Day](Story/The-Day.md)
 - [Timeline](Story/Timeline.md)
+- [Plot Map](Story/Plot-Map.md)
 - [Interactions](Story/Interactions.md)
 - [Storylines](Story/Storylines/Storylines.md)
   - [What Kyle Did](Story/Storylines/What-Kyle-Did.md)

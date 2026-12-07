@@ -134,6 +134,7 @@ Getting through the day earns *Fine.* (the achievement). See [Achievements](../H
 - [HR File System](../Mechanics/HR-File-System.md)
 - [Interactions](Interactions.md)
 - [Patience and Meltdowns](../How-to-Play/Patience-and-Meltdowns.md)
+- [Plot Map](Plot-Map.md)
 - [Story](Story.md)
 - [Story Open Questions](Story-Open-Questions.md)
 - [Story: lines, flags and ending cards](../Mechanics/Design-Notes/Email-and-HR-Story.md)
