@@ -376,7 +376,7 @@ Each adds high-priority ending cards and a hidden achievement, on top of the day
 | **Cosmic Landfill, approved** | As above, and Other Dustin said YES to the archive | adds "The universe was archived at 11:14 PM. Other Dustin approved it. He got flowers." | (the same) |
 | **Struck at Nine** | Present to the ghost light | "The ghost light heard the whole theory. Then it said: 'Somebody built it, somebody lit it, and at nine they strike it. That is a set. It was still worth doing.'" | *The Set Remembers* |
 
-Afterwards the loop goes on. THE THEORY keeps its evidence and gains a last line ("Conclusion: the bit."). The ghost light's first line the next day reflects it: after *The Bit*, "You looked at someone who was not there. I do that too." All three can be collected on separate days. *(Built for The Bit and Cosmic Landfill: see **Branches and outcomes**.)*
+Afterwards the loop goes on. THE THEORY keeps its evidence and gains a last line ("Conclusion: the bit."). The ghost light's first line the next day reflects it: after *The Bit*, "You looked at someone who was not there. I do that too." All three can be collected on separate days. *(Built for all three endings: see **Branches and outcomes**.)*
 
 </details>
 
