@@ -284,9 +284,20 @@ npm run smoke      # end-to-end test of the built file in headless Chromium (abo
 npm run smoke:fast # its first few sections only (about 2 minutes)
 npm run smoke:parallel # the same checks as smoke, its five groups side by side (about 8 minutes on four cores)
 npm run smoke -- --section="pre-reads" # one section, and only as much of its group as it needs
+npm run film -- --scene=presentation  # films a cutscene, with its sound, to film/presentation-bit.mp4
 ```
 
 The smoke test needs a Chromium for Playwright: `npx playwright install chromium`, once.
+
+`npm run film` plays a cutscene of the built game in headless Chromium and writes it to
+`film/` as a 1280×720 MP4, with the game's own sound: its music, its effects and the voices'
+mumble. `--scene=presentation --end=landfill` picks the other reply at the choice; with no
+`--scene` it films every scene it knows, every ending. Headless Chromium draws slowly, so the
+film is made a frame at a time on a clock of its own (and the sound rendered in step with it),
+and plays at the game's real speed however long it took: about twenty minutes for a minute of
+film at the default 30 fps (`--fps=24` is quicker). The voices are the mumble because the
+browser's own text-to-speech cannot be recorded, and headless Chromium has none anyway. It needs
+`ffmpeg` on the PATH; without it, it says so and films nothing. `film/` is not committed.
 
 `dist/index.html` can be opened straight from disk or hosted anywhere. Pushing to `main`
 builds and publishes it to GitHub Pages (`.github/workflows/pages.yml`).
