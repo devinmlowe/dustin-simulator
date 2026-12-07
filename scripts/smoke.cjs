@@ -1175,6 +1175,176 @@ async function first(browser) {
   check(await W(() => { const g = window.__dustin, h = g.save.hr; return g.save.wanted === 0 && h.record === 0 && h.writeups === 0 && h.today === 0 && g.wanted.floor === 0 && g.wanted.coffee === 0; }), 'a new day: a clean file, no record, no floor, and the coffee back');
   await calm();
   await page.context().close();
+  await comfort(browser);
+}
+
+// Reduce flashing and Reduce motion (Settings). Each case gets a browser context of its own, with the system's
+// reduced-motion preference set before the page loads, and closes it however it ends: nothing here (an opt-out,
+// held rage, a meltdown, an emulated preference) reaches another section's game.
+async function comfort(browser) {
+  section('reduced flashing and motion');
+  const OLD = { llmMode: 'off', volume: 0.5, music: 0.4, tts: true, sens: 1.2, invertY: false, hires: false }; // settings from before these two existed
+  const device = (os) => ({ viewport: { width: 800, height: 500 }, deviceScaleFactor: Number(process.env.DSF || 1), reducedMotion: os ? 'reduce' : 'no-preference' });
+  const withPage = async (os, settings, fn) => {
+    const page = await open(browser, { device: device(os) }, settings);
+    try { return await fn(page, kit(page)); } finally { await page.context().close().catch(() => {}); }
+  };
+  const state = (page) => page.evaluate(() => {
+    const g = window.__dustin, raw = localStorage.getItem('dustinsim.settings.v1');
+    return { boxes: [document.getElementById('set-reduce-flash').checked, document.getElementById('set-reduce-motion').checked], on: [g.reduce.flash, g.reduce.motion], cls: document.documentElement.classList.contains('reduce-flash'), stored: raw ? JSON.parse(raw) : {} };
+  });
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+  // 1. Defaults and persistence
+  let stored = null;
+  await withPage(true, OLD, async (page, { until }) => {
+    let s = await state(page);
+    check(same(s.boxes, [true, true]) && same(s.on, [true, true]) && s.cls, 'with no choice made, both boxes follow a system that asks for reduced motion', JSON.stringify(s));
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    check(await until(() => { const g = window.__dustin; return !g.reduce.flash && !g.reduce.motion && !document.getElementById('set-reduce-flash').checked && !document.getElementById('set-reduce-motion').checked; }, null, 10000), 'and follow it when it changes', JSON.stringify(await state(page)));
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await until(() => window.__dustin.reduce.flash && window.__dustin.reduce.motion, null, 10000);
+    await page.click('#btn-settings');
+    s = await state(page);
+    check(!has(s.stored, 'reduceFlash') && !has(s.stored, 'reduceMotion'), 'opening Settings stores no choice', JSON.stringify(s.stored));
+    await page.click('#set-reduce-flash');
+    check(await until(() => { const r = JSON.parse(localStorage.getItem('dustinsim.settings.v1') || '{}'); return r.reduceFlash === false; }, null, 10000), 'unticking Reduce flashing stores false');
+    // an unrelated edit or two: the untouched preference stays unset, everything else stays as it was
+    await page.fill('#set-key', '');
+    await page.dispatchEvent('#set-key', 'change');
+    await page.evaluate(() => { const v = document.getElementById('set-volume'); v.value = '0.35'; v.dispatchEvent(new Event('input')); });
+    s = await state(page);
+    check(s.stored.reduceFlash === false && !has(s.stored, 'reduceMotion') && s.stored.volume === 0.35 && s.stored.sens === 1.2 && s.stored.music === 0.4 && s.stored.llmMode === 'off', 'other edits keep the untouched one unset, and the rest of the settings', JSON.stringify(s.stored));
+    check(same(s.on, [false, true]) && !s.cls, 'the choice applies at once: flashing back to normal, motion still reduced', JSON.stringify(s));
+    stored = s.stored;
+    await page.click('#screen-settings .back');
+  });
+  // a reload, as a new profile handed the stored settings (see 'the pack is saved' for why not a reload)
+  await withPage(true, stored, async (page, { until }) => {
+    let s = await state(page);
+    check(same(s.boxes, [false, true]) && same(s.on, [false, true]), 'loaded again, the unticked box stays off and the other still follows the system', JSON.stringify(s));
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    check(await until(() => !window.__dustin.reduce.motion && !document.getElementById('set-reduce-motion').checked, null, 10000), 'which it does when the system changes', JSON.stringify(await state(page)));
+    s = await state(page);
+    check(same(s.on, [false, false]) && s.boxes[0] === false && !has(s.stored, 'reduceMotion'), 'while the stored choice holds', JSON.stringify(s));
+  });
+  // the other way round: on a system with no preference, tick Reduce motion
+  await withPage(false, OLD, async (page, { until }) => {
+    let s = await state(page);
+    check(same(s.boxes, [false, false]) && same(s.on, [false, false]) && !s.cls, 'with no system preference, both start off', JSON.stringify(s));
+    await page.click('#btn-settings');
+    await page.click('#set-reduce-motion');
+    check(await until(() => JSON.parse(localStorage.getItem('dustinsim.settings.v1') || '{}').reduceMotion === true, null, 10000), 'ticking Reduce motion stores true');
+    s = await state(page);
+    check(!has(s.stored, 'reduceFlash') && same(s.on, [false, true]), 'and only that', JSON.stringify(s));
+    stored = s.stored;
+  });
+  await withPage(false, stored, async (page, { E, until }) => {
+    let s = await state(page);
+    check(same(s.boxes, [false, true]) && same(s.on, [false, true]), 'loaded again, Reduce motion is still ticked', JSON.stringify(s));
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    check(await until(() => window.__dustin.reduce.flash && document.getElementById('set-reduce-flash').checked && window.__dustin.reduce.motion, null, 10000), 'and Reduce flashing, never chosen, follows the system', JSON.stringify(await state(page)));
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await until(() => !window.__dustin.reduce.flash, null, 10000);
+    // New Game+: the curtain call, and the button that starts the next day
+    await page.click('#btn-start');
+    await until(() => window.__dustin.mode === 'play');
+    const before = await E(() => window.__dustin.save.endings || 0);
+    await E(() => window.__dustin.hooks.ending());
+    await until(() => window.__dustin.mode === 'ending', null, 20000);
+    await E(() => { window.__dustin.narrator.tonight = true; document.getElementById('btn-ending').click(); });
+    check(await until((n) => { const g = window.__dustin; return g.mode === 'play' && g.save.endings === n + 1 && Object.keys(g.save.tasks).length === 0; }, before, 30000), 'New Game+ starts the next day as it always has', await E(() => window.__dustin.mode));
+    s = await state(page);
+    check(s.stored.reduceMotion === true && !has(s.stored, 'reduceFlash') && same(s.on, [false, true]), 'and the choice carries over to it', JSON.stringify(s));
+  });
+
+  // 2-5. What is drawn: a record, made as each frame is drawn, of what the picture and the view actually got
+  const STEADY = 0x2a2731;
+  const play = async (os, choice, want) => withPage(os, { ...OLD, ...choice }, async (page, k) => {
+    const { E, until, walkUntil, calm, tp, stats } = k;
+    const tag = `${os ? 'system reduce' : 'no system preference'}, ${JSON.stringify(choice)}`;
+    await begin(page, k);
+    check(await E((w) => { const r = window.__dustin.reduce; return r.flash === w.flash && r.motion === w.motion; }, want), `${tag}: in effect, flashing ${want.flash ? 'reduced' : 'normal'} and motion ${want.motion ? 'reduced' : 'normal'}`);
+    await E(() => {
+      const g = window.__dustin, orig = g.gfx.render.bind(g.gfx), label = document.getElementById('meter-label');
+      g.gfx.render = (t) => {
+        orig(t);
+        const r = g.__rec;
+        if (!r || r.length > 30000) return;
+        const u = g.gfx.post.uniforms, sh = g.player.shake || {}, sc = g.gfx.scene;
+        r.push({ melt: g.meltdown, tick: g.meltTick, white: g.flashOut > 0, black: g.blackOut > 0, glitch: u.uGlitch.value, flash: u.uFlash.value, dark: u.uDark.value, bonk: u.uBonk.value, rawBonk: g.gfx.fx.bonk, pulse: u.uPulse.value, blur: u.uRage.value, rage: g.rage, bob: sh.bob, roll: sh.roll, lift: sh.lift, hs: sh.hs, third: sh.third, grounded: g.player.grounded, bg: sc.background.getHex(), fog: sc.fog.color.getHex(), sky: g.gfx.sky.material.color.getHex(), rag: g.npcs.filter((n) => n.rag).length, hud: g.meltdown > 0 && !g.__hud ? (g.__hud = getComputedStyle(label).animationName) : '' });
+      };
+      window.__arm = () => { g.__rec = []; g.__hud = ''; };
+    });
+    const rec = () => E(() => window.__dustin.__rec);
+
+    // walking with high rage: no bob, no tremble, a steady blur
+    await tp(1.4, 0.2, -28.6, Math.PI, 0);
+    await E(() => { const g = window.__dustin; g.__hold = setInterval(() => { g.rage = 80; }, 50); window.__arm(); });
+    await walkUntil(['KeyW'], () => { const p = window.__dustin.player.pos; return p.y > 0.95 && p.z > -19.5; }, 60000);
+    const walked = (f) => !f.third && f.grounded && f.hs > 1 && f.rage > 55;
+    check(await until(() => window.__dustin.__rec.filter((f) => !f.third && f.grounded && f.hs > 1 && f.rage > 55 && f.blur > 0.3).length >= 5, null, 30000), `${tag}: walking at high rage is seen being drawn`);
+    let r = await rec();
+    await E(() => clearInterval(window.__dustin.__hold));
+    const w = r.filter(walked), b = r.filter((f) => f.blur > 0.3), pulses = b.map((f) => f.pulse);
+    const spread = pulses.length ? Math.max(...pulses) - Math.min(...pulses) : 0;
+    const moved = w.filter((f) => f.bob !== 0 || f.roll !== 0 || f.lift !== 0).length;
+    if (want.motion) {
+      check(w.length && moved === 0, `${tag}: walking at high rage adds no bob, roll or tremble to the view`, `${moved} of ${w.length} frames`);
+      check(b.length && pulses.every((p) => p === 1), `${tag}: the rage blur holds steady`, `pulse ${Math.min(...pulses)}..${Math.max(...pulses)}`);
+    } else {
+      check(w.some((f) => Math.abs(f.bob) > 1e-4) && w.some((f) => f.roll !== 0 && f.lift !== 0), `${tag}: walking at high rage bobs and trembles as it always has`, `${moved} of ${w.length} frames`);
+      check(spread > 0.01, `${tag}: and the rage blur throbs`, spread.toFixed(3));
+    }
+
+    // the office door
+    await calm();
+    await tp(-16.4, 0.2, -12.4, 0);
+    const s0 = await stats();
+    await E(() => window.__arm());
+    await walkUntil(['KeyW'], () => window.__dustin.player.pos.z < -15);
+    check(await until((n) => (window.__dustin.save.stats.bonks || 0) === n + 1, s0.bonks || 0, 10000), `${tag}: walking through the office door bonks him once`);
+    r = await rec();
+    const raw = Math.max(0, ...r.map((f) => f.rawBonk)), drawn = Math.max(0, ...r.map((f) => f.bonk));
+    if (want.motion) check(raw > 0.5 && drawn === 0, `${tag}: the bonk counts, but the picture does not wobble`, `bonk ${raw.toFixed(2)}, drawn ${drawn}`);
+    else check(drawn > 0.5, `${tag}: the bonk wobbles the picture`, `drawn ${drawn.toFixed(2)}`);
+
+    // the meltdown, through the real trigger: a full meter
+    await calm();
+    await tp(0, 1.1, -9.5, Math.PI);
+    const m0 = (await stats()).meltdowns || 0;
+    await E(() => { window.__toasts = []; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) window.__toasts.push(n.textContent); }).observe(document.querySelector('#toasts'), { childList: true }); window.__arm(); window.__dustin.rage = 100; });
+    check(await until(() => window.__dustin.meltdown > 0, null, 10000), `${tag}: a full meter starts a meltdown`);
+    // done when this one has been seen through: its chaos, its last second and a half, and the wake-up faded out
+    const seen = await until(() => {
+      const r = window.__dustin.__rec, i = r.findIndex((f) => f.melt > 0), j = r.findIndex((f, n) => n > i && f.melt <= 0);
+      return i >= 0 && j > 0 && r.some((f) => f.melt > 0 && f.melt < 1.6) && r.slice(j).some((f) => !f.white && !f.black);
+    }, null, 240000);
+    check(seen, `${tag}: the meltdown is seen through to the wake-up`);
+    r = await rec();
+    const i0 = r.findIndex((f) => f.melt > 0), j0 = r.findIndex((f, n) => n > i0 && f.melt <= 0);
+    const active = r.slice(i0, j0), ramp = active.filter((f) => f.melt < 1.6), after = r.slice(j0);
+    const ticks = active.filter((f, n) => n > 0 && f.melt > 1.6 && f.tick > active[n - 1].tick).length;
+    const m = await E(() => ({ stat: window.__dustin.save.stats.meltdowns || 0, toast: window.__toasts.some((t) => /STUPIDITY OVERFLOW/.test(t)), mode: window.__dustin.mode, melt: window.__dustin.meltdown, rage: window.__dustin.rage }));
+    check(m.stat === m0 + 1 && m.toast && m.mode === 'play' && m.melt <= 0 && m.rage < 30, `${tag}: it counts once, says STUPIDITY OVERFLOW, and he wakes up`, JSON.stringify(m));
+    check(active.length > 0 && ticks >= 1 && Math.max(...active.map((f) => f.rag)) > 0 && ramp.length > 0, `${tag}: with its chaos ticks, people thrown about and a last second and a half`, `${active.length} frames, ${ticks} ticks, ${ramp.length} in the ramp`);
+    const hud = (active.find((f) => f.hud) || {}).hud;
+    check(hud === want.hud, `${tag}: the meltdown HUD ${want.hud === 'none' ? 'is still' : 'jitters'}`, hud);
+    if (want.flash) {
+      check(active.every((f) => f.glitch === 0 && f.flash === 0), `${tag}: no tearing, inversion or white while it lasts`, `glitch ${Math.max(...active.map((f) => f.glitch))}, white ${Math.max(...active.map((f) => f.flash))}`);
+      check(active.every((f) => f.bg === STEADY && f.fog === STEADY && f.sky === STEADY), `${tag}: one steady dim sky and fog, across every chaos tick`, [...new Set(active.map((f) => f.bg.toString(16)))].join(' '));
+      check(Math.max(...ramp.map((f) => f.dark)) > 0.5 && ramp.every((f, n) => n === 0 || f.dark >= ramp[n - 1].dark), `${tag}: the last second and a half fades to black`, `to ${Math.max(...ramp.map((f) => f.dark)).toFixed(2)}`);
+      check(after.every((f) => f.flash === 0 && f.glitch === 0) && after[after.length - 1].dark === 0 && after.every((f) => f.sky === 0xffffff && f.bg !== STEADY), `${tag}: he wakes out of black, not white, to the sky as it was`, `last dark ${after[after.length - 1].dark}`);
+    } else {
+      check(active.some((f) => f.glitch === 1) && Math.max(...ramp.map((f) => f.flash)) > 0.5 && active.every((f) => f.dark === 0), `${tag}: the meltdown tears and goes white as it always has`, `glitch ${Math.max(...active.map((f) => f.glitch))}, white ${Math.max(...ramp.map((f) => f.flash)).toFixed(2)}`);
+      check(after.some((f) => f.flash > 0) && after.every((f) => f.glitch === 0 && f.sky === 0xffffff), `${tag}: and he wakes out of white`);
+    }
+  });
+  // both explicitly off on a system that asks for reduced motion: today's picture, and today's CSS rule
+  await play(true, { reduceFlash: false, reduceMotion: false }, { flash: false, motion: false, hud: 'none' });
+  await play(false, { reduceFlash: false, reduceMotion: true }, { flash: false, motion: true, hud: 'jit' });
+  await play(false, { reduceFlash: true, reduceMotion: false }, { flash: true, motion: false, hud: 'none' });
 }
 
 async function house(browser) {
@@ -3926,7 +4096,7 @@ async function withASecondAttempt(names) {
 const GROUPS = { first, house, ending, others, strays: straysAndRaulk };
 // Where a group can begin besides its first section: a function that carries on the group from a section that
 // sets up the day it wants itself, so --section can leave out everything before it.
-const PARTS = { house: [housePreReads], others: [presentation, theoryThread] };
+const PARTS = { first: [comfort], house: [housePreReads], others: [presentation, theoryThread] };
 
 // --section="<name>": the sections are the section('...') calls in this file, in the order they are written, each
 // belonging to the group whose function (or part, above) it is written in. The run starts from the nearest place

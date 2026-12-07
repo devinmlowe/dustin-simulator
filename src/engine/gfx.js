@@ -18,6 +18,7 @@ uniform float uRage;    // 0..1
 uniform float uGlitch;  // 0..1
 uniform float uFlash;   // white flash 0..1
 uniform float uBonk;    // short hit wobble 0..1
+uniform float uPulse;   // how hard the rage blur throbs this frame: 0.7..1, or 1 held steady (Reduce motion)
 uniform float uDark;    // fade to black 0..1
 uniform float uPull;    // the picture pulled toward a point on it, 0..1 (the theory: src/game/theory.js)
 uniform vec2 uPullAt;   // that point, 0..1 across the picture
@@ -99,7 +100,7 @@ void main() {
 
   vec2 c = uv - 0.5;
   float d = length(c * vec2(1.0, 0.82));
-  float pulse = 0.85 + 0.15 * sin(uTime * (3.0 + uRage * 7.0));
+  float pulse = uPulse;
   float edge = smoothstep(0.50 - 0.38 * uRage, 0.74, d); // blur creeps inward with rage
   float blur = edge * uRage * 0.085 * pulse;
 
@@ -194,8 +195,10 @@ export class Gfx {
       samples: 4, // edges are anti-aliased at low resolution, then blurred: soft, never jagged
     });
 
-    this.fx = { rage: 0, glitch: 0, flash: 0, bonk: 0, dark: 0, pull: 0, pullX: 0.5, pullY: 0.5, grey: 0, tv: 0 };
+    // black: the meltdown's ending when Reduce flashing is on, in place of the white of flash
+    this.fx = { rage: 0, glitch: 0, flash: 0, bonk: 0, dark: 0, black: 0, pull: 0, pullX: 0.5, pullY: 0.5, grey: 0, tv: 0 };
     this.before = null; // (renderer) => void: anything that has to be drawn first, each frame (the studio camera's feed)
+    this.reduce = { flash: false, motion: false }; // G.reduce: Reduce motion holds the bonk wobble and the blur's throb still
     this.post = new THREE.ShaderMaterial({
       vertexShader: POST_VERT,
       fragmentShader: POST_FRAG,
@@ -207,6 +210,7 @@ export class Gfx {
         uGlitch: { value: 0 },
         uFlash: { value: 0 },
         uBonk: { value: 0 },
+        uPulse: { value: 1 },
         uDark: { value: 0 },
         uPull: { value: 0 },
         uPullAt: { value: new THREE.Vector2(0.5, 0.5) },
@@ -345,8 +349,9 @@ export class Gfx {
     u.uRage.value = this.fx.rage;
     u.uGlitch.value = this.fx.glitch;
     u.uFlash.value = this.fx.flash;
-    u.uBonk.value = this.fx.bonk;
-    u.uDark.value = this.fx.dark;
+    u.uBonk.value = this.reduce.motion ? 0 : this.fx.bonk;
+    u.uPulse.value = this.reduce.motion ? 1 : 0.85 + 0.15 * Math.sin((time % 1000) * (3 + this.fx.rage * 7));
+    u.uDark.value = Math.max(this.fx.dark, this.fx.black);
     u.uPull.value = this.fx.pull;
     u.uPullAt.value.set(this.fx.pullX, this.fx.pullY);
     u.uGrey.value = this.fx.grey;

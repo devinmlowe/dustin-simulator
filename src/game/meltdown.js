@@ -11,6 +11,16 @@ import { closeDialog } from './dialogue.js';
 // When the stupidity meter fills, reality stops pretending. Physics, textures
 // and gravity all take a personal day; then Dustin wakes up somewhere.
 
+// Reduce flashing: one steady dim sky and fog for the whole meltdown, no tearing or inversion, and black
+// at the end where there was white. Everything that happens still happens; only the picture is calmer.
+const STEADY = new THREE.Color(0x2a2731);
+function steady() {
+  const s = G.gfx.scene;
+  s.background.copy(STEADY);
+  s.fog.color.copy(STEADY);
+  if (G.gfx.sky) G.gfx.sky.material.color.copy(STEADY);
+}
+
 const GARBAGE = ['STUPID_LINE_NOT_FOUND', 'npc.say(undefined)', 'ERR: PATIENCE == NULL', 'missing string #D057', 'AAAAAAAAAAAAAAAA', 'please restart Dustin', 'texture "calm.png" failed to load'];
 
 export function startMeltdown() {
@@ -29,6 +39,7 @@ export function startMeltdown() {
   G.player.gravScale = 0.12;
   G.player.ext.y = 7;
   G.props.blast(G.player.pos, 40, 3);
+  if (G.reduce.flash) steady();
   for (const n of G.npcs) {
     if (n.gone) continue;
     n.ragdoll(rand(-6, 6), rand(8, 17), rand(-6, 6), 12);
@@ -40,8 +51,12 @@ export function updateMeltdown(dt) {
   G.meltdown -= dt;
   const t = G.meltdown;
   const fx = G.gfx.fx;
-  fx.glitch = 1;
-  fx.flash = t < 1.6 ? 1 - t / 1.6 : 0;
+  const calm = G.reduce.flash;
+  const ramp = t < 1.6 ? 1 - t / 1.6 : 0;
+  fx.glitch = calm ? 0 : 1;
+  fx.flash = calm ? 0 : ramp;
+  fx.black = calm ? ramp : 0;
+  if (calm) steady();
 
   G.meltTick -= dt;
   if (G.meltTick <= 0 && t > 1.6) {
@@ -50,9 +65,11 @@ export function updateMeltdown(dt) {
     // somebody's texture is now somebody else's
     const a = pick(worldMats), b = pick(worldMats);
     a.map = b.userData.origMap;
-    G.gfx.scene.background.setHSL(Math.random(), 0.9, 0.55);
-    G.gfx.scene.fog.color.copy(G.gfx.scene.background);
-    if (G.gfx.sky) G.gfx.sky.material.color.copy(G.gfx.scene.background);
+    if (!calm) {
+      G.gfx.scene.background.setHSL(Math.random(), 0.9, 0.55);
+      G.gfx.scene.fog.color.copy(G.gfx.scene.background);
+      if (G.gfx.sky) G.gfx.sky.material.color.copy(G.gfx.scene.background);
+    }
     G.sound.sfx('glitch');
     G.voice.subtitle(pick(G.npcs).name, pick(GARBAGE), '#f33', 1.2);
     const n = pick(G.npcs);
@@ -76,8 +93,15 @@ function endMeltdown() {
   G.gfx.scene.fog.color.set(NOW.haze);
   if (G.gfx.sky) G.gfx.sky.material.color.set(0xffffff);
   G.gfx.fx.glitch = 0;
-  G.gfx.fx.flash = 1;
-  G.flashOut = 1.4;
+  // he wakes out of white, or with Reduce flashing out of black, over the same second and a half
+  if (G.reduce.flash) {
+    G.gfx.fx.black = 1;
+    G.blackOut = 1.4;
+  } else {
+    G.gfx.fx.black = 0;
+    G.gfx.fx.flash = 1;
+    G.flashOut = 1.4;
+  }
   G.rage = 6;
   const i = (Math.random() * WAKE.length) | 0;
   const w = WAKE[i];

@@ -304,8 +304,14 @@ export class Player {
 
   updateCamera(dt, hs) {
     const cam = this.gfx.camera;
-    const eyeY = this.pos.y + EYE - this.crouch * 0.78 + (this.grounded ? Math.sin(this.bob * 2) * 0.035 * Math.min(hs / 4, 1) : 0);
+    // Reduce motion takes the walking bob and the rage tremble out of the first-person view (only the view:
+    // the arms, the look and third person are left alone). shake is what was added this frame.
+    const still = G.reduce.motion && !this.third;
+    const bob = this.grounded && !still ? Math.sin(this.bob * 2) * 0.035 * Math.min(hs / 4, 1) : 0;
+    const eyeY = this.pos.y + EYE - this.crouch * 0.78 + bob;
     cam.rotation.set(this.pitch, this.yaw, 0);
+    const shake = this.shake || (this.shake = {});
+    Object.assign(shake, { bob, roll: 0, lift: 0, hs, third: this.third });
 
     if (!this.third) {
       cam.position.set(this.pos.x, eyeY, this.pos.z);
@@ -319,9 +325,9 @@ export class Player {
     }
     // rage tremble
     const r = G.rage / 100;
-    if (r > 0.55) {
-      cam.rotation.z = (Math.random() - 0.5) * (r - 0.55) * 0.03;
-      cam.position.y += (Math.random() - 0.5) * (r - 0.55) * 0.02;
+    if (r > 0.55 && !still) {
+      cam.rotation.z = shake.roll = (Math.random() - 0.5) * (r - 0.55) * 0.03;
+      cam.position.y += shake.lift = (Math.random() - 0.5) * (r - 0.55) * 0.02;
     }
 
     // body model (mirror / third person)
