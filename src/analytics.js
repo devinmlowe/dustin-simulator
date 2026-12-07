@@ -7,6 +7,11 @@
 //   - the build has a site token (BUILD.analyticsToken, from VITE_CF_ANALYTICS_TOKEN or state.js);
 //   - the page is served over https from one of BUILD.analyticsHosts;
 //   - the browser has not asked not to be tracked (Global Privacy Control or Do Not Track).
+//
+// Progress events (start / act1 / act2 / ending) go to the relay worker instead, which keeps
+// one aggregate counter per event per month — no IPs, no identifiers, nothing per-player. They
+// fire at most once per event per page load, and only on the published site with the same
+// do-not-track respect as the beacon.
 import { BUILD } from './state.js';
 
 export const BEACON_SRC = 'https://static.cloudflareinsights.com/beacon.min.js';
@@ -28,4 +33,21 @@ export function startAnalytics() {
   s.setAttribute('data-cf-beacon', JSON.stringify({ token: BUILD.analyticsToken }));
   document.head.appendChild(s);
   return why;
+}
+
+// ponytail: per-page-load Set, so a reload recounts (like a page view does) but a replayed act
+// does not; if per-save-once counting is ever wanted, that belongs in the save file, not here.
+const sent = new Set();
+export function trackProgress(type) {
+  if (sent.has(type)) return;
+  sent.add(type);
+  if (analyticsDecision() !== 'on') return;
+  try {
+    fetch(BUILD.proxyUrl + '/event', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type }),
+      keepalive: true
+    }).catch(() => {});
+  } catch { /* counting must never touch gameplay */ }
 }
