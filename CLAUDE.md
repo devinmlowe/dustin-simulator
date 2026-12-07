@@ -163,7 +163,9 @@ sub-issues and are not work in themselves.
 A new issue gets a first read from a model (`.github/workflows/issue-triage.yml`,
 `.github/scripts/issue-triage.mjs`): a kind label, up to three `area:` labels,
 `needs-info` with the questions it would ask, and `possible-duplicate` with a
-pointer when an open issue looks the same. It only labels and comments. It
+pointer when an open issue looks the same. An issue opened with
+`no-pipeline` (every retro note, and any issue the owner holds) gets no first
+read at all. It only labels and comments. It
 does not close, assign or start work on anything, and `needs-triage` on an
 issue means the first read failed and nobody has looked yet.
 
