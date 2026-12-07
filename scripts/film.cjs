@@ -182,7 +182,8 @@ async function film(browser, name, end) {
     if (!enc.stdin.write(jpg)) await new Promise((r) => enc.stdin.once('drain', r));
     frames++;
     if (frames % (FPS * 5) === 0) console.log(`  ${name}-${end}: ${frames / FPS} s filmed  (${((Date.now() - last) / 5000).toFixed(1)} s a second)`), (last = Date.now());
-    await step(dt);
+    // the game takes no step longer than 1/20 s, so a film frame longer than 1/30 s is made of several game frames
+    for (let k = Math.ceil(dt / (1000 / 30)), i = 0; i < k; i++) await step(dt / k);
     const t = frames / FPS;
     if (t > MAX) throw new Error(`"${name}" did not end`);
     if (overAt === null && S.choosing && choseAt === null && (await E(S.choosing))) choseAt = t;
