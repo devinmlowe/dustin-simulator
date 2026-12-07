@@ -21,6 +21,7 @@ Then the title screen, with a random tip under the buttons.
 | START | Starts (or carries on) the day |
 | SETTINGS | Volume, music, look speed, voices, picture, AI lines, erase save. See [Settings and AI Lines](Settings-and-AI-Lines.md) |
 | HOW TO PLAY | One screen with the goal and the keys. See [Controls](Controls.md) |
+| FEEDBACK | A short form for an idea or a problem. See [Controls](Controls.md#pausing) |
 
 On a desktop, START takes over the mouse so that moving it looks around. If it does not, click the game once. Esc gives the mouse back and pauses.
 

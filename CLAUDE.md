@@ -100,8 +100,9 @@ Checks there wait on game state, never on the clock. The script runs in five
 groups (`first`, `house`, `ending`, `others`, `strays`), each on its own page
 with its own day: a group sets up the state it needs and relies on nothing an
 earlier group left behind. A section belongs to the group whose function it
-is written in (`first`, `house`, `ending`, `others`, `straysAndRaulk`, and
-`housePreReads` for the end of `house`).
+is written in (`first`, `house`, `ending`, `others`, `straysAndRaulk`,
+`housePreReads` for the end of `house`, and `presentation` for the end of
+`others`).
 
 `--section="<name>"` runs one section, named as in its `section('...')`
 call. A section can start a run on its own only where its group can begin:

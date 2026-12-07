@@ -2,11 +2,11 @@
 
 # Achievements
 
-Every achievement in the game, and how to get it. There are 31 you can see from the start and 7 hidden ones. The hidden ones are named at the bottom, behind a spoiler; how to get them is left to the Story pages.
+Every achievement in the game, and how to get it. There are 33 you can see from the start and 7 hidden ones. The hidden ones are named at the bottom, behind a spoiler; how to get them is left to the Story pages.
 
 ## Where to see them
 
-Pause the game (Esc, or II on a phone). The pause screen lists your achievements under **ACHIEVEMENTS**, with a count such as "ACHIEVEMENTS 12/31".
+Pause the game (Esc, or II on a phone). The pause screen lists your achievements under **ACHIEVEMENTS**, with a count such as "ACHIEVEMENTS 12/33".
 
 - One you have earned shows its name. On a desktop, point at the name to see what it was for.
 - One you have not earned shows as **???**.
@@ -65,7 +65,7 @@ The casino argument is in [The Casino](../Story/Storylines/The-Casino.md) (spoil
 | --- | --- | --- |
 | Inbox Two Hundred Forty-Seven | Check your email. | Read one email at the computer in Dustin's office. |
 | Reply All | Reply all to an email. | Pick Reply All on an email that wants an answer. |
-| Per My Last Email | Send an email. | Send one from Compose (F at the computer in Dustin's office). There is a favour to ask of Kyle while an errand is going, and "Can this be an email?" to ask of Marge while the production meeting job is open. |
+| Per My Last Email | Send an email. | Send one from Compose (F at the computer in Dustin's office). There is a favour to ask of Kyle while an errand is going, "Can this be an email?" to ask of Marge while the production meeting job is open, an email that is burning to forward to Other Dustin, and, while HR is on the way, a complaint about somebody else. |
 | Inbox Zero | Read, answer or lose every email. | Get the unread count on the monitor to zero, with nothing left to come up. The big red key on the keyboard helps. |
 
 ### Errands
