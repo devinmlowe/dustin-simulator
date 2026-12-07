@@ -2156,6 +2156,7 @@ export const HR = {
     { q: 'You are frustrated. You should use:', a: ['Your hands', 'Your words', 'Your words. Not those words'], right: 2 },
   ],
   quizRole: 'Pop quiz. {n}',
+  quizUntimed: 'Pop quiz.', // with No time limit on HR quizzes (Settings)
   quizRight: { toast: ['Correct.', 'HR goes easier on the next slide.'], say: ['Correct. I am as surprised as you are.', 'Yes. That is the HR answer. Well done.', 'Correct. That will be noted. Favourably.'] },
   quizWrong: { toast: ['Incorrect.', 'That answer has added a slide.'], say: ['No. I have a slide for that.', 'Incorrect. Let us go back over it.', 'That is not the HR answer. There is now another slide.'] },
   quizSlow: { toast: ['Too slow.', 'Silence has added a slide.'], say: ['No answer is also an answer. It is the wrong one.', 'I will take that silence as a request for another slide.'] },

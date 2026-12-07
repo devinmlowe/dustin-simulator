@@ -965,6 +965,9 @@ async function first(browser) {
   check(!m5.in && m5.inbox === m4.inbox && m5.fuse === m4.fuse && m5.fuse === '0.0' && m5.spared > m4.spared, 'escaping cost no email: the inbox is as it was when HR began, and nothing burned', JSON.stringify([m4, m5]));
   check(m5.pass === 2, 'he was told so on the way out, and the next walk out of his office is free as well', JSON.stringify(m5));
   await W(([inbox]) => { const g = window.__dustin, f = g.save.story.flags; for (const k of ['imp:hrmail', 'fuse:hrmail', 'hrPass']) delete f[k]; g.save.inbox = inbox; g.office.draw(); }, [m0.inbox]);
+  await hrQuizTime(page, kit(page));
+  await hrUntimedKept(browser);
+  current = page;
   check(await W(() => { const g = window.__dustin, t = []; for (const l of [0, 1.9, 2, 4.9, 5, 9]) { g.save.wanted = 5 - Math.min(5, l); g.save.hr.record = l; t.push(g.wanted.tier()); } g.save.wanted = 0; g.save.hr.record = 0; return t.join(' '); }) === 'good good neutral neutral bad bad', 'the record decides the ending, whatever the file says: good, neutral or bad');
   const byRecord = await W(() => { const g = window.__dustin, read = () => g.hooks.endingLines().join(' | ').slice(-40); g.save.wanted = 5; g.save.hr.record = 0; const clean = read(); g.save.wanted = 0; g.save.hr.record = 5; const thick = read(); g.save.hr.record = 0; return { clean, thick }; });
   check(/ending: Professional/.test(byRecord.clean) && /ending: A File Of Its Own/.test(byRecord.thick), 'and the cards read it from there: a full file with a clean record is a good day', JSON.stringify(byRecord));
@@ -1178,6 +1181,165 @@ async function first(browser) {
   await calm();
   await page.context().close();
   await keyboardLook(browser);
+}
+
+// HR's pop quiz and the time it gives (#165). Each quiz here is on a presentation of its own, opened by hand, and
+// the game is held (mode 'paused': nothing moves) while the quiz's own update is stepped from here, a tenth of a
+// second at a time. Pat's question is not left to the browser's synthesizer: `wanted.quizVoice` stands in for it,
+// and hands back the `end` that says she has finished it (true) or could not say it (false).
+async function hrQuizTime(page, { E, until, gsleep }) {
+  const W = E;
+  const keep = await W(() => { const g = window.__dustin; return { hr: JSON.parse(JSON.stringify(g.save.hr)), pass: g.story.get('hrPass'), file: g.save.wanted, rage: g.rage }; });
+  // a presentation of its own, and the question on its quiz slide asked. `q` (a question's text, from an earlier
+  // quiz here) asks that question again. Each quiz's `end` is kept, in order, in window.__qEnd.
+  const open = (q) => W((q) => {
+    const g = window.__dustin, w = g.wanted;
+    if (w.scene) w.end();
+    window.__qEnd = window.__qEnd || [];
+    window.__qs = window.__qs || {};
+    w.quizVoice = ({ end }) => window.__qEnd.push(end);
+    w.begin();
+    g.mode = 'paused';
+    const s = w.scene, k = s.deck.findIndex((x) => x.quiz);
+    if (q) s.deck[k].quiz = window.__qs[q];
+    window.__qs[s.deck[k].quiz.q] = s.deck[k].quiz;
+    s.slide = k; s.deck[k].asked = true;
+    w.ask(s.deck[k].quiz);
+    return { q: s.quiz.q.q, right: s.quiz.q.right, k, end: window.__qEnd.length - 1 };
+  }, q);
+  const look = () => W(() => {
+    const g = window.__dustin, s = g.wanted.scene, z = s && s.quiz, role = document.querySelector('#dialog .dlg-who small');
+    return { open: !!z, q: z ? z.q.q : null, hold: z ? z.hold : null, t: z ? +z.t.toFixed(3) : null, role: role ? role.textContent : '', box: !!z && g.ui._dlg === z.dlg, wrong: s ? s.wrong : null, right: s ? s.right : null, deck: s ? s.deck.length : null, titles: s ? s.deck.map((x) => x.title) : [] };
+  });
+  // one step of the quiz's update; false once there is no quiz up to step
+  const step = () => W(() => { const w = window.__dustin.wanted; if (!w.scene || !w.scene.quiz) return false; w.updateQuiz(0.1); return true; });
+  const said = (k, spoken) => W(([k, spoken]) => window.__qEnd[k](spoken), [k, spoken]);
+  // a tap on the answer: the box's own button (the canvas is over it while he is not in a conversation)
+  const pickIt = (i) => W((i) => document.querySelectorAll('#dialog .dlg-opts button')[i].click(), i);
+  const BOUND = 400; // forty seconds of the quiz's own time: a quiz still up after that has failed, not passed
+
+  // 1. The control: no assist, the question said, and nothing pressed. The steps it takes to be scored wrong are kept.
+  const c = await open();
+  const c0 = await look();
+  await said(c.end, true);
+  let n = 0, c1 = c0;
+  while (n < BOUND && (c1 = await look()).open) { await step(); n++; }
+  c1 = await look();
+  check(!c1.open && c1.wrong === c0.wrong + 1 && c1.right === c0.right && c1.deck === c0.deck + 1 && c1.titles[c.k + 1] === 'REMEDIAL', 'a quiz nobody answers, once she has asked it, is scored wrong and adds the remedial slide', JSON.stringify({ steps: n, before: c0, after: c1 }));
+
+  // 2. The same question again, and she is still saying it: the same steps, and the clock does not move.
+  const h = await open(c.q);
+  const h0 = await look();
+  let held = true, hs = null;
+  for (let i = 0; i < n; i++) {
+    await step();
+    hs = await look();
+    if (!(hs.open && hs.q === c.q && hs.t === 4 && hs.role === 'Pop quiz. 4' && hs.wrong === h0.wrong && hs.deck === h0.deck)) { held = false; break; }
+  }
+  check(h0.q === c.q && held, 'while HR is still asking it, the same steps leave the question up, the clock full at 4, and nothing scored', JSON.stringify({ steps: n, at: hs }));
+  await said(h.end, true);
+  await step();
+  const h1 = await look();
+  check(h1.open && h1.hold === false && h1.t < 4 && h1.wrong === h0.wrong, 'once she has finished saying it, the clock starts', JSON.stringify(h1));
+  // answered while she is still asking: scored as usual. Her old "finished" then starts no other question's clock.
+  const a = await open();
+  const a0 = await look();
+  await pickIt(a.right);
+  const a1 = await look();
+  check(!a1.open && a1.right === a0.right + 1 && a1.wrong === a0.wrong, 'an answer while she is still asking is taken at once, and scored', JSON.stringify([a0, a1]));
+  const b = await open();
+  await said(a.end, true);
+  for (let i = 0; i < 3; i++) await step();
+  const b1 = await look();
+  check(b.end !== a.end && b1.open && b1.hold === 'speech' && b1.t === 4, 'and the end of that question, heard late, does not start the next one\'s clock', JSON.stringify(b1));
+  // she could not say it (Robot voices off, no voice, the synthesizer gave up): a reading allowance, and then the clock
+  await said(b.end, false);
+  const r0 = await look();
+  let r = 0, r1 = r0;
+  while (r < BOUND && (r1 = await look()).open && r1.t === 4) { await step(); r++; }
+  check(r0.hold === 'read' && r1.open && r1.hold === false && r1.t < 4, 'when she cannot be heard, the clock waits a while for the question to be read, and then runs', JSON.stringify({ steps: r, before: r0, after: r1 }));
+  // and a synthesizer that never says it has finished is not waited on for ever
+  await open();
+  let s = 0, s1 = null;
+  while (s < BOUND && (s1 = await look()).open && s1.t === 4) { await step(); s++; }
+  check(s1 && s1.open && s1.hold === false && s1.t < 4, 'and a question whose end is never heard still gets its clock', JSON.stringify({ steps: s, at: s1 }));
+
+  // 3. No time limit on HR quizzes, ticked in Settings
+  await W(() => { const g = window.__dustin; g.ui.backTo = 'pause'; g.ui.show('settings'); document.getElementById('set-hr-untimed').click(); });
+  const ticked = await W(() => ({ stored: JSON.parse(localStorage.getItem('dustinsim.settings.v1') || '{}').hrUntimed }));
+  await W(() => window.__dustin.ui.show(null));
+  check(ticked.stored === true, 'Settings has a box for No time limit on HR quizzes, and ticking it is kept', JSON.stringify(ticked));
+  const u = await open(c.q);
+  await said(u.end, true);
+  await step();
+  const u0 = await look();
+  check(u0.open && u0.box && u0.role === 'Pop quiz.' && !/\d/.test(u0.role), 'with it, the quiz shows no countdown', JSON.stringify(u0));
+  let kept = true, us = null;
+  for (let i = 0; i < n * 3; i++) {
+    await step();
+    us = await look();
+    if (!(us.open && us.q === c.q && us.wrong === u0.wrong && us.deck === u0.deck)) { kept = false; break; }
+  }
+  check(kept, 'and three times the steps that ran out the clock leave the same question up, with nothing scored and no slide added', JSON.stringify({ steps: n * 3, at: us }));
+  await pickIt(u.right);
+  const u1 = await look();
+  check(!u1.open && u1.right === u0.right + 1 && u1.wrong === u0.wrong, 'answered at last, it is scored like any other answer', JSON.stringify(u1));
+  // the way out still works on a quiz nobody has answered: shove the presenter
+  await open();
+  await W(() => { const g = window.__dustin, r = g.wanted.reps[0]; g.mode = 'play'; g.player.teleport(-14.9, 0.1, -16.4, -Math.PI / 2); g.player.pitch = 0; r.pos.set(-13.3, 0.05, -16.4); });
+  await gsleep(0.3);
+  await page.keyboard.press('KeyF');
+  const out = await until(() => { const s = window.__dustin.wanted.scene; return !!s && s.phase !== 'talk' && !s.quiz; }, null, 8000);
+  const o1 = await W(() => { const g = window.__dustin, s = g.wanted.scene; return { phase: s && s.phase, quiz: !!(s && s.quiz), box: !!g.ui._dlg }; });
+  check(out && !o1.quiz && !o1.box, 'and shoving the presenter still ends the presentation, unanswered quiz and all', JSON.stringify(o1));
+  // as it was: the box unticked, no stand-in for the voice, no presentation, and the HR file of this section
+  await W(() => { const g = window.__dustin; g.ui.backTo = 'pause'; g.ui.show('settings'); document.getElementById('set-hr-untimed').click(); });
+  await W((keep) => {
+    const g = window.__dustin, w = g.wanted;
+    g.ui.show(null);
+    if (w.scene) w.end();
+    w.quizVoice = null;
+    delete window.__qEnd; delete window.__qs;
+    for (const r of w.reps) if (r.rag) r.rag = null;
+    g.save.hr = keep.hr; g.save.wanted = keep.file; g.rage = keep.rage;
+    if (keep.pass) g.story.set('hrPass', keep.pass); else g.story.clear('hrPass');
+    w.coolT = 0; w.quietT = 0;
+    g.mode = 'play';
+  }, keep);
+  check(await W(() => JSON.parse(localStorage.getItem('dustinsim.settings.v1') || '{}').hrUntimed === false && !window.__dustin.wanted.scene), 'unticked again, and HR is gone');
+}
+
+// No time limit on HR quizzes is a setting: off for a player whose settings are from before it, kept across a
+// reload and New Game+, and nothing else in the save is touched by it. New profiles stand in for reloads
+// (see 'the pack is saved'); the save is one of this check's own.
+async function hrUntimedKept(browser) {
+  const OLD = { llmMode: 'off', volume: 0.5, music: 0.4, tts: true, sens: 1.2, invertY: false, hires: false }; // from before the box
+  const SAVE = { score: 4321, endings: 1, stats: { smokeKept: 7 }, hr: { visits: 3, sat: 1, escaped: 0, seen: {}, record: 0, writeups: 0, today: 2 } };
+  const withSave = (page) => page.addInitScript((s) => { try { if (!localStorage.getItem('__saved')) { localStorage.setItem('dustinsim.save.v1', JSON.stringify(s)); localStorage.setItem('__saved', '1'); } } catch {} }, SAVE);
+  const state = (page) => page.evaluate(() => { const g = window.__dustin, raw = localStorage.getItem('dustinsim.settings.v1'); return { box: document.getElementById('set-hr-untimed').checked, stored: raw ? JSON.parse(raw) : {}, score: g.save.score, endings: g.save.endings, kept: g.save.stats.smokeKept, today: g.save.hr.today, tasks: Object.keys(g.save.tasks).length }; });
+  let stored = null;
+  let page = await open(browser, { route: withSave }, OLD);
+  try {
+    let s = await state(page);
+    check(!s.box && s.stored.hrUntimed === undefined && s.score === 4321 && s.kept === 7, 'settings from before No time limit on HR quizzes load with it off, and the save as it was', JSON.stringify(s));
+    await page.click('#btn-settings');
+    await page.click('#set-hr-untimed');
+    await page.click('#screen-settings .back');
+    s = await state(page);
+    check(s.stored.hrUntimed === true && s.stored.volume === 0.5 && s.stored.sens === 1.2 && s.score === 4321 && s.kept === 7, 'ticking it stores it, and changes no other setting and nothing in the save', JSON.stringify(s));
+    stored = s.stored;
+  } finally { await page.context().close().catch(() => {}); }
+  page = await open(browser, { route: withSave }, stored);
+  try {
+    const { E, until } = kit(page);
+    let s = await state(page);
+    check(s.box && s.score === 4321, 'loaded again, it is still ticked', JSON.stringify(s));
+    await page.click('#btn-start');
+    await until(() => window.__dustin.mode === 'play');
+    await E(() => window.__dustin.hooks.newGamePlus());
+    s = await state(page);
+    check(s.box && s.stored.hrUntimed === true && s.endings === 2 && s.today === 0 && s.tasks === 0 && s.kept === 7, 'and after New Game+, which starts the day again as it always has, it is still on', JSON.stringify(s));
+  } finally { await page.context().close().catch(() => {}); }
 }
 
 // A player with a keyboard and nothing else: started with Enter, and no pointer lock, so the view turns only by the

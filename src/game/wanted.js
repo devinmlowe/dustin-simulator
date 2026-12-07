@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { G, save, saveGame, pick, clamp, rand, mulberry } from '../state.js';
+import { G, save, saveGame, settings, pick, clamp, rand, mulberry } from '../state.js';
 import { inRect } from '../world/map.js';
 import { HR } from '../data/cast.js';
 import { INBOX, PREREAD } from '../data/missions.js';
@@ -105,7 +105,12 @@ export const BOSS = {
   mult: [1, 1.2, 1.4], // the whole drip, by visit
   quizzes: [1, 2, 2],
   reviewQuizzes: 3,
-  quizT: 4, // seconds to answer
+  quizT: 4, // seconds to answer, counted from when the question has been asked
+  // While HR asks the question the clock holds, full: until the synthesizer says she has finished saying it, or,
+  // when she is not heard (Robot voices off, no voices, the line failed or was cut off), for as long as she would
+  // take to say it (Voice.estimate: a seven-word question is about three and a half seconds). The synthesizer
+  // is waited on for that long and `holdMore` seconds more at most: it does not always say when it has finished.
+  holdMore: 6,
   slow: 0.2, // the drip on the slide after a right answer
   intro: 2.5, // seconds on the title slide
   gap: 1.5, // seconds for what HR says about the answer
@@ -128,6 +133,7 @@ export const wanted = {
   len: 30, // seconds of presentation (the smoke run shortens it)
   scene: null,
   seek: null, // the rep who is looking for him
+  quizVoice: null, // the smoke run's stand-in for the synthesizer, for the quiz's question: ({ text, end(spoken) }) => {}
   diverted: null, // he has named somebody to HR: { rep, v: { id, key, name, who }, phase: walk | talk | done, t, slide }
   quietT: 0,
   coolT: 0,
@@ -691,19 +697,38 @@ export const wanted = {
   ask(q) {
     const s = this.scene, r0 = this.reps[0];
     if (G.mode === 'dialogue') closeDialog(); // HR does not wait for the dog to finish either
-    const dlg = { who: r0.name, role: HR.quizRole.replace('{n}', BOSS.quizT), text: q.q, options: q.a.map((label, i) => ({ label: label + (s.starred && i === q.right ? PREREAD.star : '') })), onPick: (i) => this.answer(i), onType: null };
-    s.quiz = { q, t: BOSS.quizT, shown: BOSS.quizT, dlg };
+    const dlg = { who: r0.name, role: '', text: q.q, options: q.a.map((label, i) => ({ label: label + (s.starred && i === q.right ? PREREAD.star : '') })), onPick: (i) => this.answer(i), onType: null };
+    // `hold`: 'speech' while she is saying the question, 'read' when she is not heard, false once the clock runs.
+    // `age`: seconds the question has been up. The answers can be picked from the start, whatever the hold.
+    const z = (s.quiz = { q, t: BOSS.quizT, age: 0, hold: 'speech', allow: G.voice.estimate(q.q), dlg });
+    dlg.role = z.shown = this.quizRole(z);
     G.ui.dialog(dlg);
     G.sound.sfx('select');
-    if (!r0.rag) r0.say({ t: q.q, s: 0 }, { stupid: false });
+    // when she has finished saying it, this question's clock starts; an answer or the end of the scene first leaves it nothing to start
+    const said = (spoken) => { if (z.hold === 'speech') z.hold = spoken ? false : 'read'; };
+    if (this.quizVoice) this.quizVoice({ text: q.q, end: said }); // the smoke run, in the synthesizer's place
+    else if (!r0.rag) r0.say({ t: q.q, s: 0 }, { stupid: false, onEnd: said });
+    else said(false);
+  },
+
+  /** The line beside her name: the seconds left (all of them while she asks), or none with No time limit on HR quizzes. */
+  quizRole(z) {
+    return settings.hrUntimed ? HR.quizUntimed : HR.quizRole.replace('{n}', z.hold ? BOSS.quizT : Math.ceil(z.t));
   },
 
   updateQuiz(dt) {
     const z = this.scene.quiz, mine = G.ui._dlg === z.dlg;
     if (mine) for (let i = 0; i < z.q.a.length; i++) if (G.input.pressed('opt' + (i + 1))) return this.answer(i);
-    if ((z.t -= dt) <= 0) return this.answer(-1);
-    const n = Math.ceil(z.t);
-    if (mine && n !== z.shown) { z.shown = n; G.ui.dialogRole(HR.quizRole.replace('{n}', n)); }
+    z.age += dt;
+    if (settings.hrUntimed) {
+      // no time limit: nothing but an answer, or a way out of the presentation, ends it. The box stays up to answer.
+      if (!G.ui._dlg && G.mode === 'play') G.ui.dialog(z.dlg);
+    } else {
+      if (z.hold && z.age >= z.allow + (z.hold === 'speech' ? BOSS.holdMore : 0)) z.hold = false;
+      if (!z.hold && (z.t -= dt) <= 0) return this.answer(-1);
+    }
+    const role = this.quizRole(z);
+    if (G.ui._dlg === z.dlg && role !== z.shown) { z.shown = role; G.ui.dialogRole(role); }
   },
 
   /** His answer, or -1 for none in time. Right slows the drip for a slide; anything else adds one. */
