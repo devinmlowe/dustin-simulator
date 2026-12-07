@@ -21,6 +21,7 @@ Read across: the row storyline **affects** the column storyline. A blank cell me
 | **[The Production Meeting](Storylines/The-Production-Meeting.md)** | | P1 | | | | | | | | P2 | |
 | **[The HR File](Storylines/The-HR-File.md)** | | H1 | | | | | | | | H2 | |
 | **[Errand Catalogue](Storylines/Errand-Catalogue.md)** | | E1 | | | E2 | | E3 | | | E4 | |
+| **[The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md)** | | | X1 | | | | | | | X2 | X3 |
 | **Talking to Marge** | | | | | | | | | T1 | | |
 
 </details>
@@ -80,6 +81,12 @@ Read across: the row storyline **affects** the column storyline. A blank cell me
 - **E2 → dogs.** Gravy only comes after `cupcake`.
 - **E3 → Other Dustin.** `wrongdustin` is his errand.
 - **E4 → endings.** All errands done: "Every errand was handled. Three more arrived during the bows." (priority 2).
+
+### The Cosmic Landfill
+
+- **X1 → Lou.** At `theory.stage` 4 Lou's replies include "Lou. I need to present something.", which starts the presentation. Finishing the quote gets Dustin the usual (and *The Usual*), on the house, the same as asking for it.
+- **X2 → endings.** `theory.end = bit` adds three cards, `landfill` two, all at priority 4 and written before every other competing card, so they are always shown.
+- **X3 → next day.** `theory.stage` carries over; `theory.end` does not. After "That's it." the picture stays a little pulled for the rest of the day, not the next.
 
 ### Talking to Marge
 

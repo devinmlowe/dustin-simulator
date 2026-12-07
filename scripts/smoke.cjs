@@ -3403,6 +3403,7 @@ async function ending(browser) {
 }
 
 async function others(browser) {
+  if (skipping('AI NPCs (relay mocked)')) return presentation(browser);
   // an ordinary load: what it calls the publisher, to set beside a pinned one below, and how slow this machine is
   const plain = await open(browser);
   const brand = { name: await plain.evaluate(() => window.__dustin.brand.name) };
@@ -3568,6 +3569,99 @@ async function others(browser) {
   await page3.tap('#mini-touch [data-m="exit"]');
   check(await wait3(() => window.__dustin.mode === 'play'), 'QUIT leaves the board');
   await page3.context().close();
+  return presentation(browser);
+}
+
+// The end of the others group, on a page and a day of its own, so --section can start here.
+async function presentation(browser) {
+  const page = await open(browser);
+  const k = kit(page), { shot, E, until, gsleep, calm, talkTo } = k;
+  await begin(page, k);
+
+  section('the presentation');
+  // The Cosmic Landfill's climax (src/game/theory.js). Nothing sets the theory's stage yet, so the hook starts it.
+  await calm();
+  await E(() => { window.__dustin.rage = 20; });
+  const started = await E(() => window.__dustin.hooks.theory.present());
+  check(started && await until(() => window.__dustin.mode === 'theory', null, 5000), 'the hook starts the presentation from anywhere', started);
+  check(await until(() => window.__dustin.theory.shot === 'one' && window.__dustin.theory.line === 0, null, 120000), 'the board comes in, and the theory begins');
+  const one = await E(() => {
+    const g = window.__dustin, b = g.theory.board, lou = g.npcs.find((n) => n.id === 'lou'), c = g.gfx.camera.position;
+    return { board: b.visible && b.position.x > 8 && b.position.x < 24 && b.position.z > 34 && b.position.z < 46, shot: g.theory.shot, subs: document.getElementById('subs').textContent, lou: [lou.pos.x, lou.pos.z].map((v) => +v.toFixed(1)), cam: [c.x, c.y, c.z], pen: g.theory.pen.visible, locked: g.player.locked };
+  });
+  check(one.board, 'the theory board is in The Dead Mic', JSON.stringify(one));
+  check(one.shot === 'one' && one.locked && one.lou[0] > 12 && one.lou[1] < 41, 'over Lou\'s shoulder: Lou stands where the shot needs him, and the controls are held', JSON.stringify(one));
+  check(/Dustin: True, THAT could have been written by AI\./.test(one.subs) && one.pen, 'the first line of the quote is on screen, verbatim, and the Sharpie is in his mouth', one.subs);
+  await gsleep(0.6);
+  await shot('25-theory-one');
+  check(await until(() => /beyond our programming/.test(document.getElementById('subs').textContent), null, 120000), 'he gets to "beyond our programming"');
+  const two = await E(() => { const g = window.__dustin, c = g.gfx.camera.position; return { shot: g.theory.shot, cam: [c.x, c.y, c.z], pose: g.theory.pose }; });
+  const moved = Math.hypot(two.cam[0] - one.cam[0], two.cam[1] - one.cam[1], two.cam[2] - one.cam[2]);
+  check(two.shot === 'two' && moved > 2 && two.pose === 'horizon', 'and on it the camera cuts close: both hands on his head', JSON.stringify({ ...two, moved: +moved.toFixed(1) }));
+  await gsleep(0.6);
+  await shot('26-theory-two');
+  check(await until(() => window.__dustin.theory.choosing, null, 120000), 'at "the cosmic landfill" he has a choice');
+  const choice = await E(() => { const g = window.__dustin; return { rage: Math.round(g.rage), melt: g.meltdown, pull: +g.theory.pull.toFixed(2), opts: [...document.querySelectorAll('#dialog .dlg-opts button')].map((b) => b.textContent) }; });
+  check(choice.rage >= 85 && choice.rage < 99.5 && choice.melt <= 0, 'every sentence cost him patience: the meter is nearly full, and nothing has melted down', JSON.stringify(choice));
+  check(choice.pull > 0.3, 'and the room is being pulled toward the jukebox', JSON.stringify(choice));
+  check(choice.opts.length === 2 && /OOOOORRRRRR\.\.\./.test(choice.opts[0]) && /That's it\. That's the theory\./.test(choice.opts[1]), 'two replies, and no timer', choice.opts.join(' | '));
+  await shot('27-theory-choice');
+  await gsleep(2);
+  check(await E(() => window.__dustin.theory.choosing), 'it waits for him');
+  await page.click('#dialog .dlg-opts button >> nth=0');
+  check(await until(() => /lying liar that over commits to the bit/.test(document.getElementById('subs').textContent), null, 60000), 'the first reply finishes the quote');
+  const bit = await E(() => { const g = window.__dustin; return { shot: g.theory.shot, rage: g.rage, subs: document.getElementById('subs').textContent }; });
+  check(bit.shot === 'third' && bit.rage === 0 && /Dustin: OOOOORRRRRR, you are a bit of a lying liar that over commits to the bit\./.test(bit.subs), 'to the camera, in third person, verbatim; the meter is empty', JSON.stringify(bit));
+  await gsleep(1);
+  await shot('28-theory-bit');
+  check(await until(() => window.__dustin.mode === 'play' && !window.__dustin.theory.on, null, 60000), 'and the scene ends');
+  const after = await E(() => {
+    const g = window.__dustin, lou = g.npcs.find((n) => n.id === 'lou');
+    return { end: g.save.story.theory.end, ach: !!g.save.achievements.bit, usual: !!g.save.achievements.lou, rage: g.rage, pull: +g.theory.pull.toFixed(2), lou: +lou.pos.z.toFixed(1), locked: g.player.locked, cards: g.hooks.endingLines('good').join(' | ') };
+  });
+  check(after.end === 'bit' && after.ach && after.usual && after.rage === 0 && !after.locked, 'theory.end is "bit", with Over Commits To The Bit, and Lou got him the usual', JSON.stringify({ ...after, cards: undefined }));
+  check(after.lou > 43, 'Lou is back behind the bar', after.lou);
+  check(/Then he turned and looked straight at you\./.test(after.cards) && /"OOOOORRRRRR, you are a bit of a lying liar\nthat over commits to the bit\."/.test(after.cards) && /The universe held\.\nStrike is at 9 AM\./.test(after.cards), 'the day\'s ending cards include all three of the bit\'s', after.cards);
+
+  // a fresh day: through the ending and the report, to the morning
+  await E(() => window.__dustin.hooks.ending());
+  await until(() => window.__dustin.mode === 'ending', null, 5000);
+  for (let i = 0; i < 16 && !(await E(() => !document.getElementById('btn-ending').hidden)); i++) {
+    const c = await E(() => window.__dustin.endingCard);
+    await sleep(450);
+    await page.keyboard.press('Space');
+    await page.waitForFunction((c) => window.__dustin.endingCard > c || !document.getElementById('btn-ending').hidden, c, { timeout: 8000 }).catch(() => {});
+  }
+  await page.click('#btn-ending');
+  await until(() => window.__dustin.mode === 'report', null, 5000);
+  await E(() => { window.__dustin.report.pace = 6; });
+  check(await until(() => window.__dustin.mode === 'play', null, 120000), 'a new day');
+  const fresh = await E(() => { const g = window.__dustin; return { end: g.save.story.theory.end || null, board: g.theory.board.visible, ready: g.hooks.theory.ready() }; });
+  check(fresh.end === null && !fresh.board && !fresh.ready, 'it forgets how the theory ended, the board is gone, and with no stage Lou cannot be asked', JSON.stringify(fresh));
+
+  // this time through Lou, with the theory ready
+  await calm();
+  await E(() => { const g = window.__dustin; g.save.story.theory.stage = 4; g.rage = 0; });
+  check(await talkTo('lou'), 'talking to Lou');
+  const offered = await E(() => [...document.querySelectorAll('#dialog .dlg-opts button')].map((b) => b.textContent).find((t) => /Lou\. I need to present something\./.test(t)) || '');
+  check(!!offered, 'at stage 4 Lou can be told "Lou. I need to present something."', await E(() => [...document.querySelectorAll('#dialog .dlg-opts button')].map((b) => b.textContent).join(' | ')));
+  if (offered) await page.click('#dialog .dlg-opts button:has-text("I need to present something")');
+  else await E(() => window.__dustin.hooks.theory.present());
+  check(await until(() => window.__dustin.mode === 'theory', null, 20000), 'and that starts it');
+  await E(() => { window.__dustin.theory.pace = 3; });
+  check(await until(() => window.__dustin.theory.choosing, null, 120000), 'he gets to the choice again');
+  const r2 = await E(() => Math.round(window.__dustin.rage));
+  check(r2 >= 85 && r2 < 99.5, 'from an empty meter, it is nearly full by the end of it too', r2);
+  await page.click('#dialog .dlg-opts button >> nth=1');
+  check(await until(() => /Lou: Huh\./.test(document.getElementById('subs').textContent), null, 60000), 'the second reply stops there, and Lou says "Huh."');
+  check(await until(() => window.__dustin.mode === 'play' && !window.__dustin.theory.on, null, 60000), 'and the scene ends');
+  await gsleep(3);
+  const land = await E(() => { const g = window.__dustin; return { end: g.save.story.theory.end, ach: !!g.save.achievements.horizon, bit: !!g.save.achievements.bit, pull: +g.gfx.fx.pull.toFixed(2), melt: g.meltdown, cards: g.hooks.endingLines('good').join(' | ') }; });
+  check(land.end === 'landfill' && land.ach && land.bit && land.melt <= 0, 'theory.end is "landfill", with Event Horizon (and the bit\'s is kept)', JSON.stringify({ ...land, cards: undefined }));
+  check(land.pull > 0.05 && land.pull < 0.3, 'a little of the pull stays on the picture', land.pull);
+  check(/Lou said 'Huh\.'/.test(land.cards) && /at the speed of a production meeting\.\nThe show opened anyway\./.test(land.cards) && !/looked straight at you/.test(land.cards), 'and the day\'s ending cards are the landfill\'s two', land.cards);
+  await shot('29-theory-landfill');
+  await page.context().close();
 }
 
 // --parallel: a process for each group, all at once. Each writes its own log beside the screenshots; a
@@ -3626,7 +3720,7 @@ async function withASecondAttempt(names) {
 const GROUPS = { first, house, ending, others, strays: straysAndRaulk };
 // Where a group can begin besides its first section: a function that carries on the group from a section that
 // sets up the day it wants itself, so --section can leave out everything before it.
-const PARTS = { house: [housePreReads] };
+const PARTS = { house: [housePreReads], others: [presentation] };
 
 // --section="<name>": the sections are the section('...') calls in this file, in the order they are written, each
 // belonging to the group whose function (or part, above) it is written in. The run starts from the nearest place

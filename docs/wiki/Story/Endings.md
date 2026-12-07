@@ -18,7 +18,7 @@ Sources: `ENDING`, `showCard()`, `TIERS`, `THANKS`, `SEEN` and `REPORT` in `src/
    - "The director thanked the cast, the board, the donors, his mother, and 'the spirit of theatre'."
    - "At the curtain call the director thanked 'our technical director, Dustin'. A short man in a headset stood up and waved. He got flowers."
    - If *Wrong Dustin* was done: "The flowers were delivered to Dustin's office by mistake. So that is something."
-3. **Competing cards**: of those that apply, the **4** with the highest priority, shown in the order they are written (on a tie, the one written first wins). Things that went wrong outrank things that went right, and how somebody's story came out outranks both.
+3. **Competing cards**: of those that apply, the **4** with the highest priority, shown in the order they are written (on a tie, the one written first wins). Things that went wrong outrank things that went right, and how somebody's story came out outranks both. The theory's cards are written first, so on a day the theory was presented they are always among the four.
 4. **The HR tier's cards**: see [The HR File](Storylines/The-HR-File.md). If he left his performance review by a renegade exit, a card about how he left follows them.
 5. **THANKS cards**, one for each person who said thank you today, in the order they said it.
 6. **The credit**: "DUSTIN SIMULATOR, a {publisher} production. Strike is at 9 AM." followed by the ending's name.
@@ -30,6 +30,8 @@ Sources: `ENDING`, `showCard()`, `TIERS`, `THANKS`, `SEEN` and `REPORT` in `src/
 
 | Pri | Card (shortened) | When | Storyline |
 | --- | --- | --- | --- |
+| 4 | "Dustin presented the theory at The Dead Mic. Then he turned and looked straight at you." / "'OOOOORRRRRR, you are a bit of a lying liar that over commits to the bit.'" / "Lou poured the usual. The universe held. Strike is at 9 AM." (three cards) | `theory.end = bit` | [The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md) |
+| 4 | "Dustin explained the universe to Lou. Lou said 'Huh.'" / "The building is falling into a black hole at the speed of a production meeting. The show opened anyway." (two cards) | `theory.end = landfill` | [The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md) |
 | 4 | "The Plimpton Civic Playhouse was a casino for one night. It lost four hundred dollars…" | `casino = house` | [The Casino](Storylines/The-Casino.md) |
 | 4 | "Ms. {last} sang to a full house, in a theatre. She thanked the Sapphire Sands…" | `casino = theatre` | [The Casino](Storylines/The-Casino.md) |
 | 4 | "In the second act the fog machine went off by itself. The house smelled of warm apple…" | fog left, or hinted and nothing done | [What Kyle Did](Storylines/What-Kyle-Did.md) |

@@ -2,7 +2,7 @@
 
 # The Cosmic Landfill
 
-> **Planned, not built.** This storyline was designed and agreed with the owner on 7 December 2026. Nothing on this page is in the game yet. The GitHub issues that build it are the source of truth; as each one merges, move its part of this page out of **Planned / ideas** and into the sections above it, and cite the source files.
+> **Partly built.** This storyline was designed and agreed with the owner on 7 December 2026. Built so far: the presentation at The Dead Mic and its two endings (the climax, built first so that it can be filmed). The thread that leads to it is not built yet, so for now the presentation is reached only through a hook. The GitHub issues that build it are the source of truth; as each one merges, move its part of this page out of **Planned / ideas** and into the sections above it, and cite the source files.
 
 **Summary (spoiler-free):** Dustin starts to notice that some things about the Plimpton Civic Playhouse do not add up. If the player lets him, he builds a theory. It is optional, it fits in one day, and it is his.
 
@@ -13,27 +13,75 @@
 | Spans | Morning (the seed) → evening (the presentation) → after the show |
 | Notebook title | *THE THEORY* |
 | Thank-you | No: it is outside the five who can notice, and does not count toward *Seen* |
-| Sources | None yet. See **Planned / ideas**. |
+| Sources | `src/game/theory.js` (the scene); `THEORY` and the theory cards in `ENDING`, `src/data/cast.js`; `story.theory`, `src/game/story.js`; the poses `push`, `theory` and `horizon` in `poseHumanoid()`, `src/game/models.js`; the pull (`uPull`) in `src/engine/gfx.js`; the achievements in `ACH`, `src/game/rules.js`; Lou's reply in `renderReply()`, `src/game/dialogue.js`; the jukebox in `src/world/map.js` |
 
 ## How it starts
 
-*(Not built.)*
+<details>
+<summary>Spoiler: how the presentation is reached</summary>
+
+- **Through Lou.** Once `save.story.theory.stage` is 4 or more, and the theory has not been presented today, Lou's replies include **"Lou. I need to present something."** Dustin says it and goes to get the board. Nothing in the game sets the stage yet: the thread that builds the theory is still to come.
+- **Through the hook.** `G.hooks.theory.present()` starts the scene from anywhere (not during a meltdown, the show or a minigame): for the smoke run, and for filming it. Nothing is locked; the player simply has not been told.
+
+</details>
 
 ## Beats
 
-*(Not built.)*
+<details>
+<summary>Spoiler: the presentation, shot by shot</summary>
+
+The scene holds the player's controls and places the camera, in the manner of the show; its lines run on game time, so pausing pauses it. Everybody but Lou is cleared out of the bar for its length. Every line is written (`THEORY`); none is improvised.
+
+1. **The board comes in.** A fade, and Dustin wheels the theory board (a 3.4 m by 2.4 m flat on casters) in through the bar's door, seen from inside. It scrapes the frame; he ducks; the board does not. Lou: "You brought a wall."
+2. **Panel one, the theory.** A fixed camera over Lou's shoulder, Lou's back in the near right of the frame. Dustin stands in front of the board against the west wall, one arm flung wide at the string, the other pointing low, a Sharpie in his mouth (pose `theory`). He begins the quote, one sentence to a subtitle; the long sentence is split at its natural breaks, with no words changed.
+3. **Panel two, the event horizon.** On "It is beyond our programming." the camera cuts close: both hands on his head, Sharpie still in his mouth (pose `horizon`). Held through "the cosmic landfill."
+4. **The room.** From the second sentence on, the picture is pulled toward a point behind the jukebox in the corner: a slow swirl and pinch, with the colours coming a little apart, that grows with each sentence.
+5. **Patience.** Each subtitle costs Dustin patience, the way a stupid line he hears does, tuned so that the meter is at about 95 at "the cosmic landfill" whatever it was when he started. It never goes past 97 in the scene, so it cannot set off a meltdown.
+6. **The choice.** Two replies, with no timer (keys 1 and 2 work, or a click): **"OOOOORRRRRR..."** or **"...That's it. That's the theory."**
+
+The finished board: pinned sheets, each painted on a 64-pixel canvas, reading *WHY DID KYLE'S POEM RHYME*, *KYLE???* (in the middle, where every string runs), *6'4"*, *PAGE 95*, *SAME TRUCK*, *ERR: PATIENCE == NULL*, *HILLS = PAINT*, three spellings of the publisher crossed out, *DEPRECATED*, */archive/discarded/* and *SOMEBODY SIGNED OFF ON THIS*, with red string between the pins. After the scene it stays in the bar, solid, until the day starts again.
+
+</details>
 
 ## Branches and outcomes
 
-*(Not built.)*
+<details>
+<summary>Spoiler: the two endings</summary>
+
+| Reply | What happens | `theory.end` | Ending cards (priority 4) | Hidden achievement |
+| --- | --- | --- | --- | --- |
+| "OOOOORRRRRR..." | The camera swings round to third person and Dustin turns to face it: "OOOOORRRRRR, you are a bit of a lying liar that over commits to the bit." The pull snaps back in a quarter of a second and the meter empties. Lou: "I'll get you the usual." He does (and it counts as *The Usual*). | `bit` | "Dustin presented the theory at The Dead Mic. Then he turned and looked straight at you." / "'OOOOORRRRRR, you are a bit of a lying liar that over commits to the bit.'" / "Lou poured the usual. The universe held. Strike is at 9 AM." | *Over Commits To The Bit* |
+| "...That's it. That's the theory." | He stops. Lou: "Huh." A little of the pull stays on the picture for the rest of the day. | `landfill` | "Dustin explained the universe to Lou. Lou said 'Huh.'" / "The building is falling into a black hole at the speed of a production meeting. The show opened anyway." | *Event Horizon* |
+
+The cards are written ahead of every other competing card, so they are always among the four shown. See [Endings](../Endings.md).
+
+</details>
 
 ## Effects on other storylines
 
-*(Not built. When it is, summarise them in [Interactions](../Interactions.md).)*
+<details>
+<summary>Spoiler: effects</summary>
+
+- **Lou** offers the presentation as a reply at stage 4, and pours the usual after the bit.
+- **Endings:** the theory's cards outrank every other competing card on the day it is presented.
+
+Summarised in [Interactions](../Interactions.md).
+
+</details>
 
 ## Flags
 
-*(Not built. New save data goes under `save.story`; list it in [Story Flags](../Story-Flags.md).)*
+<details>
+<summary>Spoiler: flags</summary>
+
+| Where | Values | Meaning |
+| --- | --- | --- |
+| `save.story.theory.stage` | 0 to 4 | How far the theory has got. Carries over from day to day. At 4 Lou can be asked. Nothing sets it yet. |
+| `save.story.theory.end` | `bit` \| `landfill` | How the presentation ended today. Cleared by a new day. |
+
+Also in [Story Flags](../Story-Flags.md).
+
+</details>
 
 ## Planned / ideas
 
@@ -167,6 +215,8 @@ At stage 4, in any act: "Lou. I need to present something." at The Dead Mic.
 4. **The choice.** Two replies:
     - **"OOOOORRRRRR..."** finishes the quote. The camera swings to third person, Dustin turns to face it: *"OOOOORRRRRR, you are a bit of a lying liar that over commits to the bit."* The room snaps back. The meter empties. Lou: "I'll get you the usual."
     - **"...That's it. That's the theory."** He stops. The room stays slightly stretched for the rest of the day. Lou: "Huh."
+
+    *(Steps 1 to 4 are built: see **Beats** and **Branches and outcomes** above. Still to come: the stage that opens it, and the other venue below.)*
 5. **Another venue.** With the ghost light on its mark, he can present to it on the empty stage. It hears him out and gives its own answer.
 
 </details>
@@ -175,6 +225,8 @@ At stage 4, in any act: "Lou. I need to present something." at The Dead Mic.
 <summary>Spoiler: the endings</summary>
 
 Each adds high-priority ending cards and a hidden achievement, on top of the day's ordinary ending. See [Endings](../Endings.md).
+
+*(The Bit and Cosmic Landfill are built: see **Branches and outcomes** above. Still to come: the approved variant, Struck at Nine, and everything after the loop goes on.)*
 
 | Ending | How | Cards (shortened) | Achievement |
 | --- | --- | --- | --- |
@@ -238,5 +290,9 @@ The next day Marge mentions it: "Someone else was on my stage after the bows. He
 <!-- backlinks:start -->
 ## Linked from
 
+- [Achievements](../../How-to-Play/Achievements.md)
+- [Endings](../Endings.md)
+- [Interactions](../Interactions.md)
+- [Story Flags](../Story-Flags.md)
 - [Storylines](Storylines.md)
 <!-- backlinks:end -->
