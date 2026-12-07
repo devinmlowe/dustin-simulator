@@ -466,6 +466,7 @@ function updateWorld(dt, playing) {
     for (const p of pigeons) if (!p.gone && p.fly <= 0 && Math.abs(p.pos.x - t.x) < 0.9 && Math.abs(p.pos.y - t.y) < 0.9 && Math.abs(p.pos.z - t.z) < 0.9) scarePigeon(p, t);
   }
   traffic.update(dt, player, G.npcs, sound, () => { achieve('car'); addRage(10); evidence.found('taxi'); });
+  evidence.taxi();
   voice.update(dt);
 
   if (playing) {

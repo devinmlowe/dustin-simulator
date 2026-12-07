@@ -178,6 +178,19 @@ export const evidence = {
   },
 
   /** Polled: the things that are noticed by looking, standing or waiting. */
+  /**
+   * Every frame, whatever the mode (main.js, after the taxi moves): the taxi, seen turning at the end of Main
+   * Street. Its direction is followed all the time, so a turn made while he was in a conversation, a minigame or
+   * the night before is never taken for one he saw.
+   */
+  taxi() {
+    const tr = G.traffic;
+    if (!tr) return;
+    const turned = this.taxiDir !== null && tr.dir !== this.taxiDir;
+    this.taxiDir = tr.dir;
+    if (turned && this.live() && G.mode === 'play' && G.meltdown <= 0 && this.sees(tr.mesh.position)) this.found('taxi');
+  },
+
   update(dt) {
     if (!this.live() || G.mode !== 'play' || G.meltdown > 0) { this.hillsT = 0; return; }
     const P = G.player, p = P.pos, ev = this.s.evidence;
@@ -193,12 +206,6 @@ export const evidence = {
     if (!ev.includes('mirror') && (P.third || (inRect(DRESSING, p.x, p.z) && p.x < -16.5 && Math.sin(P.yaw) > 0.6))) this.found('mirror');
     // the truck, on a later day: the same one
     if (!ev.includes('truck') && save.endings > 0 && Math.hypot(p.x - TRUCK.x, p.z - TRUCK.z) < 5.5) this.found('truck');
-    // the taxi, seen turning at the end of Main Street
-    const tr = G.traffic;
-    if (tr) {
-      if (this.taxiDir !== null && tr.dir !== this.taxiDir && this.sees(tr.mesh.position)) this.found('taxi');
-      this.taxiDir = tr.dir;
-    }
     this.fixture();
   },
 
