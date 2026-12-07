@@ -1876,8 +1876,10 @@ export const THEORY_THREAD = {
 // old television's, and a host from an older kind of television closes the
 // episode, to camera. He is a type, not anybody: nobody's name, nobody's show.
 // One line to a subtitle.
-//   lines: the monologue. `glance` is the line after which he looks back at the
-//     drop; `look` is the one on which Dustin looks at the camera.
+//   lines: the monologue. `push` is the line from which the camera pushes in on
+//     Dustin and the Narrator strolls toward him; `glance` is the line after
+//     which he stops and looks back at the drop. Dustin looks at the camera
+//     once, on the last line.
 //   first: the third line, on a first day (nothing has been repeated yet).
 //   last: the last line, by ending.
 //   marge: the next day, once, ahead of anything else she says.
@@ -1889,11 +1891,11 @@ export const NARRATOR = {
     'He went looking for the edge of the world and found it painted on a ring. He found the error messages, and read them.',
     'He built a board, ran string between the facts, and reached the only conclusion available to a reasonable man in an unreasonable building.',
     'Our Dustin believes he is in a simulation. He may be right.',
-    'Or he may simply be a man who over commits to the bit.',
+    'Or he may simply be a man who has been awake since load-in.',
   ],
   first: 'A man who lived one opening night, and noticed.',
-  look: 5,
-  glance: 5,
+  push: 3,
+  glance: 4,
   last: {
     bit: 'Either way, strike is at nine.',
     landfill: 'And the archive runs at midnight. Either way, strike is at nine.',

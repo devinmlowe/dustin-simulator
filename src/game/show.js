@@ -33,6 +33,7 @@ import { SHOW, DIVA } from '../data/cast.js';
 import { story } from './story.js';
 import { addScore, achieve } from './rules.js';
 import { wanted } from './wanted.js';
+import { poseHumanoid, seatHumanoid } from './models.js';
 
 const EYE = [9.4, 2.75, -17.9], LOOK = [-1.5, 1.9, -12.6]; // from the desk, across the stage
 const POOLS = [[-5.4, -13.2], [0, -12.4], [5.4, -13.2]];
@@ -50,6 +51,14 @@ const LIP = -7.6; // how far downstage somebody goes to look for a car
 const WING = [11.1, -18.2]; // by the desk, behind Dustin: for whoever lives on the stage and is not in the show
 const KENNEL = [10.9, -17.5]; // and for a dog that has followed him on
 const LAMP = { off: 0x1a1a1a, red: 0xff3b30, green: 0x3dff6e };
+// the house: where somebody who is out there at places sits down, and the empty seats they can take, between the
+// figures that fill it (src/game/wanted.js: six to a row, in the first six rows of the eight)
+const HOUSE = [-10.5, -6.5, 10.5, 10];
+const SEATS = [];
+for (let row = 0; row < 8; row++) {
+  const xs = row < 6 ? [2.4, 4.8, 7.1] : [2.4, 3.6, 4.8, 6, 7.1, 8.2];
+  for (const x of xs) for (const sx of [-1, 1]) SEATS.push([sx * x, -2.5 + row * 1.5 + 0.25]);
+}
 
 function fade(to, secs = 0.25) {
   const el = document.getElementById('fade');
@@ -170,7 +179,8 @@ export const show = {
   /**
    * The stage is for the show. Her guards stand in front of it and face the
    * house; whoever is not performing is in their own part of the building, or
-   * by the desk if the stage is where they live. Run on places and on every
+   * by the desk if the stage is where they live, and whoever is out in the
+   * house takes an empty seat and stays in it. Run on places and on every
    * frame after, so nobody wanders or lands back on.
    */
   clear() {
@@ -189,6 +199,15 @@ export const show = {
       const d = n.def;
       if (n.gone || d.entourage || d.statue || n === G.diva || CAST.includes(n.id)) continue;
       const p = where(n), on = this.onStage(p.x, p.y, p.z);
+      if (n.seated || (!on && n.home !== ZONES.stage && p.x > HOUSE[0] && p.x < HOUSE[2] && p.z > HOUSE[1] && p.z < HOUSE[3] && p.y < 1.2)) {
+        if (!n.seated) this.seat(n, p);
+        keep(n);
+        n.baseState = 'scripted';
+        if (n.rag) n.getUp();
+        if (n.state !== 'getup') n.state = 'scripted';
+        n.pos.set(n.seated[0], 0.05, n.seated[1]);
+        continue;
+      }
       if (n.home === ZONES.stage) {
         keep(n);
         n.baseState = 'scripted';
@@ -206,7 +225,22 @@ export const show = {
     for (const dog of (G.dogs && G.dogs.list) || []) if (this.onStage(dog.pos.x, dog.pos.y, dog.pos.z)) dog.snapTo(KENNEL[0] + rand(-0.4, 0.4), KENNEL[1] + rand(-0.4, 0.4), 1);
   },
 
-  /** And back: the guards circle her again, whoever was by the desk is let go, and the cast is its own again. */
+  /**
+   * Somebody in the house, at `p`, takes the nearest empty seat (`n.seated`: where it is), and is put back where they
+   * were when they are let go. Pat From HR has a seat of her own, in row A, and is in it already.
+   */
+  seat(n, p) {
+    const taken = new Set(G.npcs.filter((q) => q.seated).map((q) => q.seated));
+    let best = n.def.hr ? [p.x, p.z] : null, bd = 1e9;
+    for (const s of best ? [] : SEATS) {
+      const d = Math.hypot(s[0] - p.x, s[1] - p.z);
+      if (!taken.has(s) && d < bd) { bd = d; best = s; }
+    }
+    n.seatFrom = [p.x, p.z];
+    n.seated = best || [p.x, p.z];
+  },
+
+  /** And back: the guards circle her again, whoever was by the desk is let go, whoever was seated stands where they were, and the cast is its own again. */
   unclear() {
     if (!this.moved) return;
     // she goes on with the number, centre stage, as she does after every show
@@ -216,6 +250,15 @@ export const show = {
       if (!d.rag) d.pos.set(POOLS[1][0], 1, POOLS[1][1]);
     }
     for (const [n, base] of this.moved) {
+      if (n.seated) {
+        // on their feet at once: the curtain call does not move anybody about (src/main.js)
+        n.seated = null;
+        n.pos.set(n.seatFrom[0], 0.05, n.seatFrom[1]);
+        n.target = { x: n.pos.x, z: n.pos.z };
+        seatHumanoid(n.h, false);
+        poseHumanoid(n.h, 'idle', 0);
+        n.sync();
+      }
       n.baseState = base;
       n.mark = null;
       if (n.state === 'post' || n.state === 'scripted' || n.state === 'mark') n.release();
@@ -271,7 +314,7 @@ export const show = {
     this.g.visible = true;
     this.look(null, true);
     this.fly('out', true);
-    wanted.crowd(true);
+    wanted.crowd(true, true);
     this.pat = hr && wanted.seatPat(true);
     const d = G.diva;
     this.block(0);
