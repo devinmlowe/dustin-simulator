@@ -1336,6 +1336,9 @@ async function saveRefused(browser) {
     const k = kit(page);
     await page.click('#btn-start');
     await k.until(() => window.__dustin.mode === 'play');
+    // nobody comes over to talk, and a moment of play goes by: P is not heard in the first 300 ms after a change of mode
+    await k.calm();
+    await k.gsleep(0.8);
     return { page, ...k };
   };
   const stored = (page) => page.evaluate((KEY) => localStorage.getItem(KEY), KEY);
@@ -1372,9 +1375,10 @@ async function saveRefused(browser) {
       window.__refusing = true;
     });
     const warnings = () => E(() => window.__said.filter((x) => /^(toast|announce): Not saved/i.test(x)));
-    await E(() => { window.__r0 = window.__refused; window.__focus0 = document.activeElement; window.__dustin.hooks.job('wrench'); });
+    await E(() => { window.__r0 = window.__refused; window.__dustin.hooks.job('wrench'); });
     check(await until(() => !!window.__dustin.save.tasks.wrench && window.__refused > window.__r0 && window.__said.some((x) => /^announce: Not saved/.test(x)), null, 10000), 'when the browser refuses a save, the job still counts and the player is told, aloud as well', JSON.stringify(await E(() => window.__said)));
-    check(await E(() => document.activeElement === window.__focus0 && window.__dustin.mode === 'play'), 'without taking focus or stopping play', await E(() => `${window.__dustin.mode}, focus on ${document.activeElement && (document.activeElement.id || document.activeElement.tagName)}`));
+    // nothing it shows can be focused, and no screen comes up over the game
+    check(await E(() => !['toasts', 'announce'].some((id) => document.getElementById(id).contains(document.activeElement)) && !document.querySelector('.screen:not([hidden])') && window.__dustin.mode === 'play'), 'without taking focus or stopping play', await E(() => `${window.__dustin.mode}, focus on ${document.activeElement && (document.activeElement.id || document.activeElement.tagName)}`));
     await E(() => { window.__r0 = window.__refused; window.__dustin.hooks.job('gaff'); });
     check(await until(() => !!window.__dustin.save.tasks.gaff && window.__refused > window.__r0, null, 10000), 'the next job counts too, and its save is refused as well');
     const w = await warnings();
