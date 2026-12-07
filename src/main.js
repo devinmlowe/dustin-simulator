@@ -26,7 +26,7 @@ import { fuses } from './game/fuses.js';
 import { MiniHost } from './game/minigames.js';
 import { llm } from './game/llm.js';
 import * as feedback from './game/feedback.js';
-import { startAnalytics, analyticsDecision } from './analytics.js';
+import { startAnalytics, analyticsDecision, trackProgress } from './analytics.js';
 import { CAST, DIVA, DUSTIN, POOLS, CASINO, SHOW, SEEN, NEW_GAME, STUPID_DAYS, ENDING, TIERS, THANKS, THREADS, ACT_NOT_YET, HR } from './data/cast.js';
 import { prereads } from './game/prereads.js';
 import { story } from './game/story.js';
@@ -297,6 +297,7 @@ function startGame() {
   sound.playSong('theatre');
   if (!G.started) {
     G.started = true;
+    trackProgress('start');
     actCard();
     ui.toast('Load-in day.', `Get ${TASKS_FOR_ENDING} jobs done, then call places at Marge's desk (stage left). ${input.touch ? 'MAP' : 'M'} shows the list and where things are.`);
   }
@@ -536,6 +537,7 @@ function updateGhostLight(dt) {
  */
 function timeOfDay(n) {
   if (NOW.act === Math.max(0, Math.min(2, n))) return;
+  if (n >= 1) trackProgress('act' + n);
   setTimeOfDay(n);
   G.timeOfDay = NOW.act;
   G.rebakeMs = world.builder.rebake();
@@ -969,6 +971,7 @@ function endingLines(tier) {
 }
 
 function startEnding() {
+  trackProgress('ending');
   show.tidy();
   setMode('ending');
   input.enabled = false;
