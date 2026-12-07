@@ -2,7 +2,7 @@
 
 # Achievements
 
-Every achievement in the game, and how to get it. There are 31 you can see from the start and 5 hidden ones. The hidden ones are named at the bottom, behind a spoiler; how to get them is left to the Story pages.
+Every achievement in the game, and how to get it. There are 31 you can see from the start and 7 hidden ones. The hidden ones are named at the bottom, behind a spoiler; how to get them is left to the Story pages.
 
 ## Where to see them
 
@@ -102,8 +102,10 @@ How the HR file fills up is on [Patience and Meltdowns](Patience-and-Meltdowns.m
 - *Technically A Felony*
 - *No Dog Left Behind*
 - *Lord Of The Fleas*
+- *Over Commits To The Bit*
+- *Event Horizon*
 
-Four of them are about the dogs: see [The Dog Situation](../Story/Storylines/The-Dog-Situation.md). *Seen* is about an ending: see [Endings](../Story/Endings.md).
+Four of them are about the dogs: see [The Dog Situation](../Story/Storylines/The-Dog-Situation.md). *Seen* is about an ending: see [Endings](../Story/Endings.md). The last two are the two ways a presentation at The Dead Mic can end: see [The Cosmic Landfill](../Story/Storylines/The-Cosmic-Landfill.md).
 
 </details>
 

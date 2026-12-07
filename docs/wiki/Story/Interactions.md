@@ -21,6 +21,7 @@ Read across: the row storyline **affects** the column storyline. A blank cell me
 | **[The Production Meeting](Storylines/The-Production-Meeting.md)** | | P1 | | | | | | | | P2 | |
 | **[The HR File](Storylines/The-HR-File.md)** | | H1 | | | | | | | | H2 | |
 | **[Errand Catalogue](Storylines/Errand-Catalogue.md)** | | E1 | | | E2 | | E3 | | | E4 | |
+| **[The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md)** | | | | | | | | | | U1 | U2 |
 | **Talking to Marge** | | | | | | | | | T1 | | |
 
 </details>
@@ -80,6 +81,11 @@ Read across: the row storyline **affects** the column storyline. A blank cell me
 - **E2 → dogs.** Gravy only comes after `cupcake`.
 - **E3 → Other Dustin.** `wrongdustin` is his errand.
 - **E4 → endings.** All errands done: "Every errand was handled. Three more arrived during the bows." (priority 2).
+
+### The Cosmic Landfill
+
+- **U1 → endings.** The presentation at The Dead Mic adds three cards (`bit`) or two (`landfill`), at priority 4. See [Endings](Endings.md).
+- **U2 → next day.** How it ended is the day's (`save.story.theory.end` is cleared by a new day); the board leaves the bar, and the pull that stopping leaves on the picture goes with it.
 
 ### Talking to Marge
 

@@ -1727,6 +1727,66 @@ export function showCard(n) {
   return n >= of ? C.all : n >= of / 2 ? C.most.replace('{n}', n).replace('{of}', of) : C.few;
 }
 
+// --------------------------------------------------------------- THEORY ---
+// The Cosmic Landfill (docs/wiki/Story/Storylines/The-Cosmic-Landfill.md): Dustin
+// presents the theory to Lou at The Dead Mic (src/game/theory.js). The quote is
+// a real message from the real Dustin, used with his permission: verbatim, one
+// sentence to a subtitle, and the long one split only where it breathes. Never
+// correct it. "You", in the last line, is the player.
+export const THEORY = {
+  ask: 'Lou. I need to present something.', // the reply to Lou that starts it, from `ready` on
+  ready: 4, // save.story.theory.stage
+  wall: 'You brought a wall.', // Lou, as the board comes in
+  // each sentence is a line Dustin says (one subtitle for each part), and costs him patience like a stupid one
+  quote: [
+    ['True, THAT could have been written by AI.'],
+    ['We could all be AI.'],
+    [
+      'This could all be a simulation in a world bending over the event horizon in a black hole',
+      'and all of our crazy happening and crazy world events are just symptoms of the simulation being broken down',
+      'as space time is stretched to the breaking point by forces beyond our comprehension.',
+    ],
+    ["Because our creators didn't give us the context for it."],
+    ['It is beyond our programming.'],
+    ['Our simulation is just a discarded version falling into the cosmic landfill.'],
+  ],
+  close: 4, // the sentence the camera cuts close on: both hands on his head
+  pull: 1, // the first sentence the room is pulled on
+  full: 96, // where the meter is at the cosmic landfill, whatever it was when he started
+  wait: 'Lou has not said anything. Lou is waiting.',
+  bit: { label: 'OOOOORRRRRR...', say: 'OOOOORRRRRR, you are a bit of a lying liar that over commits to the bit.', lou: "I'll get you the usual." },
+  stop: { label: "...That's it. That's the theory.", say: "That's it. That's the theory.", lou: 'Huh.' },
+  // the finished board: what the sheets say, where they are pinned ([x, y] on a flat 3.4 m by 2.25 m, from its
+  // middle), and how big. `brand` is three spellings of the publisher, crossed out. String runs between the pins.
+  board: [
+    { t: 'KYLE???', at: [0, 0.05], w: 0.62, ink: '#c01818' },
+    { t: "WHY DID KYLE'S POEM RHYME", at: [-0.1, 0.72], w: 0.56 },
+    { t: '6\'4"', at: [-1.2, 0.68], w: 0.46 },
+    { t: 'PAGE 95', at: [1.18, 0.7], w: 0.5 },
+    { t: 'SAME TRUCK', at: [-1.28, -0.12], w: 0.5 },
+    { t: 'ERR: PATIENCE == NULL', at: [1.25, -0.08], w: 0.52, paper: '#101418', ink: '#ff4040' },
+    { t: 'HILLS = PAINT', at: [-0.78, 0.28], w: 0.44 },
+    { brand: 3, at: [0.72, 0.3], w: 0.5 },
+    { t: 'DEPRECATED', at: [0.62, -0.62], w: 0.5, ink: '#c01818' },
+    { t: '/archive/discarded/', at: [-0.66, -0.66], w: 0.56 },
+    { t: 'SOMEBODY SIGNED OFF ON THIS', at: [0.02, -0.74], w: 0.52 },
+  ],
+  // string: pairs of sheets, by their place in `board`. Everything goes back to KYLE???
+  string: [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6], [0, 7], [0, 8], [0, 9], [0, 10], [1, 2], [1, 3], [2, 6], [3, 7], [4, 9], [5, 8], [6, 9], [7, 5], [9, 10], [10, 8], [2, 4], [1, 7]],
+  // the day's ending cards, at the top priority (ENDING, below)
+  cards: {
+    bit: [
+      'Dustin presented the theory at The Dead Mic.\nThen he turned and looked straight at you.',
+      '"OOOOORRRRRR, you are a bit of a lying liar that over commits to the bit."',
+      'Lou poured the usual. The universe held. Strike is at 9 AM.',
+    ],
+    landfill: [
+      "Dustin explained the universe to Lou. Lou said 'Huh.'",
+      'The building is falling into a black hole at the speed of a production meeting.\nThe show opened anyway.',
+    ],
+  },
+};
+
 // --------------------------------------------------------------- REPORT ---
 // After the credits (src/game/report.js): Marge reads the show report to
 // Dustin in his office. most: how many wrong cues she reads before "and others".
@@ -1843,6 +1903,9 @@ export const ENDING = {
     { t: 'The director thanked the cast, the board, the donors,\nhis mother, and "the spirit of theatre".', secs: 4.8, keep: true },
     { t: 'At the curtain call the director thanked\n"our technical director, Dustin".\nA short man in a headset stood up and waved. He got flowers.', secs: 5.6, keep: true },
     { t: "The flowers were delivered to Dustin's office by mistake.\nSo that is something.", secs: 4.2, keep: true, when: (d) => d.done('wrongdustin') },
+    // the theory, presented (src/game/theory.js): first among the top priority, so that all of it is shown
+    ...THEORY.cards.bit.map((t) => ({ t, secs: 4.8, pri: 4, when: (d) => d.theory === 'bit' })),
+    ...THEORY.cards.landfill.map((t) => ({ t, secs: 4.8, pri: 4, when: (d) => d.theory === 'landfill' })),
     { t: `Ms. ${BILL.last} played to a full house\nand tipped the "dealers" forty dollars each.`, secs: 4.6, pri: 1, when: (d) => d.job('diva') && !d.flag('casino') },
     { t: `The Plimpton Civic Playhouse was a casino for one night.\nIt lost four hundred dollars, which the board has called\n"our best opening in years".`, secs: 5.4, pri: 4, when: (d) => d.flag('casino') === 'house' },
     { t: `Ms. ${BILL.last} tipped the dealers. There were dealers.\nDeb had made them vests.`, secs: 4.4, pri: 2, when: (d) => d.flag('casino') === 'house' },

@@ -76,6 +76,8 @@ export const ACH = [
   { id: 'steal', name: 'Technically A Felony', sub: "Take somebody else's dog.", hidden: true },
   { id: 'alldogs', name: 'No Dog Left Behind', sub: 'Collect every dog in town.', hidden: true },
   { id: 'fleas', name: 'Lord Of The Fleas', sub: 'Be the adult in your own office.', hidden: true },
+  { id: 'bit', name: 'Over Commits To The Bit', sub: 'Finish the quote.', hidden: true },
+  { id: 'horizon', name: 'Event Horizon', sub: 'Stop at the theory.', hidden: true },
 ];
 
 export function addScore(n, why) {
@@ -232,6 +234,7 @@ export function initRules() {
     const p = G.player.pos;
     const d = npc.distTo(p);
     if (d > 11 || Math.abs(p.y - npc.pos.y) > 4) return;
+    if (G.cutscene) return; // a scene of his own (src/game/theory.js): the meter is the scene's
     if (npc.def.calming) {
       addRage(-7);
       return;
@@ -289,7 +292,7 @@ export function updateRules(dt) {
   }
   G.talkers = talkers;
   // (not in the middle of an HR presentation: there the meter is HR's, see wanted.js)
-  if (G.meltdown <= 0 && G.mode !== 'minigame' && !(G.wanted && G.wanted.dripping)) {
+  if (G.meltdown <= 0 && G.mode !== 'minigame' && !(G.wanted && G.wanted.dripping) && !G.cutscene) {
     const quiet = inQuiet(p);
     if (nearTalk) addRage(1.1 * dt);
     else addRage(-(quiet ? 6 : 1.5) * dt - (G.coffee > 0 ? 0.8 * dt : 0));

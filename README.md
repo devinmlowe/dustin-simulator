@@ -96,6 +96,12 @@ Finishing the day starts it again: the same day, with everybody a quarter more s
 then no worse). The notebook carries over, and so does who has ever said thank you. The ghost light is
 the only one who knows. When all five have said it, over however many days, the ending is a different one.
 
+Dustin has a theory. When it is ready he can present it to Lou at The Dead Mic, with a board on casters that
+does not fit through the door, red string, a Sharpie, and every word of it as he once wrote it. It costs him
+patience a sentence at a time, the bar does not take it well, and at the end there is a choice about how much
+of it to say, and to whom. Nothing in the game leads to it yet (the thread that builds the theory over a day
+comes later): `__dustin.hooks.theory.present()` in the browser's console starts it from anywhere.
+
 With AI lines on, an improvised line is told where the day stands (`BRIEF` in `src/data/cast.js`): the
 time of day, and what that person must not give away yet. The story's own scenes are never improvised.
 - **Floating arrows** over anything worth walking up to: gold for a job on the list (it goes

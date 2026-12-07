@@ -506,6 +506,13 @@ export function buildWorld(scene, phys, assets) {
   for (const [x, z] of [[10.5, 37], [13.5, 38.5], [19, 36.5]]) B.box(M.wood, x - 0.5, S, z - 0.5, x + 0.5, 0.78, z + 0.5, { tint: 0.5 });
   arcade(B, fixtures, 'arcade2', 23.2, S, 38, -1);
   raulkBoard(B, fixtures, 'raulk1', 13.5, 0.78, 38.5, 'Lou');
+  // the jukebox, in the corner by the window. Something behind it is where the theory goes (src/game/theory.js)
+  B.box(M.wood, 22.85, S, 34.45, 23.75, 1.3, 35.55, { tint: [0.85, 0.42, 0.3] });
+  B.box(M.trim, 22.9, 1.3, 34.5, 23.7, 1.52, 35.5, { tint: [0.9, 0.7, 0.35] });
+  B.glow(new THREE.BoxGeometry(0.04, 0.42, 0.78).translate(22.83, 1.0, 35.0), [1.4, 0.8, 0.35]);
+  B.glow(new THREE.BoxGeometry(0.04, 0.08, 0.86).translate(22.83, 0.66, 35.0), [0.5, 1.1, 1.3]);
+  B.glow(new THREE.BoxGeometry(0.04, 0.08, 0.86).translate(22.83, 1.36, 35.0), [1.4, 0.4, 0.9]);
+  B.box(M.metal, 22.82, 0.22, 34.75, 22.86, 0.5, 35.25, { ghost: true, tint: 0.45 });
   B.sign(signMaterial(['NO DIRECTORS', 'NO NOTES', 'NO KYLE'], { w: 128, h: 128, bg: '#101018', fg: '#f33', border: '#f33', font: 'bold 22px Impact, "Arial Black", sans-serif' }), 8.17, 2.6, 40, 1.4, 1.4, Math.PI / 2);
 
   // park

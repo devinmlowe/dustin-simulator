@@ -19,6 +19,8 @@ uniform float uGlitch;  // 0..1
 uniform float uFlash;   // white flash 0..1
 uniform float uBonk;    // short hit wobble 0..1
 uniform float uDark;    // fade to black 0..1
+uniform float uPull;    // the room pulled toward a point 0..1 (src/game/theory.js)
+uniform vec2 uPullAt;   // where, on the screen (0..1; may be off it)
 uniform float uTime;
 uniform vec2 uRes;      // size of the low-res picture, in its own pixels
 varying vec2 vUv;
@@ -41,6 +43,24 @@ void main() {
 
   // bonk: quick double-vision wobble
   uv.x += sin(uv.y * 18.0 + uTime * 40.0) * 0.012 * uBonk;
+
+  // the pull: the meltdown, slowed down and aimed. The picture swirls and pinches in toward
+  // one point, most of all near it, and a slow tear runs through it. pd is kept for later.
+  vec2 pd = vec2(1.0);
+  if (uPull > 0.0) {
+    float asp = uRes.x / uRes.y;
+    pd = (uv - uPullAt) * vec2(asp, 1.0);
+    float r = length(pd);
+    float fall = exp(-r * 3.2);
+    float ang = uPull * (1.9 * fall + 0.05 * sin(uTime * 0.6 + r * 5.0));
+    float sc = 1.0 + uPull * 0.7 * fall;
+    vec2 q = vec2(pd.x * cos(ang) - pd.y * sin(ang), pd.x * sin(ang) + pd.y * cos(ang)) * sc;
+    uv = uPullAt + q / vec2(asp, 1.0);
+    float band = floor(uv.y * 18.0 + uTime * 1.4);
+    float n = hash(band * 57.3 + floor(uTime * 2.5));
+    uv.x += (n - 0.5) * 0.05 * uPull * step(0.8, n);
+    uv = clamp(uv, 0.001, 0.999);
+  }
 
   // glitch: torn horizontal bands
   if (uGlitch > 0.0) {
@@ -70,6 +90,16 @@ void main() {
     tw += w;
   }
   col /= tw;
+
+  // near the point the colours come apart along the pull, and in the middle of it there is nothing
+  if (uPull > 0.0) {
+    float r = length(pd);
+    vec2 dir = normalize(pd + 1e-5) / vec2(uRes.x / uRes.y, 1.0);
+    float sh = 0.014 * uPull * exp(-r * 2.0);
+    col.r = mix(col.r, texture2D(tDiffuse, clamp(uv + dir * sh, 0.001, 0.999)).r, min(1.0, uPull * 2.0));
+    col.b = mix(col.b, texture2D(tDiffuse, clamp(uv - dir * sh, 0.001, 0.999)).b, min(1.0, uPull * 2.0));
+    col *= 1.0 - (1.0 - smoothstep(0.0, 0.05 * uPull, r)) * min(1.0, uPull * 1.4);
+  }
 
   if (uGlitch > 0.0) {
     float sh = 0.012 * uGlitch;
@@ -119,7 +149,7 @@ export class Gfx {
       samples: 4, // edges are anti-aliased at low resolution, then blurred: soft, never jagged
     });
 
-    this.fx = { rage: 0, glitch: 0, flash: 0, bonk: 0, dark: 0 };
+    this.fx = { rage: 0, glitch: 0, flash: 0, bonk: 0, dark: 0, pull: 0, pullAt: [0.5, 0.5] };
     this.post = new THREE.ShaderMaterial({
       vertexShader: POST_VERT,
       fragmentShader: POST_FRAG,
@@ -132,6 +162,8 @@ export class Gfx {
         uFlash: { value: 0 },
         uBonk: { value: 0 },
         uDark: { value: 0 },
+        uPull: { value: 0 },
+        uPullAt: { value: new THREE.Vector2(0.5, 0.5) },
         uTime: { value: 0 },
         uRes: { value: new THREE.Vector2(320, 240) },
       },
@@ -260,6 +292,8 @@ export class Gfx {
     u.uFlash.value = this.fx.flash;
     u.uBonk.value = this.fx.bonk;
     u.uDark.value = this.fx.dark;
+    u.uPull.value = this.fx.pull;
+    u.uPullAt.value.set(this.fx.pullAt[0], this.fx.pullAt[1]);
     u.uTime.value = time % 1000;
     if (this.sky) this.camera.getWorldPosition(this.sky.position);
     this.renderer.setRenderTarget(this.rt);

@@ -45,6 +45,7 @@ import { casino } from './game/casino.js';
 import { show } from './game/show.js';
 import { report } from './game/report.js';
 import { wanted, TROUBLE } from './game/wanted.js';
+import { theory } from './game/theory.js';
 
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
 let gfx, phys, input, sound, voice, player, props, mini, cat, pigeons, rats, traffic, mirror, world, beacons, attract;
@@ -196,6 +197,10 @@ async function boot() {
   G.hooks.ending = startEnding; // the curtain call, whatever is or is not done: for the smoke run
   G.hooks.refreshTasks = refreshTasks;
   G.hooks.journal = () => errands.journal();
+  // the presentation at The Dead Mic (src/game/theory.js): from Lou, once the theory is ready, or from here, from anywhere
+  G.theory = theory;
+  G.hooks.theory = { present: () => theory.start(), ready: () => theory.ready() };
+  G.hooks.act.push((n) => { if (n === 0) theory.newDay(); });
 
   mini = new MiniHost(ui, sound);
   G.mini = mini;
@@ -411,6 +416,7 @@ function frame(now) {
   smooth += (r - smooth) * clamp(dt * 4, 0, 1);
   fx.rage = clamp(smooth * smooth * 0.35 + smooth * 0.65 + G.spike * 0.22 * (0.4 + smooth), 0, 1);
   setMood(dt);
+  theory.fx();
   gfx.render(now / 1000);
   input.endFrame();
 }
@@ -455,8 +461,9 @@ function updateWorld(dt, playing) {
     errands.update(dt);
     gameHints(dt);
     updateMeeting(dt);
-    if (G.rage >= 99.5 && G.meltdown <= 0) startMeltdown(); // a full-looking meter always pops
+    if (G.rage >= 99.5 && G.meltdown <= 0 && !G.cutscene) startMeltdown(); // a full-looking meter always pops (not in the middle of a scene)
     updateMeltdown(dt);
+    theory.update(dt); // after the player's own update: the scene has the camera
     ui.setMeter(G.rage, G.meltdown > 0);
     ui.setHeld(player.held ? player.held.def.name : '');
     G.heldName = player.held ? player.held.def.name : '';
@@ -580,6 +587,7 @@ function findTarget() {
 function handleInput(dt) {
   shoveCd -= dt;
   sighCd -= dt;
+  if (G.cutscene) return; // a scene of his own has his hands
   const key = input.touch ? 'USE' : 'E';
 
   if (input.pressed('tasks')) toggleMap();
@@ -881,6 +889,7 @@ function dayFacts() {
     done: (id) => errands.state(id).st === 2,
     inbox: save.inbox ?? 247,
     mail: office.tally(),
+    theory: story.theory.end, // how the presentation at The Dead Mic ended today (src/game/theory.js)
   };
 }
 

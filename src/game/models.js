@@ -287,7 +287,7 @@ export function setLayer(obj, layer) {
 /** The poses a stage picture can ask for (SHOW.cues in src/data/cast.js), and the two a wrong cue gets (SHOW.react). */
 export const POSES = ['still', 'talk', 'sad', 'jazz', 'reach', 'present', 'bow', 'look', 'duck'];
 
-/** Pose the limbs. mode: 'idle' | 'walk' | 'talk' | 'tpose' | 'sad' | 'jazz' | 'still' | 'reach' | 'present' | 'bow' | 'look' | 'duck' */
+/** Pose the limbs. mode: 'idle' | 'walk' | 'talk' | 'tpose' | 'sad' | 'jazz' | 'still' | 'reach' | 'present' | 'bow' | 'look' | 'duck' | 'theory' | 'horizon' | 'push' */
 export function poseHumanoid(h, mode, t, amt = 1) {
   const P = h.parts;
   const s = Math.sin(t), c = Math.cos(t);
@@ -358,6 +358,29 @@ export function poseHumanoid(h, mode, t, amt = 1) {
     P.armR.rotation.set(-2.6, 0, -0.35);
     P.torso.rotation.x = 0.75;
     P.head.rotation.x = 0.45;
+  } else if (mode === 'theory') {
+    // presenting the theory (src/game/theory.js): one arm flung wide at the string, the other pointing low
+    P.legL.rotation.set(0, 0, -0.12);
+    P.legR.rotation.set(0.1, 0, 0.14);
+    P.armL.rotation.set(-0.25 + Math.sin(t * 0.9) * 0.04, 0, -2.05 + Math.sin(t * 1.3) * 0.05);
+    P.armR.rotation.set(-0.95 + Math.sin(t * 1.1) * 0.05, 0, 0.32);
+    P.torso.rotation.set(0.04, 0.12, -0.05);
+    P.head.rotation.set(-0.06, -0.2, 0.06);
+  } else if (mode === 'horizon') {
+    // the event horizon: both hands on his head
+    P.legL.rotation.set(0, 0, -0.1);
+    P.legR.rotation.set(0, 0, 0.1);
+    P.armL.rotation.set(-0.18, 0, 2.72 + Math.sin(t * 0.8) * 0.03);
+    P.armR.rotation.set(-0.18, 0, -2.72 - Math.sin(t * 0.8) * 0.03);
+    P.torso.rotation.set(-0.04, 0, 0);
+    P.head.rotation.set(-0.12, 0, 0);
+  } else if (mode === 'push') {
+    // both hands on something large on casters, walking it along
+    P.legL.rotation.set(Math.sin(t) * 0.6, 0, 0);
+    P.legR.rotation.set(-Math.sin(t) * 0.6, 0, 0);
+    P.armL.rotation.set(-1.35, 0, 0.12);
+    P.armR.rotation.set(-1.35, 0, -0.12);
+    P.torso.rotation.x = 0.22;
   } else if (mode === 'bow') {
     P.legL.rotation.set(0, 0, 0);
     P.legR.rotation.set(0, 0, 0);

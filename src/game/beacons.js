@@ -139,7 +139,7 @@ export class Beacons {
 
   /** eye: where the camera is. feet: Dustin's height off the ground decides which end of a ladder is marked. */
   update(dt, eye, feetY) {
-    const hide = G.meltdown > 0;
+    const hide = G.meltdown > 0 || !!G.cutscene; // (and not in the middle of a scene: src/game/theory.js)
     for (const b of this.list) {
       let on = !hide;
       if (b.task && (save.tasks[b.task] || !taskListed(b.task))) on = false; // gone when the job is done, and not there before the list has it
