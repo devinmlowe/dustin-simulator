@@ -70,6 +70,7 @@ The thank-yous from [What Kyle Did](Storylines/What-Kyle-Did.md), [To The End](S
 - [Kyle](Cast/Kyle.md)
 - [Lou](Cast/Lou.md)
 - [Marge](Cast/Marge.md)
+- [Plot Map](Plot-Map.md)
 - [Save Data](../Mechanics/Save-Data.md)
 - [Story](Story.md)
 - [Story Engine](../Mechanics/Story-Engine.md)

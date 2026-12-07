@@ -149,6 +149,7 @@ The design this was built from: [HR as a boss](../../Mechanics/Design-Notes/Emai
 - [Interactions](../Interactions.md)
 - [Marge](../Cast/Marge.md)
 - [Patience and Meltdowns](../../How-to-Play/Patience-and-Meltdowns.md)
+- [Plot Map](../Plot-Map.md)
 - [Story](../Story.md)
 - [Story: lines, flags and ending cards](../../Mechanics/Design-Notes/Email-and-HR-Story.md)
 - [Storylines](Storylines.md)

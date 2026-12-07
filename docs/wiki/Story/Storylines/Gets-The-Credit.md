@@ -103,6 +103,7 @@ Done: "He set up a rule. It is the wrong rule."
 - [Errand Catalogue](Errand-Catalogue.md)
 - [Interactions](../Interactions.md)
 - [Other Dustin](../Cast/Other-Dustin.md)
+- [Plot Map](../Plot-Map.md)
 - [Story](../Story.md)
 - [Storylines](Storylines.md)
 - [The Inbox](The-Inbox.md)

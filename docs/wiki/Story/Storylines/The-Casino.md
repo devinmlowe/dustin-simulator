@@ -152,6 +152,7 @@ Holding costs 10 + 14 + 18 = 42 patience over the day.
 - [Marge](../Cast/Marge.md)
 - [NPCs and Dialogue](../../Mechanics/NPCs-and-Dialogue.md)
 - [Patience and Meltdowns](../../How-to-Play/Patience-and-Meltdowns.md)
+- [Plot Map](../Plot-Map.md)
 - [Story](../Story.md)
 - [Story Open Questions](../Story-Open-Questions.md)
 - [Storylines](Storylines.md)

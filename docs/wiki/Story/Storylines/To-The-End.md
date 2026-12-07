@@ -104,6 +104,7 @@ Reading the binder before the errand exists only shows: "Ninety-four pages. It i
 - [Errand Catalogue](Errand-Catalogue.md)
 - [Interactions](../Interactions.md)
 - [Marge](../Cast/Marge.md)
+- [Plot Map](../Plot-Map.md)
 - [Story](../Story.md)
 - [Storylines](Storylines.md)
 - [The HR File](The-HR-File.md)

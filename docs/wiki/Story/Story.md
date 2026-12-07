@@ -17,6 +17,7 @@ Nothing here. This is what one looks like.
 | --- | --- |
 | The shape of the day, no spoilers | [The Day](The-Day.md) |
 | Everything that can happen, act by act | [Timeline](Timeline.md) |
+| Every storyline as a tree: where it branches, and where they meet | [Plot Map](Plot-Map.md) |
 | One person's story, start to finish | [Storylines](Storylines/Storylines.md) |
 | How one storyline changes another | [Interactions](Interactions.md) |
 | How the day ends, and what decides it | [Endings](Endings.md) |

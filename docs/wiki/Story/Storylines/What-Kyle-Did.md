@@ -129,6 +129,7 @@ A thread is never an obstacle: nothing else waits on it.
 - [Ghost Light](../Cast/Ghost-Light.md)
 - [Interactions](../Interactions.md)
 - [Kyle](../Cast/Kyle.md)
+- [Plot Map](../Plot-Map.md)
 - [Story](../Story.md)
 - [Story Open Questions](../Story-Open-Questions.md)
 - [Storylines](Storylines.md)
