@@ -41,6 +41,7 @@ The theory keeps the ending (`theory.ended`): THE THEORY in the notebook gains "
 | --- | --- | --- | --- |
 | 4 | "Dustin presented the theory at The Dead Mic. Then he turned and looked straight at you." / "'OOOOORRRRRR, you are a bit of a lying liar that over commits to the bit.'" / "Lou poured the usual. The universe held. Strike is at 9 AM." (three cards) | `theory.end = bit` | [The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md) |
 | 4 | "Dustin explained the universe to Lou. Lou said 'Huh.'" / "The building is falling into a black hole at the speed of a production meeting. The show opened anyway." (two cards) | `theory.end = landfill` | [The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md) |
+| 4 | "The universe was archived at 11:14 PM. Other Dustin approved it. He got flowers." | `theory.end = landfill` and `theory.archived` (Other Dustin said YES to the build server today) | [The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md) |
 | 4 | "The Plimpton Civic Playhouse was a casino for one night. It lost four hundred dollars…" | `casino = house` | [The Casino](Storylines/The-Casino.md) |
 | 4 | "Ms. {last} sang to a full house, in a theatre. She thanked the Sapphire Sands…" | `casino = theatre` | [The Casino](Storylines/The-Casino.md) |
 | 4 | "In the second act the fog machine went off by itself. The house smelled of warm apple…" | fog left, or hinted and nothing done | [What Kyle Did](Storylines/What-Kyle-Did.md) |

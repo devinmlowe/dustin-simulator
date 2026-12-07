@@ -33,7 +33,7 @@ After a presentation ends, however it ends, HR does not come back for 120 s (`co
 
 ## The presentation
 
-He is seated in his office facing the slides; a door is "part of the presentation". The deck is the six `HR.slides`, with `HR.more` slides added on later visits, and a title slide showing the record. A slide lasts 5 s (`wanted.len` 30 s over six slides).
+He is seated in his office facing the slides; a door is "part of the presentation". The deck is the six `HR.slides`, with `HR.more` slides added on later visits, and a title slide showing the record. From [THE THEORY](../Story/Storylines/The-Cosmic-Landfill.md)'s stage 3 (open, not dropped) `HR.existential` joins `HR.more`, and the first presentation after that has it for certain, before the quiz slide (`theory.hrSlide`); its quiz is its own and takes one of the visit's quiz places (`wanted.deck`). A slide lasts 5 s (`wanted.len` 30 s over six slides).
 
 | Visit today (`save.hr.today`) | Slides | Quizzes | Drip × | Off the file | Off the record |
 | --- | --- | --- | --- | --- | --- |

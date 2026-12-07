@@ -4357,6 +4357,7 @@ async function presentation(browser) {
 // THE THEORY, the thread that leads to the presentation (src/game/evidence.js), on a first day of its own. The pieces
 // that are cheap to reach go through the game's own paths; the rest through the thread's own found().
 async function theoryThread(browser) {
+  if (skipping('the theory')) return theoryOffice(browser);
   const page = await open(browser);
   const k = kit(page), { shot, E, until, gsleep, calm, talkTo, tp } = k;
   await begin(page, k);
@@ -4480,6 +4481,161 @@ async function theoryThread(browser) {
   check(ready.includes('Lou. I need to present something.') && ready.includes('Forget the theory.'), 'at stage 4 Lou offers the presentation', ready.join(' | '));
   await noReply();
   await page.context().close();
+  return theoryOffice(browser);
+}
+
+// THE THEORY at stage 3 reaches the office (missions.js: IMPORTANT `build`, OUTBOX `universe`; HR.existential and
+// MEETING_UNIVERSE in cast.js), on a day of its own: the theory is set up at stage 2 and a fourth piece takes it to 3.
+async function theoryOffice(browser) {
+  const page = await open(browser);
+  const k = kit(page), { shot, E, until, gsleep, calm, tp } = k;
+  await begin(page, k);
+
+  section('the theory at the office');
+  await calm();
+  // three pieces: stage 2. The day's story email read, so the next to come up is the next that wants an answer
+  await E(() => {
+    const g = window.__dustin, s = g.save.story.theory;
+    Object.assign(s, { open: 1, first: "Kyle's poem rhymed. Kyle cannot rhyme.", stage: 2, evidence: ['doors', 'mirror', 'taxi'], doors: 3 });
+    for (const id of ['five0', 'unsend', 'loadin', 'thought2']) g.story.mail[id] = 1;
+    g.save.mailI = Math.max(1, g.save.mailI || 0);
+    g.theory.home();
+  });
+  const office = () => E(() => {
+    const g = window.__dustin, F = g.fuses, s = g.save.story.theory;
+    return { threads: F.threads().map((x) => x.id).join(' '), send: g.outbox.listed().map((x) => x.id).join(' '), imp: g.story.get('imp:build') || null, archived: !!s.archived, ev: (s.evidence || []).join(' '), stage: s.stage };
+  });
+  const decks = (v, n) => E(([v, n]) => {
+    const w = window.__dustin.wanted, out = [];
+    for (let i = 0; i < n; i++) {
+      const d = w.deck(v, false), e = d.findIndex((sl) => sl.id === 'existential');
+      out.push({ e, quiz: d.findIndex((sl) => sl.title === 'QUIZ'), n: d.length, quizzes: d.filter((sl) => sl.quiz).length, on: e >= 0 && !!d[e].quiz && d[e].quiz.q, elsewhere: d.some((sl, j) => j !== e && sl.quiz && /simulation/.test(sl.quiz.q)) });
+    }
+    return out;
+  }, [v, n]);
+  let o = await office();
+  const below = [...(await decks(0, 10)), ...(await decks(1, 20)), ...(await decks(2, 30))];
+  check(!/build/.test(o.threads) && !/universe/.test(o.send) && below.every((d) => d.e < 0 && !d.elsewhere) && !(await E(() => window.__dustin.save.story.theory.hrSlide)), 'below stage 3: no build-server email, no "Re: the universe", and HR\'s slide is never in a presentation', JSON.stringify(o));
+  check(await E(() => window.__dustin.evidence.found('hills')) && (await office()).stage === 3, 'a fourth piece: stage 3');
+  o = await office();
+  check(/^build/.test(o.threads) && /universe/.test(o.send), 'at stage 3 the build server\'s email has arrived, and Compose can send "Re: the universe"', JSON.stringify(o));
+
+  // the build server's email: its subject has the build, and its body is on screen
+  const desk = async () => { await tp(-18.1, 0.2, -16.6, 0, -0.4); await until(() => window.__dustin.office.inside, null, 5000); };
+  const mailUp = async () => {
+    await page.keyboard.press('KeyE');
+    return until(() => { const g = window.__dustin; return g.mode === 'dialogue' && !!g.ui._dlg && g.ui._dlg.options.length === 3; }, null, 5000);
+  };
+  // the email is offered again from the start: as if it had just come in
+  const fresh = () => E(() => { const g = window.__dustin; for (const k of ['imp:build', 'fuse:build', 'dark:build', 'said:build']) g.story.clear(k); delete g.save.story.theory.archived; g.office.passed = {}; });
+  await calm();
+  await desk();
+  const pinned = await E(() => window.__dustin.theory.pinned);
+  check(await mailUp(), 'at his desk, E brings an email that wants an answer');
+  const bs = await E(() => { const d = window.__dustin.ui._dlg || {}; return { who: d.who, text: d.text, opts: (d.options || []).map((x) => x.label), build: (document.querySelector('.build-version') || {}).textContent || '' }; });
+  check(bs.who === 'From: noreply@build-server' && !!bs.build && bs.text.split('\n')[0] === `Build ${bs.build} deprecated: scheduled for archive`, 'from noreply@build-server, with the build string from the pause screen in its subject', JSON.stringify(bs));
+  check(/This version is no longer supported\. It has been moved to \/archive\/discarded\/\. No action is required\. No action is possible\./.test(bs.text) && /^Reply\./.test(bs.opts[0]) && /^Ignore\./.test(bs.opts[1]) && /^Reply All\./.test(bs.opts[2]), 'its body is shown under the subject, beside Reply, Ignore and Reply All', JSON.stringify(bs));
+  o = await office();
+  const said = await E(() => window.__dustin.evidence.lines());
+  check(/build/.test(o.ev) && said.includes('The building has been deprecated. No action is possible.') && (await E(() => window.__dustin.theory.pinned)) === pinned + 2, 'its coming up is evidence: a line in the notebook, and the printout on the board', JSON.stringify({ ev: o.ev, pinned: [pinned, await E(() => window.__dustin.theory.pinned)] }));
+  await gsleep(0.3); await shot('33-theory-build-server');
+  // ignored, and left to its fuse: Other Dustin says YES
+  await page.keyboard.press('Digit2');
+  check(await until(() => window.__dustin.mode === 'play' && window.__dustin.story.get('imp:build') === 'open', null, 5000), 'ignored, it burns');
+  await E(() => { const F = window.__dustin.fuses; for (let i = 0; i < 3; i++) F.step('build'); });
+  o = await office();
+  const left = await E(() => ({ last: window.__dustin.fuses.last, toast: document.getElementById('toasts') ? document.getElementById('toasts').textContent : '' }));
+  check(o.imp === 'spent' && o.archived && left.last && left.last.how === 'spent' && /Archive away!/.test(left.toast), 'left to the end of its fuse, Other Dustin answers it: "YES!! Love this. Archive away!", and the theory has been archived', JSON.stringify({ o, left }));
+  const cards = await E(() => {
+    const g = window.__dustin, s = g.save.story.theory, at = () => g.hooks.endingLines('good').join(' | ');
+    s.end = 'landfill';
+    const yes = at();
+    delete s.archived;
+    const no = at();
+    s.archived = 1;
+    s.end = 'bit';
+    const bit = at();
+    delete s.end;
+    return { yes, no, bit };
+  });
+  check(/archived at 11:14 PM\.\nOther Dustin approved it\. He got flowers\./.test(cards.yes) && !/archived at/.test(cards.no) && !/archived at/.test(cards.bit), 'on a day that ends landfill, one more card: the universe was archived', JSON.stringify(cards).slice(0, 400));
+  // Reply All: everybody knows, and Kyle says so
+  await fresh();
+  await calm();
+  check(await mailUp(), 'the build server again');
+  await page.keyboard.press('Digit3');
+  check(await until(() => window.__dustin.story.get('imp:build') === 'all' && window.__dustin.mode === 'play', null, 5000), 'Reply All');
+  const kyle = await E(() => { const g = window.__dustin; return (g.office.lineFor(g.npcs.find((n) => n.id === 'kyle')) || {}).t || null; });
+  check(kyle === 'Dustin! Are we deprecated? Is that good?' && !(await office()).archived, 'and Kyle\'s next line is about it', kyle);
+  // Reply: it closes, and nobody archives anything
+  await fresh();
+  await calm();
+  check(await mailUp(), 'and again');
+  await page.keyboard.press('Digit1');
+  check(await until(() => { const l = window.__dustin.office.last; return !!l && l.id === 'build' && l.pick === 'reply'; }, null, 5000), 'Reply');
+  const replied = await E(() => document.getElementById('toasts') ? document.getElementById('toasts').textContent : '');
+  o = await office();
+  check(o.imp === 'replied' && !o.archived && /The build server does not read replies\./.test(replied), '"Dustin replied to the build server. The build server does not read replies." It closes', JSON.stringify(o));
+  // Fwd: to Other Dustin: the same as its fuse, at once
+  await fresh();
+  await calm();
+  check(await mailUp(), 'and once more');
+  await page.keyboard.press('Digit2');
+  await until(() => window.__dustin.mode === 'play' && window.__dustin.story.get('imp:build') === 'open', null, 5000);
+  const fwd = await E(() => { const g = window.__dustin, od = g.outbox.listed().find((x) => x.id === 'od'); if (od) g.outbox.send(od); return !!od; });
+  o = await office();
+  check(fwd && o.imp === 'fwd' && o.archived && !(await E(() => window.__dustin.story.get('odYesQ'))), 'forwarded to Other Dustin, he says YES to it at once', JSON.stringify(o));
+
+  // HR: the first presentation after stage 3 has the slide, on a first visit, before the slide that says there is a quiz
+  await calm();
+  await E(() => { const g = window.__dustin; g.wanted.len = 8; g.save.hr.today = 0; g.wanted.begin(); });
+  const hr = await E(() => { const s = window.__dustin.wanted.scene; return { v: s.v, titles: s.deck.map((x) => x.title).join(' | '), quizzes: s.deck.filter((x) => x.quiz).map((x) => x.title).join(' | ') }; });
+  check(hr.v === 0 && /EXISTENTIAL CONCERNS \| QUIZ \| THANK YOU$/.test(hr.titles) && hr.quizzes === 'EXISTENTIAL CONCERNS', 'the first presentation after stage 3 has HR\'s new slide, on a first visit, before the quiz slide; and its quiz is the visit\'s one', JSON.stringify(hr));
+  check(await until(() => { const g = window.__dustin, s = g.wanted.scene; if (g.rage > 50) g.rage = 20; return !s || !!s.quiz; }, null, 60000), 'the presentation reaches its quiz');
+  const ex = await E(() => { const g = window.__dustin, s = g.wanted.scene, d = g.ui._dlg || {}; return s && s.quiz ? { slide: s.deck[s.slide].title, say: s.deck[s.slide].say, q: s.quiz.q.q, right: s.quiz.q.right, opts: (d.options || []).map((x) => x.label) } : null; });
+  check(!!ex && ex.slide === 'EXISTENTIAL CONCERNS' && ex.say === 'Simulation or not, the dress code applies.' && ex.q === 'You suspect reality is a simulation. Do you:' && ex.opts.join(' | ') === 'Tell the cast | Tell the dogs | Fill in form EX-1', 'it is asked on that slide: "You suspect reality is a simulation. Do you:"', JSON.stringify(ex));
+  await shot('34-theory-hr-slide');
+  await page.keyboard.press('Digit3');
+  check(await until(() => { const s = window.__dustin.wanted.scene; return !s || s.right === 1; }, null, 5000) && !!ex && ex.right === 2, 'and 3, form EX-1, is the right answer');
+  check(await until(() => { const g = window.__dustin; if (g.rage > 50) g.rage = 20; return !g.wanted.busy; }, null, 120000), 'the presentation ends');
+  const later = [...(await decks(1, 40)), ...(await decks(2, 40))], firsts = await decks(0, 10);
+  check(firsts.every((d) => d.e < 0) && later.some((d) => d.e >= 0) && later.some((d) => d.e < 0), 'after that it is one of the later-visit slides, by chance', JSON.stringify({ firsts: firsts.filter((d) => d.e >= 0).length, later: later.filter((d) => d.e >= 0).length, of: later.length }));
+  check(later.every((d) => !d.elsewhere && (d.e < 0 || d.on === 'You suspect reality is a simulation. Do you:')) && later.every((d) => d.quizzes === 2), 'wherever it comes, its quiz is on it and on no other slide, and the visit has no extra quiz', JSON.stringify(later.filter((d) => d.e >= 0).slice(0, 3)));
+
+  // "Re: the universe", to Marge, answered: the meeting has an eighth item
+  await calm();
+  await desk();
+  const sent = await E(() => { const g = window.__dustin, x = g.outbox.listed().find((x) => x.id === 'universe'); if (x) g.outbox.send(x); g.outbox.deliver(); return { ok: !!x, again: g.outbox.listed().some((x) => x.id === 'universe') }; });
+  check(sent.ok && !sent.again, '"Re: the universe" is sent, once a day', JSON.stringify(sent));
+  check(await mailUp(), 'Marge\'s reply comes up');
+  const marge = await E(() => { const d = window.__dustin.ui._dlg || {}; return { who: d.who, text: d.text }; });
+  check(marge.who === 'From: Marge' && /Logged\. Please bring it to the production meeting as an agenda item\./.test(marge.text), 'Marge: "Logged. Please bring it to the production meeting as an agenda item."', JSON.stringify(marge));
+  await page.keyboard.press('Digit1');
+  check(await until(() => window.__dustin.story.get('universe') === 'answered', null, 5000), 'answered');
+  // the meeting by email: eight emails, and the eighth gives back
+  await until(() => window.__dustin.mode === 'play', null, 5000);
+  await E(() => { const g = window.__dustin, x = g.outbox.listed().find((x) => x.id === 'meet'); g.outbox.send(x); g.outbox.deliver(); });
+  let pg = null;
+  for (let i = 0; i < 8; i++) {
+    await E(() => { window.__dustin.rage = 40; });
+    await page.keyboard.press('KeyE');
+    await until((i) => { const l = window.__dustin.office.last; return !!l && l.pick === 'page' && l.page === i + 1; }, i, 5000);
+    pg = await E(() => window.__dustin.office.last);
+  }
+  const mm = await E(() => window.__dustin.story.get('meetMail'));
+  check(!!pg && pg.page === 8 && pg.of === 8 && pg.done && pg.rose < 0 && mm === 'read', 'a meeting read as email is eight emails, and the eighth gives patience back', JSON.stringify({ pg, mm }));
+  // and the real one: eight items, and the eighth costs him nothing
+  await calm();
+  await E(() => { window.__dustin.story.set('agenda', 'skipped'); window.__set8 = 0; });
+  await tp(-15.7, 0.2, 4.3, 0, -0.4);
+  await page.keyboard.press('KeyE');
+  check(await until(() => !!window.__dustin.meeting, null, 5000), 'the production meeting');
+  // (the meter held down through the seven, which are not what this is about; from the eighth it is left alone)
+  await until(() => { const g = window.__dustin, m = g.meeting; if (!m) return true; if (m.u === 0 && m.i < 7) g.rage = 0; else if (!window.__set8 && m.u === 0) { g.rage = 40; window.__set8 = 1; } return false; }, null, 300000);
+  const met = await E(() => ({ met: window.__dustin.met, rage: Math.round(window.__dustin.rage) }));
+  check(!!met.met && met.met.sat && met.met.items === 8 && met.met.said === 7, 'the meeting has eight items', JSON.stringify(met));
+  check(!!met.met.eighth && met.met.eighth.rose === 0 && met.met.eighth.back === 10 && met.rage < 40, 'and the eighth, the universe, costs him nothing and gives 10 back', JSON.stringify(met));
+  await page.context().close();
 }
 
 // --parallel: a process for each group, all at once. Each writes its own log beside the screenshots; a
@@ -4538,7 +4694,7 @@ async function withASecondAttempt(names) {
 const GROUPS = { first, house, ending, others, strays: straysAndRaulk };
 // Where a group can begin besides its first section: a function that carries on the group from a section that
 // sets up the day it wants itself, so --section can leave out everything before it.
-const PARTS = { first: [keyboardLook, comfort], house: [housePreReads], others: [presentation, theoryThread] };
+const PARTS = { first: [keyboardLook, comfort], house: [housePreReads], others: [presentation, theoryThread, theoryOffice] };
 
 // --section="<name>": the sections are the section('...') calls in this file, in the order they are written, each
 // belonging to the group whose function (or part, above) it is written in. The run starts from the nearest place

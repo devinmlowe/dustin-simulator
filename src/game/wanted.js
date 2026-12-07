@@ -467,15 +467,29 @@ export const wanted = {
     return true;
   },
 
-  /** The slides for this visit: the usual six, more of them on later visits, and which ones end in a quiz. */
+  /**
+   * The slides for this visit: the usual six, more of them on later visits, and which ones end in a quiz.
+   * THE THEORY at stage 3 (src/game/evidence.js) adds one, HR.existential: the first presentation after that has it
+   * for certain, before the slide that says there is a quiz (theory.hrSlide remembers it has been shown), and after
+   * that it is one of the later visits' slides, by chance. Its quiz is its own and asked nowhere else, and it takes
+   * the place of the quiz that slide would have had: the visit has as many as ever.
+   */
   deck(v, review) {
-    const base = HR.slides, extra = BOSS.slides[v] - base.length;
-    const more = shuffle(HR.more).slice(0, extra);
-    const d = [...base.slice(0, 4), ...more, ...base.slice(4)].map((sl) => ({ ...sl }));
-    // the slide that says there is a quiz always has one; the others come earlier
+    const base = HR.slides, extra = BOSS.slides[v] - base.length, ex = HR.existential;
+    const th = G.evidence && G.evidence.office() ? story.theory : null;
+    const more = shuffle(th ? [...HR.more, ex] : HR.more).slice(0, extra);
+    const sure = th && !th.hrSlide && !more.includes(ex) ? [ex] : [];
+    const d = [...base.slice(0, 4), ...more, ...sure, ...base.slice(4)].map((sl) => ({ ...sl }));
     const at = [d.length - 2, 1, 3].slice(0, review ? BOSS.reviewQuizzes : BOSS.quizzes[v]);
     const qs = shuffle(HR.quiz);
-    at.forEach((i, k) => { d[i].quiz = qs[k]; });
+    const e = d.findIndex((sl) => sl.id === ex.id);
+    // the slide that says there is a quiz always has one, unless HR asks it a slide early, on hers; the others come earlier
+    if (e >= 0) {
+      at[0] = e;
+      th.hrSlide = 1;
+      saveGame();
+    }
+    at.forEach((i, k) => { d[i].quiz = i === e ? ex.quiz : qs[k]; });
     return d;
   },
 

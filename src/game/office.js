@@ -172,7 +172,9 @@ export const office = {
   /** The sender has something to say about it, once, the next time he meets them. */
   lineFor(npc) {
     const says = (m) => ({ replied: m.line && { t: m.line, s: 0 }, all: m.saw && { t: m.saw, s: 6 }, od: { t: m.thanks || FUSE.thanks, s: 8 } })[story.get(key(m))];
-    const x = arrived().find((m) => m.who === npc.id && says(m) && !story.has('said:' + m.id));
+    // (a reply all to a sender nobody can meet is somebody else's to mention: `sawBy`)
+    const by = (m) => (story.get(key(m)) === 'all' && m.sawBy) || m.who;
+    const x = arrived().find((m) => by(m) === npc.id && says(m) && !story.has('said:' + m.id));
     if (!x) return null;
     story.set('said:' + x.id);
     return says(x);
@@ -413,7 +415,10 @@ export const office = {
     G.sound.sfx('select');
     // one that has been ignored long enough comes back as its follow-up: the one warning
     const bumped = fuses.at(x.id).step >= 1;
-    const subj = bumped ? `${x.bump || FUSE.bump}\n> ${x.subj}` : x.subj;
+    // (the build server's shows its body: the one email that does)
+    const subj = (bumped ? `${x.bump || FUSE.bump}\n> ${x.subj}` : x.subj) + (x.body ? `\n\n${x.body}` : '');
+    // and its coming up is a piece of THE THEORY, whatever he then picks (src/game/evidence.js)
+    if (x.evidence && G.evidence) G.evidence.found(x.evidence);
     const dlg = (text, options, onPick) => G.ui.dialog({ who: 'From: ' + x.from, role: bumped ? FUSE.role : TRIAGE.role, text, options, onPick, onType: null });
     // how far the meter moved each way, measured across the two moments it moves
     const moved = { rose: 0, fell: 0 };

@@ -96,10 +96,11 @@ export const fuses = {
     return x;
   },
 
-  /** Every thread there is today: IMPORTANT as far as the act has got, then the ones made since. */
+  /** Every thread there is today: IMPORTANT as far as the act has got (and its `needs`), then the ones made since. */
   threads() {
     const day = story.keys('fuse:').filter((k) => (story.get(k) || {}).mail).map((k) => this.def(k.slice(5)));
-    return [...IMPORTANT.filter((x) => (x.act || 0) <= story.act), ...day];
+    const d = { act: story.act, theory: story.theory };
+    return [...IMPORTANT.filter((x) => (x.act || 0) <= story.act && (!x.needs || x.needs(d))), ...day];
   },
 
   /** How far along a thread is. Never shown. */
@@ -189,6 +190,7 @@ export const fuses = {
     return {
       flag: (f) => story.get(f), job: (j) => !!save.tasks[j], done: (e) => errands.state(e).st === 2,
       act: story.act, burning: this.burning().length, dark: this.dark().length, thread: x,
+      theory: story.theory, toast: (title, sub, kind) => G.ui.toast(title, sub, kind),
     };
   },
 

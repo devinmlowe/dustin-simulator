@@ -940,6 +940,7 @@ function dayFacts() {
     inbox: save.inbox ?? 247,
     mail: office.tally(),
     theory: story.theory.end || null, // 'bit' | 'landfill': how the presentation ended today
+    archived: !!story.theory.archived, // Other Dustin said YES to the build server today (missions.js: `build`)
   };
 }
 

@@ -1014,6 +1014,16 @@ export const MEETING_STRUCK = "Sven's item has been struck. By Dustin, who read 
 // said when the meeting starts on a day he has been written up (src/game/wanted.js): one sip fewer
 export const MEETING_COFFEE = 'HR has one of your coffees. Stay in the green room until it ends. Or do not.';
 
+// THE THEORY at stage 3: Dustin sent "Re: the universe" and answered Marge's reply before the meeting
+// (OUTBOX `universe`, missions.js). The eighth item, last: Marge, Dustin, Marge. None of it costs him patience,
+// and it gives `back` (src/game/dialogue.js). Read as email, it is an eighth email.
+export const MEETING_UNIVERSE = {
+  item: 'Item eight. Dustin: the universe.',
+  dustin: 'The building is a discarded simulation falling into a black hole.',
+  parking: 'Thank you. Parking.',
+  back: 10,
+};
+
 export const MEETING_CALLOUT = [
   'Dustin, are you with us?',
   'Sorry, is the coffee more interesting than the budget? Do not answer that.',
@@ -1840,6 +1850,7 @@ export const THEORY_THREAD = {
     taxi: 'The only car in town has been circling since nine. Nobody has ever got out.',
     rat: 'The rats are spelled differently every time I look away.',
     truck: 'It is the same truck. It has the same dent. The dent is in the same mood.',
+    build: 'The building has been deprecated. No action is possible.',
   },
   // the reply to any dog, while it is open
   dog: ['Is any of this real?', 'The mailman made everything. Then he left. He comes back every day to check.'],
@@ -1993,6 +2004,8 @@ export const ACT_NOT_YET = ['Not yet.', 'Marge does not call places at two in th
 //          d.errands   every errand seen through
 //          d.pack      the dogs in the office have been through all of it
 //          d.inbox     unread email
+//          d.theory    how the theory's presentation ended today: 'bit' | 'landfill' | null
+//          d.archived  Other Dustin said YES to the build server today (theory.archived)
 //          d.mail      the email that wanted an answer: { answered: every one
 //                      that arrived got a reply, all: how many went to everybody }
 //                      (and the flag `odAnswered`: whose email Other Dustin answered
@@ -2025,6 +2038,8 @@ export const ENDING = {
     { t: 'Lou poured the usual. The universe held.\nStrike is at 9 AM.', secs: 4.4, pri: 4, when: (d) => d.theory === 'bit' },
     { t: "Dustin explained the universe to Lou.\nLou said 'Huh.'", secs: 4.4, pri: 4, when: (d) => d.theory === 'landfill' },
     { t: 'The building is falling into a black hole\nat the speed of a production meeting.\nThe show opened anyway.', secs: 5, pri: 4, when: (d) => d.theory === 'landfill' },
+    // and Other Dustin said YES to the build server's archive today (missions.js: `build`)
+    { t: 'The universe was archived at 11:14 PM.\nOther Dustin approved it. He got flowers.', secs: 4.6, pri: 4, when: (d) => d.theory === 'landfill' && d.archived },
     { t: `Ms. ${BILL.last} played to a full house\nand tipped the "dealers" forty dollars each.`, secs: 4.6, pri: 1, when: (d) => d.job('diva') && !d.flag('casino') },
     { t: `The Plimpton Civic Playhouse was a casino for one night.\nIt lost four hundred dollars, which the board has called\n"our best opening in years".`, secs: 5.4, pri: 4, when: (d) => d.flag('casino') === 'house' },
     { t: `Ms. ${BILL.last} tipped the dealers. There were dealers.\nDeb had made them vests.`, secs: 4.4, pri: 2, when: (d) => d.flag('casino') === 'house' },
@@ -2138,6 +2153,13 @@ export const HR = {
     { title: 'THE SIGH', sub: 'we can hear it', say: 'The sigh. We can hear it. We have always been able to hear it.' },
     { title: 'DOORS', sub: 'are for staying', say: 'A door is an opportunity to remain in the room.' },
   ],
+  // THE THEORY at stage 3 (src/game/evidence.js): one more slide. The first presentation after stage 3 has it for
+  // certain, before the slide that says there is a quiz; after that it is one of `more`, by chance. Its quiz is its
+  // own, asked on it and nowhere else, in one of the visit's quiz places (wanted.deck).
+  existential: {
+    id: 'existential', title: 'EXISTENTIAL CONCERNS', sub: 'in the workplace', say: 'Simulation or not, the dress code applies.',
+    quiz: { q: 'You suspect reality is a simulation. Do you:', a: ['Tell the cast', 'Tell the dogs', 'Fill in form EX-1'], right: 2 },
+  },
   // a wrong answer adds a slide: one of these, straight after the quiz
   remedial: [
     { title: 'REMEDIAL', sub: 'because of that answer', say: 'That answer has added a slide. This is the slide.' },
