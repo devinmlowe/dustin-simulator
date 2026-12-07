@@ -4652,7 +4652,8 @@ async function theoryOnStage(browser) {
   await E(() => { const g = window.__dustin, s = g.save.story.theory; g.evidence.seed('poem'); s.evidence = ['doors', 'mirror', 'hills', 'dogs']; g.evidence.restage(true); });
   check(await E(() => window.__dustin.save.story.theory.stage === 3 && window.__dustin.evidence.thin()), 'the theory is open at stage 3');
   // Kyle, the first time he comes through a wall while it is open
-  const wall = await E(() => { const g = window.__dustin; g.hooks.kylePop(); const k = g.npcs.find((n) => n.id === 'kyle'); return [(g.hooks.storyLine(k) || {}).t || '', (g.hooks.storyLine(k) || {}).t || '']; });
+  // (the theory's own line, asked of evidence.lineFor: a line of his from another storyline may come first in the chain)
+  const wall = await E(() => { const g = window.__dustin; g.hooks.kylePop(); const k = g.npcs.find((n) => n.id === 'kyle'); return [(g.evidence.lineFor(k) || {}).t || '', (g.evidence.lineFor(k) || {}).t || '']; });
   check(wall[0] === "Did you see that? I didn't." && wall[1] !== wall[0], 'Kyle, through a wall: "Did you see that? I didn\'t.", once', JSON.stringify(wall));
   // the marquee: into the theatre, and out again
   const bill = () => E(() => { const g = window.__dustin; return { star: g.bill.star, diva: g.diva.name, sign: g.casino.lines.join(' / '), job: g.hooks.taskList().map((t) => t.text).join(' | ') }; });
