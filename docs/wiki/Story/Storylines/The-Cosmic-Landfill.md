@@ -2,12 +2,8 @@
 
 # The Cosmic Landfill
 
-<<<<<<< HEAD
 > **Partly built.** This storyline was designed and agreed with the owner on 7 December 2026. Built so far: the presentation at The Dead Mic and its two endings (the climax, built first so that it can be filmed), the Narrator after the show, and the thread that leads to it: the seed, THE THEORY in the notebook, the evidence, the four stages, the board in Dustin's office, what people say, and the office's part at stage 3 (the build-server email, HR's slide, the meeting's eighth item). Still to come: the stage's part (the marquee, page 95, cue 17, the ghost light's venue). The GitHub issues that build it are the source of truth; as each one merges, move its part of this page out of **Planned / ideas** and into the sections above it, and cite the source files.
-=======
 > **Partly built.** This storyline was designed and agreed with the owner on 7 December 2026. Built so far: the presentation at The Dead Mic and its two endings (the climax, built first so that it can be filmed), the Narrator after the show, the thread that leads to it (the seed, THE THEORY in the notebook, the evidence, the four stages, the board in Dustin's office, and what people say), and the stage's part: the marquee, page 95, cue 17, the ghost light's venue and its ending, and the small touches. Still to come: the office's part (the build-server email, HR's slide, the meeting item). The GitHub issues that build it are the source of truth; as each one merges, move its part of this page out of **Planned / ideas** and into the sections above it, and cite the source files.
->>>>>>> dc4e362 (feat(story): the theory on stage: cue 17, page 95, the marquee, the ghost light's answer)
-
 **Summary (spoiler-free):** Dustin starts to notice that some things about the Plimpton Civic Playhouse do not add up. If the player lets him, he builds a theory. It is optional, it fits in one day, and it is his.
 
 | | |
@@ -17,12 +13,8 @@
 | Spans | Morning (the seed) → evening (the presentation) → after the show |
 | Notebook title | *THE THEORY* |
 | Thank-you | No: it is outside the five who can notice, and does not count toward *Seen* |
-<<<<<<< HEAD
 | Sources | `src/game/evidence.js` (the thread: the seed, the evidence, the stages, the notebook page, following it, dropping it); `THEORY_THREAD` in `src/data/cast.js` (its words); `src/game/theory.js` (the scene, and the board: `dress()`, `home()`); `src/game/narrator.js` (after the show), `NARRATOR` in `src/data/cast.js`, the grey and the old television (`uGrey`, `uTv`) in `src/engine/gfx.js`, `afterBows()` in `src/main.js`, the poses `host` and `glance`; `THEORY` and the theory cards in `ENDING`, `src/data/cast.js`; `story.theory`, `src/game/story.js`; the poses `push`, `theory` and `horizon` in `poseHumanoid()`, `src/game/models.js`; the pull (`uPull`) in `src/engine/gfx.js`; the achievements in `ACH`, `src/game/rules.js`; Lou's reply in `renderReply()`, `src/game/dialogue.js`; the jukebox in `src/world/map.js`; at the office (stage 3, `evidence.office()`): the build server's email (`build` in `IMPORTANT`, `archived()`, and the forward in `OUTBOX` `od`, `src/data/missions.js`; its body and evidence in `office.triage()`, `src/game/office.js`), "Re: the universe" (`universe` in `OUTBOX`) and the meeting by email's eighth email (`meet` in `OUTBOX`), HR's slide (`HR.existential` in `src/data/cast.js`, `wanted.deck()` in `src/game/wanted.js`), the meeting's eighth item (`MEETING_UNIVERSE` in `src/data/cast.js`, `universeItem()` in `src/game/dialogue.js`), and the archive card in `ENDING` |
-=======
 | Sources | `src/game/evidence.js` (the thread: the seed, the evidence, the stages, the notebook page, following it, dropping it); `THEORY_THREAD` in `src/data/cast.js` (its words); `src/game/theory.js` (the scene, and the board: `dress()`, `home()`); `src/game/narrator.js` (after the show), `NARRATOR` in `src/data/cast.js`, the grey and the old television (`uGrey`, `uTv`) in `src/engine/gfx.js`, `afterBows()` in `src/main.js`, the poses `host` and `glance`; `THEORY` and the theory cards in `ENDING`, `src/data/cast.js`; `story.theory`, `src/game/story.js`; the poses `push`, `theory` and `horizon` in `poseHumanoid()`, `src/game/models.js`; the pull (`uPull`) in `src/engine/gfx.js`; the achievements in `ACH`, `src/game/rules.js`; Lou's reply in `renderReply()`, `src/game/dialogue.js`; the jukebox in `src/world/map.js`; the marquee's headliner, `src/game/rebill.js`; page 95, `readReport()` in `src/game/threads.js`; cue 17, the mannequins and the hint of grey, `src/game/show.js` (`SHOW.c17`, `REPORT.c17` in `src/data/cast.js`), and the wireframe (`fx.wire`) in `src/engine/gfx.js`; the ghost light's venue, `presentGhost()` in `src/game/theory.js` (`THEORY.ghost`); the room under the stage (`UNDER`, `WAKE_UNDER`) in `src/world/map.js` and the wake in `src/game/meltdown.js` |
->>>>>>> dc4e362 (feat(story): the theory on stage: cue 17, page 95, the marquee, the ghost light's answer)
-
 ## How it starts
 
 <details>
@@ -57,27 +49,21 @@ Once the page is open, things the game already does are evidence (`src/game/evid
 | The taxi | Being hit by it, or seeing it turn at an end of Main Street | "The only car in town has been circling since nine. Nobody has ever got out." |
 | The rat's spelling (bonus) | Collecting a rat after a reload with a different spelling | "The rats are spelled differently every time I look away." |
 | The truck (bonus) | Near the truck at the loading dock, on day 2 or later | "It is the same truck. It has the same dent. The dent is in the same mood." |
-<<<<<<< HEAD
 | The build server (stage 3) | Its email coming up at his desk, whatever he then picks (see **the theory at the office**) | "The building has been deprecated. No action is possible." |
 
 Nine can be found on a first day (one of them, the email, only once there are four); six are needed. The stages:
-=======
 | The marquee (stage 3) | Going into the theatre and back out: the headliner's name has changed | "She was {old} when I went in. She is {new} now. Nobody finds this interesting." (her two names) |
 | Page 95 (stage 3) | Reading Marge's report to the end | "Marge's report has a page 95. There has never been a page 95." |
 
 Ten can be found on a first day; six are needed. The stages:
->>>>>>> dc4e362 (feat(story): the theory on stage: cue 17, page 95, the marquee, the ghost light's answer)
-
 | Stage | Opens at | Header on the page | What changes |
 | --- | --- | --- | --- |
 | 1 | the seed | "Something is off. Besides everything." | The board goes up in his office with one sheet. Two new sighs, now and then: "Hhhhhh. Rendered." / "Twenty more years till retirement. If this build lasts." |
 | 2 | 2 pieces | "Load-in: reality." | Red string. A line in the to-do style on the page: "Verify reality. Owner: Dustin. Due: before places." (not one of the jobs; it counts toward nothing). People mention it, and the improviser is told. |
-<<<<<<< HEAD
 | 3 | 4 pieces | "It is worse than a simulation. It is a discarded one." | A sheet: *SOMEBODY SIGNED OFF ON THIS*, and more string. The theory reaches the office: the build server's email, HR's slide, and "Re: the universe" in Compose (see **the theory at the office**). |
 | 4 | 6 pieces | "Ready to present." | *KYLE???* takes the middle of the board, every string runs to it, and Lou can be asked. |
 
 **The board** is the presentation's, in Dustin's office from the moment the page opens: against the wall opposite the monitor, east of the door, facing into the room, solid. It shows only what he has (`theory.dress()`): the first sheet, *WHY DID KYLE'S POEM RHYME*, dead centre; a sheet for each piece (*6'4"*, *THROUGH. NOT ROUND.*, *ERR: PATIENCE == NULL*, *HILLS = PAINT*, *LESS OF ME FROM THE BACK*, *WHO IS WRITING THIS*, *THE MAILMAN???*, *TAXI: NOBODY GETS OUT*, the publisher's spellings crossed out, *SAME TRUCK*, and for the build server's email a printout, *DEPRECATED* and */archive/discarded/*); string from stage 2, everything to the middle and more of a mess at each stage; and at stage 4 *KYLE???* in the middle, the first sheet moved up out of its way. **E on it** has Dustin read out the newest line. The presentation takes it to The Dead Mic as it stands, and it stays there the rest of the day; the next morning it is back in the office. A board that never had a theory (the hook, the film) is the finished one, every sheet and string.
-=======
 | 3 | 4 pieces | "It is worse than a simulation. It is a discarded one." | A sheet: *SOMEBODY SIGNED OFF ON THIS*, and more string. The stage thins (below). |
 | 4 | 6 pieces | "Ready to present." | *KYLE???* takes the middle of the board, every string runs to it, and Lou can be asked. |
 
@@ -90,8 +76,6 @@ Ten can be found on a first day; six are needed. The stages:
 - **A loading tip,** for everybody: "TIP: If reality seems thin, that is the draw distance."
 
 **The board** is the presentation's, in Dustin's office from the moment the page opens: against the wall opposite the monitor, east of the door, facing into the room, solid. It shows only what he has (`theory.dress()`): the first sheet, *WHY DID KYLE'S POEM RHYME*, dead centre; a sheet for each piece (*6'4"*, *THROUGH. NOT ROUND.*, *ERR: PATIENCE == NULL*, *HILLS = PAINT*, *LESS OF ME FROM THE BACK*, *WHO IS WRITING THIS*, *THE MAILMAN???*, *TAXI: NOBODY GETS OUT*, the publisher's spellings crossed out, *SAME TRUCK*, *WHICH LYZA*, *PAGE 95*); string from stage 2, everything to the middle and more of a mess at each stage; and at stage 4 *KYLE???* in the middle, the first sheet moved up out of its way. **E on it** has Dustin read out the newest line. The presentation takes it to The Dead Mic as it stands, and it stays there the rest of the day; the next morning it is back in the office. A board that never had a theory (the hook, the film) is the finished one, every sheet and string.
->>>>>>> dc4e362 (feat(story): the theory on stage: cue 17, page 95, the marquee, the ghost light's answer)
-
 **The notebook.** THE THEORY is a page of its own on the notebook side of the map: the header, then every line. Picking it (E on the notebook page, or a tap on it) follows it: the top of the screen says how many pieces of six, with an arrow at the nearest piece that is somewhere (a doorframe, Kyle, the roof, the mirror, a dog, the taxi, the truck), and at stage 4 at Lou. Picking it again stops following it.
 
 **Dropping it.** While it is open Lou has the reply **"Forget the theory."** ("Good. It was making the ice nervous."). It closes the thread for the day (`theory.dropped`): nothing is written, nobody mentions it, the dogs' reply and Lou's offer to present go, and the improviser is told nothing. It comes back when THE THEORY is picked in the notebook again, or the next morning.
@@ -185,13 +169,9 @@ The studio camera stands on the house floor just in front of the first row, slig
 | Reply | What happens | `theory.end` | Ending cards (priority 4) | Hidden achievement |
 | --- | --- | --- | --- | --- |
 | "OOOOORRRRRR..." | The camera swings round to third person and Dustin turns to face it: "OOOOORRRRRR, you are a bit of a lying liar that over commits to the bit." The pull snaps back in a quarter of a second and the meter empties. Lou: "I'll get you the usual." He does (and it counts as *The Usual*). | `bit` | "Dustin presented the theory at The Dead Mic. Then he turned and looked straight at you." / "'OOOOORRRRRR, you are a bit of a lying liar that over commits to the bit.'" / "Lou poured the usual. The universe held. Strike is at 9 AM." | *Over Commits To The Bit* |
-<<<<<<< HEAD
 | "...That's it. That's the theory." | He stops. Lou: "Huh." A little of the pull stays on the picture for the rest of the day. | `landfill` | "Dustin explained the universe to Lou. Lou said 'Huh.'" / "The building is falling into a black hole at the speed of a production meeting. The show opened anyway." / and, if Other Dustin said YES to the build server today (`theory.archived`), "The universe was archived at 11:14 PM. Other Dustin approved it. He got flowers." | *Event Horizon* |
-=======
 | "...That's it. That's the theory." | He stops. Lou: "Huh." A little of the pull stays on the picture for the rest of the day. | `landfill` | "Dustin explained the universe to Lou. Lou said 'Huh.'" / "The building is falling into a black hole at the speed of a production meeting. The show opened anyway." | *Event Horizon* |
 | (to the ghost light: no choice) | The light answers; the meter empties. | `struck` | "The ghost light heard the whole theory. Then it said: 'Somebody built it, somebody lit it, and at nine they strike it. That is a set. It was still worth doing.'" | *The Set Remembers* |
->>>>>>> dc4e362 (feat(story): the theory on stage: cue 17, page 95, the marquee, the ghost light's answer)
-
 The cards are written ahead of every other competing card, so they are always among the four shown. See [Endings](../Endings.md).
 
 **Afterwards** the theory keeps it (`theory.ended`): THE THEORY keeps its evidence and gains a last line, "Conclusion: the bit.", "Conclusion: landfill." or "Conclusion: it is a theatre.", and the board one sheet, *THE BIT*, *LANDFILL* or *A SET*. The next morning the ghost light's first line, ahead of everything but the *Seen* one, remembers it (`story.last.theory`): after the bit, "You looked at someone who was not there. I do that too."; after landfill, "You told Lou the world was ending. Then it was morning."; after the ghost light's own, "You asked me what this was. I told you. Then it was morning." The evidence and the stage carry over, so on a later day Lou or the ghost light can be asked again, for another ending. All three can be collected on separate days.
@@ -206,15 +186,11 @@ After the show, the Narrator's last line follows the ending: after *The Bit*, "E
 <summary>Spoiler: effects</summary>
 
 - **Kyle** has the seed, on day 1 and on a later day; going through a wall is evidence; in the office with the board up he asks if he is the string.
-<<<<<<< HEAD
 - **Lou** offers the presentation as a reply at stage 4, pours the usual after the bit, and while it is open will help Dustin forget it for the day.
 - **The office,** from stage 3: the build server's email (Kyle mentions a reply all; Other Dustin approves the archive), HR's slide and its quiz, and "Re: the universe" to Marge, whose answer gives the production meeting an eighth item ([The Production Meeting](The-Production-Meeting.md)).
-=======
 - **Lou** offers the presentation as a reply at stage 4, pours the usual after the bit, and while it is open will help Dustin forget it for the day. From stage 3, waking at the bar, he says Dustin was only gone a frame.
 - **The ghost light** hears the theory out on its mark at stage 4, and answers it (*Struck at Nine*); its three small things and thank-you are unchanged.
-- **The headliner** is somebody else from stage 3, once he has been in and out of the theatre, until the morning.
->>>>>>> dc4e362 (feat(story): the theory on stage: cue 17, page 95, the marquee, the ghost light's answer)
-- **Everybody,** from stage 2: a line each, once a day, and the improviser's brief. **The dogs:** a reply of their own. **HR** mentions the wall. **The ghost light,** the morning after an ending, remembers it.
+- **The headliner** is somebody else from stage 3, once he has been in and out of the theatre, until the morning.- **Everybody,** from stage 2: a line each, once a day, and the improviser's brief. **The dogs:** a reply of their own. **HR** mentions the wall. **The ghost light,** the morning after an ending, remembers it.
 - **Meltdowns, doorframes, the mirror, third person, the taxi, the rats, the roof, the truck, the marquee, Marge's report:** each is evidence while it is open. From stage 3 a meltdown can wake him under the stage.
 - **Endings:** the theory's cards outrank every other competing card on the day it is presented.
 - **Marge:** her report has a page 95 from stage 3. On a night the theory was presented she calls cue 17, and her show report has its line. On the night of a new ending, the Narrator takes the place of her show report. The next day, ahead of anything else she says: "Someone else was on my stage after the bows. He smoked. It is in the report."
@@ -239,19 +215,15 @@ Summarised in [Interactions](../Interactions.md).
 | `save.story.theory.doors` | a number | Doorframes hit since it opened; the third is evidence. |
 | `save.story.theory.brand` | a spelling | The publisher's name on the last load: a rat after a load with a different one is the second door, or evidence. |
 | `save.story.theory.dropped` | 1 | "Forget the theory." today. Cleared by picking the page, or a new day. |
-<<<<<<< HEAD
 | `save.story.theory.ended` | a list of `bit`, `landfill` | Every ending the presentation has had: the conclusion line (the last) and the board's sheets. Carries over. |
 | `save.story.theory.end` | `bit` \| `landfill` | How the presentation ended today. Cleared by a new day. |
 | `save.story.theory.archived` | 1 | Other Dustin said YES to the build server's email today (its fuse ran out, or it was forwarded to him). Cleared by a new day. |
 | `save.story.theory.hrSlide` | 1 | HR's slide has been in a presentation: from then on it comes by chance. Carries over. |
 | flag `universe` | `answered` | Marge's reply to "Re: the universe" has been answered today: the meeting's eighth item. |
 | `save.story.theory.narrated` | a list of `bit`, `landfill` | The endings the Narrator has followed. Each gets him once. Carries over. |
-=======
 | `save.story.theory.ended` | a list of `bit`, `landfill`, `struck` | Every ending the presentation has had: the conclusion line (the last) and the board's sheets. Carries over. |
 | `save.story.theory.end` | `bit` \| `landfill` \| `struck` | How the presentation ended today (at either venue): the night has cue 17. Cleared by a new day. |
-| `save.story.theory.narrated` | a list of `bit`, `landfill`, `struck` | The endings the Narrator has followed. Each gets him once. Carries over. |
->>>>>>> dc4e362 (feat(story): the theory on stage: cue 17, page 95, the marquee, the ghost light's answer)
-| `save.story.theory.stranger` | a number of endings | Set when he has been on (to how many days had ended then); Marge's line clears it on a later day. |
+| `save.story.theory.narrated` | a list of `bit`, `landfill`, `struck` | The endings the Narrator has followed. Each gets him once. Carries over. || `save.story.theory.stranger` | a number of endings | Set when he has been on (to how many days had ended then); Marge's line clears it on a later day. |
 | `rebilled` (today's flag) | a surname | The marquee's headliner has changed today. Once a day. |
 | `kyleWall` (today's flag) | `due`, `said` | Kyle has come through a wall while it is open; his line is due, then said. |
 
@@ -302,12 +274,8 @@ Decisions, settled by the owner:
 <details>
 <summary>Spoiler: the four stages and the evidence</summary>
 
-<<<<<<< HEAD
 *(Built: see **Beats**, "the theory, piece by piece" and "the theory at the office", all but stage 3's glitches and two of its pieces of evidence: the marquee (9) and page 95 (11).)*
-=======
 *(Built: see **Beats**, "the theory, piece by piece", all but stage 3's email and slide and the build-server email (10). The marquee (9), page 95 (11) and the glitches are built.)*
->>>>>>> dc4e362 (feat(story): the theory on stage: cue 17, page 95, the marquee, the ghost light's answer)
-
 | Stage | Opens at | Paced for | Notebook header | What changes |
 | --- | --- | --- | --- | --- |
 | 1. Noticing | The seed | Morning | "Something is off. Besides everything." | A few new sighs; the theory board goes up with one sheet |
@@ -356,9 +324,7 @@ A scenic flat on casters in Dustin's office, opposite the email monitor.
 <details>
 <summary>Spoiler: what carries it (email, HR, the meeting, the show, people, the improviser)</summary>
 
-<<<<<<< HEAD
 *(Built: the people's lines but the ghost light's, the dogs' reply, the improviser, the new sighs, and the email, HR's slide and the meeting: see **Beats**, "the theory at the office". Still to come: the show, Marge's page 95, the loading tip and the NO SIGNAL wake place.)*
-=======
 *(Built: the people's lines, the dogs' reply, the improviser, the new sighs, the show (cue 17), Marge's page 95, the loading tip and the NO SIGNAL wake place: see **Beats**. The ghost light's line is its answer at its own venue. Still to come: the email, HR's slide, the meeting.)*
 
 **Email**
@@ -370,8 +336,6 @@ A scenic flat on casters in Dustin's office, opposite the email monitor.
 **HR:** a new slide from stage 3, *"Existential Concerns in the Workplace."* Its quiz: "You suspect reality is a simulation. Do you: 1) tell the cast, 2) tell the dogs, 3) fill in form EX-1." The right answer is 3. "Simulation or not, the dress code applies."
 
 **The production meeting:** if Marge's reply was answered, the meeting gains an item and Dustin gets a line at the table: "Item eight. Dustin: the universe." One sentence, then Marge: "Thank you. Parking." It costs him no patience.
->>>>>>> dc4e362 (feat(story): the theory on stage: cue 17, page 95, the marquee, the ghost light's answer)
-
 **The show:** on the night of the presentation, Marge calls a seventeenth cue that does not exist. Press GO and the stage renders in wireframe for one second. "That one was not in the book. Good GO, though." The show report: "Cue 17: not a cue. Ran clean."
 
 **Marge's report:** from stage 3, page 94 is followed by a page 95, blank except for "See page 96." There is no page 96.
@@ -418,12 +382,8 @@ At stage 4, in any act: "Lou. I need to present something." at The Dead Mic.
 
 Each adds high-priority ending cards and a hidden achievement, on top of the day's ordinary ending. See [Endings](../Endings.md).
 
-<<<<<<< HEAD
 *(The Bit, Cosmic Landfill and its approved variant are built: see **Branches and outcomes** above. Still to come: Struck at Nine, and everything after the loop goes on.)*
-=======
 *(The Bit, Cosmic Landfill and Struck at Nine are built: see **Branches and outcomes** above. Still to come: the approved variant.)*
->>>>>>> dc4e362 (feat(story): the theory on stage: cue 17, page 95, the marquee, the ghost light's answer)
-
 | Ending | How | Cards (shortened) | Achievement |
 | --- | --- | --- | --- |
 | **The Bit** | Finish the quote | "Dustin presented the theory at The Dead Mic. Then he turned and looked straight at you." / the last line, verbatim / "Lou poured the usual. The universe held. Strike is at 9 AM." | *Over Commits To The Bit* |
@@ -467,12 +427,8 @@ Afterwards the loop goes on. THE THEORY keeps its evidence and gains a last line
 - [Achievements](../../How-to-Play/Achievements.md)
 - [Email System](../../Mechanics/Email-System.md)
 - [Endings](../Endings.md)
-<<<<<<< HEAD
 - [HR File System](../../Mechanics/HR-File-System.md)
-=======
-- [Ghost Light](../Cast/Ghost-Light.md)
->>>>>>> dc4e362 (feat(story): the theory on stage: cue 17, page 95, the marquee, the ghost light's answer)
-- [Interactions](../Interactions.md)
+- [Ghost Light](../Cast/Ghost-Light.md)- [Interactions](../Interactions.md)
 - [Plot Map](../Plot-Map.md)
 - [Story Flags](../Story-Flags.md)
 - [Storylines](Storylines.md)
