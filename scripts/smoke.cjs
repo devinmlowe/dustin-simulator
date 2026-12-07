@@ -1207,9 +1207,17 @@ async function keyboardLook(browser) {
     let v1 = await view();
     check(strafed && Math.abs(v1.yaw - v0.yaw) < 1e-6, 'the right arrow walks sideways and does not turn the view', `moved ${(v1.x - v0.x).toFixed(2)}, turned ${(v1.yaw - v0.yaw).toFixed(3)}`);
 
-    // a sandbag on the stage floor behind him, at rest within reach
+    // a sandbag on the stage floor behind him, at rest within reach, and nothing else to pick up or talk to near him
+    // (a chair someone knocked over, or a stagehand wandering past, would take the prompt from it)
     await tp(0, 1.1, -10.5, Math.PI);
-    await E(() => { const g = window.__dustin; g.props.spawn('sandbag', 0, 1.6, -11.6, { id: 'kbd-sandbag' }); });
+    await E(() => {
+      const g = window.__dustin, far = (x, z) => Math.hypot(x, z + 10.5) > 6;
+      // Kyle follows Dustin about: everybody nearby goes off and stays there (this page is closed after this section)
+      for (const n of g.npcs) if (!far(n.pos.x, n.pos.z)) { n.pos.set(30 + Math.random() * 4, n.pos.y, -38); n.state = 'scripted'; }
+      for (const n of g.dogs.list) if (!far(n.pos.x, n.pos.z)) n.pos.set(30 + Math.random() * 4, n.pos.y, -38);
+      g.props.list.forEach((p, i) => { const t = p.body.translation(); if (!p.held && !far(t.x, t.z)) { p.body.setTranslation({ x: 30 + (i % 5), y: 1, z: -34 - Math.floor(i / 5) }, true); p.body.setLinvel({ x: 0, y: 0, z: 0 }, true); } });
+      g.props.spawn('sandbag', 0, 1.6, -11.6, { id: 'kbd-sandbag' });
+    });
     check(await until(() => { const b = window.__dustin.props.list.find((x) => x.id === 'kbd-sandbag').body, l = b.linvel(); return Math.hypot(l.x, l.y, l.z) < 0.02 && b.translation().y < window.__dustin.player.pos.y + 1.2; }, null, 20000), 'a sandbag comes to rest behind him, below his eyes');
     check(await E(() => !/sandbag/.test(document.querySelector('#prompt').textContent)), 'with his back to it, nothing offers to pick it up');
 
@@ -1226,7 +1234,7 @@ async function keyboardLook(browser) {
     const offered = await until(() => window.__dustin.player.pitch < 0 && /Pick up sandbag/.test(document.querySelector('#prompt').textContent), null, 30000);
     await page.keyboard.up('KeyK');
     v1 = await view();
-    check(offered && v1.pitch < v0.pitch, 'holding K looks down until the prompt offers to pick it up', `pitch ${v1.pitch.toFixed(2)}`);
+    check(offered && v1.pitch < v0.pitch, 'holding K looks down until the prompt offers to pick it up', `pitch ${v1.pitch.toFixed(2)}, prompt "${await E(() => document.querySelector('#prompt').textContent)}", ${await E(() => { const g = window.__dustin, t = g.props.list.find((x) => x.id === 'kbd-sandbag').body.translation(), p = g.player.pos; return `sandbag ${(t.x - p.x).toFixed(2)}, ${(t.y - p.y).toFixed(2)}, ${(t.z - p.z).toFixed(2)} from him`; })}`);
     check(await until(() => /Pick up sandbag/.test(document.querySelector('#prompt').textContent), null, 5000), 'and the offer holds once the key is let go');
     await page.keyboard.press('KeyE');
     check(await until(() => { const h = window.__dustin.player.held; return !!h && h.id === 'kbd-sandbag'; }, null, 5000), 'E picks up that sandbag');
