@@ -1,5 +1,5 @@
 import { G, save, saveGame, pick, stat, rand } from '../state.js';
-import { DUSTIN, POOLS, DIVA, THEORY, THEORY_THREAD, MEETING, MEETING_CALLOUT, MEETING_COFFEE, MEETING_STRIKE, MEETING_STRUCK } from '../data/cast.js';
+import { DUSTIN, POOLS, DIVA, THEORY, THEORY_THREAD, MEETING, MEETING_CALLOUT, MEETING_COFFEE, MEETING_STRIKE, MEETING_STRUCK, MEETING_UNIVERSE } from '../data/cast.js';
 import { prereads } from './prereads.js';
 import { POINTS, ZONES, inRect } from '../world/map.js';
 import { llm } from './llm.js';
@@ -423,8 +423,10 @@ export function startMeeting() {
     people.push(n);
   });
   const taken = G.wanted ? G.wanted.coffee : 0; // a write-up costs him a coffee (src/game/wanted.js)
-  // `said`: the lines that have landed on him. `struck`: he read the agenda, and one of them will not (prereads.js)
-  G.meeting = { i: 0, t: 1.2, people, sips: Math.max(0, MEET.sips - taken), lock: 0, gap: true, callout: false, said: 0, struck: prereads.meeting(), marge: false, free: null };
+  // `said`: the lines that have landed on him. `struck`: he read the agenda, and one of them will not (prereads.js).
+  // `universe`: he answered Marge about it (OUTBOX `universe`, missions.js), so there is an eighth item; `u`, how
+  // far through its three lines it is, and `items`, the items the meeting has had
+  G.meeting = { i: 0, t: 1.2, people, sips: Math.max(0, MEET.sips - taken), lock: 0, gap: true, callout: false, said: 0, struck: prereads.meeting(), marge: false, free: null, universe: story.get('universe') === 'answered', u: 0, items: 0, eighth: null };
   G.ui.toast('Production meeting.', taken ? MEETING_COFFEE : 'Stay in the green room until it ends. Or do not.');
 }
 
@@ -443,7 +445,7 @@ function stepMeeting(m, dt) {
   const here = inRect([-20, -2, -12, 10], p.x, p.z);
   const end = (ok) => {
     G.meeting = null;
-    G.met = { sat: ok, said: m.said, struck: m.struck, marge: m.marge }; // how the last one went, for the smoke run
+    G.met = { sat: ok, said: m.said, struck: m.struck, marge: m.marge, items: m.items, eighth: m.eighth }; // how the last one went, for the smoke run
     for (const n of m.people) {
       if (n.rag) continue;
       n.pos.set(n.prevHome.x, n.prevHome.y, n.prevHome.z);
@@ -469,7 +471,8 @@ function stepMeeting(m, dt) {
       return;
     }
   }
-  if (m.i >= MEETING.length) return end(true);
+  if (m.i >= MEETING.length) return m.universe && m.u < 3 ? universeItem(m) : end(true);
+  m.items++;
   if (m.struck && m.i === MEETING_STRIKE) {
     // the item Dustin moved to strike: Marge says so instead, and that costs him nothing
     m.i++;
@@ -484,6 +487,30 @@ function stepMeeting(m, dt) {
   m.said++;
   m.free = null;
   m.t = n && !n.rag ? n.say({ t: line, s: 11, rage: MEET.line }) + MEET.gap : 0.3;
+}
+
+/**
+ * Item eight: the universe. Marge brings it up, Dustin says it, Marge parks it. The one item that costs him
+ * nothing, not even what being talked at costs, and it gives patience back. Its three lines, one a call.
+ */
+function universeItem(m) {
+  const U = MEETING_UNIVERSE, marge = m.people.find((x) => x.id === 'marge' && !x.rag), step = m.u++;
+  if (step === 0) {
+    m.items++;
+    m.eighth = { rose: 0, rage: G.rage };
+  }
+  if (step === 1) {
+    m.free = null;
+    m.t = dustinSays(U.dustin) + MEET.gap;
+    return;
+  }
+  m.free = marge || null;
+  m.t = marge ? marge.say({ t: step === 0 ? U.item : U.parking, s: 0, rage: 0 }) + MEET.gap : 0.3;
+  if (step === 2) {
+    m.eighth.rose = Math.max(0, G.rage - m.eighth.rage); // what it cost him, for the smoke run: nothing
+    addRage(-U.back);
+    m.eighth.back = U.back;
+  }
 }
 
 /** E during the meeting. Returns false when there is no sip to take. */

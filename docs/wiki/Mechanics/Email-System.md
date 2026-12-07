@@ -67,7 +67,7 @@ E at the computer runs `office.check`, which takes the first of these that appli
 
 ## Triage
 
-The eight `IMPORTANT` emails (three a morning and afternoon, two in the evening) come up as sender and subject with three choices (`office.triage`). Offering one sets `imp:<id>` to `open`, so it burns from then.
+The eight `IMPORTANT` emails (three a morning and afternoon, two in the evening) come up as sender and subject with three choices (`office.triage`). Offering one sets `imp:<id>` to `open`, so it burns from then. A ninth, from `noreply@build-server`, arrives only while [THE THEORY](../Story/Storylines/The-Cosmic-Landfill.md) is at stage 3 or more and not dropped (its `needs`): it is first in line, it is the one that shows a body under its subject, its coming up is a piece of the theory's evidence, nobody comes to find him about it, and when its fuse runs out (or it is forwarded) Other Dustin says YES to it (its `consequence`).
 
 | Choice | Effect | Numbers |
 | --- | --- | --- |
@@ -123,8 +123,9 @@ F at the computer (SHOVE on phones) opens **Compose** (`outbox.compose`), whatev
 | Email (`id`) | Listed while | Now | Count rule (per day) |
 | --- | --- | --- | --- |
 | A favour, to Kyle (`kyle`) | an errand is started and unfinished, not `report` or `comp` | Kyle finishes it (`errands.finish`) for half its points | 1st `fine`, 2nd `way`, 3rd+ `broke`, one step kinder when `fog` is `fixed` or `covered` (`kyleAsk`, `kyleOut`). A `fine` or `way` reply ends at Kyle's visit; a `broke` one runs the usual rule and has a card. |
-| Can this be an email?, to Marge (`meet`) | the `meeting` job is open and he has not asked today (`meetMail`) | the reply is a thread to read: the seven `MEETING` lines, 6 rage each, read with E, no choice | Read to the end: `meeting` ticks, `metSat` does not. Run out: nothing if he has since sat a real meeting; else act 2, Other Dustin ticks it; else 300+ unread, a snowball of up to 3 reply-all threads, one per walk out; else a walkout. |
+| Can this be an email?, to Marge (`meet`) | the `meeting` job is open and he has not asked today (`meetMail`) | the reply is a thread to read: the seven `MEETING` lines, 6 rage each, read with E, no choice (an eighth, which gives 10 back, once `universe` is `answered`) | Read to the end: `meeting` ticks, `metSat` does not. Run out: nothing if he has since sat a real meeting; else act 2, Other Dustin ticks it; else 300+ unread, a snowball of up to 3 reply-all threads, one per walk out; else a walkout. |
 | Fwd:, to Other Dustin (`od`) | anything is burning where he can see it | the most urgent thread closes (`fwd`), and he says YES to its sender (`odYes:<key>`) | 1st and 2nd YES; 3rd+ forwarded back, the thread one step further on (`odFwd`). A YES comes back next act as a thread (reply to undo it) or, in the evening, goes straight to an ending card. |
+| Re: the universe, to Marge (`universe`) | THE THEORY at stage 3 or more, not dropped, and not sent today | nothing; her reply is an ordinary thread from Marge | Answered (any way): `universe` = `answered`, and the production meeting has an eighth item. Run out: the usual rule (HR before the evening, Other Dustin in it). |
 | A concern about {name}, to HR (`hr`) | HR is looking for him (`wanted.seek`) and somebody cost him rage today (`hrLast`) | 1st and 2nd: HR presents to them instead and the file drops to 3 (`wanted.divert`). 3rd+: a mediation in his office (`wanted.mediate`) | The one named writes to him: answered, +1 mark and their thank-you reopens; run out, nobody talks to him for the rest of the act (`hrShun`) and a card. |
 
 ## The guards

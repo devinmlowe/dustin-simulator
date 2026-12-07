@@ -15,7 +15,8 @@ import { dustinSays } from './rules.js';
 // reload, at a rat spelled differently from the last load's. Never picked,
 // none of it exists: no page, no lines, no board. Once it is open, things the
 // game already does are evidence, each written once, and it can be done in one
-// day: six pieces of the ten make it ready to present.
+// day: six pieces of the eleven make it ready to present. (One of them, the
+// build server's email, only arrives at stage 3: office.js writes it.)
 //
 // No arrow and no marker, unless the player picks THE THEORY in the notebook
 // (E, or a tap, on the notebook page): then the top of the screen follows it,
@@ -34,6 +35,8 @@ import { dustinSays } from './rules.js';
 //   ended      the endings the presentation has had (theory.js): the conclusion is the last
 //   dropped    today only: "Forget the theory."
 //   end        today only: how the presentation went (theory.js)
+//   archived   today only: Other Dustin said YES to the build server's archive (missions.js)
+//   hrSlide    1 once HR's slide has been in a presentation (wanted.deck): after that it comes by chance
 // Today's flags: kyleSeed (Kyle's poem has been offered), th:<id>
 // (one of the people has said theirs), kyleString, hrWall.
 
@@ -58,6 +61,11 @@ export const evidence = {
   page() { return !!this.s.open; },
   /** It is open, and not dropped for the day: evidence is written, people mention it. */
   live() { const s = this.s; return !!s.open && !s.dropped; },
+  /**
+   * It has reached the office (stage 3, live): the build server's email (IMPORTANT `build`), HR's slide
+   * (wanted.deck) and "Re: the universe" to Marge (OUTBOX `universe`), all in src/data/missions.js and cast.js.
+   */
+  office() { return this.live() && (this.s.stage || 0) >= 3; },
 
   /** On load: what the publisher was called last time (the rat's second door), and the board where it belongs. */
   init(boot = true) {

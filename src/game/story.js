@@ -76,7 +76,7 @@ export const story = {
   get last() { return S().last; },
   /**
    * The Cosmic Landfill (src/game/theory.js, src/game/evidence.js): { stage, end, open, evidence, dropped, ... }.
-   * Everything carries over from day to day but `end`, how the presentation went today, and `dropped`.
+   * Everything carries over from day to day but `end`, how the presentation went today, `dropped`, and `archived`.
    */
   get theory() { const s = S(); return s.theory || (s.theory = { stage: 0 }); },
 
@@ -94,7 +94,7 @@ export const story = {
     s.early = {};
     s.mail = {};
     s.last.theory = (s.theory && s.theory.end) || null; // the ghost light's first line remembers it
-    if (s.theory) { delete s.theory.end; delete s.theory.dropped; }
+    if (s.theory) { delete s.theory.end; delete s.theory.dropped; delete s.theory.archived; }
     saveGame();
     for (const fn of G.hooks.act || []) fn(0);
   },

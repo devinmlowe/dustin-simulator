@@ -38,7 +38,12 @@
 //           d.done(id) another errand, d.act the act.
 // ============================================================================
 
-import { MEETING } from './cast.js';
+import { MEETING, MEETING_UNIVERSE } from './cast.js';
+import { BUILD } from '../state.js';
+
+// THE THEORY (src/game/evidence.js) has reached the office: it is open, not dropped today, and at stage 3 or more.
+// `t` is save.story.theory (d.theory, wherever a `d` is handed to the functions in this file).
+const theory3 = (t) => !!t && !!t.open && !t.dropped && (t.stage || 0) >= 3;
 
 export const ERRANDS = [
   {
@@ -240,7 +245,24 @@ export const STORY_MAIL = [
 //   bump    the follow-up, when it has been ignored long enough (FUSE below)
 //   visit   what they say when they come to find him about it
 //   thanks  what they say after Other Dustin has answered it for him
+//   needs   (d) => true once it can arrive, besides its act: d.theory is save.story.theory, d.act the act
+//   body    shown under the subject when it comes up. Only the build server's has one.
+//   evidence  a piece of THE THEORY (src/game/evidence.js), written when it comes up, whatever he then picks
+//   sawBy   whose line `saw` is, when it is not the sender's (a sender nobody can meet)
+//   consequence  (d) => what happens when its fuse runs out, in place of the usual rule (fuses.js)
 export const IMPORTANT = [
+  // THE THEORY at stage 3: the build server. Nobody sent it and nobody comes about it. Replied to, it closes;
+  // replied all, Kyle has heard; left to its fuse, or forwarded to him (OUTBOX `od`), Other Dustin says YES.
+  {
+    id: 'build', act: 0, from: 'noreply@build-server', who: null, s: 4, fuse: 2, needs: (d) => theory3(d.theory), evidence: 'build', sawBy: 'kyle',
+    get subj() { return `Build ${BUILD.version} deprecated: scheduled for archive`; },
+    body: 'This version is no longer supported. It has been moved to /archive/discarded/. No action is required. No action is possible.',
+    back: 'Dustin replied to the build server. The build server does not read replies.',
+    saw: 'Dustin! Are we deprecated? Is that good?',
+    all: 'To all: we have been deprecated. No action is required. Carry on.',
+    bump: 'Automated reminder ↑. No action is required. No action has been taken.',
+    consequence: (d) => archived(d),
+  },
   {
     id: 'truck', act: 0, from: 'Steve (Rentals)', who: 'steve', subj: 'Can you sign for the truck. It is your truck.', s: 5,
     back: "Got it. That's the truck signed for. What's in the truck is a separate form.",
@@ -322,6 +344,14 @@ export const IMPORTANT = [
     thanks: "The technical director has approved my small change. All of it. He wept. That is how one answers an email.",
   },
 ];
+
+// Other Dustin answers the build server: left to its fuse, or forwarded to him. The theory remembers it today
+// (theory.archived), and a day that ends 'landfill' has one more card (ENDING, cast.js).
+export const ARCHIVED = ['Other Dustin answered the build server.', 'YES!! Love this. Archive away!'];
+function archived(d) {
+  d.theory.archived = 1;
+  d.toast(...ARCHIVED, 'bad');
+}
 
 // The choice, and what it is worth. Reading taxes, replying relieves, and a
 // reply all relieves a great deal, clears a batch of junk, and goes on the HR
@@ -520,8 +550,13 @@ const MEET = {
   from: { director: 'Bartholomew', marge: 'Marge', sven: 'Sven', fabrizio: 'Fabrizio', board: 'Mrs. Pennington-Voss' },
   line: 'Your attendance has been logged. In italics. Italics are not a status.',
   brief: "Dustin asked for today's production meeting to be an email. You agreed. You do not approve.",
-  bump: 'Per my last seven emails ↑. The meeting is still in session. In your inbox.',
-  visit: 'The meeting is in your inbox. All seven of it. You asked for it to be there. I am here because it is still there.',
+  // how many emails it is: MEETING, and the universe, if he answered Marge about it (OUTBOX `universe`)
+  lines: (d) => MEETING.length + (d.flag('universe') === 'answered' ? 1 : 0),
+  count: (n) => ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][n] || String(n),
+  bump: (n) => `Per my last ${MEET.count(n)} emails ↑. The meeting is still in session. In your inbox.`,
+  visit: (n) => `The meeting is in your inbox. All ${MEET.count(n)} of it. You asked for it to be there. I am here because it is still there.`,
+  // the eighth: the three lines of the item, as one email from Marge. It gives back what the item does
+  universe: () => ({ from: 'Marge', text: `${MEETING_UNIVERSE.item} "${MEETING_UNIVERSE.dustin}" ${MEETING_UNIVERSE.parking}`, s: -MEETING_UNIVERSE.back }),
   back: "Logged. As 'answered in a corridor'. That is not a status either.",
   other: 'Other Dustin',
   walked: ['You walked out. Of an email.', 'They did not notice. Marge did.'],
@@ -561,6 +596,8 @@ const MEET = {
 // replies all, HR, or Other Dustin answers it), and the YES happened: its card.
 // The third forward of the day and every one after: he forwards it back, to
 // everyone, and the thread is one step further along its fuse. No YES.
+// The build server's email (IMPORTANT `build`) is the exception, on any forward:
+// he says YES to the archive at once (archived()), and nothing comes back.
 //   flags  odFwd        forwards today
 //          odYes:<key>  thread (on its way, or burning) | card (it happened) | undone (walked back)
 //          odYesQ       the YES threads waiting for the next act: [{ act, def }]
@@ -697,18 +734,21 @@ export const OUTBOX = [
     when: (d) => !d.job('meeting') && !d.flag('meetMail'),
     toast: MEET.toast,
     send: (d) => d.set('meetMail', 'sent'),
-    reply: {
-      subj: MEET.thread, s: MEET.s, bump: MEET.bump, visit: MEET.visit, back: MEET.back,
-      pages: MEETING.length,
-      page: (d, i) => ({ from: MEET.from[MEETING[i][0]], subj: MEET.re(i + 1, MEETING.length), text: MEETING[i][1] }),
+    // (asked again as it is read: an eighth email joins it if he answers Marge about the universe in the meantime)
+    reply: (d) => ({
+      subj: MEET.thread, s: MEET.s, bump: MEET.bump(MEET.lines(d)), visit: MEET.visit(MEET.lines(d)), back: MEET.back,
+      pages: MEET.lines(d),
+      page: (e, i) => ({ subj: MEET.re(i + 1, MEET.lines(e)), ...(i < MEETING.length ? { from: MEET.from[MEETING[i][0]], text: MEETING[i][1] } : MEET.universe()) }),
       // all of it read: the job is done, and the meeting has still not been sat through
-      read(d) {
-        d.set('meetMail', 'read');
-        d.tick('meeting');
+      read(e) {
+        e.set('meetMail', 'read');
+        e.set('meetLen', MEET.lines(e));
+        e.tick('meeting');
       },
       fuse(d) {
         if (d.job('meeting')) return; // he has sat through a real one since
         if (d.act >= 2) {
+          d.set('meetLen', MEET.lines(d));
           d.set('meetMail', 'other');
           d.tick('meeting', MEET.other);
         } else if (d.inbox >= MEET.snow.at) {
@@ -720,7 +760,7 @@ export const OUTBOX = [
           d.toast(...MEET.walked, 'bad');
         }
       },
-    },
+    }),
     // the snowball: one more reply all from the table each time he walks out
     exit(d) {
       const n = d.flag('meetSnow') || 0;
@@ -732,8 +772,8 @@ export const OUTBOX = [
     line: (d) => d.flag('meetMail') === 'read' && MEET.line,
     brief: MEET.brief,
     cards: [
-      { t: 'The production meeting happened by email.\nIt was seven emails long. It could have been a meeting.', secs: 4.4, pri: 1, when: (d) => d.flag('meetMail') === 'read' },
-      { t: 'Other Dustin attended the production meeting by email.\nHe replied YES to all seven.', secs: 4.4, pri: 3, when: (d) => d.flag('meetMail') === 'other' },
+      { t: (d) => `The production meeting happened by email.\nIt was ${MEET.count(d.flag('meetLen') || MEETING.length)} emails long. It could have been a meeting.`, secs: 4.4, pri: 1, when: (d) => d.flag('meetMail') === 'read' },
+      { t: (d) => `Other Dustin attended the production meeting by email.\nHe replied YES to all ${MEET.count(d.flag('meetLen') || MEETING.length)}.`, secs: 4.4, pri: 3, when: (d) => d.flag('meetMail') === 'other' },
       { t: 'The production meeting is still going, by email.\nIt is on reply two hundred and eleven.', secs: 4.4, pri: 3, when: (d) => d.flag('meetMail') === 'snow' },
     ],
   },
@@ -741,11 +781,13 @@ export const OUTBOX = [
     id: 'od', to: 'Other Dustin', who: 'otherdustin',
     subj: (d) => ODFWD.subj(d.burning[0] || { subj: '' }),
     when: (d) => d.burning.length > 0,
-    toast: (d) => d.burning[0] && (d.n > ODFWD.yesses ? ODFWD.back : ODFWD.toast)(d.burning[0]),
+    toast: (d) => d.burning[0] && (d.n > ODFWD.yesses && d.burning[0].id !== 'build' ? ODFWD.back : ODFWD.toast)(d.burning[0]),
     send(d) {
       const x = d.burning[0];
       d.set('odFwd', d.n);
       if (!x) return;
+      // the build server: he says YES to it at once, however many he has had today
+      if (x.id === 'build') { d.close(x.id, 'fwd'); return archived(d); }
       // the third and after: back to him, one step further along, and nobody agreed to anything
       if (d.n > ODFWD.yesses) return d.step(x.id);
       d.close(x.id, 'fwd');
@@ -758,6 +800,24 @@ export const OUTBOX = [
     line: ODFWD.line,
     brief: ODFWD.brief,
     cards: Object.entries(ODFWD.yes).map(([key, Y]) => ({ t: Y.card, secs: 4.6, pri: 3, when: (d) => d.flag('odYes:' + key) === 'card' })),
+  },
+  // THE THEORY at stage 3: "Re: the universe", to Marge, once a day. Her reply wants an answer and burns as any
+  // of hers does (FUSE: HR before the evening, Other Dustin in it). Answered, at his desk, to everybody or to her
+  // face, the production meeting has an eighth item (MEETING_UNIVERSE, cast.js; src/game/dialogue.js), and so
+  // does the meeting by email.
+  //   flags  universe  answered: her reply has been
+  {
+    id: 'universe', to: 'Marge', who: 'marge',
+    subj: 'Re: the universe',
+    when: (d) => theory3(d.theory) && !d.sent('universe'),
+    reply: {
+      subj: 'Re: Re: the universe (Logged. Please bring it to the production meeting as an agenda item.)', s: 4,
+      back: 'Logged. You are item eight. There has never been an item eight.',
+      all: 'The universe is on the agenda. Item eight. Everyone may now stop asking what item eight is.',
+      bump: 'Per my last email ↑. The universe is still not on the agenda. Only you can put it there.',
+      visit: 'The universe. You wrote to me about it. Confirm it as an agenda item, or I log it as any other business.',
+      answered: (d) => d.set('universe', 'answered'),
+    },
   },
   {
     id: 'hr', to: 'Human Resources',

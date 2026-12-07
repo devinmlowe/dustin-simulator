@@ -111,6 +111,16 @@ it unless the player picks THE THEORY on the notebook page (E, or a tap), when t
 "Forget the theory." to Lou drops it for the day; picking the page again brings it back. The progress carries
 over from day to day (`src/game/evidence.js`, `THEORY_THREAD` in `src/data/cast.js`).
 
+At the third stage the theory reaches the office. An email from `noreply@build-server` says the current build
+(the same string as on the pause screen) has been deprecated and archived: the one email that shows its body, and
+its coming up is a piece of evidence. Replied to, it does not read replies; replied all, Kyle wants to know if
+being deprecated is good; ignored to the end of its fuse, or forwarded to him, Other Dustin says YES to the
+archive, and a day that ends in the landfill gets one more card about it. HR's presentation gains a slide,
+"Existential Concerns in the Workplace", certain in the first presentation after that and by chance in later ones,
+with a pop quiz of its own. And Compose can send "Re: the universe" to Marge, once a day: answer her reply before
+the production meeting and the meeting has an eighth item, Dustin's, the one that costs him nothing
+(`IMPORTANT`, `OUTBOX` in `src/data/missions.js`; `HR.existential`, `MEETING_UNIVERSE` in `src/data/cast.js`).
+
 With six pieces it is ready, and Dustin can tell Lou he needs
 to present something, and Kyle wheels the theory board into The Dead Mic for him: two fixed shots, the theory one sentence at a
 time, every sentence costing him patience while the bar is pulled, slowly, toward the corner behind the jukebox.

@@ -95,6 +95,7 @@ export const outbox = {
       close: (id, how) => fuses.close(id, how), // a burning thread is dealt with: its fuse stops (fuses.close)
       step: (id) => fuses.step(id), // a burning thread is one whole step further along (fuses.step)
       toast: (title, sub, kind) => G.ui.toast(title, sub, kind),
+      theory: story.theory, // save.story.theory (src/game/evidence.js)
       G,
       ...more,
     };
@@ -180,18 +181,21 @@ export const outbox = {
     return { d, r: val(e.reply, d) || {} };
   },
 
+  /** How many emails a thread to read has now: its email may say more than when it was sent (`reply.pages`, asked again). */
+  pages(x, a = this.about(x)) { return (a && a.r.pages) || x.pages || 0; },
+
   /** A thread to read (`pages`): its next email as { i, of, from, subj, text, s }, or null when it is not one, or is read. */
   page(x) {
-    const i = story.get(pkey(x)) || 0, a = x.pages && i < x.pages ? this.about(x) : null;
-    if (!a) return null;
-    return { i, of: x.pages, from: x.from, subj: x.subj, text: '', s: x.s, ...(a.r.page ? a.r.page(a.d, i) : null) };
+    const i = story.get(pkey(x)) || 0, a = x.pages ? this.about(x) : null, of = this.pages(x, a);
+    if (!a || i >= of) return null;
+    return { i, of, from: x.from, subj: x.subj, text: '', s: x.s, ...(a.r.page ? a.r.page(a.d, i) : null) };
   },
 
   /** That one has been read. True if it was the last: the thread is closed, and whatever its email says follows (`reply.read`). */
   turn(x) {
     const i = (story.get(pkey(x)) || 0) + 1;
     story.set(pkey(x), i);
-    if (i < x.pages) return false;
+    if (i < this.pages(x)) return false;
     fuses.close(x.id, 'read');
     const a = this.about(x);
     if (a && a.r.read) a.r.read(a.d);
