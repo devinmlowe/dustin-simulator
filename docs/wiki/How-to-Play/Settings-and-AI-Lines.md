@@ -28,7 +28,7 @@ Everything on the Settings screen, what the optional AI lines change and how to 
 
 ## Erase save
 
-**ERASE SAVE** starts the game over. Press it once and it says **REALLY ERASE?**; press it again within three seconds and it says **ERASED**.
+**ERASE SAVE** starts the game over. Press it once and it says **REALLY ERASE? THE GAME WILL RESTART.**; press it again within three seconds and the game restarts at the title, as if it had just been loaded: press Start for a fresh morning, with Dustin in the scene shop and every rat back where it was. It works the same from the title and from the pause screen.
 
 It clears your progress: the to-do list, the notebook and errands, the dogs, the HR file, achievements, the score and where the story has got to. It does not touch the settings, including your key. See [Save Data](../Mechanics/Save-Data.md).
 

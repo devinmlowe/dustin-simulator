@@ -81,8 +81,15 @@ export const save = read(SAVE_KEY, {
   hr: { visits: 0, sat: 0, escaped: 0, seen: {}, record: 0, writeups: 0, today: 0 }, // seen: renegade exits, by scenario. record, writeups, today: the day's (src/game/wanted.js)
   story: { act: 0, flags: {}, thanks: {}, early: {}, mail: {} }, // what the day remembers (src/game/story.js)
 });
+// Once the save is erased and the page is on its way to a reload, nothing the old world does may write over it.
+let saving = true;
 export function saveGame() {
-  write(SAVE_KEY, save);
+  if (saving) write(SAVE_KEY, save);
+}
+/** Erase the progress (not the settings) for good in this document: it is about to be reloaded. */
+export function eraseSave() {
+  resetSave();
+  saving = false;
 }
 export function resetSave() {
   for (const k of Object.keys(save)) delete save[k];

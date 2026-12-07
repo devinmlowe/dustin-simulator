@@ -1,7 +1,7 @@
 import './style.css';
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { G, settings, save, saveGame, resetSave, rand, pick, clamp, stat, reduced, onSystemMotion } from './state.js';
+import { G, settings, save, saveGame, eraseSave, rand, pick, clamp, stat, reduced, onSystemMotion } from './state.js';
 import { Gfx } from './engine/gfx.js';
 import { Phys } from './engine/phys.js';
 import { Input } from './engine/input.js';
@@ -230,6 +230,7 @@ async function boot() {
   G.hooks.endingLines = (tier = wanted.endTier()) => endingLines(tier).map((l) => l[0]); // the cards the day would get, for the smoke run
   G.save = save;
   G.prereads = prereads; // for the smoke run
+  G.rats = rats; // for the smoke run
   G.catPos = () => ({ x: cat.pos.x, y: cat.pos.y, z: cat.pos.z });
   window.__dustin_stats = () => save.stats;
   G.analytics = { status: startAnalytics(), decide: analyticsDecision }; // visit counts; off unless this is the published site
@@ -275,7 +276,8 @@ function wireUi() {
       sound.applyVolume();
       if (key === 'llmKey' || key === 'llmModel') llm.fails = 0;
     },
-    onReset: () => { resetSave(); ui.setScore(0); refreshTasks(); dogs.spawn(); errands.init(); threads.init(); office.init(gfx.scene); wanted.init(gfx.scene); evidence.init(false); },
+    // the save is erased, then the page starts again, so the world is built once, from the fresh save, the way any boot builds it
+    onReset: () => { eraseSave(); location.reload(); },
     llmStatus: () => 'Status: ' + llm.describe(),
   });
 }

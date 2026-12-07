@@ -97,7 +97,10 @@ async function open(browser, opts = {}, settings = { llmMode: 'off' }) {
     await route.fulfill({ status: r.status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(r.body) });
   });
   if (opts.route) await opts.route(page);
-  await page.goto(file + (opts.query || ''));
+  // opts.origin: the built game served from a made-up http origin instead of file://, for a section that reloads the page
+  // and needs its storage to come through the reload (file:// storage in headless Chromium sometimes does not)
+  if (opts.origin) await page.route(opts.origin, (route) => route.fulfill({ path: path.resolve(__dirname, '..', 'dist', 'index.html') }));
+  await page.goto(opts.origin || file + (opts.query || ''));
   await page.waitForSelector('#screen-title:not([hidden])', { timeout: 60000 });
   return page;
 }
@@ -105,6 +108,7 @@ async function open(browser, opts = {}, settings = { llmMode: 'off' }) {
 // Raulk and the dogs get their own page and their own save, so the long office
 // saga cannot disturb (or be disturbed by) the main run above.
 async function straysAndRaulk(browser) {
+  if (skipping('raulk')) return eraseSave(browser);
   const page = await open(browser);
   const E = (fn, a) => page.evaluate(fn, a);
   const until = (fn, arg = null, timeout = 30000) => page.waitForFunction(fn, arg, { timeout: timeout * SLOW }).then(() => true).catch(() => false);
@@ -410,6 +414,85 @@ async function straysAndRaulk(browser) {
   await page2.waitForFunction(() => window.__dustin.time >= window.__t0, null, { timeout: 120000 });
   await page2.screenshot({ path: path.join(out, '50-office-after.png') });
   await page2.context().close();
+  return eraseSave(browser);
+}
+
+// ERASE SAVE starts the game again: the page reloads and the world is built once, from the fresh save. A page and a
+// storage of its own, served over http so that what is stored comes through the reload.
+async function eraseSave(browser) {
+  section('erase save');
+  const page = await open(browser, { origin: 'http://dustin-sim.test/' });
+  const { E, until, gsleep, calm, tp } = kit(page);
+  const shot = (n) => page.screenshot({ path: path.join(out, n + '.png') });
+  const stored = () => E(() => ({ save: JSON.parse(localStorage.getItem('dustinsim.save.v1') || 'null'), settings: JSON.parse(localStorage.getItem('dustinsim.settings.v1') || 'null') }));
+  // the world as the smoke run can see it: the rats left to find (and that they are in the scene), the monitor planes in the scene
+  const world = () => E(() => {
+    const g = window.__dustin;
+    let monitors = 0;
+    g.player.gfx.scene.traverse((o) => { if (o.isMesh && o.material && o.material.map === g.office.tex) monitors++; });
+    return { found: g.rats.found, rats: g.rats.items.map((it) => it.i).sort((a, b) => a - b).join(' '), inScene: g.rats.items.every((it) => !!it.m.parent && it.m.visible), saved: Object.keys(g.save.rats).join(' '), monitors };
+  });
+  // erase from whichever screen Settings was opened from, and wait for a new document with the title on it
+  const erase = async (label) => {
+    await E(() => { window.__erase_sentinel = 1; });
+    await page.click('#btn-reset');
+    const armed = await E(() => document.getElementById('btn-reset').textContent);
+    const kept = (await stored()).save;
+    check(/RESTART/.test(armed) && !!kept && Object.keys(kept.rats).length > 0, `${label}: the first press asks, says the game will restart, and erases nothing`, `${armed}; rats ${kept && JSON.stringify(kept.rats)}`);
+    const loaded = page.waitForEvent('load', { timeout: 60000 * SLOW });
+    await page.click('#btn-reset');
+    await loaded;
+    check(await until(() => !window.__erase_sentinel && !!window.__dustin && !!window.__dustin.rats && window.__dustin.mode === 'title' && !document.querySelector('#screen-title').hidden, null, 60000), `${label}: the second press reloads the game, to the title`);
+  };
+
+  await page.click('#btn-start');
+  await until(() => window.__dustin.mode === 'play');
+  await pace(E);
+  await calm();
+  const fresh = await world();
+  check(fresh.found === 0 && fresh.rats === '0 1 2 3 4 5 6' && fresh.inScene && fresh.monitors === 1, 'a fresh game: every rat out there, one monitor', JSON.stringify(fresh));
+  // a rat, found the way a player finds one: walk into it
+  await E(() => { window.__dustin.showTasks = false; });
+  await tp(-19, 0.2, -29, 0);
+  check(await until(() => !!window.__dustin.save.rats[0] && !window.__dustin.rats.items.some((it) => it.i === 0), null, 10000), 'walking into a rat collects it', JSON.stringify(await world()));
+  // a prop in his hands, away from the spawn point
+  await tp(0, 1.1, -10.5, Math.PI);
+  await E(() => { window.__dustin.props.spawn('sandbag', 0, 2.0, -9.2); });
+  await gsleep(1);
+  await E(() => { window.__dustin.player.pitch = -0.75; });
+  await gsleep(0.2);
+  await page.keyboard.press('KeyE');
+  check(await until(() => !!window.__dustin.player.held, null, 5000), 'and he is holding a prop, on the stage');
+  // Pause, Settings: a setting changed, then ERASE SAVE twice
+  await page.keyboard.press('KeyP');
+  await until(() => window.__dustin.mode === 'paused', null, 5000);
+  await page.click('#btn-pause-settings');
+  await page.fill('#set-volume', '0.35');
+  check((await stored()).settings.volume === 0.35, 'the volume is turned down, and kept');
+  await erase('from Pause');
+  await shot('36-erased-title');
+  const after = await stored();
+  check(!!after.save && Object.keys(after.save.rats).length === 0 && Object.keys(after.save.tasks).length === 0 && after.save.score === 0 && after.save.story.act === 0, 'the save after the reload is a fresh one', JSON.stringify(after.save && { rats: after.save.rats, tasks: after.save.tasks, act: after.save.story.act }));
+  check(after.settings.volume === 0.35 && await E(() => Number(document.getElementById('set-volume').value)) === 0.35, 'and the settings are as they were', JSON.stringify(after.settings.volume));
+  await page.click('#btn-start');
+  await until(() => window.__dustin.mode === 'play');
+  await calm();
+  const re = await E(() => { const g = window.__dustin, p = g.player.pos; return { d: Math.hypot(p.x - 1.4, p.z + 28.6), held: !!g.player.held, act: g.story.act, time: g.timeOfDay, done: Object.keys(g.save.tasks).length }; });
+  check(re.d < 1 && !re.held && re.act === 0 && re.time === 0 && re.done === 0, 'Start: Dustin at the spawn point, empty-handed, in the morning, no jobs done', JSON.stringify(re));
+  const back = await world();
+  check(back.found === 0 && back.saved === '' && back.rats === '0 1 2 3 4 5 6' && back.inScene && back.monitors === 1, 'and every rat is back where it was, with one monitor in the office', JSON.stringify(back));
+  await tp(-19, 0.2, -29, 0);
+  check(await until(() => window.__dustin.rats.found === 1 && !!window.__dustin.save.rats[0], null, 10000), 'the rat he had found can be found again', JSON.stringify(await world()));
+  // From the title: a rat found in an earlier session, loaded as any save is, then erased before Start
+  await page.reload();
+  await until(() => !!window.__dustin && !!window.__dustin.rats && window.__dustin.mode === 'title', null, 60000);
+  const loadedRat = await world();
+  check(loadedRat.saved === '0' && loadedRat.rats === '1 2 3 4 5 6', 'a new session loads the rat he found: it is not out there', JSON.stringify(loadedRat));
+  await page.click('#btn-settings');
+  await erase('from the title');
+  const t2 = await world();
+  check(t2.found === 0 && t2.rats === '0 1 2 3 4 5 6' && t2.inScene && t2.monitors === 1 && (await stored()).settings.volume === 0.35, 'and after it, every rat is back, one monitor, the settings kept', JSON.stringify(t2));
+  await page.context().close();
 }
 
 const untilOn = (pg) => (fn, arg = null, timeout = 30000) => pg.waitForFunction(fn, arg, { timeout: timeout * SLOW }).then(() => true).catch(() => false);
@@ -4929,7 +5012,7 @@ async function withASecondAttempt(names) {
 const GROUPS = { first, house, ending, others, strays: straysAndRaulk };
 // Where a group can begin besides its first section: a function that carries on the group from a section that
 // sets up the day it wants itself, so --section can leave out everything before it.
-const PARTS = { first: [keyboardLook, comfort], house: [housePreReads], others: [presentation, theoryThread, theoryOffice, theoryOnStage] };
+const PARTS = { first: [keyboardLook, comfort], house: [housePreReads], strays: [eraseSave], others: [presentation, theoryThread, theoryOffice, theoryOnStage] };
 // --section="<name>": the sections are the section('...') calls in this file, in the order they are written, each
 // belonging to the group whose function (or part, above) it is written in. The run starts from the nearest place
 // at or before the named section where its group can begin, and stops after it.

@@ -338,12 +338,12 @@ export const ui = {
     reset.addEventListener('click', () => {
       if (!armed) {
         armed = true;
-        reset.textContent = 'REALLY ERASE?';
+        reset.textContent = 'REALLY ERASE? THE GAME WILL RESTART.';
         setTimeout(() => { armed = false; reset.textContent = 'ERASE SAVE'; }, 3000);
         return;
       }
+      reset.textContent = 'RESTARTING...';
       onReset();
-      reset.textContent = 'ERASED';
     });
   },
 
