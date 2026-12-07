@@ -1537,6 +1537,126 @@ async function house(browser) {
   check(/in a theatre/.test(held.end) && !/House Rules/.test(held.end), 'and the ending says so', held.end);
   check(await until(() => window.__dustin.diva.state === 'perform', null, 120000), 'she sings anyway');
 
+  section('keyboard dialogue');
+  // A conversation with more replies than there used to be number keys, played from the keyboard: the number keys up to
+  // 9, Tab and Shift+Tab round the box, Space and Enter on the focused reply, and play again after it. Each opening is a
+  // real one (E on Chadwick, with the game capturing keys as it does in play); its replies are six of the test's own, put
+  // through the conversation's own round (src/game/dialogue.js show), so every pick is counted and nothing else happens.
+  await calm();
+  await E(() => {
+    const g = window.__dustin, k = (window.__kbd = { picks: [], leaks: [], next: 'close', n: 0 });
+    k.round = () => {
+      k.n++;
+      g.hooks.dialog.show('Keyboard round ' + k.n, ['one', 'two', 'three', 'four', 'five', 'six'].map((w) => ({ label: 'Reply ' + w })), (i) => {
+        k.picks.push(i);
+        if (k.next === 'round') k.round();
+        else g.hooks.dialog.close();
+      }, null);
+    };
+    // every action the game takes from the keyboard while the test is pressing keys in the box: none should leak
+    const inp = g.input;
+    k.pressed = inp.pressed;
+    inp.pressed = function (a) { const r = k.pressed.call(this, a); if (r && /^(jump|tasks|confirm|opt\d)$/.test(a)) k.leaks.push(a); return r; };
+  });
+  const kbd = () => E(() => { const k = window.__kbd, d = window.__dustin.ui._dlg, b = [...document.querySelectorAll('#dialog .dlg-opts button')]; return { picks: k.picks.slice(), leaks: k.leaks.slice(), n: k.n, mode: window.__dustin.mode, open: !!d, text: d ? d.text : '', opts: d ? d.options.length : 0, shown: b.filter((x) => x.offsetParent).length, focus: b.indexOf(document.activeElement), inBox: document.getElementById('dialog').contains(document.activeElement), tag: document.activeElement && document.activeElement.tagName, hidden: document.getElementById('dialog').hidden }; });
+  // two animation frames: the game's frame has run since the key went down and up, and taken what it was going to take
+  const frames = () => E(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const focused = (i) => until((i) => [...document.querySelectorAll('#dialog .dlg-opts button')].indexOf(document.activeElement) === i, i, 5000);
+  const kbdOpen = async (next) => {
+    if (!(await talkTo('chadwick'))) return false;
+    await E((next) => { const k = window.__kbd; k.next = next; window.__seenDlg = window.__dustin.ui._dlg; k.round(); }, next);
+    return until(() => { const g = window.__dustin, d = g.ui._dlg; return g.mode === 'dialogue' && d && d !== window.__seenDlg && d.text === 'Keyboard round ' + window.__kbd.n && d.options.length === 6 && [...document.querySelectorAll('#dialog .dlg-opts button')].filter((x) => x.offsetParent).length === 6; }, null, 10000);
+  };
+  const closed = () => until(() => { const g = window.__dustin, d = document.getElementById('dialog'); return g.mode === 'play' && g.ui._dlg === null && d.hidden && !d.contains(document.activeElement); }, null, 10000);
+
+  // 5 picks the fifth reply
+  check(await kbdOpen('close'), 'a conversation opens with six replies on six buttons', JSON.stringify(await kbd()));
+  check(await focused(0), 'and the keyboard starts on the first of them', JSON.stringify(await kbd()));
+  check(await E(() => window.__dustin.input.enabled), 'with the game still taking keys, as in play');
+  await page.keyboard.press('Digit5');
+  check(await until(() => window.__kbd.picks.length === 1, null, 10000), '5 picks a reply', JSON.stringify(await kbd()));
+  await frames();
+  let kb = await kbd();
+  check(kb.picks.join() === '4', 'the fifth, once', JSON.stringify(kb.picks));
+  check(await closed(), 'and that reply ends the conversation, the box hidden and the focus out of it', JSON.stringify(await kbd()));
+
+  // Tab and Shift+Tab go round the box; Space picks the reply past the fourth, once, and the next round starts at the top
+  check(await kbdOpen('round'), 'a second conversation', JSON.stringify(await kbd()));
+  check(await focused(0), 'starts on the first reply too');
+  await E(() => { window.__kbd.leaks.length = 0; });
+  await page.keyboard.press('Tab');
+  check(await focused(1), 'Tab goes to the second reply', JSON.stringify(await kbd()));
+  await page.keyboard.press('Shift+Tab');
+  check(await focused(0), 'Shift+Tab back to the first');
+  await page.keyboard.press('Shift+Tab');
+  check(await focused(5), 'and Shift+Tab from the first goes round to the last, the sixth', JSON.stringify(await kbd()));
+  await page.keyboard.press('Tab');
+  check(await focused(0), 'Tab from the last goes round to the first');
+  await page.keyboard.press('Shift+Tab');
+  await focused(5);
+  const n0 = (await kbd()).n;
+  await page.keyboard.press('Space');
+  check(await until(() => window.__kbd.picks.length === 2, null, 10000), 'Space picks the focused reply', JSON.stringify(await kbd()));
+  await frames();
+  kb = await kbd();
+  check(kb.picks.join() === '4,5' && kb.n === n0 + 1 && kb.mode === 'dialogue' && kb.open && kb.text === 'Keyboard round ' + kb.n, 'the sixth, once, and the conversation goes on to its next round', JSON.stringify(kb));
+  check(await focused(0), 'which starts on its first reply', JSON.stringify(kb));
+  check(!kb.leaks.length && !(await E(() => window.__dustin.showTasks)), 'and none of those keys did anything else (no map, no jump, no number)', JSON.stringify(kb.leaks));
+  await page.keyboard.press('Escape');
+  check(await closed(), 'Esc still walks out of it', JSON.stringify(await kbd()));
+
+  // Enter on a focused reply that ends it: one pick, and nothing left over for play
+  check(await kbdOpen('close'), 'a third conversation');
+  await focused(0);
+  await page.keyboard.press('Tab');
+  await focused(1);
+  await E(() => { window.__kbd.leaks.length = 0; });
+  await page.keyboard.press('Enter');
+  check(await until(() => window.__kbd.picks.length === 3, null, 10000), 'Enter picks the focused reply', JSON.stringify(await kbd()));
+  check(await closed(), 'which ends it', JSON.stringify(await kbd()));
+  await frames();
+  kb = await kbd();
+  check(kb.picks.join() === '4,5,1' && !kb.leaks.length, 'the second, once, and play got nothing from the key', JSON.stringify(kb));
+
+  // the box to type in is on the way round, and typing in it picks nothing
+  check(await kbdOpen('close'), 'a fourth conversation');
+  const typed = () => E(() => {
+    const g = window.__dustin, d = g.ui._dlg, k = window.__kbd;
+    window.__seenDlg = d;
+    g.ui.dialog({ ...d, text: 'Keyboard round ' + ++k.n, onType: (t) => { k.typed = t; } });
+  });
+  await typed();
+  check(await focused(0), 'with a box to type in, it still starts on the first reply');
+  await page.keyboard.press('Shift+Tab');
+  check(await until(() => document.activeElement === document.querySelector('#dialog .dlg-input button'), null, 5000), 'Shift+Tab from the first goes round to the button that says it', JSON.stringify(await kbd()));
+  await page.keyboard.press('Shift+Tab');
+  check(await until(() => document.activeElement === document.querySelector('#dialog .dlg-input input'), null, 5000), 'and on to the box to type in');
+  await page.keyboard.type('5 6 1');
+  await frames();
+  kb = await kbd();
+  check(kb.picks.length === 3 && (await E(() => document.querySelector('#dialog .dlg-input input').value)) === '5 6 1', 'typing numbers and spaces there types them, and picks nothing', JSON.stringify(kb));
+  await typed();
+  check(await E(() => document.activeElement === document.querySelector('#dialog .dlg-input input')), 'a new round does not take the focus away from the typing');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  check(await focused(0), 'Tab from the button that says it goes round to the first reply', JSON.stringify(await kbd()));
+  await E(() => { document.querySelector('#dialog .dlg-input input').value = ''; });
+  await page.keyboard.press('Space');
+  check(await until(() => window.__kbd.picks.length === 4, null, 10000) && (await kbd()).picks[3] === 0, 'and Space picks it', JSON.stringify(await kbd()));
+  check(await closed(), 'which ends that one too');
+
+  // back in play: he walks, and a new Tab is the map
+  await E(() => { const g = window.__dustin, k = window.__kbd; g.input.pressed = k.pressed; delete window.__kbd; delete window.__seenDlg; });
+  await E(() => { const p = window.__dustin.player.pos; window.__p0 = { x: p.x, z: p.z }; });
+  check(await walkUntil(['KeyS'], () => Math.hypot(window.__dustin.player.pos.x - window.__p0.x, window.__dustin.player.pos.z - window.__p0.z) > 0.5, 20000), 'after it, S walks him again', await pos());
+  check(!(await E(() => window.__dustin.showTasks)), 'with the map still folded');
+  await page.keyboard.press('Tab');
+  check(await until(() => window.__dustin.showTasks === true, null, 5000), 'and a new Tab opens the map');
+  await E(() => window.__dustin.hooks.foldMap());
+  check(await until(() => !window.__dustin.showTasks && window.__dustin.mode === 'play', null, 5000), 'which folds away again');
+  await E(() => { delete window.__p0; });
+  await calm();
+
   section('minigames');
   await tp(-14.4, 0.2, 8, -Math.PI / 2);
   await page.keyboard.press('KeyE');

@@ -303,6 +303,12 @@ time of day, and what that person must not give away yet. The story's own scenes
 | M or Tab | MAP | Map and to-do list |
 | V | on the pause screen | Third person |
 | Esc | II | Pause |
+| 1 to 9, or Tab and Space / Enter | tap | Pick a reply in a conversation |
+
+In a conversation the keyboard starts on the first reply. Tab and Shift+Tab go round the
+replies (and the box to type in, when there is one), Space or Enter picks the one it is on,
+and the number keys pick the reply with that number. Tab is the map again once the
+conversation is over.
 
 ## Run it
 

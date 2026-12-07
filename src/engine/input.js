@@ -6,6 +6,7 @@ const KEYMAP = {
   Space: 'jump', KeyC: 'crouch', ControlLeft: 'crouch', ShiftLeft: 'sprint', ShiftRight: 'sprint',
   KeyE: 'interact', KeyQ: 'sigh', KeyF: 'shove', KeyV: 'cam', Tab: 'tasks', KeyT: 'tasks', KeyM: 'tasks',
   Escape: 'pause', KeyP: 'pause', Digit1: 'opt1', Digit2: 'opt2', Digit3: 'opt3', Digit4: 'opt4',
+  Digit5: 'opt5', Digit6: 'opt6', Digit7: 'opt7', Digit8: 'opt8', Digit9: 'opt9',
   Enter: 'confirm', KeyR: 'drop',
   // look without a pointer: J and L turn, I and K look up and down (the arrows walk, like W A S D)
   KeyJ: 'turnL', KeyL: 'turnR', KeyI: 'lookU', KeyK: 'lookD',
@@ -25,11 +26,15 @@ export class Input {
     this.touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
     this.onLockLost = null;
     this._drag = null;
+    // (e) => true when the page takes this key for itself: Tab, Space and Enter on an open conversation's buttons
+    // (src/ui.js). The browser moves the focus and presses the button; the game neither sees the key nor cancels it.
+    this.owner = null;
 
     window.addEventListener('keydown', (e) => {
       if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
       const a = KEYMAP[e.code];
       if (!a) return;
+      if (this.owner && this.owner(e)) return;
       if (this.enabled || a === 'pause' || a.startsWith('opt') || a === 'confirm') {
         if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
       }
