@@ -1,0 +1,242 @@
+[Home](../../Home.md) › [Story](../Story.md) › [Storylines](Storylines.md)
+
+# The Cosmic Landfill
+
+> **Planned, not built.** This storyline was designed and agreed with the owner on 7 December 2026. Nothing on this page is in the game yet. The GitHub issues that build it are the source of truth; as each one merges, move its part of this page out of **Planned / ideas** and into the sections above it, and cite the source files.
+
+**Summary (spoiler-free):** Dustin starts to notice that some things about the Plimpton Civic Playhouse do not add up. If the player lets him, he builds a theory. It is optional, it fits in one day, and it is his.
+
+| | |
+| --- | --- |
+| Whose | [Dustin](../Cast/Dustin.md) |
+| Also involves | [Kyle](../Cast/Kyle.md), [Lou](../Cast/Lou.md), [Ghost Light](../Cast/Ghost-Light.md), [Other Dustin](../Cast/Other-Dustin.md), [Marge](../Cast/Marge.md), HR, the dogs, a new character (the Narrator) |
+| Spans | Morning (the seed) → evening (the presentation) → after the show |
+| Notebook title | *THE THEORY* |
+| Thank-you | No: it is outside the five who can notice, and does not count toward *Seen* |
+| Sources | None yet. See **Planned / ideas**. |
+
+## How it starts
+
+*(Not built.)*
+
+## Beats
+
+*(Not built.)*
+
+## Branches and outcomes
+
+*(Not built.)*
+
+## Effects on other storylines
+
+*(Not built. When it is, summarise them in [Interactions](../Interactions.md).)*
+
+## Flags
+
+*(Not built. New save data goes under `save.story`; list it in [Story Flags](../Story-Flags.md).)*
+
+## Planned / ideas
+
+Everything below is the agreed design. It is all spoilers.
+
+<details>
+<summary>Spoiler: what it is, and what was decided</summary>
+
+Dustin builds a theory, over one day (or several, if the player takes longer), that the Playhouse is a discarded simulation falling into a black hole. Every piece of evidence is something the game already does. It ends when he presents the theory to Lou, in the words of a real message from the real Dustin, used verbatim with his permission:
+
+> True, THAT could have been written by AI. We could all be AI. This could all be a simulation in a world bending over the event horizon in a black hole and all of our crazy happening and crazy world events are just symptoms of the simulation being broken down as space time is stretched to the breaking point by forces beyond our comprehension. Because our creators didn't give us the context for it. It is beyond our programming. Our simulation is just a discarded version falling into the cosmic landfill.
+>
+> OOOOORRRRRR, you are a bit of a lying liar that over commits to the bit.
+
+Decisions, settled by the owner:
+
+| | |
+| --- | --- |
+| **The quote** | Verbatim, as Dustin's own lines at the climax. No credit line. |
+| **"You"** | The player. Dustin turns to the camera for the last line. |
+| **One day** | The whole arc can be played in a single day, from a seed offered on day 1. Evidence that needs a reload or a repeated day is a bonus. Progress carries over for players who take longer. |
+| ***Seen*** | Finishing the theory does not count toward it. |
+| **Optional** | It opens only when the player picks one reply. Never picked, it never exists. Its beats get no arrow at the top of the screen unless the player follows THE THEORY from the notebook. |
+| **The Narrator and the meme shots** | Recognisable types with original lines. No real person's name or likeness, no existing show's name or music, no text from the meme. |
+| **After the show** | A fade to grey and an old-TV frame, the Narrator on stage, Dustin in shot behind him, a studio camera's feedback on the drop, then black. |
+
+</details>
+
+<details>
+<summary>Spoiler: the seed</summary>
+
+- **Day 1:** a new Kyle morning line, *"Dustin! I asked the computer to write my cue sheet and it wrote me a poem about fog."*, has the reply **"True. That could have been written by AI."** Kyle: "Are WE AI? Dustin. Am I AI? Can I be the good one?"
+- **Day 2 on:** the same reply is also offered on Kyle's line *"Have I asked you this already? It feels asked."* (see [The Loop](../The-Loop.md)).
+- **Either way:** the notebook gets a page, **THE THEORY**, with one line: *"Kyle's poem rhymed. Kyle cannot rhyme."* (on a repeated day: *"Kyle's question had been asked. Kyle had not asked it."*).
+- **Second door:** after a page reload, examining a publisher rat whose spelling differs from the last load opens the same page: "That rat was spelled differently this morning. Differently wrong."
+- **Dropping it:** "Forget the theory." to Lou closes it for the day ("Good. It was making the ice nervous."). It comes back only if the player reopens the notebook page.
+
+</details>
+
+<details>
+<summary>Spoiler: the four stages and the evidence</summary>
+
+| Stage | Opens at | Paced for | Notebook header | What changes |
+| --- | --- | --- | --- | --- |
+| 1. Noticing | The seed | Morning | "Something is off. Besides everything." | A few new sighs; the theory board goes up with one sheet |
+| 2. Investigating | 2 pieces of evidence | Morning into afternoon | "Load-in: reality." | The town comments (the AI brief); a to-do line: *Verify reality. Owner: Dustin. Due: before places.* |
+| 3. Escalating | 4 pieces | Afternoon | "It is worse than a simulation. It is a discarded one." | The build-server email; HR's new slide; same-day glitches |
+| 4. The Theory | 6 pieces | Evening, before places | "Ready to present." | The presentation can be started |
+
+"Paced for" is a target for tuning. Nothing is locked to an act.
+
+| # | Evidence | How it is found | One day? | Notebook line |
+| --- | --- | --- | --- | --- |
+| 1 | The doors | Hit your head on 3 doorframes after the seed | Yes | "Every door is one inch shorter than me. That is not physics. That is a decision." |
+| 2 | Kyle and walls | Kyle turns up behind Dustin through a wall | Yes | "Kyle went through a wall. Not round it. Through." |
+| 3 | The subtitles | Wake up from a meltdown | Yes | "I read the subtitles. I am not supposed to be able to read the subtitles." |
+| 4 | The hills | Look at the far hills from the roof | Yes | "The hills are painted. They are painted on a ring." |
+| 5 | The mirror | Use the dressing-room mirror, or third person | Yes | "There is less of me from the back." |
+| 6 | The script | AI lines on: an improvised line. Off: hear the same written line twice | Yes | "Somebody is writing this live." / "Somebody wrote this once and is reusing it." |
+| 7 | The dogs | Ask a dog about it | Yes | "The small one says the mailman made everything. The small one has thought about this more than I have." |
+| 8 | The taxi | Get hit by it, or watch it drive off the end of Main Street and come back | Yes | "The only car in town has been circling since nine. Nobody has ever got out." |
+| 9 | The marquee (stage 3) | Go into the theatre and come back out: the headliner's name has changed | Yes | "She was Lyza Minestrone when I went in. She is Lyza Tagliatelli now. Nobody finds this interesting." |
+| 10 | The build-server email (stage 3) | Read it | Yes | "The building has been deprecated. No action is possible." |
+| 11 | Page 95 (stage 3) | Read Marge's report to the end | Yes | "Marge's report has a page 95. There has never been a page 95." |
+| 12 | The rat's spelling | Examine a publisher rat after a reload | Bonus | "The rats are spelled differently every time I look away." |
+| 13 | The truck | Walk to the loading dock on a repeated day | Bonus | "It is the same truck. It has the same dent. The dent is in the same mood." |
+
+Eleven can be found in one day and six are needed, so no single beat is required and a player with AI lines off can finish it.
+
+</details>
+
+<details>
+<summary>Spoiler: the theory board</summary>
+
+A scenic flat on casters in Dustin's office, opposite the email monitor.
+
+- **Seed:** one sheet, pinned dead centre: *"WHY DID KYLE'S POEM RHYME"*.
+- **Each piece of evidence** adds a sheet, painted on a 64-pixel canvas like every other texture: a rat poster with three spellings crossed out, a marquee photo, a tape measure reading 6'4", a printout of the build-server email, page 95.
+- **From stage 2,** red string runs between the sheets, more at each stage. By stage 4 it is a mess of string with one sheet in the middle reading *"KYLE???"*.
+- **Using it** has Dustin read out the newest line. Kyle, in the office, stands in front of it: "Am I the string?"
+- **HR,** presenting in the office: "We'll come back to the wall." With the pack in the office, a dog sleeps under it.
+- **After an ending** it stays up, with one sheet added for the conclusion (*"THE BIT"*, or *"LANDFILL"*).
+
+</details>
+
+<details>
+<summary>Spoiler: what carries it (email, HR, the meeting, the show, people, the improviser)</summary>
+
+**Email**
+
+- **The build-server email (stage 3):** from `noreply@build-server`, subject *"Build {version} deprecated: scheduled for archive"*, with the real build string from the pause screen. "This version is no longer supported. It has been moved to /archive/discarded/. No action is required. No action is possible."
+- **Other Dustin replies YES:** left to its fuse, he answers it: "YES!! Love this. Archive away!"
+- **Compose (stage 3 on):** *"Re: the universe"*, to Marge. She replies: "Logged. Please bring it to the production meeting as an agenda item."
+
+**HR:** a new slide from stage 3, *"Existential Concerns in the Workplace."* Its quiz: "You suspect reality is a simulation. Do you: 1) tell the cast, 2) tell the dogs, 3) fill in form EX-1." The right answer is 3. "Simulation or not, the dress code applies."
+
+**The production meeting:** if Marge's reply was answered, the meeting gains an item and Dustin gets a line at the table: "Item eight. Dustin: the universe." One sentence, then Marge: "Thank you. Parking." It costs him no patience.
+
+**The show:** on the night of the presentation, Marge calls a seventeenth cue that does not exist. Press GO and the stage renders in wireframe for one second. "That one was not in the book. Good GO, though." The show report: "Cue 17: not a cue. Ran clean."
+
+**Marge's report:** from stage 3, page 94 is followed by a page 95, blank except for "See page 96." There is no page 96.
+
+| Who | Part | Sample line |
+| --- | --- | --- |
+| Kyle | Enthusiast who ruins it | "If we're a simulation, can I respawn? Asking for the fog machine." |
+| Lou | The only one who hears it all | "Everybody at this bar thinks the world's a simulation by the third one. You've had none." |
+| Ghost light | The rival explanation: it is a theatre | "A world built by people, lit for two hours, struck at nine. You have just described a set." |
+| Other Dustin | Approves the archive | "Someone said I'm the main character! I think it was a computer!" |
+| Marge | Logs it | "The universe has been minuted." |
+| The headliner | Unbothered | "Darling, every casino is a simulation. That's the décor." |
+| The dogs | Their own theology | "The mailman made everything. Then he left. He comes back every day to check." |
+
+**The improviser** (new `BRIEF` entries):
+
+- stage 2 on, `others`: "Dustin has been telling people the world might be a simulation. You think it is a phase."
+- stage 2 on, `kyle`: "Dustin thinks the world is a simulation. You think this is the coolest thing that has ever happened and want to be the main character."
+- every stage, everybody: "Never say you are an AI or a computer program. Never confirm or deny the theory."
+
+**Small touches:** a loading tip ("TIP: If reality seems thin, that is the draw distance."); from stage 3 a new place to wake after a meltdown, under the stage, by a monitor reading `NO SIGNAL` ("Lou says he was only gone a frame."); new sighs ("Hhhhhh. Rendered." "Twenty more years till retirement. If this build lasts.").
+
+</details>
+
+<details>
+<summary>Spoiler: the presentation (the climax)</summary>
+
+At stage 4, in any act: "Lou. I need to present something." at The Dead Mic.
+
+1. **The board comes too.** Dustin wheels the theory board in through the door. It scrapes the frame; he ducks; the board does not. Lou: "You brought a wall."
+2. **Panel one, the theory.** A fixed camera over Lou's shoulder: Lou's back in the near right of the frame, Dustin in front of the board, one arm flung wide at the string, the other pointing low, a Sharpie in his mouth. The quote begins, verbatim, one sentence to a subtitle. Each sentence costs Dustin patience, like any stupid line he hears.
+3. **Panel two, the event horizon.** On "beyond our programming" the camera cuts close: both hands on his head, Sharpie still in his mouth. All through, the bar is pulled toward a point behind the jukebox (the meltdown's effects, slowed down and aimed). By "the cosmic landfill" the meter is nearly full.
+4. **The choice.** Two replies:
+    - **"OOOOORRRRRR..."** finishes the quote. The camera swings to third person, Dustin turns to face it: *"OOOOORRRRRR, you are a bit of a lying liar that over commits to the bit."* The room snaps back. The meter empties. Lou: "I'll get you the usual."
+    - **"...That's it. That's the theory."** He stops. The room stays slightly stretched for the rest of the day. Lou: "Huh."
+5. **Another venue.** With the ghost light on its mark, he can present to it on the empty stage. It hears him out and gives its own answer.
+
+</details>
+
+<details>
+<summary>Spoiler: the endings</summary>
+
+Each adds high-priority ending cards and a hidden achievement, on top of the day's ordinary ending. See [Endings](../Endings.md).
+
+| Ending | How | Cards (shortened) | Achievement |
+| --- | --- | --- | --- |
+| **The Bit** | Finish the quote | "Dustin presented the theory at The Dead Mic. Then he turned and looked straight at you." / the last line, verbatim / "Lou poured the usual. The universe held. Strike is at 9 AM." | *Over Commits To The Bit* |
+| **Cosmic Landfill** | Stop before the last line | "Dustin explained the universe to Lou. Lou said 'Huh.'" / "The building is falling into a black hole at the speed of a production meeting. The show opened anyway." | *Event Horizon* |
+| **Cosmic Landfill, approved** | As above, and Other Dustin said YES to the archive | adds "The universe was archived at 11:14 PM. Other Dustin approved it. He got flowers." | (the same) |
+| **Struck at Nine** | Present to the ghost light | "The ghost light heard the whole theory. Then it said: 'Somebody built it, somebody lit it, and at nine they strike it. That is a set. It was still worth doing.'" | *The Set Remembers* |
+
+Afterwards the loop goes on. THE THEORY keeps its evidence and gains a last line ("Conclusion: the bit."). The ghost light's first line the next day reflects it: after *The Bit*, "You looked at someone who was not there. I do that too." All three can be collected on separate days.
+
+</details>
+
+<details>
+<summary>Spoiler: after the show (the Narrator)</summary>
+
+On the night one of these endings is reached, once, in place of Marge's show report:
+
+1. **The bows.** The last cue runs as usual. The blackout does not come.
+2. **The colour goes,** the reverse of a film that opens a door from sepia into colour. It drains from the edges of the frame in, over about eight seconds, one family of hues at a time: blues and greens, then reds, and last the warm amber of the stage light on the actors, which holds for a beat alone. The 5-bit dither stays on, so the grey is the cartridge's own.
+3. **The frame becomes an old television.** While the colour drains, the full-screen picture closes in to a 4:3 box, cropped rather than squashed. The corners round off and the edges bow outward like a tube face; a thin bezel, dark corners and a faint glare come in with it.
+4. **The camera leaves Dustin.** The view lifts out of his eyes at the stage manager's desk, pulls back and turns, so that he is in the frame, headset on, facing the stage.
+5. **The Narrator enters** from the side of the stage: a 1960s television host in a dark narrow suit and thin tie, a cigarette between two fingers. He walks into the light where the actors were and turns to camera. Dustin stays in shot behind him.
+6. **The drop flies in** behind them. A period studio camera on a tripod stands at the front of the house, operator behind it, tally light on, in shot throughout. It is pointed at the drop, and the drop shows its feed: real video feedback, a spiral tunnel of the Narrator inside the Narrator, with scanlines and tube persistence.
+7. **The monologue,** to camera. Dustin looks at the camera once, on "over commits to the bit".
+8. **The glance.** The Narrator glances back at the drop, and each copy of him in the feed glances back a frame later than the one in front of it.
+9. **Black.** Then the credit card.
+
+First draft of the monologue (original text):
+
+> Consider one Dustin. Technical director. Six foot five, in a world built to six foot four. A man who has lived the same opening night some number of times, and on this one, noticed. He went looking for the edge of the world and found it painted on a ring. He found the error messages, and read them. He built a board, ran string between the facts, and reached the only conclusion available to a reasonable man in an unreasonable building.
+>
+> Our Dustin believes he is in a simulation. He may be right. Or he may simply be a man who over commits to the bit.
+>
+> Either way, strike is at nine.
+
+The last paragraph changes with the ending: after *Cosmic Landfill*, "...and the archive runs at midnight. Either way, strike is at nine."; after *Struck at Nine*, "Every set is a world somebody built and somebody strikes. This one was well lit."
+
+The next day Marge mentions it: "Someone else was on my stage after the bows. He smoked. It is in the report."
+
+</details>
+
+<details>
+<summary>Spoiler: tone rules</summary>
+
+1. **Dustin stays Dustin.** Dry, tired, precise. He is not frightened; he is annoyed that reality was built to the wrong spec. "Somebody signed off on this."
+2. **The town does not care.** Kyle is thrilled, Marge minutes it, HR has a form, the headliner thinks it is décor.
+3. **Municipal, not cosmic.** Archives, deprecation notices, trash pickup. "We're not in the landfill. We're in recycling. Kyle put us in the wrong bin."
+4. **The release valve is always there.** The last line is a choice at the climax, never hidden behind extra work. The theory costs patience; the bit gives it all back.
+5. **No real fake errors.** Glitches stay plainly inside the game and never imitate a browser crash or a real error dialog: a fake crash would send players to the FEEDBACK form, which files real issues.
+6. **Nobody dies, nothing ends.** No countdown that deletes anything, no save wipe as a joke. Strike is at 9 AM.
+7. **The improviser never settles it.**
+
+</details>
+
+## Open questions
+
+- Where the studio camera stands: close to the Narrator (large in shot, the tunnel swirls off to one side) or further back (a rounder spiral, a smaller camera). To tune when it is built.
+
+</content>
+
+<!-- backlinks:start -->
+## Linked from
+
+- [Storylines](Storylines.md)
+<!-- backlinks:end -->

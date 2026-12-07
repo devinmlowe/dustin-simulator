@@ -100,6 +100,7 @@ See [Save Data](../Mechanics/Save-Data.md).
 - [Story Engine](../Mechanics/Story-Engine.md)
 - [Storylines](Storylines/Storylines.md)
 - [The Casino](Storylines/The-Casino.md)
+- [The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md)
 - [The Dog Situation](Storylines/The-Dog-Situation.md)
 - [The HR File](Storylines/The-HR-File.md)
 - [The Production Meeting](Storylines/The-Production-Meeting.md)
