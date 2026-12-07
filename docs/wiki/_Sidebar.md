@@ -50,6 +50,7 @@
 - [Save Data](Mechanics/Save-Data.md)
 - [Build CI and Releases](Mechanics/Build-CI-and-Releases.md)
 - [Smoke Tests](Mechanics/Smoke-Tests.md)
+- [Issue Pipeline](Mechanics/Issue-Pipeline.md)
 - [Design Notes](Mechanics/Design-Notes/Design-Notes.md)
   - [Email and HR](Mechanics/Design-Notes/Email-and-HR.md)
 
