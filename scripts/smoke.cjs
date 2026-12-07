@@ -480,6 +480,8 @@ async function begin(page, { E, until, gsleep, calm, tp }) {
 }
 
 async function first(browser) {
+  // --section can start at a part of this group, each with a page of its own
+  if (skipping('boot + title')) return skipping('keyboard look') ? comfort(browser) : keyboardLook(browser);
   const page = await open(browser);
   const { shot, E, until, gsleep, walkUntil, calm, tp, pos, mode, stats, task, day, marks, talkTo, line } = kit(page);
 
@@ -1175,6 +1177,87 @@ async function first(browser) {
   check(await W(() => { const g = window.__dustin, h = g.save.hr; return g.save.wanted === 0 && h.record === 0 && h.writeups === 0 && h.today === 0 && g.wanted.floor === 0 && g.wanted.coffee === 0; }), 'a new day: a clean file, no record, no floor, and the coffee back');
   await calm();
   await page.context().close();
+  await keyboardLook(browser);
+}
+
+// A player with a keyboard and nothing else: started with Enter, and no pointer lock, so the view turns only by the
+// look keys (J L turn, I K look up and down). A browser context of its own, so the click-to-start pointer-lock check
+// and the first page's save are left as they were. Letting go of a lock the browser granted pauses the game and the
+// next key press would take it again, so this page's browser does not hand one over at all.
+async function keyboardLook(browser) {
+  section('keyboard look');
+  const noLock = (page) => page.addInitScript(() => { Element.prototype.requestPointerLock = function () { return Promise.reject(new Error('no pointer here')); }; });
+  const page = await open(browser, { route: noLock });
+  try {
+    const { E, until, gsleep, calm, tp } = kit(page);
+    await page.focus('#btn-start');
+    await page.keyboard.press('Enter');
+    check(await until(() => window.__dustin.mode === 'play'), 'Enter on START starts the day, keyboard alone');
+    await pace(E);
+    await calm();
+    check(await E(() => !document.pointerLockElement && !window.__dustin.player.input.locked && window.__dustin.mode === 'play'), 'and plays on with no pointer lock');
+    const view = () => E(() => { const p = window.__dustin.player; return { yaw: p.yaw, pitch: p.pitch, x: p.pos.x, z: p.pos.z }; });
+
+    // the arrows still walk: sideways, without turning him
+    await tp(0, 1.1, -10.5, Math.PI);
+    let v0 = await view();
+    await page.keyboard.down('ArrowRight');
+    const strafed = await until((x) => Math.abs(window.__dustin.player.pos.x - x) > 0.5, v0.x, 20000);
+    await page.keyboard.up('ArrowRight');
+    let v1 = await view();
+    check(strafed && Math.abs(v1.yaw - v0.yaw) < 1e-6, 'the right arrow walks sideways and does not turn the view', `moved ${(v1.x - v0.x).toFixed(2)}, turned ${(v1.yaw - v0.yaw).toFixed(3)}`);
+
+    // a sandbag on the stage floor behind him, at rest within reach
+    await tp(0, 1.1, -10.5, Math.PI);
+    await E(() => { const g = window.__dustin; g.props.spawn('sandbag', 0, 1.6, -11.6, { id: 'kbd-sandbag' }); });
+    check(await until(() => { const b = window.__dustin.props.list.find((x) => x.id === 'kbd-sandbag').body, l = b.linvel(); return Math.hypot(l.x, l.y, l.z) < 0.02 && b.translation().y < window.__dustin.player.pos.y + 1.2; }, null, 20000), 'a sandbag comes to rest behind him, below his eyes');
+    check(await E(() => !/sandbag/.test(document.querySelector('#prompt').textContent)), 'with his back to it, nothing offers to pick it up');
+
+    // J turns him round on the spot
+    v0 = await view();
+    await page.keyboard.down('KeyJ');
+    const turned = await until((y0) => window.__dustin.player.yaw - y0 >= Math.PI - 0.08, v0.yaw, 30000);
+    await page.keyboard.up('KeyJ');
+    v1 = await view();
+    check(turned && Math.abs(v1.yaw - v0.yaw - Math.PI) < 0.4 && Math.hypot(v1.x - v0.x, v1.z - v0.z) < 0.3, 'holding J turns him half way round, in place', `turned ${(v1.yaw - v0.yaw).toFixed(2)}, moved ${Math.hypot(v1.x - v0.x, v1.z - v0.z).toFixed(2)}`);
+
+    // K looks down until the prompt offers the sandbag
+    await page.keyboard.down('KeyK');
+    const offered = await until(() => window.__dustin.player.pitch < 0 && /Pick up sandbag/.test(document.querySelector('#prompt').textContent), null, 30000);
+    await page.keyboard.up('KeyK');
+    v1 = await view();
+    check(offered && v1.pitch < v0.pitch, 'holding K looks down until the prompt offers to pick it up', `pitch ${v1.pitch.toFixed(2)}`);
+    check(await until(() => /Pick up sandbag/.test(document.querySelector('#prompt').textContent), null, 5000), 'and the offer holds once the key is let go');
+    await page.keyboard.press('KeyE');
+    check(await until(() => { const h = window.__dustin.player.held; return !!h && h.id === 'kbd-sandbag'; }, null, 5000), 'E picks up that sandbag');
+
+    // I looks up again
+    v0 = await view();
+    await page.keyboard.down('KeyI');
+    const up = await until((p0) => window.__dustin.player.pitch > p0 + 0.3, v0.pitch, 20000);
+    await page.keyboard.up('KeyI');
+    check(up, 'holding I looks up');
+
+    // a held key turns as far in the same game time at 30 updates a second as at 60
+    const rate = await E(() => {
+      const p = window.__dustin.player, inp = p.input, d = inp.down, keep = [p.yaw, p.pitch, inp.lookX, inp.lookY];
+      const run = (hz) => {
+        p.yaw = 0; p.pitch = 0; inp.lookX = inp.lookY = 0;
+        d.turnR = d.lookU = true;
+        for (let i = 0; i < hz / 2; i++) p.look(1 / hz);
+        d.turnR = d.lookU = false;
+        return [p.yaw, p.pitch];
+      };
+      const r = [run(30), run(60)];
+      [p.yaw, p.pitch, inp.lookX, inp.lookY] = keep;
+      return r;
+    });
+    const [a, b] = rate;
+    check(a[0] < -0.5 && a[1] > 0.3 && a[1] < 1.4 && Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9, 'half a second of L and I turns the same at 30 and at 60 updates a second', JSON.stringify(rate.map((x) => x.map((n) => n.toFixed(4)))));
+    await gsleep(0.1);
+  } finally {
+    await page.context().close().catch(() => {});
+  }
   await comfort(browser);
 }
 
@@ -4096,7 +4179,7 @@ async function withASecondAttempt(names) {
 const GROUPS = { first, house, ending, others, strays: straysAndRaulk };
 // Where a group can begin besides its first section: a function that carries on the group from a section that
 // sets up the day it wants itself, so --section can leave out everything before it.
-const PARTS = { first: [comfort], house: [housePreReads], others: [presentation, theoryThread] };
+const PARTS = { first: [keyboardLook, comfort], house: [housePreReads], others: [presentation, theoryThread] };
 
 // --section="<name>": the sections are the section('...') calls in this file, in the order they are written, each
 // belonging to the group whose function (or part, above) it is written in. The run starts from the nearest place

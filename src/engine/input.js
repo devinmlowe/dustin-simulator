@@ -7,6 +7,8 @@ const KEYMAP = {
   KeyE: 'interact', KeyQ: 'sigh', KeyF: 'shove', KeyV: 'cam', Tab: 'tasks', KeyT: 'tasks', KeyM: 'tasks',
   Escape: 'pause', KeyP: 'pause', Digit1: 'opt1', Digit2: 'opt2', Digit3: 'opt3', Digit4: 'opt4',
   Enter: 'confirm', KeyR: 'drop',
+  // look without a pointer: J and L turn, I and K look up and down (the arrows walk, like W A S D)
+  KeyJ: 'turnL', KeyL: 'turnR', KeyI: 'lookU', KeyK: 'lookD',
 };
 
 export class Input {
