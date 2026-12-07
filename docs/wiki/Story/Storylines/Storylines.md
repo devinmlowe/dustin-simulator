@@ -31,9 +31,9 @@ The game calls these "threads", and the notebook tracks them.
 - [The Production Meeting](The-Production-Meeting.md): the afternoon meeting, and walking out of it
 - [The HR File](The-HR-File.md): Dustin's conduct, the presentation, and the escapes
 
-## Planned (not built yet)
+## Partly built
 
-- [The Cosmic Landfill](The-Cosmic-Landfill.md): Dustin has a theory
+- [The Cosmic Landfill](The-Cosmic-Landfill.md): Dustin has a theory. The presentation at The Dead Mic and its two endings are built (`src/game/theory.js`); the thread that leads to it is not yet
 
 ## Reference
 

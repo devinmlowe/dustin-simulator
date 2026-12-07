@@ -4,7 +4,7 @@
 
 **Spoiler-free:** Call places at Marge's desk (stage left) in the evening with 10 listed jobs done, and Dustin runs the show on headset (see [Games in the Game](../How-to-Play/Games-in-the-Game.md); from the second day he can go straight to the bows). Then the day ends in a run of cards about the day you had. A press moves to the next card. After the cards, Marge reads the show report in Dustin's office. Then the same day starts again: see [The Loop](The-Loop.md).
 
-Sources: `ENDING`, `showCard()`, `TIERS`, `THANKS`, `SEEN` and `REPORT` in `src/data/cast.js`; `callPlaces()`, `endingLines()`, `startEnding()` and `endEnding()` in `src/main.js`; `src/game/report.js`.
+Sources: `ENDING`, `showCard()`, `TIERS`, `THANKS`, `SEEN` and `REPORT` in `src/data/cast.js`; `OUTBOX` (`cards`) in `src/data/missions.js` and `outbox.cards()` in `src/game/outbox.js`; `callPlaces()`, `endingLines()`, `startEnding()` and `endEnding()` in `src/main.js`; `src/game/report.js`.
 
 ## How the cards are chosen
 
@@ -18,10 +18,10 @@ Sources: `ENDING`, `showCard()`, `TIERS`, `THANKS`, `SEEN` and `REPORT` in `src/
    - "The director thanked the cast, the board, the donors, his mother, and 'the spirit of theatre'."
    - "At the curtain call the director thanked 'our technical director, Dustin'. A short man in a headset stood up and waved. He got flowers."
    - If *Wrong Dustin* was done: "The flowers were delivered to Dustin's office by mistake. So that is something."
-3. **Competing cards**: of those that apply, the **4** with the highest priority, shown in the order they are written (on a tie, the one written first wins). Things that went wrong outrank things that went right, and how somebody's story came out outranks both. The theory's cards are written first, so on a day the theory was presented they are always among the four.
+3. **Competing cards**: of those that apply, the **4** with the highest priority, shown in the order they are written (on a tie, the one written first wins). Things that went wrong outrank things that went right, and how somebody's story came out outranks both. The theory's cards are written first, so on a day the theory was presented they are always among the four. The cards from email Dustin sent (`cards` in `OUTBOX`, `src/data/missions.js`) are written after all the others but the unread count, so they lose a tie.
 4. **The HR tier's cards**: see [The HR File](Storylines/The-HR-File.md). If he left his performance review by a renegade exit, a card about how he left follows them.
 5. **THANKS cards**, one for each person who said thank you today, in the order they said it.
-6. **The credit**: "DUSTIN SIMULATOR, a {publisher} production. Strike is at 9 AM." followed by the ending's name.
+6. **The credit**: "DUSTIN SIMULATOR, a {publisher} production, built with three.js and Rapier. Strike is at 9 AM." followed by the ending's name.
 
 </details>
 
@@ -40,20 +40,29 @@ Sources: `ENDING`, `showCard()`, `TIERS`, `THANKS`, `SEEN` and `REPORT` in `src/
 | 3 | "Kyle coiled every cable around his elbow. They are springs now. There are thirty-one." | cable job not done | — |
 | 3 | "Nobody put the ghost light out. Something in the dark had the stage to itself." | ghost job not done | [Three Small Things](Storylines/Three-Small-Things.md) |
 | 3 | "Three pigeons watched from the catwalk. One of them left a review." | pigeons job not done | — |
-| 3 | "A follow-up meeting has been scheduled about the meeting Dustin left…" | walked out of the meeting | [The Production Meeting](Storylines/The-Production-Meeting.md) |
+| 3 | "A follow-up meeting has been scheduled about the meeting Dustin left…" | `walkout`: walked out of the meeting, or left the meeting by email to its fuse (`meetMail = walk`) | [The Production Meeting](Storylines/The-Production-Meeting.md) |
 | 3 | "Dustin replied all. It has been printed and put up in the green room." | at least one Reply All today | [The Inbox](Storylines/The-Inbox.md) |
 | 3 | "{sender} wrote to the technical director and got an answer within the hour. The technical director was Other Dustin." | `odAnswered`: an ignored email ran out in the evening | [The Inbox](Storylines/The-Inbox.md) |
 | 3 | "Dustin reached inbox zero today. {n} of them were still burning." | `zero` is a number: he reached inbox zero with archived threads still burning | [The Inbox](Storylines/The-Inbox.md) |
+| 3 | "Kyle broke something while running an errand for Dustin. He has not said what…" | a favour asked of Kyle went `broke`, and its reply was left to the end of its fuse | [The Inbox](Storylines/The-Inbox.md) |
+| 3 | "Other Dustin attended the production meeting by email. He replied YES to all seven." | `meetMail = other` | [The Production Meeting](Storylines/The-Production-Meeting.md) |
+| 3 | "The production meeting is still going, by email. It is on reply two hundred and eleven." | `meetMail = snow` | [The Production Meeting](Storylines/The-Production-Meeting.md) |
+| 3 | "The set was redesigned at 7:15 PM. By Other Dustin…" / "The board halved the lighting budget, as agreed…" / "Other Dustin accepted a follow-up meeting for Dustin…" / "Nine hazers were delivered during the second act…" / "There was a parade. Nobody knows whose…" (one for each) | `odYes:{key} = card`: a YES from forwarding to Other Dustin happened (from Bartholomew, the board, Marge, Steve, or anybody else) | [The Inbox](Storylines/The-Inbox.md) |
+| 3 | "Somebody complained to HR about {name} today. Everybody knows who. Nobody has said." | `hrTold`: the one he named told everybody | [The Inbox](Storylines/The-Inbox.md) |
+| 3 | "HR held a mediation in Dustin's office. It was about the complaints. Dustin was the complaints." | `hrMediated`: a third complaint to HR in a day | [The Inbox](Storylines/The-Inbox.md) |
 | 2 | "Ms. {last} tipped the dealers. There were dealers. Deb had made them vests." | `casino = house` | [The Casino](Storylines/The-Casino.md) |
 | 2 | "The cast found the stage on the first try, having been thrown off it that afternoon." | actors job done | — |
 | 2 | "Dustin had fifteen seconds to himself today. He is still thinking about them." | break job done | — |
 | 2 | "Every errand was handled. Three more arrived during the bows." | every errand done | [Errand Catalogue](Storylines/Errand-Catalogue.md) |
 | 2 | "Four dogs live in the technical director's office now…" | pack done, dogs not invited | [The Dog Situation](Storylines/The-Dog-Situation.md) |
 | 2 | "Dustin reached inbox zero today. It lasted until he left the room." | `zero = true`: he reached inbox zero with nothing archived still burning | [The Inbox](Storylines/The-Inbox.md) |
-| 2 | "Dustin answered every email that needed an answer. Nobody noticed. That is how you know." | every email that wanted an answer and had arrived got a Reply | [The Inbox](Storylines/The-Inbox.md) |
+| 2 | "Dustin answered every email that needed an answer. Nobody noticed. That is how you know." | every email that wanted an answer and had arrived was answered: a Reply, its sender answered in person, or (the meeting by email) read to the end (`office.tally`) | [The Inbox](Storylines/The-Inbox.md) |
+| 2 | "Kyle ran an errand his way. It is done. Nobody can say how." | `kyleOut = way`: the latest favour asked of Kyle | [The Inbox](Storylines/The-Inbox.md) |
 | 1 | "Kyle coiled one cable correctly. He does not know which one." | cable job done | — |
 | 1 | "The ghost light stayed on all night. It had notes." | ghost job done | [Three Small Things](Storylines/Three-Small-Things.md) |
 | 1 | "Ms. {last} played to a full house and tipped the 'dealers' forty dollars each." | diva job done with no `casino` flag (only from saves older than the casino storyline) | [The Casino](Storylines/The-Casino.md) |
+| 1 | "Kyle ran an errand for Dustin today. He has printed the email. It is on his mom's fridge." | `kyleOut = fine`: the latest favour asked of Kyle | [The Inbox](Storylines/The-Inbox.md) |
+| 1 | "The production meeting happened by email. It was seven emails long. It could have been a meeting." | `meetMail = read` | [The Production Meeting](Storylines/The-Production-Meeting.md) |
 | 0 | "There are {n} unread emails." | always | [The Inbox](Storylines/The-Inbox.md) |
 
 </details>
@@ -118,6 +127,7 @@ Getting through the day earns *Fine.* (the achievement). See [Achievements](../H
 - [Patience and Meltdowns](../How-to-Play/Patience-and-Meltdowns.md)
 - [Story](Story.md)
 - [Story Open Questions](Story-Open-Questions.md)
+- [Story: lines, flags and ending cards](../Mechanics/Design-Notes/Email-and-HR-Story.md)
 - [Storylines](Storylines/Storylines.md)
 - [The Casino](Storylines/The-Casino.md)
 - [The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md)

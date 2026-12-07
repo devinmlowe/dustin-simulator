@@ -22,6 +22,7 @@ src/game/errands.js: how errands become available, advance and finish.
 <!-- backlinks:start -->
 ## Linked from
 
+- [Email System](Email-System.md)
 - [Errand Catalogue](../Story/Storylines/Errand-Catalogue.md)
 - [Errands and the Notebook](../How-to-Play/Errands-and-the-Notebook.md)
 - [Mechanics](Mechanics.md)

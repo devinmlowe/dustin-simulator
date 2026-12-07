@@ -24,7 +24,7 @@ The headliner calls him the pit boss. The board thinks he is the janitor. The do
 <details>
 <summary>Spoiler: how his day can end</summary>
 
-"Dustin was asked how it went." His answer depends on the HR file: "Fine." (meant), "Fine.", or nothing ("Nobody asked twice"). Only in the *Seen* ending does he say "Good." See [Endings](../Endings.md).
+"Dustin was asked how it went." His answer depends on the ending tier, which the day's HR record picks (not the file: see [The HR File](../Storylines/The-HR-File.md)), and a performance review can move: "Fine." (meant), "Fine.", or nothing ("Nobody asked twice"). Only in the *Seen* ending does he say "Good." See [Endings](../Endings.md).
 
 </details>
 

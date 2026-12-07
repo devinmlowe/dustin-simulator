@@ -22,6 +22,7 @@ What is kept in local storage and what a new day resets.
 ## Linked from
 
 - [Architecture](Architecture.md)
+- [HR File System](HR-File-System.md)
 - [Mechanics](Mechanics.md)
 - [Settings and AI Lines](../How-to-Play/Settings-and-AI-Lines.md)
 - [Story Flags](../Story/Story-Flags.md)

@@ -9,7 +9,7 @@ How a change gets from a branch to GitHub Pages and a release.
 ## Planned contents
 
 - npm run build and the single-file output
-- Required checks: test, agent-review, pr-title
+- Required checks: test, agent-review, pr-title, and the four smoke jobs (smoke (first), smoke (house), smoke (ending), smoke (others,strays))
 - Auto-merge and Pages deploy
 - Releases with git-cliff
 - Publishing this wiki from docs/wiki

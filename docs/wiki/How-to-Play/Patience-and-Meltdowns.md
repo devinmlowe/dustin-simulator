@@ -58,7 +58,7 @@ From the second day, everybody is a quarter more stupid, and their lines cost a 
 | A sip of coffee between lines in the production meeting | 12 (three sips; two on a day HR has written you up) |
 | A few emails | A few points |
 | Answering an email that wants an answer | 4 |
-| Replying all to one | 20. It also goes on your HR file, and stays. |
+| Replying all to one | 20. It also puts a mark on your HR file that stays until the act changes. |
 
 See [Talking to People](Talking-to-People.md) for Lou, Skye, the quiet places and the production meeting.
 
