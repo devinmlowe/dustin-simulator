@@ -75,6 +75,7 @@ The thank-yous from [What Kyle Did](Storylines/What-Kyle-Did.md), [To The End](S
 - [Story Engine](../Mechanics/Story-Engine.md)
 - [Story Flags](Story-Flags.md)
 - [The Casino](Storylines/The-Casino.md)
+- [The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md)
 - [The Day](The-Day.md)
 - [The Dog Situation](Storylines/The-Dog-Situation.md)
 - [The Quiet One](Storylines/The-Quiet-One.md)
