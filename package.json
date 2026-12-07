@@ -11,6 +11,7 @@
     "smoke": "node scripts/smoke.cjs",
     "smoke:fast": "node scripts/smoke.cjs --fast",
     "smoke:parallel": "node scripts/smoke.cjs --parallel",
+    "film": "node scripts/film.cjs",
     "wiki:links": "node scripts/wiki-links.mjs",
     "wiki:check": "node scripts/wiki-links.mjs --check",
     "changelog": "node scripts/changelog.mjs"

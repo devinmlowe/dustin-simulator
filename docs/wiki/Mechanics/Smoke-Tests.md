@@ -16,10 +16,12 @@ scripts/smoke.cjs: the end-to-end test of the built game.
 ## See also
 
 - [Build CI and Releases](Build-CI-and-Releases.md)
+- [Filming Cutscenes](Filming-Cutscenes.md): the same headless Chromium, filming a scene instead of checking it
 
 <!-- backlinks:start -->
 ## Linked from
 
 - [Build, CI and Releases](Build-CI-and-Releases.md)
+- [Filming Cutscenes](Filming-Cutscenes.md)
 - [Mechanics](Mechanics.md)
 <!-- backlinks:end -->

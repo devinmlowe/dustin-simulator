@@ -21,7 +21,7 @@
 <summary>Spoiler: how the presentation is reached</summary>
 
 - **Through Lou.** Once `save.story.theory.stage` is 4 or more, and the theory has not been presented today, Lou's replies include **"Lou. I need to present something."** Dustin says it and goes to get the board. Nothing in the game sets the stage yet: the thread that builds the theory is still to come.
-- **Through the hook.** `G.hooks.theory.present()` starts the scene from anywhere (not during a meltdown, the show or a minigame): for the smoke run, and for filming it. Nothing is locked; the player simply has not been told.
+- **Through the hook.** `G.hooks.theory.present()` starts the scene from anywhere (not during a meltdown, the show or a minigame): for the smoke run, and for filming it (`npm run film`: [Filming Cutscenes](../../Mechanics/Filming-Cutscenes.md)). Nothing is locked; the player simply has not been told.
 
 </details>
 
