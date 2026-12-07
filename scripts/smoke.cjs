@@ -538,6 +538,7 @@ async function first(browser) {
   await page.fill('#fb-text', 'The ladder goes through the floor.');
   check(await E(() => document.querySelector('#fb-link').hidden && !document.querySelector('#fb-send').hidden), 'changing the words puts SEND back, so the link never carries an old draft');
   await page.check('input[name="fb-kind"][value="bug"]');
+  await shot('01c-feedback-typed');
   await page.click('#fb-send');
   await until(() => !!window.__dustin.ui.feedbackResult);
   const sent = await E(() => ({ via: window.__dustin.ui.feedbackResult.via, status: document.querySelector('#fb-status').textContent, text: document.querySelector('#fb-text').value }));
@@ -2700,12 +2701,16 @@ async function house(browser) {
   await E(() => (window.__dustin.actT = 1e6, window.__dustin.story.setAct(0))); await gsleep(0.3);
   const morn = await lit();
   await tp(4, 0.2, 31, Math.PI, 0.1); await gsleep(0.4); await shot('60-morning');
+  // (the README's views of Main Street: down the street from its east end, then back to where the section stood)
+  await tp(30, 0.2, 29, Math.PI / 2, 0.05); await gsleep(0.4); await shot('60b-street'); await tp(4, 0.2, 31, Math.PI, 0.1);
   await E(() => (window.__dustin.actT = 1e6, window.__dustin.story.setAct(1))); await gsleep(0.4);
   const noon = await lit();
   await shot('61-afternoon');
+  await tp(30, 0.2, 29, Math.PI / 2, 0.05); await gsleep(0.4); await shot('61b-street'); await tp(4, 0.2, 31, Math.PI, 0.1);
   await E(() => window.__dustin.story.setAct(2)); await gsleep(0.4);
   const dusk = await lit();
   await shot('62-evening');
+  await tp(30, 0.2, 29, Math.PI / 2, 0.05); await gsleep(0.4); await shot('62b-street'); await tp(4, 0.2, 31, Math.PI, 0.1);
   check(morn.act === 0 && noon.act === 1 && dusk.act === 2, 'the light follows the act', JSON.stringify([morn.act, noon.act, dusk.act]));
   check(noon.sum !== morn.sum && dusk.sum < morn.sum * 0.9 && dusk.sum === eve.sum, 'the town is lit again each time, and the same way for the same hour', JSON.stringify([morn.sum, noon.sum, dusk.sum, eve.sum]));
   check(noon.street.join() !== morn.street.join() && dusk.street[2] > dusk.street[0] && morn.street[0] > dusk.street[0], 'the street is brighter at two and blue at half past seven', JSON.stringify([morn.street, noon.street, dusk.street]));
@@ -3164,6 +3169,8 @@ async function ending(browser) {
     const rest = pic.filter((m) => m[0] !== hit[0]).every((m) => at(npc(m[0]), m[1], m[2], k === 'lights' ? 'still' : m[3]));
     return !!w && w.who === q.name && at(q, hit[1], hit[2], hit[3]) && rest;
   };
+  // (the README's pictures of the show: the first lit picture after a cue ran right, and the first reaction to one that ran wrong)
+  const showPics = { lit: false, wrong: false };
   const playShow = async ({ fakes = 0, early = 0 } = {}) => {
     let his = fakes;
     const toPress = [].concat(early || []);
@@ -3201,16 +3208,20 @@ async function ending(browser) {
       if (n && st.startsWith('go:')) {
         // (the wait ends on the picture, or on the show having moved on without it)
         await page.waitForFunction(([n, pic, there]) => { const s = window.__dustin.show; return !s.on || s.pic !== n || new Function('return ' + there)()([n, pic]); }, [n, pictures[n], castThere.toString()], { timeout: 20000 * SLOW }).catch(() => {});
-        if (await E(castThere, [n, pictures[n]])) seen.there.push(n);
-        else seen.missed.push(`${n}: ${await castNow()}`);
+        if (await E(castThere, [n, pictures[n]])) {
+          seen.there.push(n);
+          if (!showPics.lit && n >= 2) { showPics.lit = true; await gsleep(0.6); await shot('20d-show-lit'); }
+        } else seen.missed.push(`${n}: ${await castNow()}`);
       } else if (n) {
         seen.stayed.push([n, await E(() => window.__dustin.show.pic)]);
         const k = SHOWDATA.cues[n - 1].k, arg = [n, k, hitBy(k, pictures[picWas]), pictures[picWas]];
         // (the wait ends on the reaction, or on the show having moved on without it)
         await page.waitForFunction(([arg, was, reacted]) => { const s = window.__dustin.show; return !s.on || s.pic !== was || new Function('return ' + reacted)()(arg); }, [arg, picWas, castReacted.toString()], { timeout: 20000 * SLOW }).catch(() => {});
         const who = await E((n) => (window.__dustin.show.wrong.find((o) => o.n === n) || {}).who, n);
-        if (await E(castReacted, arg)) seen.reacted.push([n, k, arg[2][0], who]);
-        else seen.unmoved.push(`${n} (${k}, ${arg[2].join(' ')}; hit ${who}): ${await castNow()}`);
+        if (await E(castReacted, arg)) {
+          seen.reacted.push([n, k, arg[2][0], who]);
+          if (!showPics.wrong) { showPics.wrong = true; await shot('20e-show-wrong'); }
+        } else seen.unmoved.push(`${n} (${k}, ${arg[2].join(' ')}; hit ${who}): ${await castNow()}`);
       }
     }
     return { st: 'too many', ...seen };
