@@ -36,7 +36,7 @@ import {
   ACH, TASKS_FOR_ENDING, canCallPlaces, actCard, initRules, updateRules, addScore, addRage, achieve, completeTask, tasksDone, taskList, refreshTasks, dustinSays, sighAt,
   stupidity,
 } from './game/rules.js';
-import { begin as beginDialog, openReply, closeDialog, dialogOpen, startMeeting, updateMeeting, meetingSip, sendDivaToStage, divaGuardLine, divaTwirlLine } from './game/dialogue.js';
+import { begin as beginDialog, show as showDialog, openReply, closeDialog, dialogOpen, startMeeting, updateMeeting, meetingSip, sendDivaToStage, divaGuardLine, divaTwirlLine } from './game/dialogue.js';
 import { startMeltdown, updateMeltdown } from './game/meltdown.js';
 import { MapView } from './mapview.js';
 import { moodAt, lightAt, NOW, setTimeOfDay } from './world/light.js';
@@ -98,6 +98,7 @@ async function boot() {
   world = G.world = buildWorld(gfx.scene, phys, { markImg, brand: BRAND.name });
 
   input = G.input = new Input(canvas);
+  input.owner = (e) => ui.dialogKey(e); // an open conversation has Tab, Space and Enter on its buttons
   sound = G.sound = new Sound();
   voice = G.voice = new Voice(sound, ui.el.subs);
   G.ui = ui;
@@ -212,6 +213,7 @@ async function boot() {
   G.hooks.ending = startEnding; // the curtain call, whatever is or is not done: for the smoke run
   G.hooks.refreshTasks = refreshTasks;
   G.hooks.journal = () => errands.journal();
+  G.hooks.dialog = { show: showDialog, close: closeDialog }; // a round of a conversation, and its end: for the smoke run
 
   mini = new MiniHost(ui, sound);
   G.mini = mini;
@@ -411,7 +413,7 @@ function frame(now) {
     if (mode === 'play') handleInput(dt);
     updateMap(dt);
     if (mode !== 'play') {
-      for (let i = 0; i < 4; i++) if (input.pressed('opt' + (i + 1))) ui.dialogPick(i);
+      for (let i = 0; i < 9; i++) if (input.pressed('opt' + (i + 1))) ui.dialogPick(i); // only an option the box has now
       ui.setPrompt(null);
     }
     updateWorld(dt, true);

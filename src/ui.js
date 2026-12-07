@@ -1,4 +1,4 @@
-import { settings, saveSettings, save, BUILD, reduced, REDUCE } from './state.js';
+import { G, settings, saveSettings, save, BUILD, reduced, REDUCE } from './state.js';
 import { logoSvg } from './assets/logo.js';
 import { BRAND } from './assets/brand.js';
 import { LOADING_TIPS } from './data/cast.js';
@@ -200,6 +200,8 @@ export const ui = {
     const d = this.el.dialog;
     document.body.classList.toggle('talking', !!opts);
     if (!opts) {
+      // let go of the focus if it is still in the box, and only then: a control elsewhere keeps it
+      if (d.contains(document.activeElement)) document.activeElement.blur();
       d.hidden = true;
       this._dlg = null;
       return;
@@ -237,6 +239,41 @@ export const ui = {
       input.blur();
       this._dlg.onType(v);
     };
+    // a conversation: the keyboard starts on the first reply, unless the player is typing one of their own
+    const first = box.querySelector('button');
+    if (G.mode === 'dialogue' && first && !(document.activeElement === input && !form.hidden)) first.focus({ preventScroll: true });
+  },
+
+  /** What Tab can reach in the open box: the replies, then the reply field and its button when there is one. */
+  dialogStops() {
+    const d = this.el.dialog, form = d.querySelector('.dlg-input');
+    return [...d.querySelectorAll('.dlg-opts button'), ...(form.hidden ? [] : form.querySelectorAll('input, button'))];
+  },
+
+  /**
+   * A key pressed while a conversation is open (src/engine/input.js asks). True means the box has it and the game
+   * is to leave it alone: Tab and Shift+Tab move through the box and wrap round at either end, and Space or Enter
+   * press the focused button once, the browser's way.
+   */
+  dialogKey(e) {
+    const d = this.el.dialog;
+    if (!this._dlg || d.hidden || G.mode !== 'dialogue') return false;
+    if (e.code === 'Tab') {
+      const stops = this.dialogStops();
+      if (!stops.length) return false;
+      const at = stops.indexOf(document.activeElement);
+      const wrap = at < 0 ? (e.shiftKey ? stops.length - 1 : 0) : e.shiftKey && at === 0 ? stops.length - 1 : !e.shiftKey && at === stops.length - 1 ? 0 : -1;
+      if (wrap >= 0) {
+        e.preventDefault();
+        stops[wrap].focus({ preventScroll: true });
+      }
+      return true;
+    }
+    if (e.code === 'Space' || e.code === 'Enter') {
+      const f = document.activeElement;
+      return !!f && f.tagName === 'BUTTON' && d.contains(f);
+    }
+    return false;
   },
 
   /** The small line beside the name, changed while the box is open (a countdown). */
