@@ -39,6 +39,7 @@ export const settings = read(SETTINGS_KEY, {
   sens: 1,
   invertY: false,
   hires: false,
+  hrUntimed: false, // No time limit on HR quizzes (src/game/wanted.js)
   llmMode: 'auto', // auto | off  (auto = relay if configured, else own key, else written lines)
   llmKey: '',
   llmModel: '',

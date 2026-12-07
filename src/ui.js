@@ -310,6 +310,7 @@ export const ui = {
     bind('set-tts', 'tts', 'check');
     bind('set-invert', 'invertY', 'check');
     bind('set-hires', 'hires', 'check');
+    bind('set-hr-untimed', 'hrUntimed', 'check');
     // Reduce flashing and Reduce motion show what is in effect. Unticked or ticked, the box is then the player's
     // choice and is stored; until then it follows the system (src/state.js reduced()).
     const comfort = [['set-reduce-flash', 'flash'], ['set-reduce-motion', 'motion']].map(([id, k]) => [document.getElementById(id), k]);

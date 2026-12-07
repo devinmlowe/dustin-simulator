@@ -2,7 +2,9 @@ import { settings, clamp } from '../state.js';
 
 // Robot voices + subtitles. Speech uses the browser's built-in synthesizer when
 // it exists; otherwise characters make synthesized mumble noises. Game timing
-// never waits on the speech engine (it lies), only on an estimated duration.
+// never waits on the speech engine (it lies), only on an estimated duration. The
+// one exception, HR's pop quiz, holds its clock for `onEnd` and gives up on it
+// after a bound of its own (src/game/wanted.js).
 
 export class Voice {
   constructor(sound, subsEl) {
@@ -11,6 +13,7 @@ export class Voice {
     this.synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
     this.voices = [];
     this.blabs = [];
+    this.waiting = new Set(); // utterances somebody is waiting to hear the end of
     if (this.synth) {
       const load = () => {
         const all = this.synth.getVoices() || [];
@@ -31,13 +34,19 @@ export class Voice {
    * `cut` stops whoever is talking, so this line starts now. `onStart` is called
    * when the line is first heard: by the synthesizer if it says so, at once if
    * there is none. A caller that needs it must not wait on it for long.
+   * `onEnd(spoken)` is called once at most: with true when the synthesizer says
+   * the line has been said, with false when it was not said aloud (no voices,
+   * Robot voices off, quiet, mumbled) or the synthesizer gave up on it (an error,
+   * or cut off by `cut` or hush()). It may never come at all: a caller bounds its wait.
    * @returns {number} seconds the line is expected to take
    */
-  say({ who = '', text, pitch = 1, rate = 1, color = '#ffe14a', seed = 0, quiet = false, cut = false, onStart = null }) {
-    if (!text) return 0;
+  say({ who = '', text, pitch = 1, rate = 1, color = '#ffe14a', seed = 0, quiet = false, cut = false, onStart = null, onEnd = null }) {
+    let ended = false;
+    const end = (spoken) => { if (!ended && onEnd) { ended = true; onEnd(spoken); } };
+    if (!text) { end(false); return 0; }
     const dur = this.estimate(text, rate);
     this.subtitle(who, text, color, dur + 0.8);
-    if (quiet) { if (onStart) onStart(); return dur; }
+    if (quiet) { if (onStart) onStart(); end(false); return dur; }
 
     const canSpeak = settings.tts && this.synth && this.voices.length > 0;
     if (canSpeak) {
@@ -49,14 +58,24 @@ export class Voice {
         u.rate = clamp(rate, 0.5, 2);
         u.volume = clamp(settings.volume * 1.2, 0, 1);
         if (onStart) u.onstart = onStart;
+        if (onEnd) {
+          u.onend = () => end(true);
+          u.onerror = () => end(false);
+          this.waiting.add(u); // held until it ends: an utterance nobody holds can be collected before it says so
+          const done = () => this.waiting.delete(u);
+          u.addEventListener('end', done);
+          u.addEventListener('error', done);
+        }
         this.synth.speak(u);
       } catch {
         this.mumble(text, pitch, rate);
         if (onStart) onStart();
+        end(false);
       }
     } else {
       this.mumble(text, pitch, rate);
       if (onStart) onStart();
+      end(false);
     }
     return dur;
   }

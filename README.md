@@ -249,7 +249,11 @@ time of day, and what that person must not give away yet. The story's own scenes
   his head down for two minutes before calling places no longer changes anything. It is not on
   the screen. It is on the presentation's first slide, and on page 94 of Marge's report.
   The presentation fights back: his patience goes while it plays, faster on every slide, and
-  some slides end in a **pop quiz** (1-3, or a tap; about four seconds). The right answer is
+  some slides end in a **pop quiz** (1-3, or a tap; about four seconds, counted once HR has
+  finished asking: the clock stays full while she reads the question out, or, with the robot
+  voices off, for about as long as she would take to). An answer counts from the moment the
+  box is up. **No time limit on HR quizzes** in Settings takes the clock away altogether: the
+  question waits for an answer, and the box is kept through a new day. The right answer is
   always the most HR one. Get it right and the next slide goes easier; get it wrong, or say
   nothing, and there is one more slide. Melt down in front of HR and he is **written up**: the
   file is full, one mark of it stays for the rest of the day, HR takes one of his coffees out

@@ -211,6 +211,7 @@ async function boot() {
   G.hooks.now = () => ({ ...NOW });
   G.hooks.stupidity = stupidity;
   G.hooks.ending = startEnding; // the curtain call, whatever is or is not done: for the smoke run
+  G.hooks.newGamePlus = endEnding; // the morning after the credits, without them: for the smoke run
   G.hooks.refreshTasks = refreshTasks;
   G.hooks.journal = () => errands.journal();
   G.hooks.dialog = { show: showDialog, close: closeDialog }; // a round of a conversation, and its end: for the smoke run
