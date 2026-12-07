@@ -3766,8 +3766,8 @@ async function theoryThread(browser) {
   let t = await th();
   check(!t.open && !t.page && !t.board && t.stage === 0, 'on a first day there is no theory: no page and no board', JSON.stringify(t));
   // never opened, a meltdown writes nothing
-  await E(() => { window.__dustin.rage = 100; });
-  check(await until(() => window.__dustin.meltdown > 0, null, 10000), 'a meltdown, with the thread never opened');
+  // (the meter is held full until it pops: in a quiet room a slow frame drains it below the line first)
+  check(await until(() => { const g = window.__dustin; if (g.meltdown <= 0) g.rage = 100; return g.meltdown > 0; }, null, 10000), 'a meltdown, with the thread never opened');
   check(await until(() => window.__dustin.meltdown <= 0 && window.__dustin.mode === 'play', null, 60000), 'he wakes up');
   await gsleep(2.5);
   t = await th();
@@ -3817,8 +3817,7 @@ async function theoryThread(browser) {
   check(people.marge === 'The universe has been minuted.', 'at stage 2 people mention it, once each', people.marge);
   check(/main character/.test(people.kyle) && !/a phase/.test(people.kyle) && /a phase/.test(people.dir) && /Never say you are an AI/.test(people.dir), 'and the improviser is told about it, and never to settle it', JSON.stringify(people));
   // a meltdown
-  await E(() => { window.__dustin.rage = 100; });
-  check(await until(() => window.__dustin.meltdown > 0, null, 10000) && await until(() => window.__dustin.meltdown <= 0 && window.__dustin.mode === 'play', null, 60000), 'another meltdown');
+  check(await until(() => { const g = window.__dustin; if (g.meltdown <= 0) g.rage = 100; return g.meltdown > 0; }, null, 10000) && await until(() => window.__dustin.meltdown <= 0 && window.__dustin.mode === 'play', null, 60000), 'another meltdown');
   check(await until(() => (window.__dustin.save.story.theory.evidence || []).includes('subtitles'), null, 20000), 'and this time waking from it is evidence: the subtitles');
   // the taxi, watched as it turns at the end of Main Street
   await calm();
@@ -3840,7 +3839,9 @@ async function theoryThread(browser) {
   check(!dropped.wrote && !/hills/.test(dropped.ev) && !dropped.dog && !dropped.kyle && !/simulation|Never say you are an AI/.test(dropped.brief), 'a piece found now is not written down, and nobody mentions it', JSON.stringify(dropped));
   // picking the page in the notebook brings it back, and follows it
   await E(() => { const g = window.__dustin; g.showTasks = false; });
+  // M opens the map, and M again turns to the notebook: a key a frame, so each waits for the one before to land
   await page.keyboard.press('KeyM');
+  await until(() => window.__dustin.showTasks, null, 5000);
   await page.keyboard.press('KeyM');
   check(await until(() => window.__dustin.showTasks && window.__dustin.ui.mapTab === 'book', null, 5000), 'the notebook page');
   const book = await E(() => ({ page: [...document.querySelectorAll('#notes li.page')].map((l) => l.textContent).join(''), foot: document.getElementById('map-foot').textContent }));
