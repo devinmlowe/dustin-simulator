@@ -100,6 +100,8 @@ export class NPC {
 
   /** Speak. Returns the duration in seconds. */
   say(line, { quiet = false, stupid = true } = {}) {
+    // the presentation is a private showing: nobody but Lou is heard, or subtitled, over it
+    if (G.mode === 'theory' && this.id !== 'lou') return 0;
     const l = norm(line);
     const v = this.def.voice || {};
     const dur = this.ctx.voice.say({ who: this.name, text: l.t, pitch: v.pitch, rate: v.rate, seed: this.seed, color: this.color, quiet });

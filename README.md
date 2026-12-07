@@ -97,7 +97,7 @@ then no worse). The notebook carries over, and so does who has ever said thank y
 the only one who knows. When all five have said it, over however many days, the ending is a different one.
 
 Dustin has a theory of his own, about the Playhouse and what it is. When it is ready he can tell Lou he needs
-to present something, and wheel a theory board into The Dead Mic: two fixed shots, the theory one sentence at a
+to present something, and Kyle wheels a theory board into The Dead Mic for him: two fixed shots, the theory one sentence at a
 time, every sentence costing him patience while the bar is pulled, slowly, toward the corner behind the jukebox.
 At the end there are two replies and no timer: finish the quote, to the camera, or stop there. The day remembers
 which, in its ending cards and a hidden achievement. Nothing in the game builds the theory yet, so for now the
