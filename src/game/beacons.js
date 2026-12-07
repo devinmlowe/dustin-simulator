@@ -97,6 +97,7 @@ export class Beacons {
       b.task = game || f.id === 'smdesk' ? null : f.id;
     }
     for (const l of LADDERS) {
+      if (l.quiet) continue; // (the one under the stage is not marked: nothing points at it)
       const x = (l.r[0] + l.r[2]) / 2 + (l.out || 0), z = (l.r[1] + l.r[3]) / 2;
       // above Dustin's eye line at either end, so the arrow never sits in front of what he is looking at
       make('ladder', x, l.y0 + 2.9, z, true).ladder = { l, top: false };

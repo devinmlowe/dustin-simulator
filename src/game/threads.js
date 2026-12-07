@@ -140,6 +140,8 @@ export const threads = {
       this.page = 0;
       story.set('report', tier);
       G.errands.advance(e);
+      // THE THEORY, from stage 3: there is a page after the last page (src/game/evidence.js). It changes nothing here
+      G.after(2.8, () => G.evidence && G.evidence.page95());
     } else if (story.get('report')) {
       // again, later: the last page keeps up with the record
       const was = story.get('report');
@@ -150,6 +152,7 @@ export const threads = {
         G.after(2.5, () => G.ui.toast(M.revised[0], M.revised[1], 'lead'));
         if (s.st === 2) G.after(5, () => this.thanked('marge', 'Marge'));
       }
+      G.after(was === 'bad' && tier !== 'bad' ? 7.5 : 2.8, () => G.evidence && G.evidence.page95());
     } else {
       G.sound.sfx('blip');
       G.ui.toast(M.closed[0], M.closed[1]);

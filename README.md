@@ -112,6 +112,13 @@ it unless the player picks THE THEORY on the notebook page (E, or a tap), when t
 "Forget the theory." to Lou drops it for the day; picking the page again brings it back. The progress carries
 over from day to day (`src/game/evidence.js`, `THEORY_THREAD` in `src/data/cast.js`).
 
+From the third stage the Playhouse wears a little thin. The next time Dustin goes into the theatre and comes back
+out, the headliner on the marquee is somebody else, and so is she, for the rest of the day, and nobody finds this
+interesting (`src/game/rebill.js`). Marge's report, read to the end, has a page 95 after page 94: "See page 96."
+Both are evidence. A meltdown can wake him somewhere new, under the stage, in the dark, beside a monitor that says
+NO SIGNAL (there is a ladder up through a trap in the stage-right wing), and at the bar Lou says he was only gone
+a frame. Kyle, the first time he comes through a wall, asks if Dustin saw that.
+
 At the third stage the theory reaches the office. An email from `noreply@build-server` says the current build
 (the same string as on the pause screen) has been deprecated and archived: the one email that shows its body, and
 its coming up is a piece of evidence. Replied to, it does not read replies; replied all, Kyle wants to know if
@@ -130,10 +137,22 @@ which, in its ending cards and a hidden achievement, and the theory keeps it: a 
 on the board, and a word from the ghost light the next morning. `__dustin.hooks.theory.present()` starts the
 scene from the browser console, from anywhere (`src/game/theory.js`, `THEORY` in `src/data/cast.js`).
 
-On the night the theory reaches one of its endings, the show does not end in a blackout, once for each ending.
+There is another venue. With the ghost light on its mark, centre stage, Dustin can tell it he needs to present
+something, on the empty stage, in his own eyes: the same quote at the same cost, and no choice at the end. The
+light answers, very low and slow, and the meter empties over its last line. That is a third ending, with its own
+card, hidden achievement and conclusion (`__dustin.hooks.theory.ghost()` starts it, when the light is on its mark).
+
+On a night the theory was presented, Marge calls one more cue after the blackout, a seventeenth that is not in the
+book. On GO the stage is drawn in its lines for one second, pale green on the dark, with the HUD still up; it
+cannot be failed, it is a toast and a line in the report, and it stays out of the count, the score and *Go.*
+(`src/game/show.js`).
+
+On the night the theory reaches one of its endings, the show does not stay dark, once for each ending: after cue
+17 the bows come back lit, a little grey, with mannequins on the actors' marks and the host already standing among
+them, his back to the house (if the show was skipped, the bows simply stay lit).
 The colour drains out of the picture, the screen closes in to an old 4:3 television with round corners, and the
 camera leaves Dustin's eyes to find him at the desk. The show's red drop flies out, a studio camera is pushed in
-from behind the shot, and a host from an older kind of television walks on, turns to camera and closes the
+from behind the shot, and a host from an older kind of television walks on (or, among the mannequins, turns and walks down), turns to camera and closes the
 episode, while the drop that has flown in behind him shows that camera's own feed: real video feedback, a spiral
 of him inside himself, each copy a frame behind the one in front. As he talks the camera pushes in on Dustin and
 the host strolls over to him, until it is close on Dustin's face and he looks into the lens. Then black, as a

@@ -3,7 +3,7 @@ import { G, rand, pick, stat } from '../state.js';
 import { GRAVITY } from '../engine/phys.js';
 import { worldMats } from '../world/tex.js';
 import { NOW } from '../world/light.js';
-import { WAKE } from '../world/map.js';
+import { WAKE, WAKE_UNDER } from '../world/map.js';
 import { DUSTIN } from '../data/cast.js';
 import { achieve, addScore } from './rules.js';
 import { closeDialog } from './dialogue.js';
@@ -103,11 +103,16 @@ function endMeltdown() {
     G.flashOut = 1.4;
   }
   G.rage = 6;
-  const i = (Math.random() * WAKE.length) | 0;
-  const w = WAKE[i];
+  // from THE THEORY's stage 3 there is one more place, under the stage, and the bar's line is a little thinner
+  const thin = !!(G.evidence && G.evidence.thin());
+  const places = thin ? [...WAKE, WAKE_UNDER] : WAKE;
+  const i = G.wakeAt != null ? G.wakeAt : (Math.random() * places.length) | 0; // (the smoke run picks one)
+  G.wakeAt = null;
+  const w = places[i] || WAKE[0];
   G.player.gravScale = 1;
   G.player.teleport(w.x, w.y, w.z);
-  G.ui.wake('Dustin wakes up in ' + DUSTIN.wake[i]);
+  const said = w === WAKE_UNDER ? DUSTIN.wakeThin.under : thin && w.id === 'bar' ? DUSTIN.wakeThin.bar : DUSTIN.wake[i];
+  G.ui.wake('Dustin wakes up ' + (w === WAKE_UNDER ? '' : 'in ') + said);
   // THE THEORY: he read every word of that (src/game/evidence.js)
   G.after(2, () => { if (G.evidence) G.evidence.found('subtitles'); });
   for (const n of G.npcs) if (n.rag) n.rag.t = rand(0.5, 3);
