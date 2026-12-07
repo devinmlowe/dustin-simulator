@@ -959,7 +959,9 @@ function dayFacts() {
     done: (id) => errands.state(id).st === 2,
     inbox: save.inbox ?? 247,
     mail: office.tally(),
-    theory: story.theory.end || null, // 'bit' | 'landfill' | 'struck': how the presentation ended today  };
+    theory: story.theory.end || null, // 'bit' | 'landfill' | 'struck': how the presentation ended today
+    archived: !!story.theory.archived, // Other Dustin said YES to the build server today (missions.js: `build`)
+  };
 }
 
 /** The cards for today, as [text, seconds]: what happened, what HR thinks, who said thank you. */
