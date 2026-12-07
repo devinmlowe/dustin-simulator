@@ -18,12 +18,19 @@
 // and the notebook keep. Each end has its ending cards (ENDING in cast.js) and
 // a hidden achievement. G.hooks.theory.present() starts it from anywhere.
 //
+// The other venue: the ghost light, on its mark, on the empty stage
+// (presentGhost()). No board, no Lou, no camera tricks: the plain first-person
+// view, the lamp, the same quote at the same cost, to "the cosmic landfill",
+// and no choice. The light answers, very low and slow, and the meter empties
+// over its last line: `end` is 'struck' (Struck at Nine).
+//
 // The board is this file's too: it stands in Dustin's office from the moment
 // the theory is open (home()), with only what he has pinned to it (dress()),
 // and this scene borrows it.
 
 import * as THREE from 'three';
 import { G, rand, clamp, saveGame } from '../state.js';
+import { inRect } from '../world/map.js';
 import { THEORY } from '../data/cast.js';
 import { BRAND, makeBrand } from '../assets/brand.js';
 import { setLayer, poseHumanoid } from './models.js';
@@ -55,7 +62,10 @@ const PULL_AT = new THREE.Vector3(8.15, 1.15, 44.35);
 const PULL_MAX = 0.65, PULL_LEFT = 0.12; // at "the cosmic landfill", and what stays on the picture after "That's it."
 const RAGE_AT = 95; // where the meter is at "the cosmic landfill", whatever it was when he started
 const RAGE_MAX = 97; // and never past this, in the scene: it cannot set off a meltdown
+const GHOST_RATE = 0.5; // the ghost light's answer: very low, and slower than it usually is
 const W = 3.4, H = 2.4, FOOT = 0.35; // the flat, and how high its casters hold it
+const LAMP = { x: 0, z: -12 }; // the ghost light's mark, centre stage
+const STAGE = [-12, -20, 12, -6.5]; // what is cleared for it: the stage, wing to wing
 
 const _v = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
 
@@ -120,6 +130,16 @@ export const theory = {
     const s = this.state, lou = this.lou();
     return (s.stage || 0) >= 4 && !s.end && !s.dropped && !this.on && !!lou && !lou.rag;
   },
+  /** The ghost light can be told: the theory is ready, and the light is on its mark, centre stage, and not in his hand. */
+  ghostReady() {
+    const s = this.state;
+    if ((s.stage || 0) < 4 || s.end || s.dropped || this.on || !G.flags || !G.flags.ghostLit) return false;
+    const gl = this.light();
+    if (!gl || gl.held) return false;
+    const t = gl.body.translation();
+    return Math.hypot(t.x - LAMP.x, t.z - LAMP.z) < 2.6 && t.y > 0.9 && t.y < 3;
+  },
+  light() { return G.props && G.props.list.find((x) => x.id === 'ghostlight'); },
   lou() { return G.npcs.find((n) => n.id === 'lou'); },
   kyle() { return G.npcs.find((n) => n.id === 'kyle'); },
 
@@ -292,6 +312,86 @@ export const theory = {
     return true;
   },
 
+  /**
+   * The ghost light's venue. False if it cannot start now. Dustin stays where he is standing, and turns to the lamp;
+   * the camera is his own eyes.
+   */
+  presentGhost() {
+    if (this.on || G.meltdown > 0 || !['play', 'dialogue'].includes(G.mode) || !this.ghostReady()) return false;
+    closeDialog(false);
+    this.venue = 'ghost';
+    this.on = true;
+    this.t = 0; this.ev = []; this.line = -1; this.choosing = false; this.picked = null; this.shot = null; this.talk = 0; this.drain = null;
+    this.gaze = null;
+    this.wasThird = G.player.third;
+    G.player.setThird(false);
+    G.mode = 'theory';
+    document.body.classList.add('scene');
+    G.player.locked = true;
+    G.voice.hush();
+    G.ui.setPrompt(null);
+    if (G.showTasks && G.hooks.foldMap) G.hooks.foldMap();
+    const held = G.player.held;
+    if (held) { G.player.held = null; const p = G.player.pos; G.props.release(held, { x: p.x, y: p.y + 0.6, z: p.z }, { x: 0, y: 0, z: 0 }, false); }
+    const at = (t, fn) => this.ev.push({ t, fn });
+    const T = THEORY, A = T.ghost.answer;
+    let t = 1.2;
+    const rage0 = G.rage, n = T.quote.length, cost = Math.max(0.6, (RAGE_AT - rage0) / n);
+    T.quote.forEach((text, i) => {
+      at(t, () => {
+        this.line = i;
+        this.say(text);
+        addRage(Math.min(cost, Math.max(0, RAGE_MAX - G.rage)));
+        G.spike = 1;
+      });
+      t += G.voice.estimate(text, 0.9) + 0.35;
+    });
+    // and the light, very low and slow; the meter empties over its last line
+    t += 1.6;
+    A.forEach((text, i) => {
+      const d = G.voice.estimate(text, GHOST_RATE);
+      at(t, () => {
+        this.line = T.quote.length + i;
+        G.voice.say({ who: 'Ghost Light', text, pitch: 0.1, rate: GHOST_RATE, color: '#fff2b0', seed: 11 });
+        if (i === A.length - 1) this.drain = { from: G.rage, at: this.t, len: d };
+      });
+      t += d + 0.9;
+    });
+    at(t + 0.6, () => this.finish('struck'));
+    this.ev.sort((a, b) => a.t - b.t);
+    return true;
+  },
+
+  /** The ghost light's venue, a frame of it: his own eyes, on the lamp, and the stage kept empty. */
+  updateGhost(dt) {
+    const P = G.player, cam = G.gfx.camera, gl = this.light();
+    for (const n of G.npcs) {
+      if (n.gone || n.def.statue) continue;
+      const p = n.rag ? n.rag.bodies.torso.translation() : n.pos;
+      if (!inRect(STAGE, p.x, p.z) || p.y < 0.5) continue;
+      if (n.rag) n.getUp();
+      n.pos.set(rand(-4, 4), 0.05, rand(23, 26));
+      n.target = { x: n.pos.x, z: n.pos.z };
+      n.release(60);
+    }
+    for (const d of (G.dogs && G.dogs.list) || []) if (inRect(STAGE, d.pos.x, d.pos.z) && d.pos.y > 0.5) d.snapTo(rand(2, 6), rand(23, 26), 0.5);
+    // his own eyes, turning to the lamp and staying on it
+    P.eye(_v);
+    cam.position.copy(_v);
+    if (!this.gaze) this.gaze = _v.clone().add(P.forward(_b).multiplyScalar(3));
+    if (gl) {
+      const l = gl.body.translation();
+      this.gaze.lerp(_a.set(l.x, l.y + 0.55, l.z), Math.min(1, dt * 2.5));
+      P.yaw = Math.atan2(-(this.gaze.x - _v.x), -(this.gaze.z - _v.z)); // (a player's yaw looks along -z)
+    }
+    cam.lookAt(this.gaze);
+    if (this.drain) {
+      const k = clamp((this.t - this.drain.at) / this.drain.len, 0, 1);
+      G.rage = this.drain.from * (1 - k);
+    }
+    G.ui.setMeter(G.rage, false);
+  },
+
   /** Under the fade: everybody to their places. */
   setup() {
     const P = G.player, lou = this.lou();
@@ -426,6 +526,12 @@ export const theory = {
 
   update(dt) {
     if (!this.on) return;
+    if (this.venue === 'ghost') {
+      this.t += dt * this.pace;
+      while (this.ev.length && this.ev[0].t <= this.t) this.ev.shift().fn();
+      if (this.on) this.updateGhost(dt * this.pace);
+      return;
+    }
     this.clear();
     this.t += dt * this.pace; // (the smoke run turns it up)
     while (this.ev.length && this.ev[0].t <= this.t) this.ev.shift().fn();
@@ -532,7 +638,23 @@ export const theory = {
     s.ended = (s.ended || []).filter((x) => x !== end).concat(end);
     saveGame();
     this.dress();
-    achieve(end === 'bit' ? 'bit' : 'horizon');
+    achieve(end === 'bit' ? 'bit' : end === 'struck' ? 'struck' : 'horizon');
+    if (this.venue === 'ghost') {
+      // the board never left his office; he is where he was, and the meter is empty
+      this.venue = null;
+      this.on = false;
+      this.ev = [];
+      this.drain = null;
+      G.rage = 0;
+      const P = G.player;
+      P.pitch = 0;
+      P.setThird(this.wasThird);
+      P.locked = false;
+      G.mode = 'play';
+      document.body.classList.remove('scene');
+      G.input.requestLock();
+      return;
+    }
     this.on = false;
     this.choosing = false;
     this.swing = null; this.turn = null; this.wheel = null; this.walk = null;

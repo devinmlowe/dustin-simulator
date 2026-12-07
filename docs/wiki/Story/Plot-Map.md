@@ -174,7 +174,7 @@ flowchart TD
   P94 -->|"bad"| BAD["Card p4: 'The end was about him. It was fair.'"]:::card
   BAD -->|"the record improves, and he reads page 94 again"| REV["'Page 94 has been revised. In pen.'"]
   REV --> TELL
-  P95["Theory at stage 3: a page 95, 'See page 96.' (issue 198)"]:::planned
+  P95["Theory at stage 3: a page 95, 'See page 96.'"]
   RD -.-> P95
 ```
 
@@ -220,12 +220,12 @@ flowchart TD
   ASK2 --> ASK3["Ask 3, evening only: say good night"]
   ASK3 --> GT["Ghost light: THANK YOU"]:::thanks
   ON -.->|"may tell on Kyle"| KY["'The fog machine is purring.'"]
-  STRUCK["Theory at stage 4: present to the ghost light instead. 'Struck at nine.' (issue 198)"]:::planned
+  STRUCK["Theory at stage 4: present to the ghost light instead. 'Struck at nine.'"]
   JOB -.-> STRUCK
 
   NEXT{"The next morning, its first line: first match wins"}:::hub
   NEXT -->|"Seen ever had"| L1["'You can stop, you know. I will leave a light on.'"]
-  NEXT -->|"the theory ended yesterday"| L2["'You looked at someone who was not there.' or 'You told Lou the world was ending.'"]
+  NEXT -->|"the theory ended yesterday"| L2["'You looked at someone who was not there.', 'You told Lou the world was ending.' or 'You asked me what this was. I told you.'"]
   NEXT -->|"day 4 or later"| L3["'You have done this day n times.'"]
   NEXT -->|"good night said"| L4["'You said good night. Then it was morning.'"]
   NEXT -->|"a casino night"| L5["'Last time it was a casino.'"]
@@ -396,13 +396,12 @@ The bands: under 2 is **Professional**, 2 to under 5 is **Fine.**, 5 and over is
 ## The Cosmic Landfill
 
 <details>
-<summary>Spoiler: The Cosmic Landfill: built, in review, and planned</summary>
+<summary>Spoiler: The Cosmic Landfill: built, and in review</summary>
 
 From [The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md). This is the one storyline that is still being built:
 
-- **Built** (on `main`): the seed, THE THEORY in the notebook, the evidence and the four stages, the board, people's lines, the presentation at The Dead Mic and its two endings, and the Narrator after the show.
+- **Built** (on `main`): the seed, THE THEORY in the notebook, the evidence and the four stages, the board, people's lines, the presentation at The Dead Mic and its two endings, the Narrator after the show and its restaging, and the stage's part: the marquee, page 95, cue 17 and a third ending at the ghost light.
 - **Written, not merged** (orange): the office's part, in [pull request 231](https://github.com/devinmlowe/dustin-simulator/pull/231) (issue [197](https://github.com/devinmlowe/dustin-simulator/issues/197)).
-- **Planned** (grey): the stage's part, issue [198](https://github.com/devinmlowe/dustin-simulator/issues/198): the marquee, page 95, cue 17 and a third ending at the ghost light; and the restaged end of the show, issue [226](https://github.com/devinmlowe/dustin-simulator/issues/226).
 
 ```mermaid
 flowchart TD
@@ -433,8 +432,9 @@ flowchart TD
   BUILD -->|"ignored, or forwarded to Other Dustin"| ARCH["theory.archived"]:::pr
   S3 --> HRS["HR's existential slide"]:::pr
   S3 --> UNI["'Re: the universe' to Marge: an eighth meeting item"]:::pr
-  S3 --> MARQ["The marquee changes its headliner"]:::planned
-  S3 --> P95["Marge's report has a page 95"]:::planned
+  S3 --> MARQ["The marquee changes its headliner"]
+  S3 --> P95["Marge's report has a page 95"]
+  S3 -.-> UNDER["A meltdown can wake him under the stage: NO SIGNAL"]
   MARQ -.->|"more evidence"| EV
   P95 -.->|"more evidence"| EV
 
@@ -446,20 +446,19 @@ flowchart TD
   BIT --> BC["Three cards p4, written first, so always shown"]:::card
   LAND --> LC["Two cards p4, written first, so always shown"]:::card
   ARCH -.->|"on a landfill day"| ARC["One more card p4: 'The universe was archived at 11:14 PM.'"]:::pr
-  S4 --> GHOST{"With the ghost light on its mark: 'I need to present something.'"}:::planned
-  GHOST --> STRUCK["theory.end = struck: 'It was still worth doing.' The Set Remembers"]:::planned
-  STRUCK --> SC["Card p4: the ghost light heard the whole theory"]:::planned
+  S4 --> GHOST{"With the ghost light on its mark: 'I need to present something.'"}
+  GHOST --> STRUCK["theory.end = struck: 'It was still worth doing.' The Set Remembers"]
+  STRUCK --> SC["Card p4: the ghost light heard the whole theory"]:::card
 
   BC --> NIGHT
   LC --> NIGHT
   SC --> NIGHT
   NIGHT{"That night: has the Narrator followed this ending before?"}:::hub
-  NIGHT -->|"no"| C17["Cue 17: a wireframe second, mannequins on the bows"]:::planned
+  NIGHT -->|"no, and the show was run"| C17["Cue 17 after the blackout: a wireframe second, then the bows lit, a little grey, mannequins on the marks, the Narrator among them"]
   C17 --> NARR
-  NIGHT -->|"no"| NARR["The Narrator: the colour drains, an old television, a studio camera's feedback on the drop, the monologue to camera. Then black."]
-  NARR --> RESTAGE["Restaged: a seated house, the camera closes in on Dustin"]:::planned
+  NIGHT -->|"no, and the show was skipped"| NARR["The Narrator: the colour drains, an old television, a studio camera's feedback on the drop, the monologue to camera, the camera closes in on Dustin. Then black."]
   NARR --> CARDS["The ending cards. No show report: the next morning comes."]
-  NIGHT -->|"yes"| USUAL["The curtain call and Marge's report, as usual"]
+  NIGHT -->|"yes"| USUAL["Cue 17 (if the show was run), then black again. The curtain call and Marge's report, with cue 17's line"]
 
   CARDS --> AFTER["Next day: the stage and evidence carry over. The ghost light remembers the ending. Marge: 'Someone else was on my stage after the bows.' Lou can be asked again, for the other ending."]:::hub
   USUAL --> AFTER

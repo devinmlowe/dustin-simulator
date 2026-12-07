@@ -78,6 +78,7 @@ export const ACH = [
   { id: 'fleas', name: 'Lord Of The Fleas', sub: 'Be the adult in your own office.', hidden: true },
   { id: 'bit', name: 'Over Commits To The Bit', sub: 'Finish the quote.', hidden: true },
   { id: 'horizon', name: 'Event Horizon', sub: 'Stop at the cosmic landfill.', hidden: true },
+  { id: 'struck', name: 'The Set Remembers', sub: 'Present the theory to the ghost light.', hidden: true },
 ];
 
 export function addScore(n, why) {
@@ -263,7 +264,7 @@ export function initRules() {
     if (air > 3) addScore(Math.round(air * 10), `${npc.name}: ${air.toFixed(1)} m of air`);
   };
 
-  G.hooks.kylePop = () => { achieve('kyle'); if (G.evidence) G.evidence.found('kyle'); };
+  G.hooks.kylePop = () => { achieve('kyle'); if (G.evidence) G.evidence.kyleWall(); };
 }
 
 export function updateRules(dt) {

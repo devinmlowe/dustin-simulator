@@ -851,6 +851,11 @@ export const DUSTIN = {
     'the catwalk. A pigeon is judging him.',
     'the bar. Lou says he was only gone a minute.',
   ],
+  // from THE THEORY's stage 3 (src/game/meltdown.js): one more place to wake, and the bar's line, a little thinner
+  wakeThin: {
+    under: 'under the stage. In the dark. A monitor beside him says NO SIGNAL.',
+    bar: 'the bar. Lou says he was only gone a frame.',
+  },
 };
 
 // The Diva (not-so-secret boss) ------------------------------------------------
@@ -1046,6 +1051,7 @@ export const LOADING_TIPS = [
   'TIP: Glitches are features. Features are also glitches.',
   'TIP: Kyle can find you anywhere. Walls are a suggestion to Kyle.',
   'TIP: Pet the cat. The cat has never asked you a question.',
+  'TIP: If reality seems thin, that is the draw distance.',
 ];
 
 // ============================================================================
@@ -1529,6 +1535,7 @@ export const THREADS = {
       // the day after the theory was presented, ahead of everything but `stop`
       bit: 'You looked at someone who was not there. I do that too.',
       landfill: 'You told Lou the world was ending. Then it was morning.',
+      struck: 'You asked me what this was. I told you. Then it was morning.',
     },
     // the switch, when it has not asked, and when it has been seen to
     lights: { on: ['The work lights.', 'On. Nobody remembers turning them on.'], off: ['The work lights.', 'Off. Leave them.'] },
@@ -1727,6 +1734,15 @@ export const SHOW = {
   fogKilled: ['Fog off.', 'The front row can see each other again.'],
   lou: ['Row K, on the aisle.', 'One figure is still clapping.'],
   ghost: ['The blackout is not quite black.', 'Somebody left a light on.'],
+  // cue 17, on a night the theory was presented that day (src/game/show.js): after the blackout, one more, in the
+  // dark. It is not in the book: not one of the sixteen, not in the count, the score or Go. It cannot be failed.
+  c17: {
+    name: 'Cue 17',
+    standby: 'Standby cue seventeen.',
+    go: 'Cue seventeen. Go.',
+    after: 'That one was not in the book. Good GO, though.',
+    toast: { on: ['Cue 17.', 'Not a cue. Ran clean.'], late: ['Cue 17.', 'Not a cue. Ran late. It is in the report.'] },
+  },
   // with a full file, Pat From HR is in row A and writes down every cue that goes wrong
   pat: '(writes something down)',
   // from the second day, at the desk
@@ -1775,6 +1791,19 @@ export const THEORY = {
   usual: "I'll get you the usual.",
   huh: 'Huh.',
   poured: ['Lou pours the usual.', 'The universe held.'],
+  // the other venue: the ghost light, on its mark, on the empty stage. The same quote, to the end of it, and no choice;
+  // then the light's answer, very low and slow. The meter empties over its last line.
+  ghost: {
+    ask: 'I need to present something.',
+    // with its good night still to be said: both are on the light
+    role: 'On its mark', text: 'The ghost light is listening.', night: 'Good night.', later: 'Not now.',
+    answer: [
+      'A world built by people. Lit for two hours. Struck at nine.',
+      'You have just described a set.',
+      'Somebody built it. Somebody lit it. At nine they strike it.',
+      'It was still worth doing.',
+    ],
+  },
   // The board's sheets: [x, y, w, h] in metres from the middle of its foot, and a tilt. Which are pinned up is the
   // theory's (src/game/evidence.js): `ev`, the piece of evidence that puts it there; `stage`, the stage that does;
   // `end`, the ending. `seed` is the first, dead centre until KYLE??? (`middle`) takes the middle at stage 4, when
@@ -1799,6 +1828,8 @@ export const THEORY = {
     { id: 'taxi', ev: 'taxi', text: 'TAXI: NOBODY GETS OUT', x: 1.05, y: 0.28, w: 0.5, h: 0.26, paint: { bg: '#f0c419' } },
     { id: 'bit', end: 'bit', text: 'THE BIT', x: 1.3, y: 1.08, w: 0.5, h: 0.22, tilt: -0.05, paint: { bg: '#c41e1e', fg: '#fff3a0' } },
     { id: 'landfill', end: 'landfill', text: 'LANDFILL', x: -1.3, y: 0.2, w: 0.5, h: 0.26, tilt: 0.05, paint: { bg: '#101418', fg: '#e8e0c8' } },
+    { id: 'marquee', ev: 'marquee', text: 'WHICH LYZA', x: 1.38, y: 2.12, w: 0.42, h: 0.28, tilt: 0.06, paint: { bg: '#ffe9a8' } },
+    { id: 'struck', end: 'struck', text: 'A SET', x: -0.05, y: 0.14, w: 0.5, h: 0.22, tilt: -0.03, paint: { bg: '#1a1a1e', fg: '#fff2b0' } },
   ],
   // and the mess besides, sheet to sheet: [one, the other, the stage it is up from]
   string: [
@@ -1851,7 +1882,12 @@ export const THEORY_THREAD = {
     rat: 'The rats are spelled differently every time I look away.',
     truck: 'It is the same truck. It has the same dent. The dent is in the same mood.',
     build: 'The building has been deprecated. No action is possible.',
-  },
+    // stage 3's: the headliner's name on the marquee, changed while he was inside ({old}, {new}: her names), and a
+    // page of Marge's report that has never existed
+    marquee: 'She was {old} when I went in. She is {new} now. Nobody finds this interesting.',
+    page95: "Marge's report has a page 95. There has never been a page 95.",  },
+  // the page after page 94, from stage 3 (src/game/threads.js)
+  page95: ['Page 95.', 'See page 96.'],
   // the reply to any dog, while it is open
   dog: ['Is any of this real?', 'The mailman made everything. Then he left. He comes back every day to check.'],
   sighs: ['Hhhhhh. Rendered.', 'Twenty more years till retirement. If this build lasts.'],
@@ -1865,7 +1901,7 @@ export const THEORY_THREAD = {
   pick: { keys: 'E: follow THE THEORY.', touch: 'Tap THE THEORY to follow it.' },
   // at the top of the screen, while he follows it
   track: { more: '{n} of 6 pieces.', ready: 'Ready to present. Lou, at The Dead Mic.' },
-  conclusion: { bit: 'Conclusion: the bit.', landfill: 'Conclusion: landfill.' },
+  conclusion: { bit: 'Conclusion: the bit.', landfill: 'Conclusion: landfill.', struck: 'Conclusion: it is a theatre.' },
   // the board, in his office: E reads out the newest line
   board: 'The theory',
   people: {
@@ -1878,6 +1914,8 @@ export const THEORY_THREAD = {
   },
   // Kyle, in the office with the board up, once; and HR, presenting in front of it
   string: L('Am I the string?', 4, ['You are the reason for the string.', 'I KNEW it. I knew I was load-bearing.']),
+  // Kyle, the first time he comes through a wall while it is open
+  wall: L("Did you see that? I didn't.", 5),
   hr: "We'll come back to the wall.",
 };
 
@@ -1910,7 +1948,10 @@ export const NARRATOR = {
   last: {
     bit: 'Either way, strike is at nine.',
     landfill: 'And the archive runs at midnight. Either way, strike is at nine.',
+    struck: 'Strike is at nine.',
   },
+  // after Struck at Nine: in place of the two lines from "Our Dustin believes" to "since load-in." (the glance's and the next)
+  struck: 'Every set is a world somebody built and somebody strikes. This one was well lit.',
   marge: 'Someone else was on my stage after the bows. He smoked. It is in the report.',
 };
 
@@ -1958,6 +1999,8 @@ export const REPORT = {
     'You were missed. That is not in the report.',
   ],
   pat: 'I also took notes. Mine have slides.',
+  // on a night that had cue 17 (src/game/show.js)
+  c17: { on: 'Cue 17: not a cue. Ran clean.', late: 'Cue 17: not a cue. Ran late. It is in the report.' },
   dogs: 'The dogs are not in the report. They have asked to be.',
   close: 'That is the report. You have a copy. You will not read it. Good night, Dustin.',
 };
@@ -2040,7 +2083,7 @@ export const ENDING = {
     { t: 'The building is falling into a black hole\nat the speed of a production meeting.\nThe show opened anyway.', secs: 5, pri: 4, when: (d) => d.theory === 'landfill' },
     // and Other Dustin said YES to the build server's archive today (missions.js: `build`)
     { t: 'The universe was archived at 11:14 PM.\nOther Dustin approved it. He got flowers.', secs: 4.6, pri: 4, when: (d) => d.theory === 'landfill' && d.archived },
-    { t: `Ms. ${BILL.last} played to a full house\nand tipped the "dealers" forty dollars each.`, secs: 4.6, pri: 1, when: (d) => d.job('diva') && !d.flag('casino') },
+    { t: "The ghost light heard the whole theory. Then it said:\n'Somebody built it, somebody lit it, and at nine they strike it.\nThat is a set. It was still worth doing.'", secs: 6, pri: 4, when: (d) => d.theory === 'struck' },    { t: `Ms. ${BILL.last} played to a full house\nand tipped the "dealers" forty dollars each.`, secs: 4.6, pri: 1, when: (d) => d.job('diva') && !d.flag('casino') },
     { t: `The Plimpton Civic Playhouse was a casino for one night.\nIt lost four hundred dollars, which the board has called\n"our best opening in years".`, secs: 5.4, pri: 4, when: (d) => d.flag('casino') === 'house' },
     { t: `Ms. ${BILL.last} tipped the dealers. There were dealers.\nDeb had made them vests.`, secs: 4.4, pri: 2, when: (d) => d.flag('casino') === 'house' },
     { t: `Ms. ${BILL.last} sang to a full house, in a theatre.\nShe thanked the Sapphire Sands. Nobody corrected her.\nDustin had done enough of that.`, secs: 5.4, pri: 4, when: (d) => d.flag('casino') === 'theatre' },

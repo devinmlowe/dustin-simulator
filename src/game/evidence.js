@@ -15,9 +15,10 @@ import { dustinSays } from './rules.js';
 // reload, at a rat spelled differently from the last load's. Never picked,
 // none of it exists: no page, no lines, no board. Once it is open, things the
 // game already does are evidence, each written once, and it can be done in one
-// day: six pieces of the eleven make it ready to present. (One of them, the
-// build server's email, only arrives at stage 3: office.js writes it.)
-//
+// day: six pieces of the twelve make it ready to present. From stage 3 the
+// world thins a little: the marquee changes its headliner while he is inside
+// (src/game/rebill.js), Marge's report has a page 95 (src/game/threads.js), and
+// a meltdown can wake him under the stage (src/game/meltdown.js).//
 // No arrow and no marker, unless the player picks THE THEORY in the notebook
 // (E, or a tap, on the notebook page): then the top of the screen follows it,
 // to the nearest piece he has not found, or at stage 4 to Lou. "Forget the
@@ -30,21 +31,24 @@ import { dustinSays } from './rules.js';
 //   stage      1 to 4 (THEORY_THREAD.need)
 //   evidence   the pieces found, in order: ids of THEORY_THREAD.evidence
 //   script     'live' | 'reused': which of the script's lines he wrote
+//   marquee    [her name before, her name after]: for the marquee's line
 //   doors      doorframes hit since it opened (the third is evidence)
 //   brand      the publisher's spelling on the last load: a different one is the rat's
-//   ended      the endings the presentation has had (theory.js): the conclusion is the last
+//   ended      the endings the presentation has had (theory.js, at the bar or to the ghost light): the conclusion is the last
 //   dropped    today only: "Forget the theory."
 //   end        today only: how the presentation went (theory.js)
 //   archived   today only: Other Dustin said YES to the build server's archive (missions.js)
 //   hrSlide    1 once HR's slide has been in a presentation (wanted.deck): after that it comes by chance
 // Today's flags: kyleSeed (Kyle's poem has been offered), th:<id>
-// (one of the people has said theirs), kyleString, hrWall.
+// (one of the people has said theirs), kyleString, hrWall, kyleWall (he has
+// come through a wall: 'due', then said), rebilled (the marquee's new name).
 
 const OFFICE = [-20, -22, -12, -14];
 const DRESSING = [-20.5, -14.5, -11.5, -1.5]; // where the mirror is visible
 const MIRROR = { x: -19.4, y: 2.2, z: -8 };
 const ROOF = { x: 16, y: 5.6, z: -2.2 }; // where the far hills are best seen from
 const TRUCK = { x: 5, y: 3.2, z: -34.5 };
+const MARQUEE = { x: 0, y: 5.2, z: 22.4 }; // out front: from stage 3 it is evidence, once he has been in and out
 const HILLS = 2; // seconds, looking out from the roof
 const STAGE_AT = TT.need;
 
@@ -67,6 +71,8 @@ export const evidence = {
    */
   office() { return this.live() && (this.s.stage || 0) >= 3; },
 
+  /** Stage 3 or more, and live: the marquee, page 95, and somewhere new to wake up. */
+  thin() { return this.live() && (this.s.stage || 0) >= 3; },
   /** On load: what the publisher was called last time (the rat's second door), and the board where it belongs. */
   init(boot = true) {
     const s = this.s;
@@ -149,7 +155,23 @@ export const evidence = {
   /** The notebook line a piece of evidence wrote. */
   line(id) {
     const e = TT.evidence[id];
+    if (id === 'marquee') { const [a, b] = this.s.marquee || ['her', 'somebody else']; return e.replace('{old}', a).replace('{new}', b); }
     return typeof e === 'string' ? e : e[this.s.script || 'reused'];
+  },
+
+  /** Marge's report, read to the end (src/game/threads.js). From stage 3 it goes on to a page 95: true if it did. */
+  page95() {
+    if (!this.thin()) return false;
+    G.sound.sfx('blip');
+    G.ui.toast(TT.page95[0], TT.page95[1]);
+    G.after(2.5, () => this.found('page95'));
+    return true;
+  },
+
+  /** Kyle has come through a wall (src/game/rules.js): the first time, while it is open, he has something to say. */
+  kyleWall() {
+    if (this.live() && !story.has('kyleWall')) story.set('kyleWall', 'due');
+    this.found('kyle');
   },
 
   /** A doorframe. The third since it opened. */
@@ -236,6 +258,10 @@ export const evidence = {
       return TT.seed;
     }
     if (!this.live()) return null;
+    if (id === 'kyle' && story.get('kyleWall') === 'due') {
+      story.set('kyleWall', 'said');
+      return TT.wall;
+    }
     if (id === 'kyle' && theory.where === 'office' && !story.has('kyleString') && inRect(OFFICE, npc.pos.x, npc.pos.z)) {
       story.set('kyleString');
       return TT.string;
@@ -321,7 +347,7 @@ export const evidence = {
     return { title: TT.title, text: TT.track.more.replace('{n}', Math.min(n, 6)), target: this.nearest() };
   },
 
-  /** The nearest piece he has not found that is somewhere: a door, Kyle, the roof, the mirror, a dog, the taxi, the truck, a rat. */
+  /** The nearest piece he has not found that is somewhere: a door, Kyle, the roof, the mirror, a dog, the taxi, the truck, the marquee. */
   nearest() {
     const s = this.s, ev = s.evidence || [], p = G.player.pos, out = [];
     if (!ev.includes('doors')) for (const d of G.player.doors || []) if (Math.abs(d.y - p.y) < 2) out.push({ x: (d.x0 + d.x1) / 2, y: d.y + 2.4, z: (d.z0 + d.z1) / 2, label: 'DOOR' });
@@ -331,6 +357,7 @@ export const evidence = {
     if (!ev.includes('dogs') && G.dogs) for (const d of G.dogs.list) out.push({ x: d.pos.x, y: d.pos.y + d.height + 0.9, z: d.pos.z, label: '' });
     if (!ev.includes('taxi') && G.traffic) { const t = G.traffic.mesh.position; out.push({ x: t.x, y: 2.6, z: t.z, label: 'TAXI' }); }
     if (!ev.includes('truck') && save.endings > 0) out.push({ ...TRUCK, label: 'TRUCK' });
+    if (!ev.includes('marquee') && (s.stage || 0) >= 3) out.push({ ...MARQUEE, label: 'MARQUEE' });
     let best = null, bd = 1e9;
     for (const o of out) {
       const d = Math.hypot(o.x - p.x, o.z - p.z);
