@@ -166,7 +166,8 @@ async function film(browser, name, end) {
   if (!(await run(30, () => !!window.__dustin && window.__dustin.mode === 'title'))) throw new Error('the title screen never came up');
   await page.click('#btn-start');
   if (!(await run(30, () => window.__dustin.mode === 'play'))) throw new Error('the game never started');
-  await run(1);
+  // the morning's card and the day's first toasts go before the scene starts, so they are not in the film
+  await run(20, () => document.getElementById('wake').hidden && !document.getElementById('toasts').children.length);
   await E('G.rage = 0; G.save.wanted = 0; G.save.hr.record = 0; G.showTasks = false; for (const n of G.npcs) n.cool = 999;');
 
   // the mark: picture and sound both start here
