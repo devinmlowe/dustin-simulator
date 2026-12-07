@@ -20,13 +20,6 @@ function S() {
   return s;
 }
 
-/** The Cosmic Landfill: how far the theory has got (it carries over), and how it ended today (src/game/theory.js). */
-function T() {
-  const s = S();
-  if (!s.theory) s.theory = { stage: 0, end: null };
-  return s.theory;
-}
-
 export const story = {
   get act() { return S().act; },
   /** The day moves on. Anything that changes with the time of day listens on G.hooks.act. */
@@ -78,8 +71,8 @@ export const story = {
   /** That ending has been had. The day goes on repeating; the ordinary endings come back. */
   seenDone() { S().seenDone = 1; saveGame(); },
   get last() { return S().last; },
-  /** { stage, end }: `stage` 0 to 4, kept from day to day; `end` today's ending of it, 'bit' or 'landfill', or null. */
-  get theory() { return T(); },
+  /** The Cosmic Landfill (src/game/theory.js): { stage, end }. The stage carries over; `end` is today's. */
+  get theory() { const s = S(); return s.theory || (s.theory = { stage: 0 }); },
 
   /**
    * The same day, again. The day's own flags and thank-yous go; who has ever
@@ -94,7 +87,7 @@ export const story = {
     s.thanks = {};
     s.early = {};
     s.mail = {};
-    if (s.theory) s.theory.end = null; // the theory keeps its stage; how it ended was today's
+    if (s.theory) delete s.theory.end;
     saveGame();
     for (const fn of G.hooks.act || []) fn(0);
   },

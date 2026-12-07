@@ -96,11 +96,13 @@ Finishing the day starts it again: the same day, with everybody a quarter more s
 then no worse). The notebook carries over, and so does who has ever said thank you. The ghost light is
 the only one who knows. When all five have said it, over however many days, the ending is a different one.
 
-Dustin has a theory. When it is ready he can present it to Lou at The Dead Mic, with a board on casters that
-does not fit through the door (Kyle brings it), red string, a Sharpie, and every word of it as he once wrote it. It costs him
-patience a sentence at a time, the bar does not take it well, and at the end there is a choice about how much
-of it to say, and to whom. Nothing in the game leads to it yet (the thread that builds the theory over a day
-comes later): `__dustin.hooks.theory.present()` in the browser's console starts it from anywhere.
+Dustin has a theory of his own, about the Playhouse and what it is. When it is ready he can tell Lou he needs
+to present something, and wheel a theory board into The Dead Mic: two fixed shots, the theory one sentence at a
+time, every sentence costing him patience while the bar is pulled, slowly, toward the corner behind the jukebox.
+At the end there are two replies and no timer: finish the quote, to the camera, or stop there. The day remembers
+which, in its ending cards and a hidden achievement. Nothing in the game builds the theory yet, so for now the
+scene is started with `__dustin.hooks.theory.present()` from the browser console (`src/game/theory.js`, `THEORY`
+in `src/data/cast.js`).
 
 With AI lines on, an improvised line is told where the day stands (`BRIEF` in `src/data/cast.js`): the
 time of day, and what that person must not give away yet. The story's own scenes are never improvised.

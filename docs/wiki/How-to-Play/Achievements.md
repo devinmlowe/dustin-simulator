@@ -105,7 +105,7 @@ How the HR file fills up is on [Patience and Meltdowns](Patience-and-Meltdowns.m
 - *Over Commits To The Bit*
 - *Event Horizon*
 
-Four of them are about the dogs: see [The Dog Situation](../Story/Storylines/The-Dog-Situation.md). *Seen* is about an ending: see [Endings](../Story/Endings.md). The last two are the two ways a presentation at The Dead Mic can end: see [The Cosmic Landfill](../Story/Storylines/The-Cosmic-Landfill.md).
+Four of them are about the dogs: see [The Dog Situation](../Story/Storylines/The-Dog-Situation.md). *Seen* is about an ending: see [Endings](../Story/Endings.md). *Over Commits To The Bit* and *Event Horizon* are the two ways a presentation at The Dead Mic can end: see [The Cosmic Landfill](../Story/Storylines/The-Cosmic-Landfill.md).
 
 </details>
 

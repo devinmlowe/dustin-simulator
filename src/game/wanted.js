@@ -446,7 +446,7 @@ export const wanted = {
   tryBegin() {
     if (G.mode === 'dialogue') closeDialog();
     if (G.showTasks && G.hooks.foldMap) G.hooks.foldMap(); // HR does not wait for him to finish reading
-    if (G.mode !== 'play' || G.meltdown > 0 || G.meeting || G.showTasks || G.cutscene) return;
+    if (G.mode !== 'play' || G.meltdown > 0 || G.meeting || G.showTasks) return;
     this.begin();
   },
 

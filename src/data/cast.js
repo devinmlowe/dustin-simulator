@@ -1728,63 +1728,48 @@ export function showCard(n) {
 }
 
 // --------------------------------------------------------------- THEORY ---
-// The Cosmic Landfill (docs/wiki/Story/Storylines/The-Cosmic-Landfill.md): Dustin
-// presents the theory to Lou at The Dead Mic (src/game/theory.js). The quote is
-// a real message from the real Dustin, used with his permission: verbatim, one
-// sentence to a subtitle, and the long one split only where it breathes. Never
-// correct it. "You", in the last line, is the player.
+// The Cosmic Landfill: Dustin presents his theory to Lou at The Dead Mic
+// (src/game/theory.js). The quote is a real message from the real Dustin,
+// used verbatim: never correct its grammar or its spelling. One sentence to a
+// subtitle; the long one is split at its natural breaks, with no words changed.
+//   cut: the line on which the camera cuts close (panel two).
+//   sheets: the finished theory board. x and y are metres from the middle of the
+//     board's foot, w and h the size of the sheet; one is `middle`, and every
+//     string runs to it. '{brand}' is three spellings of the publisher, crossed out.
+//   string: more red string, between sheets, by their place in that list.
 export const THEORY = {
-  ask: 'Lou. I need to present something.', // the reply to Lou that starts it, from `ready` on
-  ready: 4, // save.story.theory.stage
-  wall: 'You brought a wall.', // Lou, as Kyle rolls the board in
-  // each sentence is a line Dustin says (one subtitle for each part), and costs him patience like a stupid one
+  ask: 'Lou. I need to present something.',
+  wall: 'You brought a wall.',
   quote: [
-    ['True, THAT could have been written by AI.'],
-    ['We could all be AI.'],
-    [
-      'This could all be a simulation in a world bending over the event horizon in a black hole',
-      'and all of our crazy happening and crazy world events are just symptoms of the simulation being broken down',
-      'as space time is stretched to the breaking point by forces beyond our comprehension.',
-    ],
-    ["Because our creators didn't give us the context for it."],
-    ['It is beyond our programming.'],
-    ['Our simulation is just a discarded version falling into the cosmic landfill.'],
+    'True, THAT could have been written by AI.',
+    'We could all be AI.',
+    'This could all be a simulation in a world bending over the event horizon in a black hole',
+    'and all of our crazy happening and crazy world events are just symptoms of the simulation being broken down',
+    'as space time is stretched to the breaking point by forces beyond our comprehension.',
+    "Because our creators didn't give us the context for it.",
+    'It is beyond our programming.',
+    'Our simulation is just a discarded version falling into the cosmic landfill.',
   ],
-  close: 4, // the sentence the camera cuts close on: both hands on his head
-  pull: 1, // the first sentence the room is pulled on
-  full: 96, // where the meter is at the cosmic landfill, whatever it was when he started
-  wait: 'Lou has not said anything. Lou is waiting.',
-  bit: { label: 'OOOOORRRRRR...', say: 'OOOOORRRRRR, you are a bit of a lying liar that over commits to the bit.', lou: "I'll get you the usual." },
-  stop: { label: "...That's it. That's the theory.", say: "That's it. That's the theory.", lou: 'Huh.' },
-  // the finished board: what the sheets say, where they are pinned ([x, y] on a flat 3.4 m by 2.25 m, from its
-  // middle), and how big. `brand` is three spellings of the publisher, crossed out. String runs between the pins.
-  board: [
-    { t: 'KYLE???', at: [0, 0.05], w: 0.62, ink: '#c01818' },
-    { t: "WHY DID KYLE'S POEM RHYME", at: [-0.1, 0.72], w: 0.56 },
-    { t: '6\'4"', at: [-1.2, 0.68], w: 0.46 },
-    { t: 'PAGE 95', at: [1.18, 0.7], w: 0.5 },
-    { t: 'SAME TRUCK', at: [-1.28, -0.12], w: 0.5 },
-    { t: 'ERR: PATIENCE == NULL', at: [1.25, -0.08], w: 0.52, paper: '#101418', ink: '#ff4040' },
-    { t: 'HILLS = PAINT', at: [-0.78, 0.28], w: 0.44 },
-    { brand: 3, at: [0.72, 0.3], w: 0.5 },
-    { t: 'DEPRECATED', at: [0.62, -0.62], w: 0.5, ink: '#c01818' },
-    { t: '/archive/discarded/', at: [-0.66, -0.66], w: 0.56 },
-    { t: 'SOMEBODY SIGNED OFF ON THIS', at: [0.02, -0.74], w: 0.52 },
+  cut: 6,
+  choice: { role: 'The theory', text: 'Lou is still listening.', bit: 'OOOOORRRRRR...', stop: "...That's it. That's the theory." },
+  bit: 'OOOOORRRRRR, you are a bit of a lying liar that over commits to the bit.',
+  usual: "I'll get you the usual.",
+  huh: 'Huh.',
+  poured: ['Lou pours the usual.', 'The universe held.'],
+  sheets: [
+    { text: 'KYLE???', x: 0, y: 1.25, w: 0.5, h: 0.4, middle: true, tilt: 0.04, paint: { bg: '#fff3a0' } },
+    { text: "WHY DID KYLE'S POEM RHYME", x: -0.95, y: 1.85, w: 0.5, h: 0.5 },
+    { text: '6\'4"', x: 1.0, y: 1.98, w: 0.58, h: 0.2, paint: { bg: '#f0c419' } },
+    { text: 'PAGE 95', x: -1.3, y: 0.7, w: 0.4, h: 0.5 },
+    { text: 'SAME TRUCK', x: 1.25, y: 0.75, w: 0.5, h: 0.4, paint: { bg: '#c9d4dc' } },
+    { text: 'ERR: PATIENCE == NULL', x: -0.5, y: 0.45, w: 0.52, h: 0.36, paint: { bg: '#101418', fg: '#ff4a4a' } },
+    { text: 'HILLS = PAINT', x: 0.5, y: 0.5, w: 0.46, h: 0.38 },
+    { text: '{brand}', x: -0.3, y: 2.05, w: 0.5, h: 0.42, paint: { cross: true } },
+    { text: 'DEPRECATED', x: 0.45, y: 1.6, w: 0.5, h: 0.26, paint: { fg: '#c41e1e' } },
+    { text: '/archive/discarded/', x: 1.3, y: 1.4, w: 0.5, h: 0.3, paint: { bg: '#101418', fg: '#7fff7f' } },
+    { text: 'SOMEBODY SIGNED OFF ON THIS', x: -1.3, y: 1.25, w: 0.48, h: 0.46 },
   ],
-  // string: pairs of sheets, by their place in `board`. Everything goes back to KYLE???
-  string: [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6], [0, 7], [0, 8], [0, 9], [0, 10], [1, 2], [1, 3], [2, 6], [3, 7], [4, 9], [5, 8], [6, 9], [7, 5], [9, 10], [10, 8], [2, 4], [1, 7]],
-  // the day's ending cards, at the top priority (ENDING, below)
-  cards: {
-    bit: [
-      'Dustin presented the theory at The Dead Mic.\nThen he turned and looked straight at you.',
-      '"OOOOORRRRRR, you are a bit of a lying liar that over commits to the bit."',
-      'Lou poured the usual. The universe held. Strike is at 9 AM.',
-    ],
-    landfill: [
-      "Dustin explained the universe to Lou. Lou said 'Huh.'",
-      'The building is falling into a black hole at the speed of a production meeting.\nThe show opened anyway.',
-    ],
-  },
+  string: [[1, 7], [7, 8], [8, 2], [2, 9], [9, 4], [4, 6], [6, 5], [5, 3], [3, 10], [10, 1], [1, 8], [3, 6], [10, 9], [2, 4], [7, 5]],
 };
 
 // --------------------------------------------------------------- REPORT ---
@@ -1903,9 +1888,12 @@ export const ENDING = {
     { t: 'The director thanked the cast, the board, the donors,\nhis mother, and "the spirit of theatre".', secs: 4.8, keep: true },
     { t: 'At the curtain call the director thanked\n"our technical director, Dustin".\nA short man in a headset stood up and waved. He got flowers.', secs: 5.6, keep: true },
     { t: "The flowers were delivered to Dustin's office by mistake.\nSo that is something.", secs: 4.2, keep: true, when: (d) => d.done('wrongdustin') },
-    // the theory, presented (src/game/theory.js): first among the top priority, so that all of it is shown
-    ...THEORY.cards.bit.map((t) => ({ t, secs: 4.8, pri: 4, when: (d) => d.theory === 'bit' })),
-    ...THEORY.cards.landfill.map((t) => ({ t, secs: 4.8, pri: 4, when: (d) => d.theory === 'landfill' })),
+    // the theory, presented (src/game/theory.js): ahead of every other card that competes, so all of them are shown
+    { t: 'Dustin presented the theory at The Dead Mic.\nThen he turned and looked straight at you.', secs: 4.8, pri: 4, when: (d) => d.theory === 'bit' },
+    { t: '"OOOOORRRRRR, you are a bit of a lying liar\nthat over commits to the bit."', secs: 4.8, pri: 4, when: (d) => d.theory === 'bit' },
+    { t: 'Lou poured the usual. The universe held.\nStrike is at 9 AM.', secs: 4.4, pri: 4, when: (d) => d.theory === 'bit' },
+    { t: "Dustin explained the universe to Lou.\nLou said 'Huh.'", secs: 4.4, pri: 4, when: (d) => d.theory === 'landfill' },
+    { t: 'The building is falling into a black hole\nat the speed of a production meeting.\nThe show opened anyway.', secs: 5, pri: 4, when: (d) => d.theory === 'landfill' },
     { t: `Ms. ${BILL.last} played to a full house\nand tipped the "dealers" forty dollars each.`, secs: 4.6, pri: 1, when: (d) => d.job('diva') && !d.flag('casino') },
     { t: `The Plimpton Civic Playhouse was a casino for one night.\nIt lost four hundred dollars, which the board has called\n"our best opening in years".`, secs: 5.4, pri: 4, when: (d) => d.flag('casino') === 'house' },
     { t: `Ms. ${BILL.last} tipped the dealers. There were dealers.\nDeb had made them vests.`, secs: 4.4, pri: 2, when: (d) => d.flag('casino') === 'house' },

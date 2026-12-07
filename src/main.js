@@ -44,8 +44,8 @@ import { dogs, openDog } from './game/dogs.js';
 import { casino } from './game/casino.js';
 import { show } from './game/show.js';
 import { report } from './game/report.js';
-import { wanted, TROUBLE } from './game/wanted.js';
 import { theory } from './game/theory.js';
+import { wanted, TROUBLE } from './game/wanted.js';
 
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
 let gfx, phys, input, sound, voice, player, props, mini, cat, pigeons, rats, traffic, mirror, world, beacons, attract;
@@ -190,6 +190,9 @@ async function boot() {
   G.hooks.callPlaces = callPlaces;
   G.show = show;
   G.report = report;
+  G.theory = theory;
+  // the presentation, from anywhere: Lou's reply calls it, and so do the smoke run and anybody filming it
+  G.hooks.theory = { present: () => theory.present(), ready: () => theory.ready() };
   G.hooks.act.push(timeOfDay);
   G.hooks.lightAt = (...a) => [...lightAt(...a)]; // and what the light is doing, for the smoke run
   G.hooks.now = () => ({ ...NOW });
@@ -197,10 +200,6 @@ async function boot() {
   G.hooks.ending = startEnding; // the curtain call, whatever is or is not done: for the smoke run
   G.hooks.refreshTasks = refreshTasks;
   G.hooks.journal = () => errands.journal();
-  // the presentation at The Dead Mic (src/game/theory.js): from Lou, once the theory is ready, or from here, from anywhere
-  G.theory = theory;
-  G.hooks.theory = { present: () => theory.start(), ready: () => theory.ready() };
-  G.hooks.act.push((n) => { if (n === 0) theory.newDay(); });
 
   mini = new MiniHost(ui, sound);
   G.mini = mini;
@@ -342,8 +341,9 @@ function updateMap(dt) {
 }
 
 function pause() {
-  if (G.mode !== 'play' && G.mode !== 'dialogue') return;
+  if (G.mode !== 'play' && G.mode !== 'dialogue' && G.mode !== 'theory') return;
   if (dialogOpen()) closeDialog();
+  G.pausedFrom = G.mode === 'theory' ? 'theory' : 'play'; // a scene picks up where it was
   setMode('paused');
   input.enabled = false;
   input.releaseLock();
@@ -356,8 +356,9 @@ function pause() {
 function resume() {
   ui.show(null);
   input.enabled = true;
-  input.requestLock();
-  setMode('play');
+  if (!theory.choosing) input.requestLock();
+  setMode(G.pausedFrom || 'play');
+  G.pausedFrom = null;
 }
 
 // ------------------------------------------------------------------ frame ---
@@ -371,7 +372,7 @@ function frame(now) {
   frame.at = now;
 
   if (input.pressed('pause') && now - modeAt > 300) {
-    if (G.mode === 'play') pause();
+    if (G.mode === 'play' || G.mode === 'theory') pause();
     else if (G.mode === 'dialogue') closeDialog();
     else if (G.mode === 'paused' && ui.current === 'pause') resume();
   }
@@ -400,6 +401,10 @@ function frame(now) {
     G.time += dt;
     updateWorld(dt, false);
     report.update(dt);
+  } else if (mode === 'theory') {
+    G.time += dt;
+    updateWorld(dt, false);
+    theory.update(dt);
   } else if (mode === 'minigame') {
     mini.update(dt);
   }
@@ -415,8 +420,8 @@ function frame(now) {
   const r = mode === 'title' ? 0 : G.rage / 100;
   smooth += (r - smooth) * clamp(dt * 4, 0, 1);
   fx.rage = clamp(smooth * smooth * 0.35 + smooth * 0.65 + G.spike * 0.22 * (0.4 + smooth), 0, 1);
+  if (mode !== 'title' && mode !== 'boot') theory.frame(dt);
   setMood(dt);
-  theory.fx();
   gfx.render(now / 1000);
   input.endFrame();
 }
@@ -461,9 +466,8 @@ function updateWorld(dt, playing) {
     errands.update(dt);
     gameHints(dt);
     updateMeeting(dt);
-    if (G.rage >= 99.5 && G.meltdown <= 0 && !G.cutscene) startMeltdown(); // a full-looking meter always pops (not in the middle of a scene)
+    if (G.rage >= 99.5 && G.meltdown <= 0) startMeltdown(); // a full-looking meter always pops
     updateMeltdown(dt);
-    theory.update(dt); // after the player's own update: the scene has the camera
     ui.setMeter(G.rage, G.meltdown > 0);
     ui.setHeld(player.held ? player.held.def.name : '');
     G.heldName = player.held ? player.held.def.name : '';
@@ -587,7 +591,6 @@ function findTarget() {
 function handleInput(dt) {
   shoveCd -= dt;
   sighCd -= dt;
-  if (G.cutscene) return; // a scene of his own has his hands
   const key = input.touch ? 'USE' : 'E';
 
   if (input.pressed('tasks')) toggleMap();
@@ -889,7 +892,7 @@ function dayFacts() {
     done: (id) => errands.state(id).st === 2,
     inbox: save.inbox ?? 247,
     mail: office.tally(),
-    theory: story.theory.end, // how the presentation at The Dead Mic ended today (src/game/theory.js)
+    theory: story.theory.end || null, // 'bit' | 'landfill': how the presentation ended today
   };
 }
 
@@ -982,6 +985,7 @@ function newDay() {
   save.errands = {}; // the errands start again; the notebook does not
   save.track = null;
   story.newDay();
+  theory.newDay();
   G.toldPlaces = false;
   G.actT = 0;
   G.breakT = 0;

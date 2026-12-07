@@ -78,8 +78,8 @@ Everything the game records about the day's story, for checking a page against t
 | `save.story.seenDone` | The *Seen* ending has been had |
 | `save.story.last` | Yesterday: `{ fog, casino, night, stop }` |
 | `save.story.early` | Jobs done before their act opened |
-| `save.story.theory` | [The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md): `stage` (0 to 4, kept from day to day; at 4 Lou hears the theory; nothing sets it yet) and `end` (`bit` or `landfill`: how the presentation ended today; cleared by `story.newDay()`). Read by `theory.ready()` and `theory.fx()` (`src/game/theory.js`) and the ending (`dayFacts().theory`) |
 | `save.story.mail` | Story emails read today |
+| `save.story.theory` | [The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md): `stage`, how far the theory has got (0 to 4, carried over from day to day; nothing sets it yet), and `end`, how the presentation ended today (`bit` or `landfill`; cleared by a new day). Read and written through `story.theory` |
 | `save.endings` | How many days have ended |
 | `save.notes` | The notebook |
 | `save.errands` | Each errand's state (`st`: 0 not started, 1 under way, 2 done; `step`) |
