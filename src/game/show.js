@@ -33,6 +33,7 @@ import { SHOW, DIVA } from '../data/cast.js';
 import { story } from './story.js';
 import { addScore, achieve } from './rules.js';
 import { wanted } from './wanted.js';
+import { poseHumanoid, seatHumanoid } from './models.js';
 
 const EYE = [9.4, 2.75, -17.9], LOOK = [-1.5, 1.9, -12.6]; // from the desk, across the stage
 const POOLS = [[-5.4, -13.2], [0, -12.4], [5.4, -13.2]];
@@ -250,9 +251,13 @@ export const show = {
     }
     for (const [n, base] of this.moved) {
       if (n.seated) {
+        // on their feet at once: the curtain call does not move anybody about (src/main.js)
         n.seated = null;
         n.pos.set(n.seatFrom[0], 0.05, n.seatFrom[1]);
         n.target = { x: n.pos.x, z: n.pos.z };
+        seatHumanoid(n.h, false);
+        poseHumanoid(n.h, 'idle', 0);
+        n.sync();
       }
       n.baseState = base;
       n.mark = null;
