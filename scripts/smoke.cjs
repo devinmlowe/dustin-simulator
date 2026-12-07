@@ -4428,8 +4428,8 @@ if (skipping('the theory')) { await theoryOffice(browser); return theoryOnStage(
   const people = await E(() => { const g = window.__dustin, line = (id) => (g.hooks.storyLine(g.npcs.find((n) => n.id === id)) || {}).t || ''; return { marge: line('marge'), kyle: g.story.brief(g.npcs.find((n) => n.id === 'kyle')), dir: g.story.brief(g.npcs.find((n) => n.id === 'director')) }; });
   check(people.marge === 'The universe has been minuted.', 'at stage 2 people mention it, once each', people.marge);
   check(/main character/.test(people.kyle) && !/a phase/.test(people.kyle) && /a phase/.test(people.dir) && /Never say you are an AI/.test(people.dir), 'and the improviser is told about it, and never to settle it', JSON.stringify(people));
-  // a meltdown
-  check(await until(() => { const g = window.__dustin; if (g.meltdown <= 0) g.rage = 100; return g.meltdown > 0; }, null, 10000) && await until(() => window.__dustin.meltdown <= 0 && window.__dustin.mode === 'play', null, 60000), 'another meltdown');
+  // a meltdown (waking at the dumpster: on the roof, looking level, he would find the hills too, and too soon)
+  check(await until(() => { const g = window.__dustin; g.wakeAt = 0; if (g.meltdown <= 0) g.rage = 100; return g.meltdown > 0; }, null, 10000) && await until(() => window.__dustin.meltdown <= 0 && window.__dustin.mode === 'play', null, 60000), 'another meltdown');
   check(await until(() => (window.__dustin.save.story.theory.evidence || []).includes('subtitles'), null, 20000), 'and this time waking from it is evidence: the subtitles');
   // the taxi, watched as it turns at the end of Main Street
   await calm();
