@@ -1885,7 +1885,8 @@ export const THEORY_THREAD = {
     // stage 3's: the headliner's name on the marquee, changed while he was inside ({old}, {new}: her names), and a
     // page of Marge's report that has never existed
     marquee: 'She was {old} when I went in. She is {new} now. Nobody finds this interesting.',
-    page95: "Marge's report has a page 95. There has never been a page 95.",  },
+    page95: "Marge's report has a page 95. There has never been a page 95.",
+  },
   // the page after page 94, from stage 3 (src/game/threads.js)
   page95: ['Page 95.', 'See page 96.'],
   // the reply to any dog, while it is open
@@ -2083,7 +2084,8 @@ export const ENDING = {
     { t: 'The building is falling into a black hole\nat the speed of a production meeting.\nThe show opened anyway.', secs: 5, pri: 4, when: (d) => d.theory === 'landfill' },
     // and Other Dustin said YES to the build server's archive today (missions.js: `build`)
     { t: 'The universe was archived at 11:14 PM.\nOther Dustin approved it. He got flowers.', secs: 4.6, pri: 4, when: (d) => d.theory === 'landfill' && d.archived },
-    { t: "The ghost light heard the whole theory. Then it said:\n'Somebody built it, somebody lit it, and at nine they strike it.\nThat is a set. It was still worth doing.'", secs: 6, pri: 4, when: (d) => d.theory === 'struck' },    { t: `Ms. ${BILL.last} played to a full house\nand tipped the "dealers" forty dollars each.`, secs: 4.6, pri: 1, when: (d) => d.job('diva') && !d.flag('casino') },
+    { t: "The ghost light heard the whole theory. Then it said:\n'Somebody built it, somebody lit it, and at nine they strike it.\nThat is a set. It was still worth doing.'", secs: 6, pri: 4, when: (d) => d.theory === 'struck' },
+    { t: `Ms. ${BILL.last} played to a full house\nand tipped the "dealers" forty dollars each.`, secs: 4.6, pri: 1, when: (d) => d.job('diva') && !d.flag('casino') },
     { t: `The Plimpton Civic Playhouse was a casino for one night.\nIt lost four hundred dollars, which the board has called\n"our best opening in years".`, secs: 5.4, pri: 4, when: (d) => d.flag('casino') === 'house' },
     { t: `Ms. ${BILL.last} tipped the dealers. There were dealers.\nDeb had made them vests.`, secs: 4.4, pri: 2, when: (d) => d.flag('casino') === 'house' },
     { t: `Ms. ${BILL.last} sang to a full house, in a theatre.\nShe thanked the Sapphire Sands. Nobody corrected her.\nDustin had done enough of that.`, secs: 5.4, pri: 4, when: (d) => d.flag('casino') === 'theatre' },

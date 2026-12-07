@@ -4357,7 +4357,8 @@ async function presentation(browser) {
 // THE THEORY, the thread that leads to the presentation (src/game/evidence.js), on a first day of its own. The pieces
 // that are cheap to reach go through the game's own paths; the rest through the thread's own found().
 async function theoryThread(browser) {
-if (skipping('the theory')) { await theoryOffice(browser); return theoryOnStage(browser); }  const page = await open(browser);
+  if (skipping('the theory')) return theoryOffice(browser);
+  const page = await open(browser);
   const k = kit(page), { shot, E, until, gsleep, calm, talkTo, tp } = k;
   await begin(page, k);
 
@@ -4486,6 +4487,7 @@ if (skipping('the theory')) { await theoryOffice(browser); return theoryOnStage(
 // THE THEORY at stage 3 reaches the office (missions.js: IMPORTANT `build`, OUTBOX `universe`; HR.existential and
 // MEETING_UNIVERSE in cast.js), on a day of its own: the theory is set up at stage 2 and a fourth piece takes it to 3.
 async function theoryOffice(browser) {
+  if (skipping('the theory at the office')) return theoryOnStage(browser);
   const page = await open(browser);
   const k = kit(page), { shot, E, until, gsleep, calm, tp } = k;
   await begin(page, k);
@@ -4634,6 +4636,7 @@ async function theoryOffice(browser) {
   const met = await E(() => ({ met: window.__dustin.met, rage: Math.round(window.__dustin.rage) }));
   check(!!met.met && met.met.sat && met.met.items === 8 && met.met.said === 7, 'the meeting has eight items', JSON.stringify(met));
   check(!!met.met.eighth && met.met.eighth.rose === 0 && met.met.eighth.back === 10 && met.rage < 40, 'and the eighth, the universe, costs him nothing and gives 10 back', JSON.stringify(met));
+  await page.context().close();
   return theoryOnStage(browser);
 }
 
@@ -4866,7 +4869,8 @@ async function theoryOnStage(browser) {
   // the Narrator's last paragraph that night
   const nl = await E(() => { const g = window.__dustin; g.hooks.theory.narrator('struck'); return g.narrator.lines; });
   check(nl.includes('Every set is a world somebody built and somebody strikes. This one was well lit.') && !nl.some((l) => /Our Dustin believes|since load-in/.test(l)), 'the Narrator\'s paragraph that night is the set\'s', nl.join(' | '));
-  await E(() => window.__dustin.narrator.finish(true));  await page.context().close();
+  await E(() => window.__dustin.narrator.finish(true));
+  await page.context().close();
 }
 
 // --parallel: a process for each group, all at once. Each writes its own log beside the screenshots; a

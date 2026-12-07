@@ -15,10 +15,13 @@ import { dustinSays } from './rules.js';
 // reload, at a rat spelled differently from the last load's. Never picked,
 // none of it exists: no page, no lines, no board. Once it is open, things the
 // game already does are evidence, each written once, and it can be done in one
-// day: six pieces of the twelve make it ready to present. From stage 3 the
-// world thins a little: the marquee changes its headliner while he is inside
-// (src/game/rebill.js), Marge's report has a page 95 (src/game/threads.js), and
-// a meltdown can wake him under the stage (src/game/meltdown.js).//
+// day: six pieces of the thirteen make it ready to present. (One of them, the
+// build server's email, only arrives at stage 3: office.js writes it.) From
+// stage 3 the world thins a little too: the marquee changes its headliner while
+// he is inside (src/game/rebill.js), Marge's report has a page 95
+// (src/game/threads.js), and a meltdown can wake him under the stage
+// (src/game/meltdown.js).
+//
 // No arrow and no marker, unless the player picks THE THEORY in the notebook
 // (E, or a tap, on the notebook page): then the top of the screen follows it,
 // to the nearest piece he has not found, or at stage 4 to Lou. "Forget the

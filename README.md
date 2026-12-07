@@ -112,6 +112,13 @@ it unless the player picks THE THEORY on the notebook page (E, or a tap), when t
 "Forget the theory." to Lou drops it for the day; picking the page again brings it back. The progress carries
 over from day to day (`src/game/evidence.js`, `THEORY_THREAD` in `src/data/cast.js`).
 
+From the third stage the Playhouse wears a little thin. The next time Dustin goes into the theatre and comes back
+out, the headliner on the marquee is somebody else, and so is she, for the rest of the day, and nobody finds this
+interesting (`src/game/rebill.js`). Marge's report, read to the end, has a page 95 after page 94: "See page 96."
+Both are evidence. A meltdown can wake him somewhere new, under the stage, in the dark, beside a monitor that says
+NO SIGNAL (there is a ladder up through a trap in the stage-right wing), and at the bar Lou says he was only gone
+a frame. Kyle, the first time he comes through a wall, asks if Dustin saw that.
+
 At the third stage the theory reaches the office. An email from `noreply@build-server` says the current build
 (the same string as on the pause screen) has been deprecated and archived: the one email that shows its body, and
 its coming up is a piece of evidence. Replied to, it does not read replies; replied all, Kyle wants to know if
@@ -121,12 +128,7 @@ archive, and a day that ends in the landfill gets one more card about it. HR's p
 with a pop quiz of its own. And Compose can send "Re: the universe" to Marge, once a day: answer her reply before
 the production meeting and the meeting has an eighth item, Dustin's, the one that costs him nothing
 (`IMPORTANT`, `OUTBOX` in `src/data/missions.js`; `HR.existential`, `MEETING_UNIVERSE` in `src/data/cast.js`).
-From the third stage the Playhouse wears a little thin. The next time Dustin goes into the theatre and comes back
-out, the headliner on the marquee is somebody else, and so is she, for the rest of the day, and nobody finds this
-interesting (`src/game/rebill.js`). Marge's report, read to the end, has a page 95 after page 94: "See page 96."
-Both are evidence. A meltdown can wake him somewhere new, under the stage, in the dark, beside a monitor that says
-NO SIGNAL (there is a ladder up through a trap in the stage-right wing), and at the bar Lou says he was only gone
-a frame. Kyle, the first time he comes through a wall, asks if Dustin saw that.
+
 With six pieces it is ready, and Dustin can tell Lou he needs
 to present something, and Kyle wheels the theory board into The Dead Mic for him: two fixed shots, the theory one sentence at a
 time, every sentence costing him patience while the bar is pulled, slowly, toward the corner behind the jukebox.
