@@ -126,6 +126,10 @@ body.touch #map { pointer-events: auto; background: #0006; }
 #notes li.on b { color: #fff; }
 #notes li.note { opacity: .7; font-style: italic; }
 #notes li.note::before { content: '\270E'; }
+/* a page of its own (THE THEORY): its lines under the header, and it can be picked */
+#notes li.page { cursor: pointer; }
+#notes li.page small { display: block; font-size: 11px; line-height: 1.18; opacity: .85; margin-top: 1px; }
+#notes li.page small::before { content: '\2013\00a0'; opacity: .6; }
 #map-foot { margin-top: 5px; font-size: 11px; line-height: 1.15; opacity: .7; flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-height: 460px) {
   #map-tabs { margin-bottom: 2px; }

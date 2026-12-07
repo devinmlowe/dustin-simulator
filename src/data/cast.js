@@ -1516,6 +1516,9 @@ export const THREADS = {
       casino: 'Last time it was a casino. I liked the carpet less.',
       fog: 'Last time you left the fog machine. I could smell it from here.',
       any: 'You again. Same day. I did not like to say anything.',
+      // the day after the theory was presented, ahead of everything but `stop`
+      bit: 'You looked at someone who was not there. I do that too.',
+      landfill: 'You told Lou the world was ending. Then it was morning.',
     },
     // the switch, when it has not asked, and when it has been seen to
     lights: { on: ['The work lights.', 'On. Nobody remembers turning them on.'], off: ['The work lights.', 'Off. Leave them.'] },
@@ -1537,7 +1540,9 @@ export const THREADS = {
       ['How long is the report now.', 'Ninety-four pages. It is always ninety-four pages. I have stopped checking why.']),
     kyle: L('Dustin! Quick question. Have I asked you this already? It feels asked.', 8,
       ['Yes. The answer was no.', 'That is what I thought you would say! Because you said it! I think!'],
-      ['What was the question.', "I don't know yet! But I remember the no."]),
+      ['What was the question.', "I don't know yet! But I remember the no."],
+      // offered until THE THEORY is open (src/game/evidence.js)
+      ['True. That could have been written by AI.', 'Are WE AI? Dustin. Am I AI? Can I be the good one?', 'theory']),
   },
   // Other Dustin gets the credit. He means well throughout: he never takes
   // anything on purpose and is delighted by all of it. Nothing stops it. These
@@ -1564,13 +1569,17 @@ export const THREADS = {
 // beats are never improvised: these are for everything said in between, so
 // that nobody gives away what a beat is for, or forgets what one settled.
 // Each: [who (an id, 'all', 'dogs' or 'others': everybody but the headliner), when(d), what they are told].
-// d: { act, flag(id), thanked(id), town }.
+// d: { act, flag(id), thanked(id), town, theory: { open, stage }, who: the one being told }.
 // An email of theirs that Dustin answered (`imp:<id>` in the day's flags: IMPORTANT in missions.js).
 const mailed = (how, ...ids) => (d) => ids.some((id) => d.flag('imp:' + id) === how);
 export const BRIEF = [
   ['all', (d) => d.act === 0, 'It is nine in the morning on load-in day. The show opens tonight.'],
   ['all', (d) => d.act === 1, 'It is the afternoon, in the middle of technical rehearsal. The show opens tonight.'],
   ['all', (d) => d.act >= 2, 'It is half an hour before the show. The audience is arriving.'],
+  // THE THEORY (src/game/evidence.js): only while it is open, and not dropped for the day
+  ['all', (d) => d.theory.open, "Never say you are an AI or a computer program. Never confirm or deny Dustin's theory."],
+  ['kyle', (d) => d.theory.open && d.theory.stage >= 2, 'Dustin thinks the world is a simulation. You think this is the coolest thing that has ever happened and want to be the main character.'],
+  ['others', (d) => d.theory.open && d.theory.stage >= 2 && d.who !== 'kyle', 'Dustin has been telling people the world might be a simulation. You think it is a phase.'],
   ['others', (d) => d.town, 'The whole town has decided the theatre is a casino tonight, and you go along with it happily.'],
   ['diva', () => true, 'Nothing anyone says ever convinces you it is a theatre. Never concede it.'],
   ['kyle', (d) => !d.flag('kyleTold'), 'You put apple juice in the fog machine and have not told Dustin. Never say what you did and never mention the fog machine first. If he mentions it, change the subject badly.'],
@@ -1756,20 +1765,109 @@ export const THEORY = {
   usual: "I'll get you the usual.",
   huh: 'Huh.',
   poured: ['Lou pours the usual.', 'The universe held.'],
+  // The board's sheets: [x, y, w, h] in metres from the middle of its foot, and a tilt. Which are pinned up is the
+  // theory's (src/game/evidence.js): `ev`, the piece of evidence that puts it there; `stage`, the stage that does;
+  // `end`, the ending. `seed` is the first, dead centre until KYLE??? (`middle`) takes the middle at stage 4, when
+  // it moves up to `x2`, `y2`. Every string runs to whichever is in the middle. A board that never had a theory
+  // (the hook, the film) has every sheet but the endings', and every string.
   sheets: [
-    { text: 'KYLE???', x: 0, y: 1.25, w: 0.5, h: 0.4, middle: true, tilt: 0.04, paint: { bg: '#fff3a0' } },
-    { text: "WHY DID KYLE'S POEM RHYME", x: -0.95, y: 1.85, w: 0.5, h: 0.5 },
-    { text: '6\'4"', x: 1.0, y: 1.98, w: 0.58, h: 0.2, paint: { bg: '#f0c419' } },
-    { text: 'PAGE 95', x: -1.3, y: 0.7, w: 0.4, h: 0.5 },
-    { text: 'SAME TRUCK', x: 1.25, y: 0.75, w: 0.5, h: 0.4, paint: { bg: '#c9d4dc' } },
-    { text: 'ERR: PATIENCE == NULL', x: -0.5, y: 0.45, w: 0.52, h: 0.36, paint: { bg: '#101418', fg: '#ff4a4a' } },
-    { text: 'HILLS = PAINT', x: 0.5, y: 0.5, w: 0.46, h: 0.38 },
-    { text: '{brand}', x: -0.3, y: 2.05, w: 0.5, h: 0.42, paint: { cross: true } },
-    { text: 'DEPRECATED', x: 0.45, y: 1.6, w: 0.5, h: 0.26, paint: { fg: '#c41e1e' } },
-    { text: '/archive/discarded/', x: 1.3, y: 1.4, w: 0.5, h: 0.3, paint: { bg: '#101418', fg: '#7fff7f' } },
-    { text: 'SOMEBODY SIGNED OFF ON THIS', x: -1.3, y: 1.25, w: 0.48, h: 0.46 },
+    { id: 'middle', stage: 4, text: 'KYLE???', x: 0, y: 1.25, w: 0.5, h: 0.4, middle: true, tilt: 0.04, paint: { bg: '#fff3a0' } },
+    { id: 'seed', seed: true, text: "WHY DID KYLE'S POEM RHYME", x: 0, y: 1.25, x2: -0.95, y2: 1.85, w: 0.5, h: 0.5 },
+    { id: 'doors', ev: 'doors', text: '6\'4"', x: 1.0, y: 1.98, w: 0.58, h: 0.2, paint: { bg: '#f0c419' } },
+    { id: 'page95', ev: 'page95', text: 'PAGE 95', x: -1.3, y: 0.7, w: 0.4, h: 0.5 },
+    { id: 'truck', ev: 'truck', text: 'SAME TRUCK', x: 1.25, y: 0.75, w: 0.5, h: 0.4, paint: { bg: '#c9d4dc' } },
+    { id: 'subtitles', ev: 'subtitles', text: 'ERR: PATIENCE == NULL', x: -0.5, y: 0.45, w: 0.52, h: 0.36, paint: { bg: '#101418', fg: '#ff4a4a' } },
+    { id: 'hills', ev: 'hills', text: 'HILLS = PAINT', x: 0.5, y: 0.5, w: 0.46, h: 0.38 },
+    { id: 'rat', ev: 'rat', text: '{brand}', x: -0.3, y: 2.05, w: 0.5, h: 0.42, paint: { cross: true } },
+    { id: 'build', ev: 'build', text: 'DEPRECATED', x: 0.45, y: 1.6, w: 0.5, h: 0.26, paint: { fg: '#c41e1e' } },
+    { id: 'archive', ev: 'build', text: '/archive/discarded/', x: 1.3, y: 1.4, w: 0.5, h: 0.3, paint: { bg: '#101418', fg: '#7fff7f' } },
+    { id: 'signed', stage: 3, text: 'SOMEBODY SIGNED OFF ON THIS', x: -1.3, y: 1.25, w: 0.48, h: 0.46 },
+    { id: 'kyle', ev: 'kyle', text: 'THROUGH. NOT ROUND.', x: 0.55, y: 1.05, w: 0.44, h: 0.34 },
+    { id: 'mirror', ev: 'mirror', text: 'LESS OF ME FROM THE BACK', x: -0.65, y: 1.15, w: 0.38, h: 0.38, paint: { bg: '#dfe6ea' } },
+    { id: 'script', ev: 'script', text: 'WHO IS WRITING THIS', x: 0.38, y: 2.05, w: 0.44, h: 0.32 },
+    { id: 'dogs', ev: 'dogs', text: 'THE MAILMAN???', x: 0, y: 0.6, w: 0.42, h: 0.36, paint: { bg: '#f6d8e4' } },
+    { id: 'taxi', ev: 'taxi', text: 'TAXI: NOBODY GETS OUT', x: 1.05, y: 0.28, w: 0.5, h: 0.26, paint: { bg: '#f0c419' } },
+    { id: 'bit', end: 'bit', text: 'THE BIT', x: 1.3, y: 1.08, w: 0.5, h: 0.22, tilt: -0.05, paint: { bg: '#c41e1e', fg: '#fff3a0' } },
+    { id: 'landfill', end: 'landfill', text: 'LANDFILL', x: -1.3, y: 0.2, w: 0.5, h: 0.26, tilt: 0.05, paint: { bg: '#101418', fg: '#e8e0c8' } },
   ],
-  string: [[1, 7], [7, 8], [8, 2], [2, 9], [9, 4], [4, 6], [6, 5], [5, 3], [3, 10], [10, 1], [1, 8], [3, 6], [10, 9], [2, 4], [7, 5]],
+  // and the mess besides, sheet to sheet: [one, the other, the stage it is up from]
+  string: [
+    ['seed', 'rat', 3], ['rat', 'build', 4], ['build', 'doors', 3], ['doors', 'archive', 4], ['archive', 'truck', 4], ['truck', 'hills', 3],
+    ['hills', 'subtitles', 3], ['subtitles', 'page95', 4], ['page95', 'signed', 3], ['signed', 'seed', 4], ['seed', 'build', 4],
+    ['page95', 'hills', 4], ['signed', 'archive', 4], ['doors', 'truck', 4], ['rat', 'subtitles', 4], ['kyle', 'taxi', 3],
+    ['mirror', 'dogs', 3], ['script', 'kyle', 4], ['mirror', 'script', 4], ['dogs', 'taxi', 4], ['kyle', 'doors', 4], ['mirror', 'signed', 4],
+  ],
+};
+
+// ----------------------------------------------------------- THE THEORY ---
+// The thread that leads to the presentation (src/game/evidence.js). It opens
+// only when Dustin picks the reply (`reply`) on Kyle's line: on a first day the
+// poem (`seed`), on a later one the line he has already asked (THREADS.again).
+// Or after a reload, at a rat spelled differently from the last load's. Never
+// picked, none of it exists. Once it is open, things the game already does are
+// evidence: each is one line on the notebook page and one sheet on the board
+// in his office (THEORY.sheets); six make it ready to present. Every line here
+// is written; the improviser is told only never to settle it (BRIEF).
+//   opened: the page's first line, by how it was opened.
+//   stages: the page's header at each stage; need: the pieces each stage wants.
+//   evidence: the line each piece writes. The script has two, by whether he
+//     heard an improvised line or a written one twice.
+//   people: once each, at stage 2 or later, ahead of what they would say.
+export const THEORY_THREAD = {
+  title: 'THE THEORY',
+  reply: 'True. That could have been written by AI.',
+  answer: 'Are WE AI? Dustin. Am I AI? Can I be the good one?',
+  seed: L('Dustin! I asked the computer to write my cue sheet and it wrote me a poem about fog.', 8,
+    ['True. That could have been written by AI.', 'Are WE AI? Dustin. Am I AI? Can I be the good one?', 'theory'],
+    ['Read me the poem.', '"Fog on the stage, fog in my heart, fog in the fog machine." It goes on. It gets darker.']),
+  opened: {
+    poem: "Kyle's poem rhymed. Kyle cannot rhyme.",
+    asked: "Kyle's question had been asked. Kyle had not asked it.",
+    rat: 'That rat was spelled differently this morning. Differently wrong.',
+  },
+  page: 'A new page in the notebook.',
+  stages: [null, 'Something is off. Besides everything.', 'Load-in: reality.', 'It is worse than a simulation. It is a discarded one.', 'Ready to present.'],
+  need: [0, 0, 2, 4, 6],
+  todo: 'Verify reality. Owner: Dustin. Due: before places.',
+  evidence: {
+    doors: 'Every door is one inch shorter than me. That is not physics. That is a decision.',
+    kyle: 'Kyle went through a wall. Not round it. Through.',
+    subtitles: 'I read the subtitles. I am not supposed to be able to read the subtitles.',
+    hills: 'The hills are painted. They are painted on a ring.',
+    mirror: 'There is less of me from the back.',
+    script: { live: 'Somebody is writing this live.', reused: 'Somebody wrote this once and is reusing it.' },
+    dogs: 'The small one says the mailman made everything. The small one has thought about this more than I have.',
+    taxi: 'The only car in town has been circling since nine. Nobody has ever got out.',
+    rat: 'The rats are spelled differently every time I look away.',
+    truck: 'It is the same truck. It has the same dent. The dent is in the same mood.',
+  },
+  // the reply to any dog, while it is open
+  dog: ['Is any of this real?', 'The mailman made everything. Then he left. He comes back every day to check.'],
+  sighs: ['Hhhhhh. Rendered.', 'Twenty more years till retirement. If this build lasts.'],
+  // to Lou, while it is open: it is closed for the day, until the notebook page is picked again
+  forget: ['Forget the theory.', 'Good. It was making the ice nervous.'],
+  dropped: ['THE THEORY', 'Dropped, for today. The page is still in the notebook.'],
+  back: ['THE THEORY', 'Back on. It is at the top of the screen.'],
+  follow: ['THE THEORY', 'At the top of the screen.'],
+  unfollow: ['THE THEORY', 'Off the top of the screen. Still in the notebook.'],
+  // the notebook says how to follow it
+  pick: { keys: 'E: follow THE THEORY.', touch: 'Tap THE THEORY to follow it.' },
+  // at the top of the screen, while he follows it
+  track: { more: '{n} of 6 pieces.', ready: 'Ready to present. Lou, at The Dead Mic.' },
+  conclusion: { bit: 'Conclusion: the bit.', landfill: 'Conclusion: landfill.' },
+  // the board, in his office: E reads out the newest line
+  board: 'The theory',
+  people: {
+    kyle: L("If we're a simulation, can I respawn? Asking for the fog machine.", 6,
+      ['No.', 'Okay but if I did. Would I come back with the juice or without the juice.']),
+    lou: L("Everybody at this bar thinks the world's a simulation by the third one. You've had none.", 0),
+    marge: L('The universe has been minuted.', 4),
+    diva: L("Darling, every casino is a simulation. That's the décor.", 6),
+    otherdustin: L("Someone said I'm the main character! I think it was a computer!", 8),
+  },
+  // Kyle, in the office with the board up, once; and HR, presenting in front of it
+  string: L('Am I the string?', 4, ['You are the reason for the string.', 'I KNEW it. I knew I was load-bearing.']),
+  hr: "We'll come back to the wall.",
 };
 
 // ------------------------------------------------------------- NARRATOR ---

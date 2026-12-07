@@ -1,6 +1,6 @@
 import { G, save, saveGame, stat } from '../state.js';
 import { ERRANDS, DOG_THREAD, HEARD } from '../data/missions.js';
-import { PACK } from '../data/cast.js';
+import { PACK, THEORY_THREAD } from '../data/cast.js';
 import { story } from './story.js';
 import { threads } from './threads.js';
 import { TASKS_FOR_ENDING, addScore, addRage, achieve, dustinSays, tasksDone, canCallPlaces } from './rules.js';
@@ -285,6 +285,9 @@ export const errands = {
   /** The one thing on screen: { title, text, target }. */
   tracker() {
     const e = this.tracked(), d = this.dogThread();
+    // THE THEORY, only ever when he has picked it in the notebook (src/game/evidence.js)
+    const ev = G.evidence && G.evidence.tracked();
+    if (ev) return ev;
     const th = threads.tracked();
     if (th) return th;
     if (e) return { title: e.title, text: this.text(e), target: this.target(e), also: d && d.urgent ? 'Also: ' + d.text : '', alsoTarget: d && d.urgent ? d.target : null };
@@ -327,10 +330,13 @@ export const errands = {
     for (const t of ths) if (!t.done) out.push({ title: t.title, text: t.text, on: save.track === 't:' + t.id });
     const d = this.dogThread();
     if (d) out.push({ title: d.title, text: d.text, on: save.track === 'dogs' });
+    const th = G.evidence && G.evidence.entry(); // THE THEORY, a page of its own
+    if (th) out.push(th);
     for (const n of save.notes.slice(-7).reverse()) out.push({ note: n });
     for (const t of ths) if (t.done) out.push({ title: t.title, text: t.text, done: true });
     for (const e of ERRANDS) if (S(e.id).st === 2) out.push({ title: e.title, text: e.done, done: true });
-    return { entries: out, done: this.doneCount(), total: ERRANDS.length };
+    const pick = th ? THEORY_THREAD.pick[document.body.classList.contains('touch') ? 'touch' : 'keys'] : '';
+    return { entries: out, done: this.doneCount(), total: ERRANDS.length, pick };
   },
 
   refresh() {

@@ -1,5 +1,5 @@
 import { G, save, saveGame, pick, stat, rand } from '../state.js';
-import { DUSTIN, POOLS, DIVA, THEORY, MEETING, MEETING_CALLOUT, MEETING_COFFEE, MEETING_STRIKE, MEETING_STRUCK } from '../data/cast.js';
+import { DUSTIN, POOLS, DIVA, THEORY, THEORY_THREAD, MEETING, MEETING_CALLOUT, MEETING_COFFEE, MEETING_STRIKE, MEETING_STRUCK } from '../data/cast.js';
 import { prereads } from './prereads.js';
 import { POINTS, ZONES, inRect } from '../world/map.js';
 import { llm } from './llm.js';
@@ -136,9 +136,12 @@ function renderReply() {
   if (sp) opts.push({ label: sp[0], fn: sp[1] });
   // the theory, once it is ready to be presented (src/game/theory.js): he goes and gets the board
   if (npc.id === 'lou' && G.hooks.theory && G.hooks.theory.ready()) opts.push({ label: THEORY.ask, fn: () => dustinThen(THEORY.ask, () => G.hooks.theory.present()) });
-  // the answers written for this line
-  const pairs = line.r && line.r.length ? line.r : [];
-  for (const [say, answer] of pairs.slice(0, 3)) opts.push({ label: say, fn: () => sayReply(say, answer, true) });
+  // and while it is open, it can be dropped for the day (src/game/evidence.js)
+  if (npc.id === 'lou' && G.evidence && G.evidence.canDrop()) opts.push({ label: THEORY_THREAD.forget[0], fn: forgetTheory });
+  // the answers written for this line. One with a tag (a third element) is a door into something: offered when that says so
+  const ev = G.evidence;
+  const pairs = (line.r && line.r.length ? line.r : []).filter((p) => !p[2] || (ev && ev.replyOk(p[2])));
+  for (const [say, answer, tag] of pairs.slice(0, 3)) opts.push({ label: say, fn: () => { if (tag && ev) ev.replied(tag, npc); sayReply(say, answer, true); } });
   // a line nobody wrote answers for (an improvised one): something general, and they improvise back
   if (!pairs.length && line.fresh) for (const r of [...DUSTIN.replies].sort(() => Math.random() - 0.5).slice(0, 2)) opts.push({ label: r, fn: () => sayReply(r, null) });
   // a flat no always fits, and everybody has an answer to it
@@ -216,6 +219,16 @@ function typedReply(text) {
       npcThen(npc, { t: t || backLine(npc), s: npc.def.calming ? 0 : 4 }, afterAnswer);
     });
   });
+}
+
+/** "Forget the theory." Lou is glad. */
+function forgetTheory() {
+  const npc = cur.npc, [say, answer] = THEORY_THREAD.forget;
+  npc.remember(`Dustin said: "${say}"`);
+  dustinThen(say, () => npcThen(npc, { t: answer, s: 0 }, () => {
+    if (G.evidence) G.evidence.drop();
+    closeDialog();
+  }, { stupid: false }));
 }
 
 function orderCoffee() {

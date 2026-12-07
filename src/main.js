@@ -45,6 +45,7 @@ import { casino } from './game/casino.js';
 import { show } from './game/show.js';
 import { report } from './game/report.js';
 import { theory } from './game/theory.js';
+import { evidence } from './game/evidence.js';
 import { narrator } from './game/narrator.js';
 import { wanted, TROUBLE } from './game/wanted.js';
 
@@ -100,6 +101,7 @@ async function boot() {
   mapView = new MapView(ui.el['map-canvas']);
   ui.onMapTap = () => toggleMap(false);
   G.hooks.foldMap = () => toggleMap(false);
+  ui.onFollow = () => evidence.follow();
   ui.onMapTab = (tab) => { if (ui.mapTab !== tab) { ui.mapTab = tab; refreshTasks(); sound.sfx('blip'); } };
   player = G.player = new Player(gfx, phys, input, sound);
   player.doors = world.doors;
@@ -182,7 +184,7 @@ async function boot() {
   errands.init();
   threads.init();
   G.threads = threads;
-  G.hooks.storyLine = (npc) => narrator.margeLine(npc) || threads.lineFor(npc) || office.lineFor(npc) || outbox.lineFor(npc) || casino.lineFor(npc);
+  G.hooks.storyLine = (npc) => narrator.margeLine(npc) || threads.lineFor(npc) || evidence.lineFor(npc) || office.lineFor(npc) || outbox.lineFor(npc) || casino.lineFor(npc);
   G.hooks.act.push((n) => { for (const p of G.npcs) p.applyAct(n); });
   for (const p of G.npcs) p.applyAct(story.act);
   G.casino = casino;
@@ -196,6 +198,10 @@ async function boot() {
   // the presentation, from anywhere: Lou's reply calls it, and so do the smoke run and anybody filming it
   G.hooks.theory = { present: () => theory.present(), ready: () => theory.ready(), narrator: (end) => narrator.start(end || story.theory.end, startEnding) };
   G.narrator = narrator;
+  // THE THEORY: the thread that leads to it, and the board in his office
+  G.evidence = evidence;
+  G.traffic = traffic;
+  evidence.init();
   G.hooks.act.push(timeOfDay);
   G.hooks.lightAt = (...a) => [...lightAt(...a)]; // and what the light is doing, for the smoke run
   G.hooks.now = () => ({ ...NOW });
@@ -260,7 +266,7 @@ function wireUi() {
       sound.applyVolume();
       if (key === 'llmKey' || key === 'llmModel') llm.fails = 0;
     },
-    onReset: () => { resetSave(); ui.setScore(0); refreshTasks(); dogs.spawn(); errands.init(); threads.init(); office.init(gfx.scene); wanted.init(gfx.scene); },
+    onReset: () => { resetSave(); ui.setScore(0); refreshTasks(); dogs.spawn(); errands.init(); threads.init(); office.init(gfx.scene); wanted.init(gfx.scene); evidence.init(false); },
     llmStatus: () => 'Status: ' + llm.describe(),
   });
 }
@@ -459,7 +465,7 @@ function updateWorld(dt, playing) {
     const t = pr.body.translation();
     for (const p of pigeons) if (!p.gone && p.fly <= 0 && Math.abs(p.pos.x - t.x) < 0.9 && Math.abs(p.pos.y - t.y) < 0.9 && Math.abs(p.pos.z - t.z) < 0.9) scarePigeon(p, t);
   }
-  traffic.update(dt, player, G.npcs, sound, () => { achieve('car'); addRage(10); });
+  traffic.update(dt, player, G.npcs, sound, () => { achieve('car'); addRage(10); evidence.found('taxi'); });
   voice.update(dt);
 
   if (playing) {
@@ -467,12 +473,14 @@ function updateWorld(dt, playing) {
       sound.sfx('squeak');
       ui.toast(`${BRAND.first}. (${n}/7)`, `A ${BRAND.name} rat in a maid's cap curtsies and vanishes.`);
       addScore(150);
+      evidence.rat();
     });
     updateRules(dt);
     office.update();
     fuses.update(dt);
     wanted.update(dt);
     errands.update(dt);
+    evidence.update(dt);
     gameHints(dt);
     updateMeeting(dt);
     if (G.rage >= 99.5 && G.meltdown <= 0) startMeltdown(); // a full-looking meter always pops
@@ -633,7 +641,9 @@ function handleInput(dt) {
     else ui.setPrompt(key, label);
   }
 
-  if (input.pressed('interact') && target) interact(target);
+  // on the notebook page, E picks THE THEORY: it is followed, or back on if it was dropped
+  if (input.pressed('interact') && G.showTasks && ui.mapTab === 'book' && evidence.page()) evidence.follow();
+  else if (input.pressed('interact') && target) interact(target);
   if (input.pressed('shove') && atComputer) outbox.compose(); // whatever he is holding stays in his hand
   else if (input.pressed('shove') && shoveCd <= 0) {
     shoveCd = 0.35;
@@ -705,6 +715,8 @@ function useFixture(f) {
       const d = G.npcs.find((n) => n.id === 'director');
       if (d && !d.rag) G.after(1, () => d.say({ t: 'I liked it better before. Before what? Before.', s: 12 }));
     });
+  } else if (f.id === 'theoryboard') {
+    evidence.useBoard();
   } else if (threads.useFixture(f)) {
     /* somebody's story */
   } else if (f.id === 'comps') {
@@ -1002,6 +1014,7 @@ function newDay() {
   save.track = null;
   story.newDay();
   theory.newDay();
+  evidence.newDay();
   G.toldPlaces = false;
   G.actT = 0;
   G.breakT = 0;

@@ -234,6 +234,7 @@ export function initRules() {
     const p = G.player.pos;
     const d = npc.distTo(p);
     if (d > 11 || Math.abs(p.y - npc.pos.y) > 4) return;
+    if (G.evidence) G.evidence.hear(npc, line); // THE THEORY: who is writing this (src/game/evidence.js)
     if (npc.def.calming) {
       addRage(-7);
       return;
@@ -250,6 +251,7 @@ export function initRules() {
   G.hooks.onBonk = (hard, door) => {
     addRage(hard ? 9 : 5);
     const n = stat('bonks');
+    if (door && G.evidence) G.evidence.door();
     if (door && stat('doorBonks') === 1) G.ui.toast('Doorframes are lower than Dustin.', document.body.classList.contains('touch') ? 'Hold DUCK to get under them.' : 'Hold C or Ctrl to duck under them.');
     achieve('bonk1');
     if (n >= 25) achieve('bonk25');
@@ -261,7 +263,7 @@ export function initRules() {
     if (air > 3) addScore(Math.round(air * 10), `${npc.name}: ${air.toFixed(1)} m of air`);
   };
 
-  G.hooks.kylePop = () => achieve('kyle');
+  G.hooks.kylePop = () => { achieve('kyle'); if (G.evidence) G.evidence.found('kyle'); };
 }
 
 export function updateRules(dt) {
@@ -360,7 +362,9 @@ export function sighAt() {
   if (n >= 40) achieve('sigh');
   addRage(-3);
   G.sound.sfx('sigh');
-  dustinSays(pick(DUSTIN.sighs), true);
+  // with THE THEORY open, now and then one of its own
+  const extra = G.evidence && G.evidence.sighs();
+  dustinSays(pick(extra && Math.random() < 0.4 ? extra : DUSTIN.sighs), true);
 }
 
 export { ZONES };

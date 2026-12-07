@@ -33,6 +33,9 @@ export const ui = {
       // the two headings are tabs; anywhere else folds the map
       const tab = e.target.closest ? e.target.closest('#map-title, #notes-title') : null;
       if (tab && this.onMapTab) return this.onMapTab(tab.id === 'notes-title' ? 'book' : 'todo');
+      // a page that can be followed (THE THEORY) is picked by a tap on it
+      const page = this.mapTab === 'book' && e.target.closest ? e.target.closest('[data-follow]') : null;
+      if (page && this.onFollow) return this.onFollow(page.dataset.follow);
       if (this.onMapTap) this.onMapTap();
     });
   },
@@ -175,7 +178,8 @@ export const ui = {
       const open = book.entries.filter((e) => !e.note && !e.done).length;
       this.el['notes-title'].textContent = 'NOTEBOOK' + (open ? ` (${open})` : '');
       this.el.notes.innerHTML = book.entries.length
-        ? book.entries.map((e) => (e.note ? `<li class="note">${esc(e.note)}</li>` : `<li class="${e.on ? 'on' : ''}${e.done ? ' done' : ''}"><b>${esc(e.title)}</b> ${esc(e.text)}</li>`)).join('')
+        ? book.entries.map((e) => (e.note ? `<li class="note">${esc(e.note)}</li>`
+          : `<li class="${e.on ? 'on' : ''}${e.done ? ' done' : ''}${e.lines ? ' page' : ''}"${e.follow ? ` data-follow="${esc(e.id)}"` : ''}><b>${esc(e.title)}</b> ${esc(e.text)}${(e.lines || []).map((l) => `<small>${esc(l)}</small>`).join('')}</li>`)).join('')
         : '<li class="note">Nothing yet. People will ask. So will your inbox.</li>';
       this.el['map-sub'].textContent = `Errands handled: ${book.done} of ${book.total}. The one in white is at the top of the screen.`;
     }
@@ -184,6 +188,7 @@ export const ui = {
     this.el['map-foot'].textContent = touch
       ? (onBook ? 'Tap TO DO for the list, elsewhere to fold.' : goal + '. Tap NOTEBOOK for errands.')
       : (onBook ? 'M or Tab folds the map. None of this is required.' : goal + '. M again: notebook.');
+    if (onBook && book && book.pick) this.el['map-foot'].textContent = book.pick + ' ' + this.el['map-foot'].textContent;
   },
 
   // ---------------------------------------------------------- dialogue ---

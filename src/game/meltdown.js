@@ -84,5 +84,7 @@ function endMeltdown() {
   G.player.gravScale = 1;
   G.player.teleport(w.x, w.y, w.z);
   G.ui.wake('Dustin wakes up in ' + DUSTIN.wake[i]);
+  // THE THEORY: he read every word of that (src/game/evidence.js)
+  G.after(2, () => { if (G.evidence) G.evidence.found('subtitles'); });
   for (const n of G.npcs) if (n.rag) n.rag.t = rand(0.5, 3);
 }

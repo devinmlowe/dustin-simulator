@@ -84,9 +84,13 @@ Read across: the row storyline **affects** the column storyline. A blank cell me
 
 ### The Cosmic Landfill
 
+- **X0 → Kyle.** THE THEORY opens only on Kyle's line: on a first day the poem (a morning line, once), on a later day the line he has already asked (`THREADS.again`), whose third reply is offered until it is open. After a reload, a rat spelled differently from the last load's opens it too.
+- **X5 → everybody.** While it is open and not dropped: the improviser is told never to say it is an AI or settle the theory, and from stage 2 Kyle, Lou, Marge, the headliner and Other Dustin each have a line about it once a day, ahead of their own. Kyle, in the office with the board up, asks "Am I the string?"; HR, presenting in the office: "We'll come back to the wall." The dogs have a reply of their own ("Is any of this real?").
+- **X6 → evidence.** Things the game already does write the evidence: doorframes (the third after it opens), *Kyle Is Behind You*, waking from a meltdown, the roof, the mirror or third person, the script (an improvised line, or a written one heard twice with the improviser off), a dog, the taxi (hit, or seen turning), a rat after a reload, the truck on a later day.
+- **X7 → Lou, the other way.** "Forget the theory." drops it for the day (`theory.dropped`): no evidence, no lines, no presentation, until the notebook page is picked again.
 - **X1 → Lou.** At `theory.stage` 4 Lou's replies include "Lou. I need to present something.", which starts the presentation. Finishing the quote gets Dustin the usual (and *The Usual*), on the house, the same as asking for it.
 - **X2 → endings.** `theory.end = bit` adds three cards, `landfill` two, all at priority 4 and written before every other competing card, so they are always shown.
-- **X3 → next day.** `theory.stage` carries over; `theory.end` does not. After "That's it." the picture stays a little pulled for the rest of the day, not the next.
+- **X3 → next day.** `theory.stage`, the evidence and `theory.ended` carry over; `theory.end` and `theory.dropped` do not, and the ghost light's first line the next morning remembers how it ended (`story.last.theory`), ahead of everything but the *Seen* line. After "That's it." the picture stays a little pulled for the rest of the day, not the next.
 - **X4 → Marge.** On the night of an ending that has not had the Narrator, he takes the stage after the bows, in place of Marge's show report (the ending cards still follow). The next day, ahead of anything else she says, Marge: "Someone else was on my stage after the bows. He smoked. It is in the report."
 
 ### Talking to Marge

@@ -2,7 +2,7 @@
 
 # The Cosmic Landfill
 
-> **Partly built.** This storyline was designed and agreed with the owner on 7 December 2026. Built so far: the presentation at The Dead Mic and its two endings (the climax, built first so that it can be filmed), and the Narrator after the show. The thread that leads to it is not built yet, so for now the presentation is reached only through a hook. The GitHub issues that build it are the source of truth; as each one merges, move its part of this page out of **Planned / ideas** and into the sections above it, and cite the source files.
+> **Partly built.** This storyline was designed and agreed with the owner on 7 December 2026. Built so far: the presentation at The Dead Mic and its two endings (the climax, built first so that it can be filmed), the Narrator after the show, and the thread that leads to it: the seed, THE THEORY in the notebook, the evidence, the four stages, the board in Dustin's office, and what people say. Still to come: the office's part (the build-server email, HR's slide, the meeting item) and the stage's (the marquee, page 95, cue 17, the ghost light's venue). The GitHub issues that build it are the source of truth; as each one merges, move its part of this page out of **Planned / ideas** and into the sections above it, and cite the source files.
 
 **Summary (spoiler-free):** Dustin starts to notice that some things about the Plimpton Civic Playhouse do not add up. If the player lets him, he builds a theory. It is optional, it fits in one day, and it is his.
 
@@ -13,20 +13,62 @@
 | Spans | Morning (the seed) → evening (the presentation) → after the show |
 | Notebook title | *THE THEORY* |
 | Thank-you | No: it is outside the five who can notice, and does not count toward *Seen* |
-| Sources | `src/game/theory.js` (the scene); `src/game/narrator.js` (after the show), `NARRATOR` in `src/data/cast.js`, the grey and the old television (`uGrey`, `uTv`) in `src/engine/gfx.js`, `afterBows()` in `src/main.js`, the poses `host` and `glance`; `THEORY` and the theory cards in `ENDING`, `src/data/cast.js`; `story.theory`, `src/game/story.js`; the poses `push`, `theory` and `horizon` in `poseHumanoid()`, `src/game/models.js`; the pull (`uPull`) in `src/engine/gfx.js`; the achievements in `ACH`, `src/game/rules.js`; Lou's reply in `renderReply()`, `src/game/dialogue.js`; the jukebox in `src/world/map.js` |
+| Sources | `src/game/evidence.js` (the thread: the seed, the evidence, the stages, the notebook page, following it, dropping it); `THEORY_THREAD` in `src/data/cast.js` (its words); `src/game/theory.js` (the scene, and the board: `dress()`, `home()`); `src/game/narrator.js` (after the show), `NARRATOR` in `src/data/cast.js`, the grey and the old television (`uGrey`, `uTv`) in `src/engine/gfx.js`, `afterBows()` in `src/main.js`, the poses `host` and `glance`; `THEORY` and the theory cards in `ENDING`, `src/data/cast.js`; `story.theory`, `src/game/story.js`; the poses `push`, `theory` and `horizon` in `poseHumanoid()`, `src/game/models.js`; the pull (`uPull`) in `src/engine/gfx.js`; the achievements in `ACH`, `src/game/rules.js`; Lou's reply in `renderReply()`, `src/game/dialogue.js`; the jukebox in `src/world/map.js` |
 
 ## How it starts
 
 <details>
 <summary>Spoiler: how the presentation is reached</summary>
 
-- **Through Lou.** Once `save.story.theory.stage` is 4 or more, and the theory has not been presented today, Lou's replies include **"Lou. I need to present something."** Dustin says it and goes to get the board. Nothing in the game sets the stage yet: the thread that builds the theory is still to come.
+- **The seed.** On a first day Kyle has a morning line, once: *"Dustin! I asked the computer to write my cue sheet and it wrote me a poem about fog."* It comes after his line about the noise. Its first reply, **"True. That could have been written by AI."**, gets "Are WE AI? Dustin. Am I AI? Can I be the good one?" and opens a page in the notebook, **THE THEORY**, with one line: "Kyle's poem rhymed. Kyle cannot rhyme." On a later day the same reply is a third one on his line *"Have I asked you this already? It feels asked."* ([The Loop](../The-Loop.md)), and the page opens with "Kyle's question had been asked. Kyle had not asked it." (`THEORY_THREAD.seed`, the third pair of `THREADS.again.kyle`; a reply with a tag is offered only while `evidence.replyOk()` says so, `renderReply()` in `src/game/dialogue.js`.)
+- **The second door.** The publisher's spelling on each load is kept (`theory.brand`). After a reload with a different one, the first rat collected opens the page: "That rat was spelled differently this morning. Differently wrong." (A rat cannot be looked at, only collected, so a player who has all seven has no second door.)
+- **Never picked,** none of it exists: no page, no lines, no board, and nothing is written down.
+- **Through Lou.** Once `save.story.theory.stage` is 4 or more, the theory has not been presented today and it has not been dropped, Lou's replies include **"Lou. I need to present something."** Dustin says it, and Kyle brings the board.
 - **After the show.** On the night of an ending, the Narrator follows the bows by himself (see **Beats**). `G.hooks.theory.narrator(end)` starts him from anywhere, for the smoke run and for filming (`npm run film -- --scene=narrator --end=landfill`).
 - **Through the hook.** `G.hooks.theory.present()` starts the scene from anywhere (not during a meltdown, the show or a minigame): for the smoke run, and for filming it (`npm run film`: [Filming Cutscenes](../../Mechanics/Filming-Cutscenes.md)). Nothing is locked; the player simply has not been told.
 
 </details>
 
 ## Beats
+
+<details>
+<summary>Spoiler: the theory, piece by piece</summary>
+
+Once the page is open, things the game already does are evidence (`src/game/evidence.js`). Each is written once, while it is open and not dropped: a line on the page, a toast, and a sheet on the board. Nothing points at any of it.
+
+| Evidence | How it is found | Notebook line |
+| --- | --- | --- |
+| The doors | The third doorframe he hits after it opened | "Every door is one inch shorter than me. That is not physics. That is a decision." |
+| Kyle and walls | Kyle turns up behind him through a wall (*Kyle Is Behind You*; it happens only when Kyle is stuck following him) | "Kyle went through a wall. Not round it. Through." |
+| The subtitles | Waking from a meltdown | "I read the subtitles. I am not supposed to be able to read the subtitles." |
+| The hills | On the roof, looking level at the horizon for two seconds | "The hills are painted. They are painted on a ring." |
+| The mirror | Standing at the dressing-room mirror, facing it; or third person | "There is less of me from the back." |
+| The script | An improvised line heard; or, with AI lines off, a written line heard a second time today | "Somebody is writing this live." / "Somebody wrote this once and is reusing it." |
+| The dogs | A new reply to any dog, "Is any of this real?" Dog: "The mailman made everything. Then he left. He comes back every day to check." | "The small one says the mailman made everything. The small one has thought about this more than I have." |
+| The taxi | Being hit by it, or seeing it turn at an end of Main Street | "The only car in town has been circling since nine. Nobody has ever got out." |
+| The rat's spelling (bonus) | Collecting a rat after a reload with a different spelling | "The rats are spelled differently every time I look away." |
+| The truck (bonus) | Near the truck at the loading dock, on day 2 or later | "It is the same truck. It has the same dent. The dent is in the same mood." |
+
+Eight can be found on a first day; six are needed. The stages:
+
+| Stage | Opens at | Header on the page | What changes |
+| --- | --- | --- | --- |
+| 1 | the seed | "Something is off. Besides everything." | The board goes up in his office with one sheet. Two new sighs, now and then: "Hhhhhh. Rendered." / "Twenty more years till retirement. If this build lasts." |
+| 2 | 2 pieces | "Load-in: reality." | Red string. A line in the to-do style on the page: "Verify reality. Owner: Dustin. Due: before places." (not one of the jobs; it counts toward nothing). People mention it, and the improviser is told. |
+| 3 | 4 pieces | "It is worse than a simulation. It is a discarded one." | A sheet: *SOMEBODY SIGNED OFF ON THIS*, and more string. |
+| 4 | 6 pieces | "Ready to present." | *KYLE???* takes the middle of the board, every string runs to it, and Lou can be asked. |
+
+**The board** is the presentation's, in Dustin's office from the moment the page opens: against the wall opposite the monitor, east of the door, facing into the room, solid. It shows only what he has (`theory.dress()`): the first sheet, *WHY DID KYLE'S POEM RHYME*, dead centre; a sheet for each piece (*6'4"*, *THROUGH. NOT ROUND.*, *ERR: PATIENCE == NULL*, *HILLS = PAINT*, *LESS OF ME FROM THE BACK*, *WHO IS WRITING THIS*, *THE MAILMAN???*, *TAXI: NOBODY GETS OUT*, the publisher's spellings crossed out, *SAME TRUCK*); string from stage 2, everything to the middle and more of a mess at each stage; and at stage 4 *KYLE???* in the middle, the first sheet moved up out of its way. **E on it** has Dustin read out the newest line. The presentation takes it to The Dead Mic as it stands, and it stays there the rest of the day; the next morning it is back in the office. A board that never had a theory (the hook, the film) is the finished one, every sheet and string.
+
+**The notebook.** THE THEORY is a page of its own on the notebook side of the map: the header, then every line. Picking it (E on the notebook page, or a tap on it) follows it: the top of the screen says how many pieces of six, with an arrow at the nearest piece that is somewhere (a doorframe, Kyle, the roof, the mirror, a dog, the taxi, the truck), and at stage 4 at Lou. Picking it again stops following it.
+
+**Dropping it.** While it is open Lou has the reply **"Forget the theory."** ("Good. It was making the ice nervous."). It closes the thread for the day (`theory.dropped`): nothing is written, nobody mentions it, the dogs' reply and Lou's offer to present go, and the improviser is told nothing. It comes back when THE THEORY is picked in the notebook again, or the next morning.
+
+**People,** at stage 2 or later, once a day each, ahead of what they would otherwise say: Kyle, "If we're a simulation, can I respawn? Asking for the fog machine."; Lou, "Everybody at this bar thinks the world's a simulation by the third one. You've had none."; Marge, "The universe has been minuted."; the headliner, "Darling, every casino is a simulation. That's the décor."; Other Dustin, "Someone said I'm the main character! I think it was a computer!". Kyle, in the office with the board up, once: "Am I the string?" HR, presenting in the office: "We'll come back to the wall."
+
+**The improviser** (`BRIEF`), while it is open and not dropped: everybody, "Never say you are an AI or a computer program. Never confirm or deny Dustin's theory."; from stage 2, Kyle, "Dustin thinks the world is a simulation. You think this is the coolest thing that has ever happened and want to be the main character."; and everybody else but the headliner, "Dustin has been telling people the world might be a simulation. You think it is a phase."
+
+</details>
 
 <details>
 <summary>Spoiler: the presentation, shot by shot</summary>
@@ -40,7 +82,7 @@ The scene holds the player's controls and places the camera, in the manner of th
 5. **Patience.** Each subtitle costs Dustin patience, the way a stupid line he hears does, tuned so that the meter is at about 95 at "the cosmic landfill" whatever it was when he started. It never goes past 97 in the scene, so it cannot set off a meltdown.
 6. **The choice.** Two replies, with no timer (keys 1 and 2 work, or a click): **"OOOOORRRRRR..."** or **"...That's it. That's the theory."**
 
-The finished board: pinned sheets, each painted on a 64-pixel canvas, reading *WHY DID KYLE'S POEM RHYME*, *KYLE???* (in the middle, where every string runs), *6'4"*, *PAGE 95*, *SAME TRUCK*, *ERR: PATIENCE == NULL*, *HILLS = PAINT*, three spellings of the publisher crossed out, *DEPRECATED*, */archive/discarded/* and *SOMEBODY SIGNED OFF ON THIS*, with red string between the pins. After the scene it stays in the bar, solid, until the day starts again.
+The board comes as far as the theory has got (see above); at stage 4 that is nearly all of it. The finished board, which the hook and the film get: pinned sheets, each painted on a 64-pixel canvas, reading *WHY DID KYLE'S POEM RHYME*, *KYLE???* (in the middle, where every string runs), *6'4"*, *PAGE 95*, *SAME TRUCK*, *ERR: PATIENCE == NULL*, *HILLS = PAINT*, three spellings of the publisher crossed out, *DEPRECATED*, */archive/discarded/* and *SOMEBODY SIGNED OFF ON THIS*, and the thread's own, with red string between the pins. After the scene it stays in the bar, solid, until the day starts again.
 
 </details>
 
@@ -75,6 +117,8 @@ The studio camera stands on the house floor just in front of the first row, slig
 
 The cards are written ahead of every other competing card, so they are always among the four shown. See [Endings](../Endings.md).
 
+**Afterwards** the theory keeps it (`theory.ended`): THE THEORY keeps its evidence and gains a last line, "Conclusion: the bit." or "Conclusion: landfill.", and the board one sheet, *THE BIT* or *LANDFILL*. The next morning the ghost light's first line, ahead of everything but the *Seen* one, remembers it (`story.last.theory`): after the bit, "You looked at someone who was not there. I do that too."; after landfill, "You told Lou the world was ending. Then it was morning." The evidence and the stage carry over, so on a later day Lou can be asked again, for the other ending.
+
 After the show, the Narrator's last line follows the ending: after *The Bit*, "Either way, strike is at nine."; after *Cosmic Landfill*, "And the archive runs at midnight. Either way, strike is at nine."
 
 </details>
@@ -84,7 +128,10 @@ After the show, the Narrator's last line follows the ending: after *The Bit*, "E
 <details>
 <summary>Spoiler: effects</summary>
 
-- **Lou** offers the presentation as a reply at stage 4, and pours the usual after the bit.
+- **Kyle** has the seed, on day 1 and on a later day; going through a wall is evidence; in the office with the board up he asks if he is the string.
+- **Lou** offers the presentation as a reply at stage 4, pours the usual after the bit, and while it is open will help Dustin forget it for the day.
+- **Everybody,** from stage 2: a line each, once a day, and the improviser's brief. **The dogs:** a reply of their own. **HR** mentions the wall. **The ghost light,** the morning after an ending, remembers it.
+- **Meltdowns, doorframes, the mirror, third person, the taxi, the rats, the roof, the truck:** each is evidence while it is open.
 - **Endings:** the theory's cards outrank every other competing card on the day it is presented.
 - **Marge:** on the night of a new ending, the Narrator takes the place of her show report. The next day, ahead of anything else she says: "Someone else was on my stage after the bows. He smoked. It is in the report."
 
@@ -99,7 +146,15 @@ Summarised in [Interactions](../Interactions.md).
 
 | Where | Values | Meaning |
 | --- | --- | --- |
-| `save.story.theory.stage` | 0 to 4 | How far the theory has got. Carries over from day to day. At 4 Lou can be asked. Nothing sets it yet. |
+| `save.story.theory.open` | 1 | THE THEORY has been opened. Carries over. Never set, none of the thread exists. |
+| `save.story.theory.first` | a line | The page's first line: how it was opened. |
+| `save.story.theory.stage` | 0 to 4 | How far the theory has got: 1 at the seed, then 2, 3 and 4 at 2, 4 and 6 pieces. Never goes back. Carries over from day to day. At 4 Lou can be asked. |
+| `save.story.theory.evidence` | a list | The pieces found, in order (`doors`, `kyle`, `subtitles`, `hills`, `mirror`, `script`, `dogs`, `taxi`, `rat`, `truck`). Carries over. |
+| `save.story.theory.script` | `live` \| `reused` | Which of the script's two lines he wrote. |
+| `save.story.theory.doors` | a number | Doorframes hit since it opened; the third is evidence. |
+| `save.story.theory.brand` | a spelling | The publisher's name on the last load: a rat after a load with a different one is the second door, or evidence. |
+| `save.story.theory.dropped` | 1 | "Forget the theory." today. Cleared by picking the page, or a new day. |
+| `save.story.theory.ended` | a list of `bit`, `landfill` | Every ending the presentation has had: the conclusion line (the last) and the board's sheets. Carries over. |
 | `save.story.theory.end` | `bit` \| `landfill` | How the presentation ended today. Cleared by a new day. |
 | `save.story.theory.narrated` | a list of `bit`, `landfill` | The endings the Narrator has followed. Each gets him once. Carries over. |
 | `save.story.theory.stranger` | a number of endings | Set when he has been on (to how many days had ended then); Marge's line clears it on a later day. |
@@ -138,6 +193,8 @@ Decisions, settled by the owner:
 <details>
 <summary>Spoiler: the seed</summary>
 
+*(Built: see **How it starts**. The rat cannot be examined, only collected, so the second door is a rat collected after a reload.)*
+
 - **Day 1:** a new Kyle morning line, *"Dustin! I asked the computer to write my cue sheet and it wrote me a poem about fog."*, has the reply **"True. That could have been written by AI."** Kyle: "Are WE AI? Dustin. Am I AI? Can I be the good one?"
 - **Day 2 on:** the same reply is also offered on Kyle's line *"Have I asked you this already? It feels asked."* (see [The Loop](../The-Loop.md)).
 - **Either way:** the notebook gets a page, **THE THEORY**, with one line: *"Kyle's poem rhymed. Kyle cannot rhyme."* (on a repeated day: *"Kyle's question had been asked. Kyle had not asked it."*).
@@ -148,6 +205,8 @@ Decisions, settled by the owner:
 
 <details>
 <summary>Spoiler: the four stages and the evidence</summary>
+
+*(Built: see **Beats**, "the theory, piece by piece", all but stage 3's email, slide and glitches and the stage-3 evidence: the marquee (9), the build-server email (10) and page 95 (11).)*
 
 | Stage | Opens at | Paced for | Notebook header | What changes |
 | --- | --- | --- | --- | --- |
@@ -181,6 +240,8 @@ Eleven can be found in one day and six are needed, so no single beat is required
 <details>
 <summary>Spoiler: the theory board</summary>
 
+*(Built: see **Beats**, all but the sheets for the stage-3 evidence and the dog asleep under it.)*
+
 A scenic flat on casters in Dustin's office, opposite the email monitor.
 
 - **Seed:** one sheet, pinned dead centre: *"WHY DID KYLE'S POEM RHYME"*.
@@ -194,6 +255,8 @@ A scenic flat on casters in Dustin's office, opposite the email monitor.
 
 <details>
 <summary>Spoiler: what carries it (email, HR, the meeting, the show, people, the improviser)</summary>
+
+*(Built: the people's lines but the ghost light's, the dogs' reply, the improviser, the new sighs. Still to come: the email, HR's slide, the meeting, the show, Marge's page 95, the loading tip and the NO SIGNAL wake place.)*
 
 **Email**
 
@@ -260,7 +323,7 @@ Each adds high-priority ending cards and a hidden achievement, on top of the day
 | **Cosmic Landfill, approved** | As above, and Other Dustin said YES to the archive | adds "The universe was archived at 11:14 PM. Other Dustin approved it. He got flowers." | (the same) |
 | **Struck at Nine** | Present to the ghost light | "The ghost light heard the whole theory. Then it said: 'Somebody built it, somebody lit it, and at nine they strike it. That is a set. It was still worth doing.'" | *The Set Remembers* |
 
-Afterwards the loop goes on. THE THEORY keeps its evidence and gains a last line ("Conclusion: the bit."). The ghost light's first line the next day reflects it: after *The Bit*, "You looked at someone who was not there. I do that too." All three can be collected on separate days.
+Afterwards the loop goes on. THE THEORY keeps its evidence and gains a last line ("Conclusion: the bit."). The ghost light's first line the next day reflects it: after *The Bit*, "You looked at someone who was not there. I do that too." All three can be collected on separate days. *(Built for The Bit and Cosmic Landfill: see **Branches and outcomes**.)*
 
 </details>
 

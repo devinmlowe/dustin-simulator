@@ -13,9 +13,14 @@
 // src/data/cast.js); nothing here is improvised.
 //
 // What it leaves behind is save.story.theory: `stage`, how far the theory has
-// got (nothing sets it yet; at 4 Lou can be asked), and `end`, 'bit' or
-// 'landfill', for the day. Each end has its ending cards (ENDING in cast.js)
-// and a hidden achievement. G.hooks.theory.present() starts it from anywhere.
+// got (src/game/evidence.js builds it; at 4 Lou can be asked), `end`, 'bit' or
+// 'landfill', for the day, and `ended`, every end it has had, which the board
+// and the notebook keep. Each end has its ending cards (ENDING in cast.js) and
+// a hidden achievement. G.hooks.theory.present() starts it from anywhere.
+//
+// The board is this file's too: it stands in Dustin's office from the moment
+// the theory is open (home()), with only what he has pinned to it (dress()),
+// and this scene borrows it.
 
 import * as THREE from 'three';
 import { G, rand, clamp, saveGame } from '../state.js';
@@ -36,6 +41,8 @@ const LOU = { x: 14.4, z: 39.0 };
 const HOME = { x: 15, z: 44.4 }; // behind the bar, where he goes back to
 const CORNER = { x: 8.9, z: 35.2 }; // where Kyle stands once the board is in: by the window, under the sign that says NO KYLE
 const WALK = 2.6; // seconds of the scene he takes to get there
+// where it stands the rest of the time: in his office, against the wall opposite the monitor, facing into the room
+const OFFICE = { x: -13.8, z: -14.55 };
 // the shots: [where the camera is], [what it looks at]
 const SHOT = {
   door: [[18.6, 1.75, 40.4], [15.4, 1.35, 34.6]],
@@ -111,7 +118,7 @@ export const theory = {
   /** Lou can be asked: the theory is ready, it has not been presented today, and he is on his feet. */
   ready() {
     const s = this.state, lou = this.lou();
-    return (s.stage || 0) >= 4 && !s.end && !this.on && !!lou && !lou.rag;
+    return (s.stage || 0) >= 4 && !s.end && !s.dropped && !this.on && !!lou && !lou.rag;
   },
   lou() { return G.npcs.find((n) => n.id === 'lou'); },
   kyle() { return G.npcs.find((n) => n.id === 'kyle'); },
@@ -137,28 +144,9 @@ export const theory = {
         g.add(c);
       }
     }
-    // the sheets, where they are on the board: [x, y, w, h] in metres from the middle of its foot, and a tilt
-    const pins = [];
-    const pinMat = new THREE.MeshBasicMaterial({ color: 0xd42020 });
-    for (const s of THEORY.sheets) {
-      const text = s.text === '{brand}' ? [BRAND.name, makeBrand().name, makeBrand().name] : s.text;
-      const map = sheet(text, { ...s.paint, h: Math.max(16, Math.min(64, Math.round((64 * s.h) / s.w))) });
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), new THREE.MeshBasicMaterial({ map, color: 0xb8b4ac })); // paper: it catches what light there is
-      m.position.set(s.x, FOOT + s.y, 0.035 + Math.random() * 0.004);
-      m.rotation.z = s.tilt || rand(-0.07, 0.07);
-      g.add(m);
-      const pin = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 4), pinMat);
-      pin.position.set(s.x, FOOT + s.y + s.h / 2 - 0.05, 0.05);
-      g.add(pin);
-      pins.push(pin.position);
-    }
-    // red string, pin to pin: everything to the middle, and a mess besides
-    const pts = [];
-    const mid = pins[THEORY.sheets.findIndex((s) => s.middle)];
-    for (const p of pins) if (p !== mid) pts.push(mid, p);
-    for (const [a, b] of THEORY.string) pts.push(pins[a], pins[b]);
-    const geo = new THREE.BufferGeometry().setFromPoints(pts.map((p) => new THREE.Vector3(p.x, p.y, 0.055)));
-    g.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xe01818 })));
+    // the sheets and the string are the theory's, so far: see dress()
+    this.sheets = null;
+    this.dress();
     g.visible = false;
     G.gfx.scene.add(g);
 
@@ -173,6 +161,75 @@ export const theory = {
     pen.visible = false;
     G.player.model.parts.head.add(pen);
     setLayer(pen, 1);
+  },
+
+  /**
+   * What is pinned to it: whatever the theory has got to (src/game/evidence.js), or, for a board that never had
+   * one (the hook, the film), the finished thing. Built again only when that changes.
+   */
+  dress() {
+    if (!this.board) return;
+    const s = this.state, full = !s.open, ev = s.evidence || [], stage = s.stage || 0, ended = s.ended || [];
+    const up = THEORY.sheets.filter((x) => (full ? !x.end : x.seed || (x.ev && ev.some((e) => e === x.ev)) || (x.stage && stage >= x.stage) || (x.end && ended.includes(x.end))));
+    const mid = up.find((x) => x.middle) || up.find((x) => x.seed);
+    const strung = full || stage >= 2;
+    const key = up.map((x) => x.id).join() + '|' + (strung ? stage : 0) + '|' + full;
+    if (this.dressed === key) return;
+    this.dressed = key;
+    if (this.sheets) {
+      this.board.remove(this.sheets);
+      this.sheets.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
+    }
+    const g = (this.sheets = new THREE.Group());
+    this.board.add(g);
+    const pins = {};
+    const pinMat = new THREE.MeshBasicMaterial({ color: 0xd42020 });
+    let z = 0;
+    for (const x of up) {
+      const moved = x.seed && mid !== x; // KYLE??? has the middle: the first sheet moves up out of its way
+      const px = moved ? x.x2 : x.x, py = moved ? x.y2 : x.y;
+      const text = x.text === '{brand}' ? [BRAND.name, makeBrand().name, makeBrand().name] : x.text;
+      const map = sheet(text, { ...x.paint, h: Math.max(16, Math.min(64, Math.round((64 * x.h) / x.w))) });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(x.w, x.h), new THREE.MeshBasicMaterial({ map, color: 0xb8b4ac })); // paper: it catches what light there is
+      m.position.set(px, FOOT + py, 0.035 + (z++ % 4) * 0.0015);
+      m.rotation.z = x.tilt || rand(-0.07, 0.07);
+      g.add(m);
+      const pin = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 4), pinMat);
+      pin.position.set(px, FOOT + py + x.h / 2 - 0.05, 0.05);
+      g.add(pin);
+      pins[x.id] = pin.position;
+    }
+    this.pinned = up.length;
+    // red string, pin to pin, from stage 2: everything to the middle, and more of a mess at each stage after
+    const pts = [];
+    if (strung) {
+      const m = pins[mid.id];
+      for (const x of up) if (x !== mid) pts.push(m, pins[x.id]);
+      for (const [a, b, from] of THEORY.string) if (pins[a] && pins[b] && (full || stage >= from)) pts.push(pins[a], pins[b]);
+    }
+    this.strings = pts.length / 2;
+    if (pts.length) {
+      const geo = new THREE.BufferGeometry().setFromPoints(pts.map((p) => new THREE.Vector3(p.x, p.y, 0.055)));
+      g.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xe01818 })));
+    }
+  },
+
+  /**
+   * Where it stands when nobody is presenting it: in his office, opposite the monitor, once there is a theory;
+   * nowhere when there is not. Solid either way it stands.
+   */
+  home() {
+    if (this.col) { G.phys.world.removeCollider(this.col, false); this.col = null; }
+    if (!this.state.open) {
+      this.where = null;
+      if (this.board) this.board.visible = false;
+      return;
+    }
+    this.rig();
+    this.dress();
+    this.place(OFFICE.x, OFFICE.z, Math.PI);
+    this.where = 'office';
+    this.col = G.phys.staticBox(OFFICE.x, FOOT + H / 2 + 0.08, OFFICE.z, W / 2, H / 2 + FOOT / 2, 0.12);
   },
 
   /** Put the board somewhere, facing `yaw` (0: its face toward +z). */
@@ -190,6 +247,8 @@ export const theory = {
     if (!lou) return false;
     closeDialog(false);
     this.rig();
+    this.dress(); // as far as the theory has got: at stage 4, nearly all of it
+    this.where = 'bar';
     this.on = true;
     this.t = 0; this.ev = []; this.line = -1; this.choosing = false; this.picked = null; this.shot = null; this.talk = 0;
     this.wasThird = G.player.third;
@@ -469,7 +528,10 @@ export const theory = {
   finish(end) {
     const s = this.state;
     s.end = end;
+    // and the theory keeps it: a last line on the page, and a sheet on the board (src/game/evidence.js)
+    s.ended = (s.ended || []).filter((x) => x !== end).concat(end);
     saveGame();
+    this.dress();
     achieve(end === 'bit' ? 'bit' : 'horizon');
     this.on = false;
     this.choosing = false;
@@ -497,9 +559,8 @@ export const theory = {
     G.input.requestLock();
   },
 
-  /** A new day: the board comes down. (It is the same board. It will be back.) */
+  /** A new day: the board goes back to his office, if there is a theory, and comes down if there is not. */
   newDay() {
-    if (this.board) this.board.visible = false;
-    if (this.col) { G.phys.world.removeCollider(this.col, false); this.col = null; }
+    this.home();
   },
 };
