@@ -94,7 +94,7 @@ Phase 4 needs Cloudflare account access, so Hermes sets it up from the Remote Co
 
 - **R2 bucket:** for example `dustin-sim-brain`, with public read access through an r2.dev URL or a custom domain. Upload `brain/out/pack/` under a versioned prefix such as `v1/`. A new pack goes under a new prefix, so caches never mix versions.
 - **CORS:** `GET` and `HEAD` from the game's origin and from `http://localhost:5173` / `4173` for development.
-- **The game:** a build with `VITE_NPC_BRAIN_URL=<public URL>/v1`. Per the project rules, the URL isn't committed. It's a build-time setting, and with none set the brain doesn't exist.
+- **The game:** a build with `VITE_NPC_BRAIN_URL=<public URL>/v1`, or `./brain` to serve the pack from beside the game (a LAN test server: copy the pack to `dist/brain/`). Per the project rules, the URL isn't committed. It's a build-time setting, and with none set the brain doesn't exist.
 - **Cost:** R2 doesn't charge for downloads. Storage for one pack is about 300 MB.
 
 ## Licences
@@ -129,7 +129,7 @@ Only if training on the Mac mini turns out too slow, for example with a 360M bas
 
 - **Voice drift and spoilers:** a 135M model will sometimes ignore the brief. The guards are `clean()`, the written-line examples, and the phase 5 judge before a pack ships.
 - **Download size:** 161 MB is a lot for a browser game. That's why it's opt-in, behind a setting, and never automatic.
-- **Device support:** without WebGPU, the setting says so and the relay carries on. WebAssembly is only for testing (`?brain=wasm`).
+- **Device support:** WebGPU with 16-bit maths where the device has it, WebAssembly everywhere else, including plain-http addresses such as a LAN test server, where browsers offer no WebGPU. `?brain=wasm` forces WebAssembly.
 - **Prompt drift:** changing `prompts.js` makes the training data stale. Generate and train again.
 
 ## See also

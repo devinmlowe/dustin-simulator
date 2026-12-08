@@ -10,7 +10,7 @@ import { BUILD, settings } from '../state.js';
 //   <BUILD.brainUrl>/runtime/...          transformers.js and ONNX Runtime's WebAssembly, served from the pack
 //   <BUILD.brainUrl>/models/<model>/...   the model: config, tokenizer, onnx/model_<dtype>.onnx
 //
-// The pack is downloaded only after the player ticks the setting, and only on a browser with WebGPU.
+// The pack is downloaded only after the player ticks the setting. It runs on WebGPU where it can, else WebAssembly.
 // transformers.js keeps the files in the browser's cache, so it is a one-time download.
 //
 // With no BUILD.brainUrl (VITE_NPC_BRAIN_URL at build time) none of this does anything, and the
@@ -43,8 +43,10 @@ export const brain = {
   get offered() {
     return !!BUILD.brainUrl;
   },
+  // WebGPU when the GPU can do 16-bit maths, WebAssembly otherwise: slower (2 to 3 seconds a line on a Mac),
+  // but it is the only way in on a plain-http address, where browsers offer no WebGPU at all
   get supported() {
-    return forceWasm || (typeof navigator !== 'undefined' && 'gpu' in navigator);
+    return typeof WebAssembly === 'object';
   },
   get ready() {
     return this.status === 'ready';
@@ -54,7 +56,7 @@ export const brain = {
     if (!this.offered) return '';
     if (!settings.brain) return 'On-device brain: off';
     switch (this.status) {
-      case 'unsupported': return 'On-device brain: this browser has no WebGPU';
+      case 'unsupported': return 'On-device brain: this browser cannot run it';
       case 'loading': return `On-device brain: downloading (${Math.round(this.progress * 100)}%)`;
       case 'ready': return `On-device brain: ready (${this.device})`;
       case 'failed': return 'On-device brain: could not load (' + this.error + ')';
@@ -70,7 +72,8 @@ export const brain = {
     this.progress = 0;
     onChange();
     try {
-      const base = BUILD.brainUrl + '/';
+      // absolute, or relative to the page: "./brain" serves the pack from beside the game, on any host
+      const base = new URL(BUILD.brainUrl + '/', location.href).href;
       const res = await fetch(base + 'manifest.json', { cache: 'no-cache' });
       if (!res.ok) throw new Error('manifest ' + res.status);
       const m = await res.json();
