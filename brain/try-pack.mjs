@@ -10,7 +10,7 @@
 
 import { createServer } from 'node:http';
 import { createReadStream, statSync, existsSync } from 'node:fs';
-import { join, resolve, extname } from 'node:path';
+import { join, resolve, extname, sep } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
@@ -26,7 +26,7 @@ function serve(root, port) {
     const s = createServer((req, res) => {
       const p = join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname));
       res.setHeader('Access-Control-Allow-Origin', '*');
-      if (!p.startsWith(root) || !existsSync(p) || statSync(p).isDirectory()) { res.statusCode = 404; return res.end(); }
+      if (!p.startsWith(root + sep) || !existsSync(p) || statSync(p).isDirectory()) { res.statusCode = 404; return res.end(); }
       res.setHeader('Content-Type', TYPES[extname(p)] || 'application/octet-stream');
       res.setHeader('Content-Length', statSync(p).size);
       createReadStream(p).pipe(res);

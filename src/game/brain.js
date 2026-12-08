@@ -66,12 +66,20 @@ export const brain = {
       if (!res.ok) throw new Error('manifest ' + res.status);
       const m = await res.json();
       if (m.format !== FORMAT) throw new Error('pack format ' + m.format);
+      // Every file the manifest names must be inside the pack: a manifest cannot send the game anywhere else.
+      const inPack = (rel) => {
+        const u = new URL(String(rel), base);
+        if (!u.href.startsWith(base)) throw new Error('manifest points outside the pack');
+        return u.href;
+      };
+      const runtime = inPack(m.runtime), wasm = { mjs: inPack(m.wasm.mjs), wasm: inPack(m.wasm.wasm) };
+      if (!/^[\w-]+$/.test(m.model)) throw new Error('bad model name');
       this.bytes = m.bytes || 0;
-      const tf = await import(/* @vite-ignore */ new URL(m.runtime, base).href);
+      const tf = await import(/* @vite-ignore */ runtime);
       tf.env.allowLocalModels = false;
       tf.env.remoteHost = new URL('models/', base).href;
       tf.env.remotePathTemplate = '{model}/';
-      tf.env.backends.onnx.wasm.wasmPaths = { mjs: new URL(m.wasm.mjs, base).href, wasm: new URL(m.wasm.wasm, base).href };
+      tf.env.backends.onnx.wasm.wasmPaths = wasm;
       const device = forceWasm || !('gpu' in navigator) ? 'wasm' : 'webgpu';
       const seen = new Map();
       this.gen = await tf.pipeline('text-generation', m.model, {
