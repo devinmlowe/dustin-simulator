@@ -509,6 +509,16 @@ async function first(browser) {
   check(an.on === 'on' && an.noToken === 'no token' && an.other !== 'on' && an.http !== 'on', 'the beacon is for the published site, over https, with a token', JSON.stringify(an));
   check(an.gpc !== 'on' && an.dnt !== 'on', 'and not for a browser that asked not to be tracked', JSON.stringify(an));
 
+  section('npc brain');
+  // The on-device brain (src/game/brain.js) exists only in a build told where its pack is. This one is not:
+  // nothing is offered, nothing is downloaded, and ticking it anyway changes where no line comes from.
+  const nb = await E(() => {
+    const g = window.__dustin, b = g.brain, s = JSON.parse(localStorage.getItem('dustinsim.settings.v1') || '{}');
+    return { offered: b.offered, status: b.status, rowHidden: document.getElementById('row-brain').hidden, says: b.describe(), kind: (g.llm.config() || {}).kind || 'none', ticked: !!s.brain };
+  });
+  check(!nb.offered && nb.status === 'off' && nb.rowHidden && nb.says === '', 'no NPC brain offered in a build without a pack', JSON.stringify(nb));
+  check(nb.kind !== 'brain', 'and lines still come from the relay or the written ones', nb.kind);
+
   section('feedback');
   // a key in Settings, to be sure it never leaves with the feedback; AI lines are off on this page, so nothing uses it
   await page.click('#btn-settings');

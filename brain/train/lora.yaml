@@ -1,0 +1,21 @@
+# mlx-lm LoRA run for the NPC brain (brain/train/train.sh). Paths are relative to the repository.
+# The base is small on purpose: its 4-bit ONNX is about 117 MB, the whole download the player waits for.
+model: HuggingFaceTB/SmolLM2-135M-Instruct
+train: true
+data: brain/out/data
+adapter_path: brain/out/adapter
+fine_tune_type: lora
+mask_prompt: true          # learn the line, not the prompt
+num_layers: -1             # all 30 layers: the model is small enough
+batch_size: 8
+iters: 1500                # about 8 passes over 1,500 examples; raise with the data
+learning_rate: 2.0e-4
+max_seq_length: 1024       # the longest prompt is about 600 tokens
+steps_per_report: 25
+steps_per_eval: 250
+save_every: 250
+seed: 0
+lora_parameters:
+  rank: 16
+  scale: 20.0
+  dropout: 0.05

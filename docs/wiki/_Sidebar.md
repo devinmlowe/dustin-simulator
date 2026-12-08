@@ -47,6 +47,7 @@
 - [Physics](Mechanics/Physics.md)
 - [Audio and Voice](Mechanics/Audio-and-Voice.md)
 - [AI Improviser](Mechanics/AI-Improviser.md)
+- [NPC Brain](Mechanics/NPC-Brain.md)
 - [Save Data](Mechanics/Save-Data.md)
 - [Build CI and Releases](Mechanics/Build-CI-and-Releases.md)
 - [Smoke Tests](Mechanics/Smoke-Tests.md)
