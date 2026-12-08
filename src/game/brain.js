@@ -21,6 +21,15 @@ const FORMAT = 1;
 // ?brain=wasm runs it without WebGPU, slowly: for the smoke test and for trying a pack on any machine.
 const forceWasm = typeof location !== 'undefined' && new URLSearchParams(location.search).get('brain') === 'wasm';
 
+async function webgpuF16() {
+  try {
+    const a = 'gpu' in navigator && (await navigator.gpu.requestAdapter());
+    return !!a && a.features.has('shader-f16');
+  } catch {
+    return false;
+  }
+}
+
 export const brain = {
   status: 'off', // off | unsupported | loading | ready | failed
   progress: 0, // 0..1 while loading
@@ -80,7 +89,8 @@ export const brain = {
       tf.env.remoteHost = new URL('models/', base).href;
       tf.env.remotePathTemplate = '{model}/';
       tf.env.backends.onnx.wasm.wasmPaths = wasm;
-      const device = forceWasm || !('gpu' in navigator) ? 'wasm' : 'webgpu';
+      // the WebGPU build does its maths in 16 bits, which not every GPU offers: without it, WebAssembly
+      const device = !forceWasm && (await webgpuF16()) ? 'webgpu' : 'wasm';
       const seen = new Map();
       this.gen = await tf.pipeline('text-generation', m.model, {
         device,

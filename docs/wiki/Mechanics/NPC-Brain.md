@@ -13,7 +13,7 @@ The NPC brain is a small language model that runs in the player's browser and im
 | 1 | Training data: canon from `cast.js`, teacher lines through OpenRouter | Built. 802 canon examples, and a live run of 24 teacher lines with all 24 kept |
 | 2 | Training: mlx-lm LoRA, fuse, ONNX export, 4-bit quantization, pack | Built. Every step proven in a cloud container on a 4-iteration CPU run: LoRA, fuse, export, pack, and lines spoken in the game. A real training run is still to do on the Mac mini |
 | 3 | Browser runtime, the setting, the fallback, and a smoke check | Built, and dormant in any build without `VITE_NPC_BRAIN_URL` |
-| 4 | Hosting: R2 bucket, CORS, a build that points at it | Waiting on Cloudflare setup, delegated to Hermes |
+| 4 | Hosting: R2 bucket, CORS, a build that points at it | Done: `dustin-sim-brain`, packs under `v1/` and `v2/` |
 | 5 | Judge and evaluation: score lines for voice, the brief and spoilers, before a pack ships | Planned |
 | 6 | One voice per main character (below) | Planned: design only |
 | 7 | Optional GPU training on a DigitalOcean droplet (below) | Planned: only if the Mac is too slow |
@@ -84,8 +84,9 @@ These were measured in a cloud container, so the speeds are for CPU and WebAssem
 - **End to end:** the stock SmolLM2-135M-Instruct, untrained, went through export, pack and `try-pack.mjs` in the real game. It loaded and spoke for 4 of 4 NPCs, at 3 to 7 seconds per line on WebAssembly. The lines were nonsense, as expected before training: that's the baseline the fine-tune has to beat.
 - **The whole chain:** a 4-iteration mlx-lm LoRA run on CPU went through fuse, export, pack and the game. Its lines were still nonsense, since 4 iterations trains nothing, but every step worked. mlx-lm saves the tokenizer in a newer format than the exporter reads, so `export.py` copies it across as is.
 - **First real run, Mac mini (2026-12-08):** 1,500 LoRA iterations took 39 minutes, at about 0.7 a second. Fuse, export and pack took under a minute together, and installing the tools once took about 17 minutes. Validation loss fell from 4.19 to 2.34 at iteration 1,000, then rose to 2.49 by 1,500. The pack ran on WebAssembly at 1.8 to 2.9 seconds per line, and 8 of 8 lines were usable. They had the theatre vocabulary but invented words, drifted and lost voices: Biscuit talked like a person. That's clearly weaker than the written lines.
-- **WebGPU:** the first q4f16 build failed to load ("Type parameter (T) of Optype (Add) bound to different types"). The float16 step was at fault. It now uses ONNX Runtime's converter, and `export.py` loads every build and checks it against full precision. Software WebGPU in the container has no `shader-f16`, so the fix has to be confirmed on the Mac.
-- **Round two:** 1,000 iterations, and teacher lines over 20 words are left out. Of the 3,000, 612 go, which leaves 3,580 training examples.
+- **WebGPU:** the first q4f16 build failed to load ("Type parameter (T) of Optype (Add) bound to different types"). The float16 step was at fault. It now uses ONNX Runtime's converter, and `export.py` loads every build and checks it against full precision. On the Mac the fixed build loads on WebGPU, but headless Chromium there has no `shader-f16`, so the first generation failed. `brain.js` now checks the adapter for `shader-f16` and uses WebAssembly without it. Desktop Chrome on Apple silicon reports it, so real players should get WebGPU, but that hasn't been measured yet.
+- **Round two (Mac mini):** 1,000 iterations took 27 minutes. Teacher lines over 20 words were left out (612 of 3,000), leaving 3,580 training examples. Validation loss was lowest at 750, at 2.41. The lines are shorter and read more like requests to Dustin, with fewer invented words, but they're blander and still break character. That makes it slightly better than round one, but still far from the written lines.
+- **Hosting:** live since 2026-12-08. Hermes created the `dustin-sim-brain` bucket, with round one under `v1/` and round two under `v2/`. Both are reachable with CORS from the game's origin. The URL is kept only in the Mac's `.env.local`.
 
 ## Hosting
 

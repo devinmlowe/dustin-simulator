@@ -38,7 +38,7 @@ const packServer = await serve(pack, 8791);
 execFileSync('npx', ['vite', 'build', '--outDir', 'brain/out/game', '--emptyOutDir'], { stdio: 'inherit', env: { ...process.env, VITE_NPC_BRAIN_URL: 'http://127.0.0.1:8791' } });
 const gameServer = await serve(resolve('brain/out/game'), 8792);
 
-const browser = await chromium.launch({ args: WEBGPU ? ['--enable-unsafe-webgpu', '--enable-features=Vulkan'] : [] });
+const browser = await chromium.launch({ args: WEBGPU ? ['--enable-unsafe-webgpu', '--enable-features=Vulkan', ...(process.platform === 'linux' ? ['--use-webgpu-adapter=swiftshader'] : [])] : [] });
 const page = await browser.newPage();
 page.on('console', (m) => { if (m.type() === 'error') console.log('  [page]', m.text()); });
 await page.addInitScript(() => localStorage.setItem('dustinsim.settings.v1', JSON.stringify({ brain: true, tts: false })));
