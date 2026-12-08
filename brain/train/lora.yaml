@@ -8,7 +8,7 @@ fine_tune_type: lora
 mask_prompt: true          # learn the line, not the prompt
 num_layers: -1             # all 30 layers: the model is small enough
 batch_size: 8
-iters: 1500                # about 8 passes over 1,500 examples; raise with the data
+iters: 1000                # about 2.5 passes over ~3,600 examples. The first run (1,500) was best at 1,000 by validation loss
 learning_rate: 2.0e-4
 max_seq_length: 1024       # the longest prompt is about 600 tokens
 steps_per_report: 25

@@ -83,7 +83,9 @@ These were measured in a cloud container, so the speeds are for CPU and WebAssem
 - **Download:** the q4f16 build is 134 MB, plus 27 MB of runtime, for 161 MB on WebGPU. On WebAssembly the q8 build makes it 192 MB.
 - **End to end:** the stock SmolLM2-135M-Instruct, untrained, went through export, pack and `try-pack.mjs` in the real game. It loaded and spoke for 4 of 4 NPCs, at 3 to 7 seconds per line on WebAssembly. The lines were nonsense, as expected before training: that's the baseline the fine-tune has to beat.
 - **The whole chain:** a 4-iteration mlx-lm LoRA run on CPU went through fuse, export, pack and the game. Its lines were still nonsense, since 4 iterations trains nothing, but every step worked. mlx-lm saves the tokenizer in a newer format than the exporter reads, so `export.py` copies it across as is.
-- **Not yet measured:** WebGPU speed, a trained model's quality, and training time on the Mac mini.
+- **First real run, Mac mini (2026-12-08):** 1,500 LoRA iterations took 39 minutes, at about 0.7 a second. Fuse, export and pack took under a minute together, and installing the tools once took about 17 minutes. Validation loss fell from 4.19 to 2.34 at iteration 1,000, then rose to 2.49 by 1,500. The pack ran on WebAssembly at 1.8 to 2.9 seconds per line, and 8 of 8 lines were usable. They had the theatre vocabulary but invented words, drifted and lost voices: Biscuit talked like a person. That's clearly weaker than the written lines.
+- **WebGPU:** the first q4f16 build failed to load ("Type parameter (T) of Optype (Add) bound to different types"). The float16 step was at fault. It now uses ONNX Runtime's converter, and `export.py` loads every build and checks it against full precision. Software WebGPU in the container has no `shader-f16`, so the fix has to be confirmed on the Mac.
+- **Round two:** 1,000 iterations, and teacher lines over 20 words are left out. Of the 3,000, 612 go, which leaves 3,580 training examples.
 
 ## Hosting
 
