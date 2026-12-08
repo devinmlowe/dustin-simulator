@@ -42,7 +42,7 @@ flowchart LR
 | File | What it does |
 | --- | --- |
 | `src/game/prompts.js` | The persona, the prompts and `clean()`. It's pure, so the game and the Node data tools use identical words |
-| `src/game/brain.js` | Loads the pack and generates lines. One generation at a time |
+| `src/game/brain.js` | Loads the pack and generates lines in a Web Worker, one at a time. A reply to Dustin displaces a waiting fresh line |
 | `src/game/llm.js` | Source order: key, brain, relay |
 | `brain/situations.mjs` | Builds the moments from game data: who, act, place, flags, memory |
 | `brain/generate.mjs` | Writes canon examples and asks teacher models through OpenRouter. Can resume an interrupted run |
@@ -128,6 +128,7 @@ Only if training on the Mac mini turns out too slow, for example with a 360M bas
 ## Risks
 
 - **Voice drift and spoilers:** a 135M model will sometimes ignore the brief. The guards are `clean()`, the written-line examples, and the phase 5 judge before a pack ships.
+- **Freezing:** on the page's own thread, each line froze the game. On Devin's phone it locked up almost at once, and here the game drew 1 frame during a 5-second line. The model now runs in a worker made from a Blob, so the game stays one file. Measured the same way, the game kept its normal frame rate (18 frames in 3.7 s against 23 in 4 s idle). Fresh lines from the brain come at most every 8 seconds, and a slow line never counts as an outage.
 - **Download size:** 161 MB is a lot for a browser game. That's why it's opt-in, behind a setting, and never automatic.
 - **Device support:** WebGPU with 16-bit maths where the device has it, WebAssembly everywhere else, including plain-http addresses such as a LAN test server, where browsers offer no WebGPU. `?brain=wasm` forces WebAssembly.
 - **Prompt drift:** changing `prompts.js` makes the training data stale. Generate and train again.

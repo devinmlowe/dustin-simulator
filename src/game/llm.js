@@ -42,7 +42,7 @@ export const llm = {
   },
 
   // 0.8: above about 1, the small cheap models this runs on start producing word salad and stray foreign script.
-  async chat(messages, { maxTokens = 70, temperature = 0.8, timeout = 7000 } = {}) {
+  async chat(messages, { maxTokens = 70, temperature = 0.8, timeout = 7000, priority = 'prefetch' } = {}) {
     const c = this.config();
     if (!c || !this.enabled) return null;
     const ctl = new AbortController();
@@ -52,11 +52,10 @@ export const llm = {
     this.lastAt = performance.now();
     try {
       if (c.kind === 'brain') {
-        const text = await Promise.race([brain.generate(messages, { maxTokens, temperature }), new Promise((r) => setTimeout(() => r(undefined), timeout))]);
-        if (text === undefined) throw new Error('timeout');
-        if (typeof text !== 'string' || !text.trim()) throw new Error('empty reply');
-        this.fails = 0;
-        return clean(text);
+        // A slow or skipped line from the brain is not an outage: it gives null, the written lines carry on,
+        // and nothing counts against it. A broken brain stops being ready, and config() moves on to the relay.
+        const text = await Promise.race([brain.generate(messages, { temperature, priority }), new Promise((r) => setTimeout(() => r(null), Math.max(timeout, 20000)))]);
+        return typeof text === 'string' && text.trim() ? clean(text) : null;
       }
       const body = { messages, max_tokens: maxTokens, temperature };
       const headers = { 'Content-Type': 'application/json' };
@@ -85,7 +84,9 @@ export const llm = {
 
   /** Keep one fresh line in the pocket of whichever nearby NPC lacks one. */
   prefetch(npcs, player) {
-    if (!this.enabled || this.inflight > 0 || performance.now() - this.lastAt < 2500) return;
+    // the brain writes on this device, so it gets more room between lines than the relay
+    const gap = (this.config() || {}).kind === 'brain' ? 8000 : 2500;
+    if (!this.enabled || this.inflight > 0 || brain.busy || performance.now() - this.lastAt < gap) return;
     let best = null, bd = 22;
     for (const n of npcs) {
       if (n.fresh || n.fetching || n.rag || n.gone || n.def.entourage || n.def.statue || n.def.silent) continue;
@@ -108,7 +109,7 @@ export const llm = {
     return this.chat([
       { role: 'system', content: persona(npc) },
       { role: 'user', content: answer(playerText) },
-    ], { maxTokens: 80, timeout: 9000 });
+    ], { maxTokens: 80, timeout: 9000, priority: 'reply' });
   },
 };
 
