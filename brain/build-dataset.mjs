@@ -17,7 +17,10 @@ const OUT = new URL('./out/', import.meta.url);
 const read = (f) => (existsSync(new URL(f, OUT)) ? readFileSync(new URL(f, OUT), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
 
 const canon = read('canon.jsonl');
-const teacher = read('teacher.jsonl');
+// teacher lines from this machine's generate.mjs run, or else the set committed in brain/data/ (3,000 lines,
+// written 2026-12-08 by the three models in teachers.json), so training needs no OpenRouter key
+const committed = new URL('./data/teacher.jsonl', import.meta.url);
+const teacher = read('teacher.jsonl').length ? read('teacher.jsonl') : readFileSync(committed, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
 if (!canon.length) { console.error('No brain/out/canon.jsonl: run node brain/generate.mjs --canon-only first.'); process.exit(1); }
 
 const rnd = rng(7);
