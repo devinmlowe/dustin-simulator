@@ -52,7 +52,9 @@ Glitches and slop are features, not bugs.
   **email**; one is just an idea Dustin has on the roof. The one you are on is written at the
   top of the screen with an arrow and a distance, and a pink marker stands over where to go.
   They work from both ends: find a cupcake before you meet the dog who wants one and Dustin
-  makes a note of it, and when you meet the dog it falls into place.
+  makes a note of it, and when you meet the dog it falls into place. The errands start again
+  each morning, and so does Marge's prop sandwich: handed over yesterday, it is back on the
+  roof; never handed over, it stays where he left it.
 - **Threads.** A few people have a story of their own that runs through the day: something
   in the morning, something in the afternoon, something in the evening. The notebook keeps
   track and the arrow at the top of the screen follows whichever has just moved. See one
