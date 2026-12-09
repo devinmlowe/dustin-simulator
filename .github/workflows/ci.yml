@@ -67,18 +67,17 @@ jobs:
   # The whole end-to-end run, its groups side by side: each group of
   # scripts/smoke.cjs opens its own page and starts its own day, so each can
   # have a runner to itself. Slow under software WebGL (the longest group is
-  # about twelve minutes). Each is a required check. One group failing does
+  # about twenty minutes). Each is a required check. One group failing does
   # not stop the others: every group says what it found.
   smoke-full:
     name: smoke (${{ matrix.group }})
     runs-on: ubuntu-latest
     # room for a second attempt at the group that failed
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        # others and strays are short enough to share a runner
-        group: [first, house, ending, 'others,strays']
+        group: [first, house, ending, others, strays]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
