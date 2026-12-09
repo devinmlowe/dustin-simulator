@@ -70,7 +70,10 @@ systems, a long smoke section).
 ## 4. Act
 
 Write one comment, starting with `<!-- deep-triage sha256:<first 12 hex of
-the sha256 of the issue body> -->`. On a later pass, edit that comment in
+the sha256 of the issue body> -->`. Hash the body exactly as the API returns
+it, with no newline added:
+`gh api repos/{owner}/{repo}/issues/{n} --jq .body | head -c -1 | sha256sum | cut -c1-12`
+(`--jq` prints one newline after the body; `head -c -1` takes it off). On a later pass, edit that comment in
 place rather than adding a new one. The comment says, briefly:
 
 - what it understood the work to be, and its size;
