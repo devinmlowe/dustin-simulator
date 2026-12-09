@@ -1,4 +1,4 @@
-import { G, save } from '../state.js';
+import { G, save, saveGame } from '../state.js';
 import { THREADS, GHOST_LIGHT } from '../data/cast.js';
 import { story } from './story.js';
 import { addScore, addRage, dustinSays } from './rules.js';
@@ -171,11 +171,22 @@ export const threads = {
 
   /** Somebody noticed. */
   thanked(id, name) {
-    if (!story.thank(id)) return;
-    G.ui.banner('THANK YOU.', name, THREADS.thanked, '+500');
-    G.sound.sfx('achieve');
+    if (this.credit(id)) this.thankYou(name);
+  },
+
+  /** The thank-you itself: counted toward Seen, scored, and saved. False if it was not theirs to give today. */
+  credit(id) {
+    if (!story.thank(id)) return false;
     addScore(500);
     addRage(-20);
+    saveGame();
+    return true;
+  },
+
+  /** What the player sees and hears of it. Awards nothing. */
+  thankYou(name) {
+    G.ui.banner('THANK YOU.', name, THREADS.thanked, '+500');
+    G.sound.sfx('achieve');
   },
 
   /** A written line that goes ahead of this person's own, once. Called as they open their mouth. */
@@ -272,7 +283,8 @@ export const threads = {
     story.set('ghost', n + 1);
     addScore(150);
     G.after(n === 2 ? 1.8 : 2.5, () => G.hooks.ghostVoice(GH.asks[n].after));
-    if (n === 2) G.after(7, () => this.thanked('ghost', GH.name));
+    // the thank-you is earned now and saved now; only the banner waits for the voice. A reload before it loses the banner, not the credit
+    if (n === 2 && this.credit('ghost')) G.after(7, () => this.thankYou(GH.name));
     this.refresh();
   },
 

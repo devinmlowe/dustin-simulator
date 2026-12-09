@@ -4120,7 +4120,53 @@ async function ending(browser) {
   check(gaveAgain === 'handed over' && await until(() => window.__dustin.save.errands.sandwich?.st === 2, null, 5000) && (await sandwiches()).length === 0, 'and Marge can have it again, the next day', gaveAgain);
   check(!/ending: Seen/.test(afterSeen.end) && /ending: Professional/.test(afterSeen.end), 'with the ordinary endings back', afterSeen.end.slice(-80));
   check(/You can stop, you know/.test(afterSeen.ghost), 'and the ghost light will leave a light on', afterSeen.ghost);
+
+  section('good night, then a reload');
+  // The new day: the ghost light has not said thank you yet. Good night is said, and the save is taken in the same
+  // breath, with the banner's cue still pending: that save handed to a new profile is the reload before the banner.
+  // (A new profile stands in for a reload: see 'the pack is saved'.)
+  const night = await E(() => {
+    const g = window.__dustin, f = g.save.story.flags;
+    Object.assign(f, { ghostFirst: 1, ghostAsked: 3, ghost: 2 });
+    delete g.save.story.thanks.ghost; delete f['hrNamed:ghost'];
+    const before = { score: g.save.score, credited: g.story.thanked('ghost'), step: g.threads.ghostStep() };
+    window.__banners = 0;
+    const banner = g.ui.banner.bind(g.ui);
+    g.ui.banner = (...a) => {
+      if (/ghost/i.test(a[1])) { window.__banners++; const s0 = g.save.score; queueMicrotask(() => { window.__bannerGave = g.save.score - s0; }); }
+      return banner(...a);
+    };
+    g.threads.goodNight();
+    return { before, days: g.save.endings, step: g.threads.ghostStep(), credited: g.story.thanked('ghost'), score: g.save.score, banners: window.__banners, raw: localStorage.getItem('dustinsim.save.v1') };
+  });
+  const gained = night.score - night.before.score;
+  check(night.before.step === 'night' && !night.before.credited && night.step === 'done' && night.credited && night.banners === 0,
+    'good night counts the ghost light toward Seen at once, ahead of its banner', JSON.stringify({ ...night, raw: undefined }));
+  // left alone, the banner comes once, and gives nothing more
+  check(await until(() => window.__banners === 1, null, 60000), 'without a reload, the thank-you banner still comes');
+  const stayed = await E(() => { const g = window.__dustin; return { gave: window.__bannerGave, banners: window.__banners, credited: g.story.thanked('ghost') }; });
+  check(stayed.gave === 0 && stayed.banners === 1 && stayed.credited && gained === 650, 'once, scoring nothing more: good night and the thank-you, 650 in all', JSON.stringify({ ...stayed, gained }));
   await page.context().close();
+  // the reload, twice: the credit and the score are what one uninterrupted good night left, and nothing is given again
+  const reloaded = async (raw) => {
+    const pg = await open(browser, { route: (x) => x.addInitScript((r) => { try { if (!localStorage.getItem('__reloaded')) { localStorage.setItem('dustinsim.save.v1', r); localStorage.setItem('__reloaded', '1'); } } catch {} }, raw) });
+    await pg.waitForFunction(() => window.__dustin && window.__dustin.threads, null, { timeout: 60000 });
+    await pg.click('#btn-start');
+    await pg.waitForFunction(() => window.__dustin.mode === 'play', null, { timeout: 60000 });
+    const st = await pg.evaluate(() => {
+      const g = window.__dustin, score = g.save.score;
+      g.threads.goodNight(); g.threads.ghostDid(2); // he goes back to it: it has had its good night
+      return { days: g.save.endings, step: g.threads.ghostStep(), credited: g.story.thanked('ghost'), seen: g.story.thanks().includes('ghost'), score, after: g.save.score, raw: localStorage.getItem('dustinsim.save.v1') };
+    });
+    await pg.context().close();
+    return st;
+  };
+  const once = await reloaded(night.raw);
+  const show = (x) => JSON.stringify({ ...x, raw: undefined, want: night.score });
+  check(once.days === night.days && once.step === 'done' && once.credited && once.seen && once.score === night.score && once.after === night.score,
+    'reloaded before the banner, the same day still has the good night and the thank-you, with the same score', show(once));
+  const twice = await reloaded(once.raw);
+  check(twice.days === night.days && twice.step === 'done' && twice.credited && twice.score === night.score && twice.after === night.score, 'and reloaded again, nothing changes', show(twice));
 }
 
 async function others(browser) {
