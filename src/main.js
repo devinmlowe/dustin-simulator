@@ -15,7 +15,7 @@ import { BILL } from './data/marquee.js';
 import { makePlainMaterials, makeHumanoid, poseHumanoid } from './game/models.js';
 import { Player } from './game/player.js';
 import { NPC } from './game/npc.js';
-import { Props, populateProps } from './game/props.js';
+import { Props, populateProps, restoreErrandProps } from './game/props.js';
 import { Cat, Rats, Traffic, spawnPigeons } from './game/critters.js';
 import { Beacons } from './game/beacons.js';
 import { Attract } from './game/attract.js';
@@ -1068,6 +1068,7 @@ function newDay() {
   save.tasks = {};
   narrator.tonight = false;
   save.errands = {}; // the errands start again; the notebook does not
+  restoreErrandProps(props); // and what one handed over is back where he found it
   save.track = null;
   story.newDay();
   theory.newDay();

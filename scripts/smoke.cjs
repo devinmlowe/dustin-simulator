@@ -3763,7 +3763,7 @@ async function ending(browser) {
     Object.assign(s.story.flags, { kyleLine: 1, kyleHint: 1, fog: 'fixed', kyleTold: 1, divaStage: 3, casino: 'theatre', margeGap: 1, metSat: 1, report: 'good', louM: 1, louA: 1, louWear: 1, ghostFirst: 1, ghostAsked: 3, ghost: 3, od1: 1, od2: 1, walkout: 1 });
     for (const who of ['kyle', 'marge', 'lou', 'ghost']) s.story.thanks[who] = 1;
     for (const id of ['five0', 'unsend', 'loadin', 'thought2', 'five1', 'technotes', 'tech', 'halfhour', 'five2', 'headset', 'thought31']) s.story.mail[id] = 1;
-    for (const [id, st, step, have] of [['comp', 2, 2, 0], ['coffee', 2, 1, 1], ['sandwich', 2, 1, 1], ['form', 2, 2, 0], ['report', 2, 2, 0], ['wrongdustin', 2, 0, 0], ['three', 2, 1, 0]]) s.errands[id] = { st, step, have };
+    for (const [id, st, step, have] of [['comp', 2, 2, 0], ['coffee', 2, 1, 1], ['form', 2, 2, 0], ['report', 2, 2, 0], ['wrongdustin', 2, 0, 0], ['three', 2, 1, 0]]) s.errands[id] = { st, step, have };
     s.notes.push('Kyle knows about a noise. It is also a smell.', 'Kyle wants to "unsend" the fog machine.', 'Lou has never seen a show. Nobody ever brought a ticket.',
       'The ghost light: "Somebody left the work lights on in the dimmer room. It was not me this time. Turn them off."',
       'The ghost light: "Stand here. With me. Fifteen seconds. They put me out and they run. Nobody stands."',
@@ -3794,6 +3794,22 @@ async function ending(browser) {
   check(woke.act === 2 && woke.sky === 0xffffff, 'and he wakes up at the time of day he melted down in', JSON.stringify(woke));
 
   section('ending');
+  // Marge's sandwich, found on the roof and handed over: the errand takes it out of the world for good
+  const sandwiches = () => E(() => window.__dustin.props.list.filter((p) => p.type === 'sandwich').map((p) => { const t = p.body.translation(); return { id: p.id, held: p.held, home: [p.home.x, p.home.y, p.home.z].join(), near: Math.hypot(t.x - 17.95, t.y - 5.3, t.z - 3.55) < 1.5 }; }));
+  const handOver = () => E(() => {
+    const g = window.__dustin, er = g.errands, e = er.list.find((x) => x.id === 'sandwich'), p = g.props.list.find((x) => x.id === 'sandwich');
+    if (!p) return 'no sandwich';
+    er.start(e, true);
+    g.props.pickUp(p, g.player.fp.hand); g.player.held = p; er.onPickup(p);
+    const o = er.optionsFor('marge').find((x) => x.label === e.steps[0].say);
+    if (!o) return 'nothing to say to Marge';
+    o.then();
+    return 'handed over';
+  });
+  const onRoof = (l) => l.length === 1 && l[0].id === 'sandwich' && !l[0].held && l[0].home === '17.95,5.3,3.55' && l[0].near;
+  const gave = await handOver();
+  check(gave === 'handed over' && await until(() => window.__dustin.save.errands.sandwich?.st === 2, null, 5000), 'Marge gets her sandwich', gave);
+  check((await sandwiches()).length === 0, 'and it is gone from the world', JSON.stringify(await sandwiches()));
   await E(() => { const g = window.__dustin; for (const id of ['coffee', 'wrench', 'gaff', 'ghost', 'pigeons', 'actors', 'break', 'arcade']) g.save.tasks[id] = 1; g.rage = 0; g.save.wanted = 0; g.save.hr.record = 0; });
   // Nobody at the console: USE goes to whoever is nearest, and after a meltdown Marge is often right there.
   // (they are held there until the show is over, and let go at the curtain call below)
@@ -4071,6 +4087,8 @@ async function ending(browser) {
   const again = await E(() => { const g = window.__dustin; const redone = ['coffee', 'gaff', 'pigeons', 'break', 'arcade', 'diva'].filter((id) => g.save.tasks[id]); return { jobs: redone.length, which: redone.join(), held: g.heldName, act: g.story.act, n: g.hooks.taskList().length, card: document.getElementById('wake').textContent, pigeons: g.pigeonsOut }; });
   // (a job whose thing is still where he left it, like the ghost light on its mark or a stage with no actors on it, is quietly done again at once)
   check(again.jobs === 0 && again.act === 0 && again.n === 5 && /9:00 AM\. LOAD-IN\./.test(again.card) && again.pigeons === 0, 'and it is the morning again, with a clear list', JSON.stringify(again));
+  const lunch = await sandwiches();
+  check(!(await E(() => window.__dustin.save.errands.sandwich?.st)) && onRoof(lunch), 'the sandwich errand starts again, and the one sandwich is back on the roof', JSON.stringify(lunch));
   const unlit = await E(() => { const g = window.__dustin; return { burning: g.fuses.burning().length, monitor: g.office.shown, flags: Object.keys(g.save.story.flags).filter((k) => /^(imp|fuse):/.test(k)).join(' ') }; });
   check(lit === 'truck smoke' && unlit.burning === 0 && unlit.monitor === 0 && unlit.flags === '', 'and nothing is burning: the threads and their fuses went with the day', `${lit} -> ${JSON.stringify(unlit)}`);
 
@@ -4179,9 +4197,60 @@ async function ending(browser) {
   check(await until(() => window.__dustin.mode === 'play', null, 120000), 'the report, left alone, ends by itself');
   const afterSeen = await E(() => { const g = window.__dustin; return { ach: !!g.save.achievements.seen, days: g.save.endings, end: g.hooks.endingLines('good').join(' | '), ghost: g.threads.ghostSay() }; });
   check(afterSeen.ach && afterSeen.days === 2, 'it earns Seen, and the day comes round again', JSON.stringify([afterSeen.ach, afterSeen.days]));
+  // nobody took Marge her sandwich yesterday: the morning leaves it be, and makes no second one
+  const kept = await sandwiches();
+  check(onRoof(kept), 'a sandwich never handed over is not doubled by the morning', JSON.stringify(kept));
+  const gaveAgain = await handOver();
+  check(gaveAgain === 'handed over' && await until(() => window.__dustin.save.errands.sandwich?.st === 2, null, 5000) && (await sandwiches()).length === 0, 'and Marge can have it again, the next day', gaveAgain);
   check(!/ending: Seen/.test(afterSeen.end) && /ending: Professional/.test(afterSeen.end), 'with the ordinary endings back', afterSeen.end.slice(-80));
   check(/You can stop, you know/.test(afterSeen.ghost), 'and the ghost light will leave a light on', afterSeen.ghost);
+
+  section('good night, then a reload');
+  // The new day: the ghost light has not said thank you yet. Good night is said, and the save is taken in the same
+  // breath, with the banner's cue still pending: that save handed to a new profile is the reload before the banner.
+  // (A new profile stands in for a reload: see 'the pack is saved'.)
+  const night = await E(() => {
+    const g = window.__dustin, f = g.save.story.flags;
+    Object.assign(f, { ghostFirst: 1, ghostAsked: 3, ghost: 2 });
+    delete g.save.story.thanks.ghost; delete f['hrNamed:ghost'];
+    const before = { score: g.save.score, credited: g.story.thanked('ghost'), step: g.threads.ghostStep() };
+    window.__banners = 0;
+    const banner = g.ui.banner.bind(g.ui);
+    g.ui.banner = (...a) => {
+      if (/ghost/i.test(a[1])) { window.__banners++; const s0 = g.save.score; queueMicrotask(() => { window.__bannerGave = g.save.score - s0; }); }
+      return banner(...a);
+    };
+    g.threads.goodNight();
+    return { before, days: g.save.endings, step: g.threads.ghostStep(), credited: g.story.thanked('ghost'), score: g.save.score, banners: window.__banners, raw: localStorage.getItem('dustinsim.save.v1') };
+  });
+  const gained = night.score - night.before.score;
+  check(night.before.step === 'night' && !night.before.credited && night.step === 'done' && night.credited && night.banners === 0,
+    'good night counts the ghost light toward Seen at once, ahead of its banner', JSON.stringify({ ...night, raw: undefined }));
+  // left alone, the banner comes once, and gives nothing more
+  check(await until(() => window.__banners === 1, null, 60000), 'without a reload, the thank-you banner still comes');
+  const stayed = await E(() => { const g = window.__dustin; return { gave: window.__bannerGave, banners: window.__banners, credited: g.story.thanked('ghost') }; });
+  check(stayed.gave === 0 && stayed.banners === 1 && stayed.credited && gained === 650, 'once, scoring nothing more: good night and the thank-you, 650 in all', JSON.stringify({ ...stayed, gained }));
   await page.context().close();
+  // the reload, twice: the credit and the score are what one uninterrupted good night left, and nothing is given again
+  const reloaded = async (raw) => {
+    const pg = await open(browser, { route: (x) => x.addInitScript((r) => { try { if (!localStorage.getItem('__reloaded')) { localStorage.setItem('dustinsim.save.v1', r); localStorage.setItem('__reloaded', '1'); } } catch {} }, raw) });
+    await pg.waitForFunction(() => window.__dustin && window.__dustin.threads, null, { timeout: 60000 });
+    await pg.click('#btn-start');
+    await pg.waitForFunction(() => window.__dustin.mode === 'play', null, { timeout: 60000 });
+    const st = await pg.evaluate(() => {
+      const g = window.__dustin, score = g.save.score;
+      g.threads.goodNight(); g.threads.ghostDid(2); // he goes back to it: it has had its good night
+      return { days: g.save.endings, step: g.threads.ghostStep(), credited: g.story.thanked('ghost'), seen: g.story.thanks().includes('ghost'), score, after: g.save.score, raw: localStorage.getItem('dustinsim.save.v1') };
+    });
+    await pg.context().close();
+    return st;
+  };
+  const once = await reloaded(night.raw);
+  const show = (x) => JSON.stringify({ ...x, raw: undefined, want: night.score });
+  check(once.days === night.days && once.step === 'done' && once.credited && once.seen && once.score === night.score && once.after === night.score,
+    'reloaded before the banner, the same day still has the good night and the thank-you, with the same score', show(once));
+  const twice = await reloaded(once.raw);
+  check(twice.days === night.days && twice.step === 'done' && twice.credited && twice.score === night.score && twice.after === night.score, 'and reloaded again, nothing changes', show(twice));
 }
 
 async function others(browser) {
