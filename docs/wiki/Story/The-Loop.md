@@ -19,8 +19,8 @@ After the ending cards and Marge's show report: **NEW GAME+.** "The same day. Ev
 | The headliner's position and her argument (back to the lobby) | Score and achievements |
 | The catwalk pigeons (back on the rail) | The HR exits already seen |
 | Which story emails have been read (they arrive again) | The unread count on the monitor |
-| | Publisher rats already found, and places already visited |
-| | Where props were left, within one browser session: "the set remembers" (props are not saved, so a reload puts them back) (see [Story Open Questions](Story-Open-Questions.md)) |
+| The ghost light (back in the dimmer room, dark: "Come and get me in the morning"; its job is not done until it is fetched again) | Publisher rats already found, and places already visited |
+| | Where every other prop was left, within one browser session: "the set remembers" (props are not saved, so a reload puts them back) |
 | | The dogs in the office and the pack's progress (appears so: see [Story Open Questions](Story-Open-Questions.md)) |
 
 ## Getting more stupid

@@ -51,6 +51,14 @@ export class Props {
     p.mesh.traverse((o) => o.layers.set(2));
   }
 
+  /** Back where it started the day, standing still (out of his hand first, if it is in it). */
+  putBack(p) {
+    this.release(p, p.home, { x: 0, y: 0, z: 0 }, false);
+    p.body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+    p.mesh.position.set(p.home.x, p.home.y, p.home.z);
+    p.mesh.quaternion.set(0, 0, 0, 1);
+  }
+
   /** Gone for good: eaten, handed over, filed. */
   remove(p) {
     const i = this.list.indexOf(p);

@@ -1080,6 +1080,14 @@ function newDay() {
   // the pigeons are back on the rail
   G.pigeonsOut = 0;
   for (const p of pigeons) if (p.task) { p.gone = false; p.fly = 0; p.mesh.visible = true; p.pos.copy(p.home); }
+  // the ghost light was put back in the dimmer room after the bows, and is dark until it is fetched again
+  // ("Come and get me in the morning"); the rest of the set remembers where it was left
+  const gl = props.list.find((x) => x.id === 'ghostlight');
+  if (gl) {
+    if (player.held === gl) player.held = null;
+    props.putBack(gl);
+  }
+  G.flags.ghostLit = false;
   // and she is back in the lobby, as sure as ever
   const d = G.diva;
   if (d && !d.rag) d.pos.set(POINTS.divaStart.x, 0.05, POINTS.divaStart.z);
