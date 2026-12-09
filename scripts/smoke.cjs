@@ -3571,10 +3571,98 @@ async function house(browser) {
   return housePreReads(page, k);
 }
 
-// The end of the house group. It sets up the day it wants, so --section can start here and leave out the rest.
+// The end of the house group: the notebook, then the pre-reads. Each sets up the day it wants, so --section can start here and leave out the rest.
 // (Inbox zero says the same, but it needs the day the sections before it leave: on a fresh one it fails.)
 async function housePreReads(page, k) {
   const { shot, E, until, gsleep, walkUntil, calm, tp, pos, mode, stats, task, day, marks, talkTo, line } = k;
+
+  section('the notebook scrolls');
+  // A notebook longer than its pane, on a short landscape phone screen (568x320): a swipe on the list reads on
+  // without folding the map, and so do PgDn and the wheel. The notes, the errands, the screen and touch are put
+  // back as they were.
+  await until(() => window.__dustin.mode === 'play' && !window.__dustin.meeting, null, 120000);
+  await calm();
+  const vp0 = page.viewportSize();
+  await E(() => {
+    const g = window.__dustin, s = g.save;
+    window.__nb = { notes: JSON.stringify(s.notes), errands: JSON.stringify(s.errands), track: s.track, touch: document.body.classList.contains('touch'), tab: g.ui.mapTab };
+    for (let i = 1; i <= 7; i++) s.notes.push(`Smoke note ${i}: somebody said something worth writing down, and it went in the notebook.`);
+    let n = 0;
+    for (const e of g.errands.list) if (n < 8 && !(s.errands[e.id] && s.errands[e.id].st)) { s.errands[e.id] = { st: 2, step: 0, have: 0 }; n++; }
+    if (g.showTasks) g.hooks.foldMap();
+    g.ui.touch(true);
+  });
+  await page.setViewportSize({ width: 568, height: 320 });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+  const touchAt = async (pts) => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pts[0]] });
+    for (const p of pts.slice(1)) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [p] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  // where the last entry is against the list's visible pane, and what else is on screen
+  const nbAt = () => E(() => {
+    const n = document.getElementById('notes'), box = n.getBoundingClientRect(), last = n.lastElementChild.getBoundingClientRect(), tabs = document.getElementById('map-tabs').getBoundingClientRect();
+    return { open: !document.getElementById('map').hidden, book: document.getElementById('map-side').classList.contains('book'), entries: n.children.length, overflow: n.scrollHeight > n.clientHeight + 1,
+      below: last.bottom > box.bottom + 1, inView: last.top >= box.top - 1 && last.bottom <= box.bottom + 1, tabsTop: Math.round(tabs.top), mid: [Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2)], fold: (() => { const c = document.getElementById('map-canvas').getBoundingClientRect(); return [Math.round(c.left + c.width / 2), Math.round(c.top + c.height / 2)]; })() };
+  });
+  const atTop = () => until(() => { const n = document.getElementById('notes'), box = n.getBoundingClientRect(), last = n.lastElementChild.getBoundingClientRect(); return !document.getElementById('map').hidden && document.getElementById('map-side').classList.contains('book') && n.scrollHeight > n.clientHeight + 1 && last.bottom > box.bottom + 1; }, null, 8000);
+  const lastInView = (t = 3000) => until(() => { const n = document.getElementById('notes'), box = n.getBoundingClientRect(), last = n.lastElementChild.getBoundingClientRect(); return last.top >= box.top - 1 && last.bottom <= box.bottom + 1; }, null, t);
+  await page.keyboard.press('KeyM');
+  await until(() => !document.getElementById('map').hidden, null, 5000);
+  await page.keyboard.press('KeyM');
+  const nb0 = (await atTop()) && await nbAt();
+  check(!!nb0 && nb0.entries >= 15, 'at 568x320, seven notes and eight errands run the notebook past the bottom of its pane', JSON.stringify(nb0));
+  if (nb0) {
+    // swipes up, each starting on an entry, until the last one is all there
+    let swipes = 0, stayed = true, reached = false;
+    const [x, y] = nb0.mid;
+    for (; swipes < 14 && !reached; swipes++) {
+      await touchAt([{ x, y: y + 50 }, { x, y: y + 30 }, { x, y: y + 10 }, { x, y: y - 10 }, { x, y: y - 30 }, { x, y: y - 50 }]);
+      stayed = stayed && await E(() => !document.getElementById('map').hidden);
+      reached = await lastInView(1500);
+    }
+    const sw = await nbAt();
+    check(reached && stayed && sw.open && sw.book && sw.tabsTop === nb0.tabsTop, 'a swipe on the list reads on to its last entry: the map stays open and the tabs stay put', JSON.stringify({ swipes, stayed, ...sw }));
+    await shot('27b-notebook-swiped');
+    // the tabs still turn the page, and the notebook opens at its top again
+    await touchAt([{ x: (await E(() => { const r = document.getElementById('map-title').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }))[0], y: nb0.tabsTop + 8 }]);
+    check(await until(() => !document.getElementById('map-side').classList.contains('book') && !document.getElementById('map').hidden, null, 5000), 'a tap on TO DO still turns to the list');
+    const nt = await E(() => { const r = document.getElementById('notes-title').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    await touchAt([{ x: nt[0], y: nt[1] }]);
+    check(await atTop(), 'and NOTEBOOK back to the notebook, at its top');
+    // the keyboard: PgDn, as often as it takes
+    let presses = 0, keyed = false;
+    for (; presses < 14 && !keyed; presses++) {
+      await page.keyboard.press('PageDown');
+      keyed = await lastInView(1500);
+    }
+    const kb = await nbAt();
+    check(keyed && kb.open && kb.book, 'PgDn reads on to the last entry too, and the map stays open', JSON.stringify({ presses, ...kb }));
+    await page.keyboard.press('Home');
+    check(await atTop(), 'Home goes back to the top');
+    // the wheel, turned over the map beside the list (where a locked pointer's wheel lands too)
+    await page.mouse.move(nb0.fold[0], nb0.fold[1]);
+    let turns = 0, wheeled = false;
+    for (; turns < 20 && !wheeled; turns++) {
+      await page.mouse.wheel(0, 120);
+      wheeled = await lastInView(1500);
+    }
+    check(wheeled && (await nbAt()).open, 'and so does the wheel', JSON.stringify({ turns }));
+    // a tap off the list, on the map, still folds it
+    await touchAt([{ x: nb0.fold[0], y: nb0.fold[1] }]);
+    check(await until(() => document.getElementById('map').hidden, null, 5000), 'a tap on the map, off the list, still folds it away');
+  }
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  await cdp.detach();
+  await page.setViewportSize(vp0);
+  await E(() => {
+    const g = window.__dustin, s = g.save, w = window.__nb;
+    if (g.showTasks) g.hooks.foldMap();
+    s.notes = JSON.parse(w.notes); s.errands = JSON.parse(w.errands); s.track = w.track;
+    g.ui.touch(w.touch); g.ui.mapTab = w.tab;
+    g.errands.refresh();
+  });
 
   section('pre-reads');
   // Email that helps with a scene coming up, if it is read before the scene starts: Marge's agenda for the

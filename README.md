@@ -46,7 +46,9 @@ Glitches and slop are features, not bugs.
 - A fold-out **map** (M, Tab, or MAP on a phone): where you are, which way you are facing,
   a numbered pin for every job on the to-do list (the list itself names a place only once
   Dustin has been there), a star on the stage manager's desk, and a
-  **notebook** of errands and things overheard. The game keeps running under it.
+  **notebook** of errands and things overheard. The game keeps running under it. A notebook
+  longer than its page scrolls: swipe the list, or use the wheel or PgUp/PgDn. A swipe on the
+  list leaves the map open; a tap anywhere else on a phone still folds it.
 - **Errands.** Small jobs with a beginning and an end, in the manner of the open-world games
   this one admires. People with a pink arrow over them want something; some errands arrive by
   **email**; one is just an idea Dustin has on the roof. The one you are on is written at the
