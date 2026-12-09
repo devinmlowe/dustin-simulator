@@ -4,7 +4,7 @@ import { makeDog } from './models.js';
 import { flat } from '../world/tex.js';
 import { DOGS, DOG_POOLS, PACK } from '../data/cast.js';
 import { inRect } from '../world/map.js';
-import { begin, show, dustinThen, npcThen, closeDialog, dialogOpen } from './dialogue.js';
+import { begin, show, dustinThen, npcThen, closeDialog, dialogOpen, still } from './dialogue.js';
 import { addScore, addRage, achieve } from './rules.js';
 import { llm } from './llm.js';
 import { errands } from './errands.js';
@@ -641,9 +641,10 @@ function exchange(dog, dustinLine, answer, rage, then) {
 function typed(dog, text) {
   dog.remember(`Dustin said: "${text.slice(0, 120)}"`);
   dustinThen(text, () => {
+    const on = still();
     show('…', [], () => {}, null);
     llm.reply(dog, text).then((t) => {
-      if (!dialogOpen()) return;
+      if (!on()) return;
       npcThen(dog, t || pick(DOG_POOLS.good), () => renderDog(dog));
     });
   });

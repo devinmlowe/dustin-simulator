@@ -2055,10 +2055,34 @@ async function house(browser) {
   await gsleep(0.5); await shot('53-email');
   await E(() => { const g = window.__dustin, n = g.npcs.find((x) => x.id === 'marge'); window.__marge = [n.pos.x, n.pos.y, n.pos.z, n.state]; n.pos.set(-15.2, 0.05, -18.6); n.state = 'scripted'; });
   await tp(-15.2, 0.2, -16.7, 0);
-  await page.keyboard.press('KeyE');
-  await until(() => window.__dustin.mode === 'dialogue' && !!window.__dustin.ui._dlg, null, 5000);
-  const sign = await E(() => (window.__dustin.ui._dlg || { options: [] }).options.findIndex((o) => /Sign this/.test(o.label)));
+  const talkMarge = async () => {
+    await E(() => { const n = window.__dustin.npcs.find((x) => x.id === 'marge'); n.pos.set(-15.2, 0.05, -18.6); n.state = 'scripted'; });
+    await page.keyboard.press('KeyE');
+    await until(() => window.__dustin.mode === 'dialogue' && !!window.__dustin.ui._dlg && window.__dustin.ui._dlg.options.length > 0, null, 5000);
+    return E(() => (window.__dustin.ui._dlg || { options: [] }).options.findIndex((o) => /Sign this/.test(o.label)));
+  };
+  let sign = await talkMarge();
   check(sign >= 0, 'Marge can be asked to sign it', await E(() => (window.__dustin.ui._dlg || { options: [] }).options.map((o) => o.label).join(' | ')));
+  // asked, and walked away from before she answers: her answer, held until another conversation is open, is dropped
+  const formStep0 = await E(() => window.__dustin.save.errands.form.step);
+  await E(() => { window.__dustin.dlgHold = []; });
+  if (sign >= 0) await page.keyboard.press('Digit' + (sign + 1));
+  const aHeld = await until(() => window.__dustin.dlgHold.length > 0 && window.__dustin.mode === 'dialogue', null, 30000);
+  check(aHeld, 'asked to sign, Dustin starts to say so, and what comes next waits', await E(() => window.__dustin.mode));
+  await page.keyboard.press('Escape');
+  await until(() => window.__dustin.mode === 'play', null, 5000);
+  sign = await talkMarge();
+  const look = () => E(() => { const g = window.__dustin, d = g.ui._dlg || {}; return { mode: g.mode, who: d.who, text: d.text, opts: (d.options || []).map((o) => o.label), busy: g.hooks.dlgBusy(), step: g.save.errands.form.step }; });
+  const b0 = await look();
+  const aRan = await E(() => { const g = window.__dustin, h = g.dlgHold || []; g.dlgHold = null; for (const f of h) f(); return h.length; });
+  const b1 = await look();
+  check(aHeld && aRan > 0 && b0.mode === 'dialogue' && JSON.stringify(b1) === JSON.stringify(b0) && b1.step === formStep0,
+    'Esc drops what was coming: the next conversation, with her again, keeps its own line, choices and turn, and the form is not signed', JSON.stringify({ aRan, b0, b1, formStep0 }));
+  // and staying for it, it goes as it always did
+  const walk = b1.opts.findIndex((o) => /^Walk away/.test(o));
+  if (walk >= 0) await page.keyboard.press('Digit' + (walk + 1));
+  await until(() => window.__dustin.mode === 'play', null, 30000);
+  sign = await talkMarge();
   if (sign >= 0) await page.keyboard.press('Digit' + (sign + 1));
   check(await until(() => window.__dustin.save.errands.form.step === 1 && window.__dustin.mode === 'play', null, 60000), 'and signs');
   await E(() => { const g = window.__dustin, n = g.npcs.find((x) => x.id === 'marge'), m = window.__marge; n.pos.set(m[0], m[1], m[2]); n.release(30); });

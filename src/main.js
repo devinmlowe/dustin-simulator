@@ -37,7 +37,7 @@ import {
   ACH, TASKS_FOR_ENDING, canCallPlaces, actCard, initRules, updateRules, addScore, addRage, achieve, completeTask, tasksDone, taskList, refreshTasks, dustinSays, sighAt,
   stupidity,
 } from './game/rules.js';
-import { begin as beginDialog, show as showDialog, openReply, closeDialog, dialogOpen, startMeeting, updateMeeting, meetingSip, sendDivaToStage, divaGuardLine, divaTwirlLine } from './game/dialogue.js';
+import { begin as beginDialog, show as showDialog, openReply, closeDialog, dialogOpen, dialogBusy, startMeeting, updateMeeting, meetingSip, sendDivaToStage, divaGuardLine, divaTwirlLine } from './game/dialogue.js';
 import { startMeltdown, updateMeltdown } from './game/meltdown.js';
 import { MapView } from './mapview.js';
 import { moodAt, lightAt, NOW, setTimeOfDay } from './world/light.js';
@@ -228,7 +228,7 @@ async function boot() {
   ui.setScore(save.score || 0);
   window.__dustin = G; // debug handle. A real 1998 game would have shipped with this too.
   G.story = story;
-  Object.assign(G.hooks, { job: completeTask, taskList, canCallPlaces }); // for the smoke run, with the line below
+  Object.assign(G.hooks, { job: completeTask, taskList, canCallPlaces, dlgBusy: dialogBusy }); // for the smoke run, with the line below
   G.hooks.endingLines = (tier = wanted.endTier()) => endingLines(tier).map((l) => l[0]); // the cards the day would get, for the smoke run
   G.save = save;
   G.prereads = prereads; // for the smoke run

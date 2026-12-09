@@ -22,6 +22,9 @@ export function dialogOpen() {
   return !!cur;
 }
 
+/** Someone is still talking: the choices wait. For the smoke run. */
+export const dialogBusy = () => !!cur && cur.busy;
+
 export function begin(npc) {
   cur = { npc, rounds: 0, busy: false };
   G.mode = 'dialogue';
@@ -58,23 +61,48 @@ export function show(text, options, onPick, typed) {
   });
 }
 
+/**
+ * A check that this conversation, the one open now, is still the one open.
+ * Anything that comes back later (a line finishing, an improvised answer)
+ * asks it first: once he has walked away, what was coming is dropped, even if
+ * he has started another conversation since, with the same person or not.
+ */
+export function still() {
+  const c = cur;
+  return () => !!c && cur === c;
+}
+
+/**
+ * Runs fn after `sec`, if this conversation is still open then. While the
+ * smoke run holds them (`G.dlgHold`, an array), the ones that come due wait
+ * there until it lets them go, and are checked when they do run.
+ */
+function later(sec, fn) {
+  const on = still();
+  G.after(sec, () => {
+    const go = () => { if (on()) fn(); };
+    if (G.dlgHold) G.dlgHold.push(go);
+    else go();
+  });
+}
+
 /** Dustin speaks, then fn runs once he is done. */
 export function dustinThen(text, fn) {
-  cur.busy = true;
+  const c = cur;
+  c.busy = true;
   const d = dustinSays(text);
-  G.after(d * 0.75 + 0.2, () => {
-    if (!cur) return;
-    cur.busy = false;
+  later(d * 0.75 + 0.2, () => {
+    c.busy = false;
     fn();
   });
 }
 
 export function npcThen(npc, line, fn, opts) {
-  cur.busy = true;
+  const c = cur;
+  c.busy = true;
   const d = npc.say(line, opts);
-  G.after(d * 0.8 + 0.2, () => {
-    if (!cur) return;
-    cur.busy = false;
+  later(d * 0.8 + 0.2, () => {
+    c.busy = false;
     fn();
   });
 }
@@ -182,9 +210,10 @@ function sayReply(text, answer, written = false) {
     if (success && !written) return wither();
     const finish = (line) => npcThen(npc, { t: line, s: npc.def.calming || success ? 0 : 5 }, success ? wither : afterAnswer, success ? { stupid: false } : undefined);
     if (!answer && llm.enabled) {
+      const on = still();
       cur.busy = true;
       llm.reply(npc, text).then((t) => {
-        if (!cur) return;
+        if (!on()) return;
         cur.busy = false;
         finish(t || backLine(npc));
       });
@@ -210,10 +239,11 @@ function typedReply(text) {
   const npc = cur.npc;
   npc.remember(`Dustin said: "${text.slice(0, 120)}"`);
   dustinThen(text, () => {
+    const on = still();
     cur.busy = true;
     show('…', [], () => {}, null);
     llm.reply(npc, text).then((t) => {
-      if (!cur) return;
+      if (!on()) return;
       cur.busy = false;
       cur.rounds++;
       npcThen(npc, { t: t || backLine(npc), s: npc.def.calming ? 0 : 4 }, afterAnswer);
