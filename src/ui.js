@@ -362,15 +362,19 @@ export const ui = {
     reset.addEventListener('click', () => {
       if (!armed) {
         armed = true;
-        reset.textContent = 'REALLY ERASE?';
+        reset.textContent = 'REALLY ERASE? THE GAME WILL RESTART.';
         resetStatus.textContent = '';
         setTimeout(() => { armed = false; reset.textContent = 'ERASE SAVE'; }, 3000);
         return;
       }
       // what this erase came to, whatever was said about saving before it
       const ok = onReset();
-      reset.textContent = ok ? 'ERASED' : 'NOT ERASED';
-      resetStatus.textContent = ok ? 'Save erased.' : 'Your browser would not let the game change the save, so nothing was erased. Your old save is still there.';
+      if (ok) {
+        reset.textContent = 'RESTARTING...'; // the fresh game is on its way
+      } else {
+        reset.textContent = 'NOT ERASED';
+        resetStatus.textContent = 'Your browser would not let the game change the save, so nothing was erased. Your old save is still there.';
+      }
     });
   },
 
