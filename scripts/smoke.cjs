@@ -4144,6 +4144,12 @@ async function ending(browser) {
   // something left burning overnight (nobody's: there is nobody to come and find him about it)
   await E(() => { const g = window.__dustin; g.story.set('imp:truck', 'open'); g.story.set('fuse:truck', { step: 1, notch: 1 }); g.fuses.create({ id: 'smoke', from: 'A Test', who: 'nobody', subj: 'Left overnight' }); });
   const lit = await E(() => window.__dustin.fuses.burning().map((x) => x.id).join(' '));
+  // and the ghost light left lit on its mark, centre stage, as the day had it
+  const litOnMark = await E(() => {
+    const g = window.__dustin, gl = g.props.list.find((x) => x.id === 'ghostlight');
+    gl.body.setTranslation({ x: 0, y: 1.9, z: -12 }, true); gl.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    return !!g.save.tasks.ghost && g.flags.ghostLit;
+  });
   await page.click('#btn-ending');
   // after the credits: Marge reads the show report in his office, and nothing in it is played
   check(await until(() => window.__dustin.mode === 'report', null, 5000), 'after the credits comes the show report');
@@ -4173,8 +4179,17 @@ async function ending(browser) {
   check((await until(() => window.__dustin.mode === 'play', null, 5000)) && (await E(() => window.__dustin.save.endings)) === 1, 'a press skips it, and the ending returns to the sandbox as new game plus');
   check(await until(() => { const g = window.__dustin, m = g.npcs.find((n) => n.id === 'marge'); return !g.report.on && !g.player.locked && !(m.pos.x > -20 && m.pos.x < -12 && m.pos.z > -22 && m.pos.z < -14) && m.state !== 'scripted'; }, null, 5000), 'and Marge is back at her desk', await E(() => { const g = window.__dustin, m = g.npcs.find((n) => n.id === 'marge'); return `report ${g.report.on}, locked ${g.player.locked}, at ${m.pos.x.toFixed(1)}, ${m.pos.z.toFixed(1)}, ${m.state}`; }));
   const again = await E(() => { const g = window.__dustin; const redone = ['coffee', 'gaff', 'pigeons', 'break', 'arcade', 'diva'].filter((id) => g.save.tasks[id]); return { jobs: redone.length, which: redone.join(), held: g.heldName, act: g.story.act, n: g.hooks.taskList().length, card: document.getElementById('wake').textContent, pigeons: g.pigeonsOut }; });
-  // (a job whose thing is still where he left it, like the ghost light on its mark or a stage with no actors on it, is quietly done again at once)
+  // (a job whose thing is still where he left it, like a stage with no actors on it, is quietly done again at once)
   check(again.jobs === 0 && again.act === 0 && again.n === 5 && /9:00 AM\. LOAD-IN\./.test(again.card) && again.pigeons === 0, 'and it is the morning again, with a clear list', JSON.stringify(again));
+  // but not the ghost light: it was put back in the dimmer room overnight, dark, and has to be fetched again.
+  // The wait is on a task poll having run on the new day (rules.js sets pollT back to 0.4 when it polls).
+  await E(() => { window.__dustin.pollT = 0; });
+  await until(() => window.__dustin.pollT > 0, null, 5000);
+  const lamp = await E(() => {
+    const g = window.__dustin, gl = g.props.list.find((x) => x.id === 'ghostlight'), t = gl.body.translation();
+    return { done: !!g.save.tasks.ghost, lit: g.flags.ghostLit, early: !!g.save.story.early.ghost, held: gl.held, home: +Math.hypot(t.x - gl.home.x, t.y - gl.home.y, t.z - gl.home.z).toFixed(2) };
+  });
+  check(litOnMark && !lamp.done && !lamp.lit && !lamp.early && !lamp.held && lamp.home < 0.5, 'and the ghost light is back in the dimmer room, dark, its job not done until it is fetched again', JSON.stringify({ litOnMark, ...lamp }));
   const lunch = await sandwiches();
   check(!(await E(() => window.__dustin.save.errands.sandwich?.st)) && onRoof(lunch), 'the sandwich errand starts again, and the one sandwich is back on the roof', JSON.stringify(lunch));
   const unlit = await E(() => { const g = window.__dustin; return { burning: g.fuses.burning().length, monitor: g.office.shown, flags: Object.keys(g.save.story.flags).filter((k) => /^(imp|fuse):/.test(k)).join(' ') }; });

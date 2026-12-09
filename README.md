@@ -305,7 +305,7 @@ time of day, and what that person must not give away yet. The story's own scenes
   the moment the list catches up. Places can be called in the evening.
 - An optional to-do list of 15 jobs, two "real work" minigames (focus a light on the
   catwalk; coil a cable in the wings, stage right), an ending once 10 jobs are done and you
-  call places at the stage manager's desk (stage left), and New Game+ (the same morning again, with a clear list). The ending is about
+  call places at the stage manager's desk (stage left), and New Game+ (the same morning again, with a clear list, and the ghost light back in the dimmer room, dark, to be fetched again). The ending is about
   the day you had: what got done, what did not, and what that looked like from the house.
   A press moves it on a card.
 - **Tonight's headliner**, a legend, who is performing here soon and is certain this is the
