@@ -703,7 +703,7 @@ function openBeat() {
   });
 }
 
-/** The evening after: is tonight the show? Only the first answer settles it. */
+/** The evening after: is tonight the show? Only the first answer settles it, and only when no complaint stands in the way. */
 function openShow() {
   const S = PACK.show, D = dogs;
   D.lockRoles();
@@ -719,11 +719,17 @@ function openShow() {
         listen(D.role(who), answer);
         npcThen(D.role(who), answer, () => {
           if (i > 0) return closeDialog(); // they will ask again
+          // he named them to HR and has not owned up: they will not come, and nothing is settled
+          if (story.complained('dogs')) {
+            const c = D.role(S.refuse[0]) || speaker;
+            listen(c, S.refuse[1]);
+            return npcThen(c, S.refuse[1], () => closeDialog());
+          }
           dustinThen(S.dustin, () => {
             const h = D.role('hunter') || speaker;
             listen(h, S.hunter);
             npcThen(h, S.hunter, () => {
-              story.thank('dogs');
+              if (!story.thank('dogs')) return closeDialog(); // settled some other way meanwhile: nothing to pay out
               saveGame();
               addScore(300);
               addRage(-10);
