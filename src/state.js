@@ -11,11 +11,14 @@ function read(key, fallback) {
     return { ...fallback };
   }
 }
+// Whether the browser took it. When it will not (private mode, storage turned off, a full disk), the game still
+// runs, it just forgets: saveGame() and resetSave() below say so, so the player can be told.
 function write(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    /* private mode etc. — the game still runs, it just forgets */
+    return false;
   }
 }
 
@@ -26,6 +29,8 @@ export const BUILD = {
   version: typeof __BUILD_VERSION__ !== 'undefined' ? __BUILD_VERSION__ : 'dev',
   proxyUrl: (env.VITE_LLM_PROXY_URL || 'https://dustin-sim-llm.devinmlowe.workers.dev').replace(/\/+$/, ''),
   model: env.VITE_LLM_MODEL || 'mistralai/mistral-small-24b-instruct-2501',
+  // Where the NPC brain's pack is served from (src/game/brain.js). Empty: there is no brain, and its setting is hidden.
+  brainUrl: (env.VITE_NPC_BRAIN_URL || '').replace(/\/+$/, ''),
   // Cloudflare Web Analytics (src/analytics.js). The site token is public: it ends up in the page
   // either way. Empty means no analytics. The hosts are the only ones whose visits are counted.
   analyticsToken: env.VITE_CF_ANALYTICS_TOKEN || '8af8a3f785b94d2ba424e5eedccb520f',
@@ -44,9 +49,10 @@ export const settings = read(SETTINGS_KEY, {
   llmKey: '',
   llmModel: '',
   llmProxy: '',
+  brain: false, // download and use the on-device NPC brain (src/game/brain.js), when the build has one
 });
 export function saveSettings() {
-  write(SETTINGS_KEY, settings);
+  return write(SETTINGS_KEY, settings);
 }
 
 // Reduce flashing and Reduce motion (Settings). Each follows the system's reduced-motion
@@ -81,20 +87,36 @@ export const save = read(SAVE_KEY, {
   hr: { visits: 0, sat: 0, escaped: 0, seen: {}, record: 0, writeups: 0, today: 0 }, // seen: renegade exits, by scenario. record, writeups, today: the day's (src/game/wanted.js)
   story: { act: 0, flags: {}, thanks: {}, early: {}, mail: {} }, // what the day remembers (src/game/story.js)
 });
+// The first save the browser refuses in a session calls onSaveRefused's listener (src/main.js warns the player),
+// and no other one does: one warning, not one for every autosave after it.
+let refusedOnce = false, refusedFn = null;
+export function onSaveRefused(fn) { refusedFn = fn; }
 // Once the save is erased and the page is on its way to a reload, nothing the old world does may write over it.
 let saving = true;
 export function saveGame() {
-  if (saving) write(SAVE_KEY, save);
+  if (!saving) return false; // the old world's teardown writes are dropped: the fresh save is already stored
+  const ok = write(SAVE_KEY, save);
+  if (!ok && !refusedOnce) {
+    refusedOnce = true;
+    if (refusedFn) refusedFn();
+  }
+  return ok;
 }
-/** Erase the progress (not the settings) for good in this document: it is about to be reloaded. */
+/** Erase the progress (not the settings) for good in this document: it is about to be reloaded.
+ *  False: nothing was erased, here or in the browser, and the player carries on as they were. */
 export function eraseSave() {
-  resetSave();
-  saving = false;
+  const ok = resetSave(); // #252's write-first resetSave: the fresh save goes to the browser before the old world empties
+  if (ok) saving = false;
+  return ok;
 }
+/** ERASE SAVE. The empty save is written first and the one in play is emptied only if that worked: false means
+ *  nothing was erased, here or in the browser, and the player carries on as they were. */
 export function resetSave() {
+  const fresh = { score: 0, tasks: {}, achievements: {}, rats: {}, stats: {}, arcadeHi: 0, endings: 0, dogs: {}, pack: { beat: 0, done: false }, errands: {}, notes: [], inbox: null, mailI: 0, track: null, dogsMet: 0, wanted: 0, hr: { visits: 0, sat: 0, escaped: 0, seen: {}, record: 0, writeups: 0, today: 0 }, been: {}, story: { act: 0, flags: {}, thanks: {}, early: {}, mail: {}, seen: {}, last: {} } };
+  if (!write(SAVE_KEY, fresh)) return false;
   for (const k of Object.keys(save)) delete save[k];
-  Object.assign(save, { score: 0, tasks: {}, achievements: {}, rats: {}, stats: {}, arcadeHi: 0, endings: 0, dogs: {}, pack: { beat: 0, done: false }, errands: {}, notes: [], inbox: null, mailI: 0, track: null, dogsMet: 0, wanted: 0, hr: { visits: 0, sat: 0, escaped: 0, seen: {}, record: 0, writeups: 0, today: 0 }, been: {}, story: { act: 0, flags: {}, thanks: {}, early: {}, mail: {}, seen: {}, last: {} } });
-  saveGame();
+  Object.assign(save, fresh);
+  return true;
 }
 
 export const G = {

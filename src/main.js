@@ -1,7 +1,7 @@
 import './style.css';
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { G, settings, save, saveGame, eraseSave, rand, pick, clamp, stat, reduced, onSystemMotion } from './state.js';
+import { G, settings, save, saveGame, eraseSave, onSaveRefused, rand, pick, clamp, stat, reduced, onSystemMotion } from './state.js';
 import { Gfx } from './engine/gfx.js';
 import { Phys } from './engine/phys.js';
 import { Input } from './engine/input.js';
@@ -25,6 +25,7 @@ import { outbox } from './game/outbox.js';
 import { fuses } from './game/fuses.js';
 import { MiniHost } from './game/minigames.js';
 import { llm } from './game/llm.js';
+import { brain } from './game/brain.js';
 import * as feedback from './game/feedback.js';
 import { startAnalytics, analyticsDecision, trackProgress } from './analytics.js';
 import { CAST, DIVA, DUSTIN, POOLS, CASINO, SHOW, SEEN, NEW_GAME, STUPID_DAYS, ENDING, TIERS, THANKS, THREADS, ACT_NOT_YET, HR, THEORY } from './data/cast.js';
@@ -186,6 +187,7 @@ async function boot() {
   G.bill = BILL; // tonight's show and headliner: the marquee and the star both read it
   G.errands = errands;
   G.llm = llm; // so the smoke run can watch how many lines were asked for and answered
+  G.brain = brain; // and whether the on-device brain is offered, loading or ready (brain/try-pack.mjs drives it)
   errands.init();
   threads.init();
   G.threads = threads;
@@ -266,7 +268,7 @@ function wireUi() {
   ui.el['ending-text'].parentElement.addEventListener('pointerdown', (e) => { if (e.target.id !== 'btn-ending' && G.endingSkip) G.endingSkip(); });
   addEventListener('keydown', (e) => { if (G.mode === 'ending' && G.endingSkip && !e.repeat && (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE')) G.endingSkip(); });
   ui.bindFeedback({
-    facts: (from) => feedback.facts({ from, gl: gfx.renderer.getContext(), third: player.third, jobs: `${tasksDone()} of ${TASKS_FOR_ENDING}`, llm: { relay: 'on, through the relay', key: 'on, with the player\'s own key' }[(llm.config() || {}).kind] || 'off' }),
+    facts: (from) => feedback.facts({ from, gl: gfx.renderer.getContext(), third: player.third, jobs: `${tasksDone()} of ${TASKS_FOR_ENDING}`, llm: { relay: 'on, through the relay', key: 'on, with the player\'s own key', brain: 'on, with the on-device brain' }[(llm.config() || {}).kind] || 'off' }),
     send: feedback.send,
   });
   ui.bindSettings({
@@ -274,12 +276,22 @@ function wireUi() {
       if (key === 'hires') gfx.setHires(settings.hires);
       if (key === 'reduceFlash' || key === 'reduceMotion') applyReduce();
       sound.applyVolume();
-      if (key === 'llmKey' || key === 'llmModel') llm.fails = 0;
+      if (key === 'llmKey' || key === 'llmModel' || key === 'brain') llm.fails = 0;
+      if (key === 'brain') brain.load(ui.brainStatus);
+      if (key === 'brain' || key === 'llmMode') ui.brainStatus();
     },
-    // the save is erased, then the page starts again, so the world is built once, from the fresh save, the way any boot builds it
-    onReset: () => { eraseSave(); location.reload(); },
+    // the save is erased, then the page starts again, so the world is built once, from the fresh save, the way any boot
+    // builds it. A refused erase changes nothing, here or in the browser: it says so and does not reload.
+    onReset: () => {
+      const ok = eraseSave();
+      if (ok) location.reload();
+      return ok;
+    },
     llmStatus: () => 'Status: ' + llm.describe(),
+    brainStatus: () => brain.describe(),
   });
+  onSaveRefused(() => ui.saveRefused());
+  brain.load(ui.brainStatus); // when the player ticked it on an earlier visit
 }
 
 /** What Reduce flashing and Reduce motion come to now: the player's choice, or the system's until there is one. */

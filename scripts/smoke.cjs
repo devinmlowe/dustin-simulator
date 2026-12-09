@@ -592,6 +592,16 @@ async function first(browser) {
   check(an.on === 'on' && an.noToken === 'no token' && an.other !== 'on' && an.http !== 'on', 'the beacon is for the published site, over https, with a token', JSON.stringify(an));
   check(an.gpc !== 'on' && an.dnt !== 'on', 'and not for a browser that asked not to be tracked', JSON.stringify(an));
 
+  section('npc brain');
+  // The on-device brain (src/game/brain.js) exists only in a build told where its pack is. This one is not:
+  // nothing is offered, nothing is downloaded, and ticking it anyway changes where no line comes from.
+  const nb = await E(() => {
+    const g = window.__dustin, b = g.brain, s = JSON.parse(localStorage.getItem('dustinsim.settings.v1') || '{}');
+    return { offered: b.offered, status: b.status, rowHidden: document.getElementById('row-brain').hidden, says: b.describe(), kind: (g.llm.config() || {}).kind || 'none', ticked: !!s.brain };
+  });
+  check(!nb.offered && nb.status === 'off' && nb.rowHidden && nb.says === '', 'no NPC brain offered in a build without a pack', JSON.stringify(nb));
+  check(nb.kind !== 'brain', 'and lines still come from the relay or the written ones', nb.kind);
+
   section('feedback');
   // a key in Settings, to be sure it never leaves with the feedback; AI lines are off on this page, so nothing uses it
   await page.click('#btn-settings');
@@ -1050,6 +1060,7 @@ async function first(browser) {
   await W(([inbox]) => { const g = window.__dustin, f = g.save.story.flags; for (const k of ['imp:hrmail', 'fuse:hrmail', 'hrPass']) delete f[k]; g.save.inbox = inbox; g.office.draw(); }, [m0.inbox]);
   await hrQuizTime(page, kit(page));
   await hrUntimedKept(browser);
+  await saveRefused(browser);
   current = page;
   check(await W(() => { const g = window.__dustin, t = []; for (const l of [0, 1.9, 2, 4.9, 5, 9]) { g.save.wanted = 5 - Math.min(5, l); g.save.hr.record = l; t.push(g.wanted.tier()); } g.save.wanted = 0; g.save.hr.record = 0; return t.join(' '); }) === 'good good neutral neutral bad bad', 'the record decides the ending, whatever the file says: good, neutral or bad');
   const byRecord = await W(() => { const g = window.__dustin, read = () => g.hooks.endingLines().join(' | ').slice(-40); g.save.wanted = 5; g.save.hr.record = 0; const clean = read(); g.save.wanted = 0; g.save.hr.record = 5; const thick = read(); g.save.hr.record = 0; return { clean, thick }; });
@@ -1390,6 +1401,108 @@ async function hrQuizTime(page, { E, until, gsleep }) {
     g.mode = 'play';
   }, keep);
   check(await W(() => JSON.parse(localStorage.getItem('dustinsim.settings.v1') || '{}').hrUntimed === false && !window.__dustin.wanted.scene), 'unticked again, and HR is gone');
+}
+
+// A browser that will not save: the first refused save is said, once, and ERASE SAVE says what its own attempt came
+// to. Each page here is a browser profile of its own, so the first page's save is left alone, and a new profile
+// handed the stored save stands in for a reload (see 'the pack is saved': headless Chromium's file:// storage can
+// come back empty after a real one). A page's init script makes writes of the game's save throw while
+// window.__refusing is set; reads still work. No pointer lock either: a lock the browser grants and then takes back
+// pauses the game (src/main.js onLockLost), which would move focus to the pause screen and turn P into resume.
+async function saveRefused(browser) {
+  const KEY = 'dustinsim.save.v1';
+  const boot = async (raw, refusing) => {
+    const page = await open(browser, {
+      route: async (pg) => {
+        await pg.addInitScript(([KEY, raw]) => { try { if (raw && !localStorage.getItem(KEY)) localStorage.setItem(KEY, raw); } catch {} }, [KEY, raw]);
+        await pg.addInitScript(([KEY, refusing]) => {
+          Element.prototype.requestPointerLock = function () { return Promise.reject(new Error('no pointer here')); };
+          const set = Storage.prototype.setItem, rm = Storage.prototype.removeItem;
+          window.__refused = 0; window.__refusing = refusing;
+          const no = (st, k) => st === localStorage && k === KEY && window.__refusing;
+          Storage.prototype.setItem = function (k, v) { if (no(this, k)) { window.__refused++; throw new DOMException('refused by the smoke run', 'QuotaExceededError'); } return set.call(this, k, v); };
+          Storage.prototype.removeItem = function (k) { if (no(this, k)) { window.__refused++; throw new DOMException('refused by the smoke run', 'QuotaExceededError'); } return rm.call(this, k); };
+        }, [KEY, refusing]);
+      },
+    });
+    current = page;
+    const k = kit(page);
+    await page.click('#btn-start');
+    await k.until(() => window.__dustin.mode === 'play');
+    // nobody comes over to talk, and a moment of play goes by: P is not heard in the first 300 ms after a change of mode
+    await k.calm();
+    await k.gsleep(0.8);
+    return { page, ...k };
+  };
+  const stored = (page) => page.evaluate((KEY) => localStorage.getItem(KEY), KEY);
+  const listed = (E) => E(() => { const l = window.__dustin.hooks.taskList(), d = (id) => { const t = l.find((x) => x.id === id); return t ? !!t.done : null; }; return { coffee: d('coffee'), wrench: d('wrench'), gaff: d('gaff'), tasks: Object.keys(window.__dustin.save.tasks).join(' ') }; });
+  // the way a player gets there: pause, SETTINGS, ERASE SAVE twice
+  const erase = async ({ page, E, until }) => {
+    await page.keyboard.press('KeyP');
+    const paused = await until(() => window.__dustin.mode === 'paused' && !document.getElementById('screen-pause').hidden, null, 5000);
+    check(paused, 'P pauses, to get to ERASE SAVE', await E(() => window.__dustin.mode));
+    if (!paused) return;
+    await page.click('#btn-pause-settings'); await page.click('#btn-reset'); await page.click('#btn-reset');
+  };
+  const close = (page) => page.context().close().catch(() => {});
+
+  let p = await boot(null, false);
+  let raw;
+  try {
+    await p.E(() => window.__dustin.hooks.job('coffee'));
+    check(await p.until((KEY) => !!window.__dustin.save.tasks.coffee && !!JSON.parse(localStorage.getItem(KEY) || '{}').tasks?.coffee, KEY, 10000), 'with saving working, a morning job is saved');
+    raw = await stored(p.page);
+  } finally { await close(p.page); }
+
+  p = await boot(raw, false);
+  try {
+    const { E, until } = p;
+    let l = await listed(E);
+    check(l.coffee === true && l.wrench === false, 'and is still done when the game is loaded again', JSON.stringify(l));
+    // what the player is told from here on, recorded before the browser starts refusing
+    await E(() => {
+      window.__said = [];
+      const rec = (el, as) => new MutationObserver(() => { const t = el.textContent.trim(); if (t) window.__said.push(as + ': ' + t); }).observe(el, { childList: true, characterData: true, subtree: true });
+      rec(document.getElementById('announce'), 'announce'); rec(document.getElementById('reset-status'), 'status'); rec(document.getElementById('btn-reset'), 'button');
+      new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) window.__said.push('toast: ' + n.textContent); }).observe(document.getElementById('toasts'), { childList: true });
+      window.__refusing = true;
+    });
+    const warnings = () => E(() => window.__said.filter((x) => /^(toast|announce): Not saved/i.test(x)));
+    await E(() => { window.__r0 = window.__refused; window.__dustin.hooks.job('wrench'); });
+    check(await until(() => !!window.__dustin.save.tasks.wrench && window.__refused > window.__r0 && window.__said.some((x) => /^announce: Not saved/.test(x)), null, 10000), 'when the browser refuses a save, the job still counts and the player is told, aloud as well', JSON.stringify(await E(() => window.__said)));
+    // nothing it shows can be focused, and no screen comes up over the game
+    check(await E(() => !['toasts', 'announce'].some((id) => document.getElementById(id).contains(document.activeElement)) && !document.querySelector('.screen:not([hidden])') && window.__dustin.mode === 'play'), 'without taking focus or stopping play', await E(() => `${window.__dustin.mode}, focus on ${document.activeElement && (document.activeElement.id || document.activeElement.tagName)}`));
+    await E(() => { window.__r0 = window.__refused; window.__dustin.hooks.job('gaff'); });
+    check(await until(() => !!window.__dustin.save.tasks.gaff && window.__refused > window.__r0, null, 10000), 'the next job counts too, and its save is refused as well');
+    const w = await warnings();
+    check(w.filter((x) => x.startsWith('toast')).length === 1 && w.filter((x) => x.startsWith('announce')).length === 1, 'and the warning is not given again', JSON.stringify(w));
+    await erase(p);
+    check(await until(() => /nothing was erased/i.test(document.getElementById('reset-status').textContent), null, 10000), 'an erase the browser refuses says so', await E(() => document.getElementById('reset-status').textContent));
+    const said = await E(() => window.__said);
+    check(!said.includes('button: ERASED') && said.includes('button: NOT ERASED'), 'and never says ERASED', JSON.stringify(said));
+    l = await listed(E);
+    check(l.coffee && l.wrench && l.gaff, 'and this session keeps what it had', JSON.stringify(l));
+    raw = await stored(p.page);
+  } finally { await close(p.page); }
+
+  // loaded again, with the browser still refusing: what was stored is what comes back
+  p = await boot(raw, true);
+  try {
+    const { E, until } = p;
+    const l = await listed(E);
+    check(l.coffee === true && l.wrench === false && l.gaff === false, 'loaded again: the job that was saved, and neither that was not', JSON.stringify(l));
+    await E(() => { window.__refusing = false; });
+    // an erase that works reloads the game: the world is built once, from the fresh save, to the title (#166, #252)
+    await erase(p);
+    check(await until(() => !!window.__dustin && window.__dustin.mode === 'title' && !document.querySelector('#screen-title').hidden, null, 60000), 'with saving working again, an erase reloads the game, to the title', await E(() => (window.__dustin && window.__dustin.mode) || 'none'));
+    raw = await stored(p.page);
+  } finally { await close(p.page); }
+
+  p = await boot(raw, false);
+  try {
+    const l = await listed(p.E);
+    check(l.tasks === '' && l.coffee === false, 'and loaded again, the save is empty', JSON.stringify(l));
+  } finally { await close(p.page); }
 }
 
 // No time limit on HR quizzes is a setting: off for a player whose settings are from before it, kept across a
