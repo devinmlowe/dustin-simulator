@@ -2056,7 +2056,8 @@ async function house(browser) {
   await E(() => { const g = window.__dustin, n = g.npcs.find((x) => x.id === 'marge'); window.__marge = [n.pos.x, n.pos.y, n.pos.z, n.state]; n.pos.set(-15.2, 0.05, -18.6); n.state = 'scripted'; });
   await tp(-15.2, 0.2, -16.7, 0);
   const talkMarge = async () => {
-    await E(() => { const n = window.__dustin.npcs.find((x) => x.id === 'marge'); n.pos.set(-15.2, 0.05, -18.6); n.state = 'scripted'; });
+    // patience kept where the triage above left it: three talks with her are three times being talked at, and a meltdown would take him away
+    await E(() => { const g = window.__dustin, n = g.npcs.find((x) => x.id === 'marge'); g.rage = Math.min(g.rage, 20); n.pos.set(-15.2, 0.05, -18.6); n.state = 'scripted'; });
     await page.keyboard.press('KeyE');
     await until(() => window.__dustin.mode === 'dialogue' && !!window.__dustin.ui._dlg && window.__dustin.ui._dlg.options.length > 0, null, 5000);
     return E(() => (window.__dustin.ui._dlg || { options: [] }).options.findIndex((o) => /Sign this/.test(o.label)));
