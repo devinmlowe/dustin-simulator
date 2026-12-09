@@ -19,10 +19,10 @@ whole smoke run.
 - `pr-title` (`.github/workflows/pr-title.yml`): the pull request's title is
   a Conventional Commit (`fix: ...`, `feat(map): ...`, `feat!: ...`).
 
-- `smoke (first)`, `smoke (house)`, `smoke (ending)` and
-  `smoke (others,strays)` (`ci.yml`): the whole smoke run, as four jobs side
+- `smoke (first)`, `smoke (house)`, `smoke (ending)`, `smoke (others)` and
+  `smoke (strays)` (`ci.yml`): the whole smoke run, as five jobs side
   by side, one for each group of `scripts/smoke.cjs`. The longest takes about
-  12 minutes. CI is where the whole run happens: nobody has to run all of it
+  twenty minutes. CI is where the whole run happens: nobody has to run all of it
   on their own machine first.
 
 A pull request that changes only documentation (files under `docs/`, and
@@ -163,7 +163,9 @@ sub-issues and are not work in themselves.
 A new issue gets a first read from a model (`.github/workflows/issue-triage.yml`,
 `.github/scripts/issue-triage.mjs`): a kind label, up to three `area:` labels,
 `needs-info` with the questions it would ask, and `possible-duplicate` with a
-pointer when an open issue looks the same. It only labels and comments. It
+pointer when an open issue looks the same. An issue opened with
+`no-pipeline` (every retro note, and any issue the owner holds) gets no first
+read at all. It only labels and comments. It
 does not close, assign or start work on anything, and `needs-triage` on an
 issue means the first read failed and nobody has looked yet.
 

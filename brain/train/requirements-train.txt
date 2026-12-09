@@ -1,0 +1,3 @@
+# Training (brain/train/train.sh, step 1). Its own environment: mlx-lm and the exporter want different transformers.
+# On a Mac with Apple silicon mlx runs on the GPU. Elsewhere use mlx[cpu]: slow, for trying it out.
+mlx-lm==0.32.2

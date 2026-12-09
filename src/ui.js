@@ -303,7 +303,7 @@ export const ui = {
 
   // ---------------------------------------------------------- settings ---
 
-  bindSettings({ onChange, onReset, llmStatus }) {
+  bindSettings({ onChange, onReset, llmStatus, brainStatus }) {
     const bind = (id, key, type = 'range') => {
       const el = document.getElementById(id);
       const load = () => {
@@ -347,6 +347,16 @@ export const ui = {
       this.el['llm-status'].textContent = llmStatus();
     });
     this.el['llm-status'].textContent = llmStatus();
+    // The on-device brain (src/game/brain.js): only offered when the build says where its pack is.
+    const brainRow = document.getElementById('row-brain'), brainText = document.getElementById('brain-status');
+    this.brainStatus = () => {
+      const t = brainStatus();
+      brainRow.hidden = brainText.hidden = !t;
+      brainText.textContent = t;
+      this.el['llm-status'].textContent = llmStatus();
+    };
+    bind('set-brain', 'brain', 'check');
+    this.brainStatus();
     let armed = false;
     const reset = document.getElementById('btn-reset'), resetStatus = document.getElementById('reset-status');
     reset.addEventListener('click', () => {

@@ -158,6 +158,9 @@ async function main() {
   const issue = FIXTURE ? FIXTURE.issue : await gh(`/repos/${REPO}/issues/${ISSUE_NUMBER}`);
   if (issue.pull_request) { console.log('a pull request, not an issue: nothing to do'); return; }
   if (issue.user && issue.user.type === 'Bot') { console.log('opened by a bot: nothing to do'); return; }
+  // `no-pipeline` at open means the owner, or a task session acting as the owner, filed it to be left alone:
+  // retro notes, issues held for review. Only someone with triage access can set a label when opening an issue.
+  if ((issue.labels || []).some((l) => (typeof l === 'string' ? l : l.name) === 'no-pipeline')) { console.log('labelled no-pipeline: nothing to do'); return; }
   console.log(`#${issue.number} by ${issue.user.login} (${issue.author_association}), model ${MODEL}`);
   // Where it came from needs no model, so it is labelled first, whatever happens after.
   const fromGame = String(issue.body || '').includes(FROM_GAME);

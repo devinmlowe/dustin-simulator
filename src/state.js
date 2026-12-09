@@ -29,6 +29,8 @@ export const BUILD = {
   version: typeof __BUILD_VERSION__ !== 'undefined' ? __BUILD_VERSION__ : 'dev',
   proxyUrl: (env.VITE_LLM_PROXY_URL || 'https://dustin-sim-llm.devinmlowe.workers.dev').replace(/\/+$/, ''),
   model: env.VITE_LLM_MODEL || 'mistralai/mistral-small-24b-instruct-2501',
+  // Where the NPC brain's pack is served from (src/game/brain.js). Empty: there is no brain, and its setting is hidden.
+  brainUrl: (env.VITE_NPC_BRAIN_URL || '').replace(/\/+$/, ''),
   // Cloudflare Web Analytics (src/analytics.js). The site token is public: it ends up in the page
   // either way. Empty means no analytics. The hosts are the only ones whose visits are counted.
   analyticsToken: env.VITE_CF_ANALYTICS_TOKEN || '8af8a3f785b94d2ba424e5eedccb520f',
@@ -47,6 +49,7 @@ export const settings = read(SETTINGS_KEY, {
   llmKey: '',
   llmModel: '',
   llmProxy: '',
+  brain: false, // download and use the on-device NPC brain (src/game/brain.js), when the build has one
 });
 export function saveSettings() {
   return write(SETTINGS_KEY, settings);
