@@ -24,6 +24,7 @@ src/game/npc.js and dialogue.js: NPC states, accosting, conversations and set pi
 ## Linked from
 
 - [Mechanics](Mechanics.md)
+- [NPC Brain](NPC-Brain.md)
 - [Physics](Physics.md)
 - [Talking to People](../How-to-Play/Talking-to-People.md)
 <!-- backlinks:end -->

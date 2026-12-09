@@ -35,7 +35,8 @@
           { "context": "smoke (first)", "integration_id": 15368 },
           { "context": "smoke (house)", "integration_id": 15368 },
           { "context": "smoke (ending)", "integration_id": 15368 },
-          { "context": "smoke (others,strays)", "integration_id": 15368 }
+          { "context": "smoke (others)", "integration_id": 15368 },
+          { "context": "smoke (strays)", "integration_id": 15368 }
         ]
       }
     }

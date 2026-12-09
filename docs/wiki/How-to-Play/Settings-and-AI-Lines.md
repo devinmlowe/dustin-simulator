@@ -55,8 +55,9 @@ What stays written:
 The game tries these in order and falls back without saying anything:
 
 1. **Your key**, if you typed one into Settings.
-2. **The game relay**: a small server run for the game that holds its own OpenRouter key. It fixes the model, caps how long a reply can be, only answers the game's own pages, and is rate limited. Nothing to set up.
-3. **The written lines**, if neither answers.
+2. **The on-device brain**, in builds that offer it: a small model that runs in your browser after one download (**On-device brain** in Settings, shown only when there is one to download and only used with WebGPU). Experimental: see [NPC Brain](../Mechanics/NPC-Brain.md).
+3. **The game relay**: a small server run for the game that holds its own OpenRouter key. It fixes the model, caps how long a reply can be, only answers the game's own pages, and is rate limited. Nothing to set up.
+4. **The written lines**, if none of them answers.
 
 The line above the checkbox says which one is in use:
 
@@ -124,5 +125,6 @@ Neither option changes your save.
 - [Controls](Controls.md)
 - [Getting Started](Getting-Started.md)
 - [How to Play](How-to-Play.md)
+- [NPC Brain](../Mechanics/NPC-Brain.md)
 - [Talking to People](Talking-to-People.md)
 <!-- backlinks:end -->

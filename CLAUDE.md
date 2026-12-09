@@ -19,10 +19,10 @@ whole smoke run.
 - `pr-title` (`.github/workflows/pr-title.yml`): the pull request's title is
   a Conventional Commit (`fix: ...`, `feat(map): ...`, `feat!: ...`).
 
-- `smoke (first)`, `smoke (house)`, `smoke (ending)` and
-  `smoke (others,strays)` (`ci.yml`): the whole smoke run, as four jobs side
+- `smoke (first)`, `smoke (house)`, `smoke (ending)`, `smoke (others)` and
+  `smoke (strays)` (`ci.yml`): the whole smoke run, as five jobs side
   by side, one for each group of `scripts/smoke.cjs`. The longest takes about
-  12 minutes. CI is where the whole run happens: nobody has to run all of it
+  twenty minutes. CI is where the whole run happens: nobody has to run all of it
   on their own machine first.
 
 A pull request that changes only documentation (files under `docs/`, and
