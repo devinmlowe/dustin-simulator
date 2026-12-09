@@ -118,6 +118,15 @@ export class Props {
   }
 }
 
+// What an errand takes away for good (handed over, and gone from the world), and where it starts the day.
+// A new day starts the errand again, so it puts back whichever of these is gone, and leaves alone one that is still about.
+const ERRAND_PROPS = [{ type: 'sandwich', id: 'sandwich', x: 17.95, y: 5.3, z: 3.55 }];
+
+/** The morning again: anything an errand took away is back where it started. */
+export function restoreErrandProps(props) {
+  for (const e of ERRAND_PROPS) if (!props.list.some((p) => p.id === e.id)) props.spawn(e.type, e.x, e.y, e.z, { id: e.id });
+}
+
 export function populateProps(props) {
   const S = (t, x, y, z, o) => props.spawn(t, x, y, z, o);
   // scene shop + dock
@@ -152,7 +161,7 @@ export function populateProps(props) {
   S('cone', 23, 0.4, -20); S('trashcan', -25.5, 0.5, 0);
   S('car', 47, 0.8, -9); S('car', 37, 0.8, 1, { rotY: 0.1 });
   // the roof: somebody's lunch, and a heap of things that are easier to carry up than down
-  S('sandwich', 17.95, 5.3, 3.55, { id: 'sandwich' }); S('cup', 17.2, 5.0, 2.7);
+  restoreErrandProps(props); S('cup', 17.2, 5.0, 2.7);
   S('paint', -8.2, 6.5, -28.2); S('paint', -7.6, 6.5, -28.4); S('sandbag', -6.6, 6.4, -28.3); S('cone', -5.9, 6.6, -27.8);
   S('applebox', -9, 6.4, -27.6); S('duct', -7.1, 6.4, -27.7); S('cup', -8.6, 6.4, -27.2);
 }
