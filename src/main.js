@@ -1,7 +1,7 @@
 import './style.css';
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { G, settings, save, saveGame, resetSave, rand, pick, clamp, stat, reduced, onSystemMotion } from './state.js';
+import { G, settings, save, saveGame, resetSave, onSaveRefused, rand, pick, clamp, stat, reduced, onSystemMotion } from './state.js';
 import { Gfx } from './engine/gfx.js';
 import { Phys } from './engine/phys.js';
 import { Input } from './engine/input.js';
@@ -279,10 +279,15 @@ function wireUi() {
       if (key === 'brain') brain.load(ui.brainStatus);
       if (key === 'brain' || key === 'llmMode') ui.brainStatus();
     },
-    onReset: () => { resetSave(); ui.setScore(0); refreshTasks(); dogs.spawn(); errands.init(); threads.init(); office.init(gfx.scene); wanted.init(gfx.scene); evidence.init(false); },
+    onReset: () => {
+      if (!resetSave()) return false; // the browser kept the old save, so this session keeps it too
+      ui.setScore(0); refreshTasks(); dogs.spawn(); errands.init(); threads.init(); office.init(gfx.scene); wanted.init(gfx.scene); evidence.init(false);
+      return true;
+    },
     llmStatus: () => 'Status: ' + llm.describe(),
     brainStatus: () => brain.describe(),
   });
+  onSaveRefused(() => ui.saveRefused());
   brain.load(ui.brainStatus); // when the player ticked it on an earlier visit
 }
 

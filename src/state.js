@@ -11,11 +11,14 @@ function read(key, fallback) {
     return { ...fallback };
   }
 }
+// Whether the browser took it. When it will not (private mode, storage turned off, a full disk), the game still
+// runs, it just forgets: saveGame() and resetSave() below say so, so the player can be told.
 function write(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    /* private mode etc. — the game still runs, it just forgets */
+    return false;
   }
 }
 
@@ -49,7 +52,7 @@ export const settings = read(SETTINGS_KEY, {
   brain: false, // download and use the on-device NPC brain (src/game/brain.js), when the build has one
 });
 export function saveSettings() {
-  write(SETTINGS_KEY, settings);
+  return write(SETTINGS_KEY, settings);
 }
 
 // Reduce flashing and Reduce motion (Settings). Each follows the system's reduced-motion
@@ -84,13 +87,26 @@ export const save = read(SAVE_KEY, {
   hr: { visits: 0, sat: 0, escaped: 0, seen: {}, record: 0, writeups: 0, today: 0 }, // seen: renegade exits, by scenario. record, writeups, today: the day's (src/game/wanted.js)
   story: { act: 0, flags: {}, thanks: {}, early: {}, mail: {} }, // what the day remembers (src/game/story.js)
 });
+// The first save the browser refuses in a session calls onSaveRefused's listener (src/main.js warns the player),
+// and no other one does: one warning, not one for every autosave after it.
+let refusedOnce = false, refusedFn = null;
+export function onSaveRefused(fn) { refusedFn = fn; }
 export function saveGame() {
-  write(SAVE_KEY, save);
+  const ok = write(SAVE_KEY, save);
+  if (!ok && !refusedOnce) {
+    refusedOnce = true;
+    if (refusedFn) refusedFn();
+  }
+  return ok;
 }
+/** ERASE SAVE. The empty save is written first and the one in play is emptied only if that worked: false means
+ *  nothing was erased, here or in the browser, and the player carries on as they were. */
 export function resetSave() {
+  const fresh = { score: 0, tasks: {}, achievements: {}, rats: {}, stats: {}, arcadeHi: 0, endings: 0, dogs: {}, pack: { beat: 0, done: false }, errands: {}, notes: [], inbox: null, mailI: 0, track: null, dogsMet: 0, wanted: 0, hr: { visits: 0, sat: 0, escaped: 0, seen: {}, record: 0, writeups: 0, today: 0 }, been: {}, story: { act: 0, flags: {}, thanks: {}, early: {}, mail: {}, seen: {}, last: {} } };
+  if (!write(SAVE_KEY, fresh)) return false;
   for (const k of Object.keys(save)) delete save[k];
-  Object.assign(save, { score: 0, tasks: {}, achievements: {}, rats: {}, stats: {}, arcadeHi: 0, endings: 0, dogs: {}, pack: { beat: 0, done: false }, errands: {}, notes: [], inbox: null, mailI: 0, track: null, dogsMet: 0, wanted: 0, hr: { visits: 0, sat: 0, escaped: 0, seen: {}, record: 0, writeups: 0, today: 0 }, been: {}, story: { act: 0, flags: {}, thanks: {}, early: {}, mail: {}, seen: {}, last: {} } });
-  saveGame();
+  Object.assign(save, fresh);
+  return true;
 }
 
 export const G = {
