@@ -23,6 +23,17 @@ A run that found nothing to do writes nothing: a dispatch run with a slot
 already taken, a triage sweep with no issue to read. The retro task writes
 none either: its ledger is its account.
 
+A quiet run writes nothing either. A run is quiet when all of these hold:
+
+- it ended `done`, the way its guide intends;
+- nothing was retried, redone or failed, its own commands included;
+- nobody else pushed to, rebased or merged its pull request;
+- the guide was enough, and there is no one change to suggest.
+
+A note on a quiet run would say "nothing", "nothing" and "none", and the
+retro declines those: it counts wins from GitHub's own record. If any one of
+these does not hold, write the note. When unsure, write it.
+
 ## Where
 
 A new issue, opened with both labels `retro-note` and `no-pipeline` in the

@@ -1,7 +1,7 @@
 import './style.css';
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { G, settings, save, saveGame, resetSave, rand, pick, clamp, stat, reduced, onSystemMotion } from './state.js';
+import { G, settings, save, saveGame, eraseSave, onSaveRefused, rand, pick, clamp, stat, reduced, onSystemMotion } from './state.js';
 import { Gfx } from './engine/gfx.js';
 import { Phys } from './engine/phys.js';
 import { Input } from './engine/input.js';
@@ -15,7 +15,7 @@ import { BILL } from './data/marquee.js';
 import { makePlainMaterials, makeHumanoid, poseHumanoid } from './game/models.js';
 import { Player } from './game/player.js';
 import { NPC } from './game/npc.js';
-import { Props, populateProps } from './game/props.js';
+import { Props, populateProps, restoreErrandProps } from './game/props.js';
 import { Cat, Rats, Traffic, spawnPigeons } from './game/critters.js';
 import { Beacons } from './game/beacons.js';
 import { Attract } from './game/attract.js';
@@ -25,9 +25,10 @@ import { outbox } from './game/outbox.js';
 import { fuses } from './game/fuses.js';
 import { MiniHost } from './game/minigames.js';
 import { llm } from './game/llm.js';
+import { brain } from './game/brain.js';
 import * as feedback from './game/feedback.js';
-import { startAnalytics, analyticsDecision } from './analytics.js';
-import { CAST, DIVA, DUSTIN, POOLS, CASINO, SHOW, SEEN, NEW_GAME, STUPID_DAYS, ENDING, TIERS, THANKS, THREADS, ACT_NOT_YET, HR } from './data/cast.js';
+import { startAnalytics, analyticsDecision, trackProgress } from './analytics.js';
+import { CAST, DIVA, DUSTIN, POOLS, CASINO, SHOW, SEEN, NEW_GAME, STUPID_DAYS, ENDING, TIERS, THANKS, THREADS, ACT_NOT_YET, HR, THEORY } from './data/cast.js';
 import { prereads } from './game/prereads.js';
 import { story } from './game/story.js';
 import { threads } from './game/threads.js';
@@ -46,6 +47,7 @@ import { show } from './game/show.js';
 import { report } from './game/report.js';
 import { theory } from './game/theory.js';
 import { evidence } from './game/evidence.js';
+import { rebill } from './game/rebill.js';
 import { narrator } from './game/narrator.js';
 import { wanted, TROUBLE } from './game/wanted.js';
 
@@ -185,6 +187,7 @@ async function boot() {
   G.bill = BILL; // tonight's show and headliner: the marquee and the star both read it
   G.errands = errands;
   G.llm = llm; // so the smoke run can watch how many lines were asked for and answered
+  G.brain = brain; // and whether the on-device brain is offered, loading or ready (brain/try-pack.mjs drives it)
   errands.init();
   threads.init();
   G.threads = threads;
@@ -200,10 +203,11 @@ async function boot() {
   G.report = report;
   G.theory = theory;
   // the presentation, from anywhere: Lou's reply calls it, and so do the smoke run and anybody filming it
-  G.hooks.theory = { present: () => theory.present(), ready: () => theory.ready(), narrator: (end) => narrator.start(end || story.theory.end, startEnding) };
+  G.hooks.theory = { present: () => theory.present(), ready: () => theory.ready(), ghost: () => theory.presentGhost(), narrator: (end) => narrator.start(end || story.theory.end, startEnding) };
   G.narrator = narrator;
   // THE THEORY: the thread that leads to it, and the board in his office
   G.evidence = evidence;
+  G.rebill = rebill;
   G.traffic = traffic;
   evidence.init();
   G.hooks.act.push(timeOfDay);
@@ -228,6 +232,7 @@ async function boot() {
   G.hooks.endingLines = (tier = wanted.endTier()) => endingLines(tier).map((l) => l[0]); // the cards the day would get, for the smoke run
   G.save = save;
   G.prereads = prereads; // for the smoke run
+  G.rats = rats; // for the smoke run
   G.catPos = () => ({ x: cat.pos.x, y: cat.pos.y, z: cat.pos.z });
   window.__dustin_stats = () => save.stats;
   G.analytics = { status: startAnalytics(), decide: analyticsDecision }; // visit counts; off unless this is the published site
@@ -263,7 +268,7 @@ function wireUi() {
   ui.el['ending-text'].parentElement.addEventListener('pointerdown', (e) => { if (e.target.id !== 'btn-ending' && G.endingSkip) G.endingSkip(); });
   addEventListener('keydown', (e) => { if (G.mode === 'ending' && G.endingSkip && !e.repeat && (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE')) G.endingSkip(); });
   ui.bindFeedback({
-    facts: (from) => feedback.facts({ from, gl: gfx.renderer.getContext(), third: player.third, jobs: `${tasksDone()} of ${TASKS_FOR_ENDING}`, llm: { relay: 'on, through the relay', key: 'on, with the player\'s own key' }[(llm.config() || {}).kind] || 'off' }),
+    facts: (from) => feedback.facts({ from, gl: gfx.renderer.getContext(), third: player.third, jobs: `${tasksDone()} of ${TASKS_FOR_ENDING}`, llm: { relay: 'on, through the relay', key: 'on, with the player\'s own key', brain: 'on, with the on-device brain' }[(llm.config() || {}).kind] || 'off' }),
     send: feedback.send,
   });
   ui.bindSettings({
@@ -271,11 +276,22 @@ function wireUi() {
       if (key === 'hires') gfx.setHires(settings.hires);
       if (key === 'reduceFlash' || key === 'reduceMotion') applyReduce();
       sound.applyVolume();
-      if (key === 'llmKey' || key === 'llmModel') llm.fails = 0;
+      if (key === 'llmKey' || key === 'llmModel' || key === 'brain') llm.fails = 0;
+      if (key === 'brain') brain.load(ui.brainStatus);
+      if (key === 'brain' || key === 'llmMode') ui.brainStatus();
     },
-    onReset: () => { resetSave(); ui.setScore(0); refreshTasks(); dogs.spawn(); errands.init(); threads.init(); office.init(gfx.scene); wanted.init(gfx.scene); evidence.init(false); },
+    // the save is erased, then the page starts again, so the world is built once, from the fresh save, the way any boot
+    // builds it. A refused erase changes nothing, here or in the browser: it says so and does not reload.
+    onReset: () => {
+      const ok = eraseSave();
+      if (ok) location.reload();
+      return ok;
+    },
     llmStatus: () => 'Status: ' + llm.describe(),
+    brainStatus: () => brain.describe(),
   });
+  onSaveRefused(() => ui.saveRefused());
+  brain.load(ui.brainStatus); // when the player ticked it on an earlier visit
 }
 
 /** What Reduce flashing and Reduce motion come to now: the player's choice, or the system's until there is one. */
@@ -297,6 +313,7 @@ function startGame() {
   sound.playSong('theatre');
   if (!G.started) {
     G.started = true;
+    trackProgress('start');
     actCard();
     ui.toast('Load-in day.', `Get ${TASKS_FOR_ENDING} jobs done, then call places at Marge's desk (stage left). ${input.touch ? 'MAP' : 'M'} shows the list and where things are.`);
   }
@@ -501,6 +518,7 @@ function updateWorld(dt, playing) {
     wanted.update(dt);
     errands.update(dt);
     evidence.update(dt);
+    rebill.update();
     gameHints(dt);
     updateMeeting(dt);
     if (G.rage >= 99.5 && G.meltdown <= 0) startMeltdown(); // a full-looking meter always pops
@@ -536,6 +554,7 @@ function updateGhostLight(dt) {
  */
 function timeOfDay(n) {
   if (NOW.act === Math.max(0, Math.min(2, n))) return;
+  if (n >= 1) trackProgress('act' + n);
   setTimeOfDay(n);
   G.timeOfDay = NOW.act;
   G.rebakeMs = world.builder.rebake();
@@ -571,6 +590,22 @@ function callPlaces() {
 function afterBows() {
   if (narrator.due() && narrator.start(story.theory.end, startEnding)) return;
   startEnding();
+}
+
+/** E on the ghost light: good night, or the theory (THE THEORY at stage 4, the light on its mark), or, with both, a choice. */
+function ghostAsked() {
+  const present = theory.ghostReady(), night = threads.ghostStep() === 'night', A = THEORY.ghost;
+  if (!present) return threads.goodNight();
+  if (!night) return theory.presentGhost();
+  beginDialog(null);
+  ui.dialog({
+    who: 'Ghost Light', role: A.role, text: A.text, options: [A.ask, A.night, A.later].map((label) => ({ label })), onType: null,
+    onPick: (i) => {
+      closeDialog();
+      if (i === 0) theory.presentGhost();
+      else if (i === 1) threads.goodNight();
+    },
+  });
 }
 
 function ghostVoice(text) {
@@ -614,10 +649,10 @@ function findTarget() {
     const aim = (fxr.id === 'smdesk' && ready) || !!errands.fixtureLabel(fxr) || !!threads.fixtureLabel(fxr);
     consider('fixture', fxr, fxr.x, fxr.y, fxr.z, fxr.r + 0.7, 0.3, aim ? -2.2 : -0.2);
   }
-  // the ghost light, when it has asked to be said good night to
+  // the ghost light, when it has asked to be said good night to, or can be presented to
   // (it is one thing: while it is asking, it is not also something to pick up)
   let asking = null;
-  if (threads.ghostStep() === 'night') {
+  if (threads.ghostStep() === 'night' || theory.ghostReady()) {
     const gl = props.list.find((x) => x.id === 'ghostlight');
     if (gl && !gl.held) { asking = gl; const t = gl.body.translation(); consider('ghost', gl, t.x, t.y + 0.4, t.z, 3.2, 0.3, -2.2); }
   }
@@ -653,7 +688,7 @@ function handleInput(dt) {
   else if (target.kind === 'cat') ui.setPrompt(key, 'Pet the cat');
   else if (target.kind === 'dog') ui.setPrompt(key, wanted.dogLabel(target.obj) || 'Talk to ' + target.obj.name, target.obj.def.role);
   else if (target.kind === 'prop') ui.setPrompt(key, 'Pick up ' + target.obj.def.name);
-  else if (target.kind === 'ghost') ui.setPrompt(key, THREADS.ghost.asks[2].label);
+  else if (target.kind === 'ghost') ui.setPrompt(key, theory.ghostReady() ? THEORY.ghost.ask : THREADS.ghost.asks[2].label);
   else {
     const label = errands.fixtureLabel(target.obj) || threads.fixtureLabel(target.obj) || target.obj.label;
     // at his computer E reads and F sends, when there is anything he could send
@@ -700,7 +735,7 @@ function interact(t) {
     if (wanted.onDog(t.obj)) return;
     sound.sfx('bark', 1.3);
     openDog(t.obj);
-  } else if (t.kind === 'ghost') threads.goodNight();
+  } else if (t.kind === 'ghost') ghostAsked();
   else if (t.kind === 'prop') {
     props.pickUp(t.obj, player.fp.hand);
     player.held = t.obj;
@@ -939,7 +974,7 @@ function dayFacts() {
     done: (id) => errands.state(id).st === 2,
     inbox: save.inbox ?? 247,
     mail: office.tally(),
-    theory: story.theory.end || null, // 'bit' | 'landfill': how the presentation ended today
+    theory: story.theory.end || null, // 'bit' | 'landfill' | 'struck': how the presentation ended today
     archived: !!story.theory.archived, // Other Dustin said YES to the build server today (missions.js: `build`)
   };
 }
@@ -969,6 +1004,7 @@ function endingLines(tier) {
 }
 
 function startEnding() {
+  trackProgress('ending');
   show.tidy();
   setMode('ending');
   input.enabled = false;
@@ -1032,16 +1068,26 @@ function newDay() {
   save.tasks = {};
   narrator.tonight = false;
   save.errands = {}; // the errands start again; the notebook does not
+  restoreErrandProps(props); // and what one handed over is back where he found it
   save.track = null;
   story.newDay();
   theory.newDay();
   evidence.newDay();
+  rebill.newDay();
   G.toldPlaces = false;
   G.actT = 0;
   G.breakT = 0;
   // the pigeons are back on the rail
   G.pigeonsOut = 0;
   for (const p of pigeons) if (p.task) { p.gone = false; p.fly = 0; p.mesh.visible = true; p.pos.copy(p.home); }
+  // the ghost light was put back in the dimmer room after the bows, and is dark until it is fetched again
+  // ("Come and get me in the morning"); the rest of the set remembers where it was left
+  const gl = props.list.find((x) => x.id === 'ghostlight');
+  if (gl) {
+    if (player.held === gl) player.held = null;
+    props.putBack(gl);
+  }
+  G.flags.ghostLit = false;
   // and she is back in the lobby, as sure as ever
   const d = G.diva;
   if (d && !d.rag) d.pos.set(POINTS.divaStart.x, 0.05, POINTS.divaStart.z);

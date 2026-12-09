@@ -117,7 +117,9 @@ body.touch #map { pointer-events: auto; background: #0006; }
 #tasks li.nopin i { background: transparent; color: #cbb; box-shadow: 0 0 0 1px #776; }
 #tasks li.done { text-decoration: line-through; opacity: .45; }
 #tasks li.done i { background: #7a7566; }
-#notes { margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.22; flex: 1; overflow: hidden; }
+/* the notebook can run past the bottom of the pane: it scrolls (a swipe, the wheel, PgUp/PgDn), its tabs stay put */
+#notes { margin: 0; padding: 0 4px 0 0; list-style: none; font-size: 13px; line-height: 1.22; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; pointer-events: auto; scrollbar-width: thin; scrollbar-color: #ff9ad866 transparent; }
+#notes:focus-visible { outline: 1px dashed #ff9ad8; outline-offset: 1px; }
 #notes li { padding-left: 14px; position: relative; margin-bottom: 5px; }
 #notes li.done { opacity: .5; }
 #notes li.done::before { content: '\2713'; }
@@ -274,6 +276,10 @@ body.touch #mini-touch { display: flex; }
 #fb-details summary { cursor: pointer; font-weight: 700; }
 #fb-info { font-size: 12px; -webkit-user-select: text; user-select: text; }
 #fb-status { min-height: 1.4em; font-weight: 700; }
+#reset-status { min-height: 1.4em; margin: 6px 0 0; font-weight: 700; }
+#reset-status:empty { display: none; }
+/* read by a screen reader, not seen */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .screen a.btn { font-family: var(--hud-font); font-size: 20px; letter-spacing: 1px; color: #000; background: var(--gold); border: 3px solid #000; border-radius: 8px; padding: 9px 26px; box-shadow: 4px 4px 0 #000; text-decoration: none; }
 .screen a.btn[hidden] { display: none; }
 .dim { opacity: .65; font-weight: 400; font-size: 13px; }

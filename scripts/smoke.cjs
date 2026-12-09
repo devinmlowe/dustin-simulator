@@ -97,7 +97,10 @@ async function open(browser, opts = {}, settings = { llmMode: 'off' }) {
     await route.fulfill({ status: r.status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(r.body) });
   });
   if (opts.route) await opts.route(page);
-  await page.goto(file + (opts.query || ''));
+  // opts.origin: the built game served from a made-up http origin instead of file://, for a section that reloads the page
+  // and needs its storage to come through the reload (file:// storage in headless Chromium sometimes does not)
+  if (opts.origin) await page.route(opts.origin, (route) => route.fulfill({ path: path.resolve(__dirname, '..', 'dist', 'index.html') }));
+  await page.goto(opts.origin || file + (opts.query || ''));
   await page.waitForSelector('#screen-title:not([hidden])', { timeout: 60000 });
   return page;
 }
@@ -105,6 +108,7 @@ async function open(browser, opts = {}, settings = { llmMode: 'off' }) {
 // Raulk and the dogs get their own page and their own save, so the long office
 // saga cannot disturb (or be disturbed by) the main run above.
 async function straysAndRaulk(browser) {
+  if (skipping('raulk')) return eraseSave(browser);
   const page = await open(browser);
   const E = (fn, a) => page.evaluate(fn, a);
   const until = (fn, arg = null, timeout = 30000) => page.waitForFunction(fn, arg, { timeout: timeout * SLOW }).then(() => true).catch(() => false);
@@ -410,6 +414,85 @@ async function straysAndRaulk(browser) {
   await page2.waitForFunction(() => window.__dustin.time >= window.__t0, null, { timeout: 120000 });
   await page2.screenshot({ path: path.join(out, '50-office-after.png') });
   await page2.context().close();
+  return eraseSave(browser);
+}
+
+// ERASE SAVE starts the game again: the page reloads and the world is built once, from the fresh save. A page and a
+// storage of its own, served over http so that what is stored comes through the reload.
+async function eraseSave(browser) {
+  section('erase save');
+  const page = await open(browser, { origin: 'http://dustin-sim.test/' });
+  const { E, until, gsleep, calm, tp } = kit(page);
+  const shot = (n) => page.screenshot({ path: path.join(out, n + '.png') });
+  const stored = () => E(() => ({ save: JSON.parse(localStorage.getItem('dustinsim.save.v1') || 'null'), settings: JSON.parse(localStorage.getItem('dustinsim.settings.v1') || 'null') }));
+  // the world as the smoke run can see it: the rats left to find (and that they are in the scene), the monitor planes in the scene
+  const world = () => E(() => {
+    const g = window.__dustin;
+    let monitors = 0;
+    g.player.gfx.scene.traverse((o) => { if (o.isMesh && o.material && o.material.map === g.office.tex) monitors++; });
+    return { found: g.rats.found, rats: g.rats.items.map((it) => it.i).sort((a, b) => a - b).join(' '), inScene: g.rats.items.every((it) => !!it.m.parent && it.m.visible), saved: Object.keys(g.save.rats).join(' '), monitors };
+  });
+  // erase from whichever screen Settings was opened from, and wait for a new document with the title on it
+  const erase = async (label) => {
+    await E(() => { window.__erase_sentinel = 1; });
+    await page.click('#btn-reset');
+    const armed = await E(() => document.getElementById('btn-reset').textContent);
+    const kept = (await stored()).save;
+    check(/RESTART/.test(armed) && !!kept && Object.keys(kept.rats).length > 0, `${label}: the first press asks, says the game will restart, and erases nothing`, `${armed}; rats ${kept && JSON.stringify(kept.rats)}`);
+    const loaded = page.waitForEvent('load', { timeout: 60000 * SLOW });
+    await page.click('#btn-reset');
+    await loaded;
+    check(await until(() => !window.__erase_sentinel && !!window.__dustin && !!window.__dustin.rats && window.__dustin.mode === 'title' && !document.querySelector('#screen-title').hidden, null, 60000), `${label}: the second press reloads the game, to the title`);
+  };
+
+  await page.click('#btn-start');
+  await until(() => window.__dustin.mode === 'play');
+  await pace(E);
+  await calm();
+  const fresh = await world();
+  check(fresh.found === 0 && fresh.rats === '0 1 2 3 4 5 6' && fresh.inScene && fresh.monitors === 1, 'a fresh game: every rat out there, one monitor', JSON.stringify(fresh));
+  // a rat, found the way a player finds one: walk into it
+  await E(() => { window.__dustin.showTasks = false; });
+  await tp(-19, 0.2, -29, 0);
+  check(await until(() => !!window.__dustin.save.rats[0] && !window.__dustin.rats.items.some((it) => it.i === 0), null, 10000), 'walking into a rat collects it', JSON.stringify(await world()));
+  // a prop in his hands, away from the spawn point
+  await tp(0, 1.1, -10.5, Math.PI);
+  await E(() => { window.__dustin.props.spawn('sandbag', 0, 2.0, -9.2); });
+  await gsleep(1);
+  await E(() => { window.__dustin.player.pitch = -0.75; });
+  await gsleep(0.2);
+  await page.keyboard.press('KeyE');
+  check(await until(() => !!window.__dustin.player.held, null, 5000), 'and he is holding a prop, on the stage');
+  // Pause, Settings: a setting changed, then ERASE SAVE twice
+  await page.keyboard.press('KeyP');
+  await until(() => window.__dustin.mode === 'paused', null, 5000);
+  await page.click('#btn-pause-settings');
+  await page.fill('#set-volume', '0.35');
+  check((await stored()).settings.volume === 0.35, 'the volume is turned down, and kept');
+  await erase('from Pause');
+  await shot('36-erased-title');
+  const after = await stored();
+  check(!!after.save && Object.keys(after.save.rats).length === 0 && Object.keys(after.save.tasks).length === 0 && after.save.score === 0 && after.save.story.act === 0, 'the save after the reload is a fresh one', JSON.stringify(after.save && { rats: after.save.rats, tasks: after.save.tasks, act: after.save.story.act }));
+  check(after.settings.volume === 0.35 && await E(() => Number(document.getElementById('set-volume').value)) === 0.35, 'and the settings are as they were', JSON.stringify(after.settings.volume));
+  await page.click('#btn-start');
+  await until(() => window.__dustin.mode === 'play');
+  await calm();
+  const re = await E(() => { const g = window.__dustin, p = g.player.pos; return { d: Math.hypot(p.x - 1.4, p.z + 28.6), held: !!g.player.held, act: g.story.act, time: g.timeOfDay, done: Object.keys(g.save.tasks).length }; });
+  check(re.d < 1 && !re.held && re.act === 0 && re.time === 0 && re.done === 0, 'Start: Dustin at the spawn point, empty-handed, in the morning, no jobs done', JSON.stringify(re));
+  const back = await world();
+  check(back.found === 0 && back.saved === '' && back.rats === '0 1 2 3 4 5 6' && back.inScene && back.monitors === 1, 'and every rat is back where it was, with one monitor in the office', JSON.stringify(back));
+  await tp(-19, 0.2, -29, 0);
+  check(await until(() => window.__dustin.rats.found === 1 && !!window.__dustin.save.rats[0], null, 10000), 'the rat he had found can be found again', JSON.stringify(await world()));
+  // From the title: a rat found in an earlier session, loaded as any save is, then erased before Start
+  await page.reload();
+  await until(() => !!window.__dustin && !!window.__dustin.rats && window.__dustin.mode === 'title', null, 60000);
+  const loadedRat = await world();
+  check(loadedRat.saved === '0' && loadedRat.rats === '1 2 3 4 5 6', 'a new session loads the rat he found: it is not out there', JSON.stringify(loadedRat));
+  await page.click('#btn-settings');
+  await erase('from the title');
+  const t2 = await world();
+  check(t2.found === 0 && t2.rats === '0 1 2 3 4 5 6' && t2.inScene && t2.monitors === 1 && (await stored()).settings.volume === 0.35, 'and after it, every rat is back, one monitor, the settings kept', JSON.stringify(t2));
+  await page.context().close();
 }
 
 const untilOn = (pg) => (fn, arg = null, timeout = 30000) => pg.waitForFunction(fn, arg, { timeout: timeout * SLOW }).then(() => true).catch(() => false);
@@ -508,6 +591,16 @@ async function first(browser) {
   check(an.status !== 'on' && an.tags === 0, 'no analytics beacon on a local copy of the game', JSON.stringify(an));
   check(an.on === 'on' && an.noToken === 'no token' && an.other !== 'on' && an.http !== 'on', 'the beacon is for the published site, over https, with a token', JSON.stringify(an));
   check(an.gpc !== 'on' && an.dnt !== 'on', 'and not for a browser that asked not to be tracked', JSON.stringify(an));
+
+  section('npc brain');
+  // The on-device brain (src/game/brain.js) exists only in a build told where its pack is. This one is not:
+  // nothing is offered, nothing is downloaded, and ticking it anyway changes where no line comes from.
+  const nb = await E(() => {
+    const g = window.__dustin, b = g.brain, s = JSON.parse(localStorage.getItem('dustinsim.settings.v1') || '{}');
+    return { offered: b.offered, status: b.status, rowHidden: document.getElementById('row-brain').hidden, says: b.describe(), kind: (g.llm.config() || {}).kind || 'none', ticked: !!s.brain };
+  });
+  check(!nb.offered && nb.status === 'off' && nb.rowHidden && nb.says === '', 'no NPC brain offered in a build without a pack', JSON.stringify(nb));
+  check(nb.kind !== 'brain', 'and lines still come from the relay or the written ones', nb.kind);
 
   section('feedback');
   // a key in Settings, to be sure it never leaves with the feedback; AI lines are off on this page, so nothing uses it
@@ -967,6 +1060,7 @@ async function first(browser) {
   await W(([inbox]) => { const g = window.__dustin, f = g.save.story.flags; for (const k of ['imp:hrmail', 'fuse:hrmail', 'hrPass']) delete f[k]; g.save.inbox = inbox; g.office.draw(); }, [m0.inbox]);
   await hrQuizTime(page, kit(page));
   await hrUntimedKept(browser);
+  await saveRefused(browser);
   current = page;
   check(await W(() => { const g = window.__dustin, t = []; for (const l of [0, 1.9, 2, 4.9, 5, 9]) { g.save.wanted = 5 - Math.min(5, l); g.save.hr.record = l; t.push(g.wanted.tier()); } g.save.wanted = 0; g.save.hr.record = 0; return t.join(' '); }) === 'good good neutral neutral bad bad', 'the record decides the ending, whatever the file says: good, neutral or bad');
   const byRecord = await W(() => { const g = window.__dustin, read = () => g.hooks.endingLines().join(' | ').slice(-40); g.save.wanted = 5; g.save.hr.record = 0; const clean = read(); g.save.wanted = 0; g.save.hr.record = 5; const thick = read(); g.save.hr.record = 0; return { clean, thick }; });
@@ -1307,6 +1401,108 @@ async function hrQuizTime(page, { E, until, gsleep }) {
     g.mode = 'play';
   }, keep);
   check(await W(() => JSON.parse(localStorage.getItem('dustinsim.settings.v1') || '{}').hrUntimed === false && !window.__dustin.wanted.scene), 'unticked again, and HR is gone');
+}
+
+// A browser that will not save: the first refused save is said, once, and ERASE SAVE says what its own attempt came
+// to. Each page here is a browser profile of its own, so the first page's save is left alone, and a new profile
+// handed the stored save stands in for a reload (see 'the pack is saved': headless Chromium's file:// storage can
+// come back empty after a real one). A page's init script makes writes of the game's save throw while
+// window.__refusing is set; reads still work. No pointer lock either: a lock the browser grants and then takes back
+// pauses the game (src/main.js onLockLost), which would move focus to the pause screen and turn P into resume.
+async function saveRefused(browser) {
+  const KEY = 'dustinsim.save.v1';
+  const boot = async (raw, refusing) => {
+    const page = await open(browser, {
+      route: async (pg) => {
+        await pg.addInitScript(([KEY, raw]) => { try { if (raw && !localStorage.getItem(KEY)) localStorage.setItem(KEY, raw); } catch {} }, [KEY, raw]);
+        await pg.addInitScript(([KEY, refusing]) => {
+          Element.prototype.requestPointerLock = function () { return Promise.reject(new Error('no pointer here')); };
+          const set = Storage.prototype.setItem, rm = Storage.prototype.removeItem;
+          window.__refused = 0; window.__refusing = refusing;
+          const no = (st, k) => st === localStorage && k === KEY && window.__refusing;
+          Storage.prototype.setItem = function (k, v) { if (no(this, k)) { window.__refused++; throw new DOMException('refused by the smoke run', 'QuotaExceededError'); } return set.call(this, k, v); };
+          Storage.prototype.removeItem = function (k) { if (no(this, k)) { window.__refused++; throw new DOMException('refused by the smoke run', 'QuotaExceededError'); } return rm.call(this, k); };
+        }, [KEY, refusing]);
+      },
+    });
+    current = page;
+    const k = kit(page);
+    await page.click('#btn-start');
+    await k.until(() => window.__dustin.mode === 'play');
+    // nobody comes over to talk, and a moment of play goes by: P is not heard in the first 300 ms after a change of mode
+    await k.calm();
+    await k.gsleep(0.8);
+    return { page, ...k };
+  };
+  const stored = (page) => page.evaluate((KEY) => localStorage.getItem(KEY), KEY);
+  const listed = (E) => E(() => { const l = window.__dustin.hooks.taskList(), d = (id) => { const t = l.find((x) => x.id === id); return t ? !!t.done : null; }; return { coffee: d('coffee'), wrench: d('wrench'), gaff: d('gaff'), tasks: Object.keys(window.__dustin.save.tasks).join(' ') }; });
+  // the way a player gets there: pause, SETTINGS, ERASE SAVE twice
+  const erase = async ({ page, E, until }) => {
+    await page.keyboard.press('KeyP');
+    const paused = await until(() => window.__dustin.mode === 'paused' && !document.getElementById('screen-pause').hidden, null, 5000);
+    check(paused, 'P pauses, to get to ERASE SAVE', await E(() => window.__dustin.mode));
+    if (!paused) return;
+    await page.click('#btn-pause-settings'); await page.click('#btn-reset'); await page.click('#btn-reset');
+  };
+  const close = (page) => page.context().close().catch(() => {});
+
+  let p = await boot(null, false);
+  let raw;
+  try {
+    await p.E(() => window.__dustin.hooks.job('coffee'));
+    check(await p.until((KEY) => !!window.__dustin.save.tasks.coffee && !!JSON.parse(localStorage.getItem(KEY) || '{}').tasks?.coffee, KEY, 10000), 'with saving working, a morning job is saved');
+    raw = await stored(p.page);
+  } finally { await close(p.page); }
+
+  p = await boot(raw, false);
+  try {
+    const { E, until } = p;
+    let l = await listed(E);
+    check(l.coffee === true && l.wrench === false, 'and is still done when the game is loaded again', JSON.stringify(l));
+    // what the player is told from here on, recorded before the browser starts refusing
+    await E(() => {
+      window.__said = [];
+      const rec = (el, as) => new MutationObserver(() => { const t = el.textContent.trim(); if (t) window.__said.push(as + ': ' + t); }).observe(el, { childList: true, characterData: true, subtree: true });
+      rec(document.getElementById('announce'), 'announce'); rec(document.getElementById('reset-status'), 'status'); rec(document.getElementById('btn-reset'), 'button');
+      new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) window.__said.push('toast: ' + n.textContent); }).observe(document.getElementById('toasts'), { childList: true });
+      window.__refusing = true;
+    });
+    const warnings = () => E(() => window.__said.filter((x) => /^(toast|announce): Not saved/i.test(x)));
+    await E(() => { window.__r0 = window.__refused; window.__dustin.hooks.job('wrench'); });
+    check(await until(() => !!window.__dustin.save.tasks.wrench && window.__refused > window.__r0 && window.__said.some((x) => /^announce: Not saved/.test(x)), null, 10000), 'when the browser refuses a save, the job still counts and the player is told, aloud as well', JSON.stringify(await E(() => window.__said)));
+    // nothing it shows can be focused, and no screen comes up over the game
+    check(await E(() => !['toasts', 'announce'].some((id) => document.getElementById(id).contains(document.activeElement)) && !document.querySelector('.screen:not([hidden])') && window.__dustin.mode === 'play'), 'without taking focus or stopping play', await E(() => `${window.__dustin.mode}, focus on ${document.activeElement && (document.activeElement.id || document.activeElement.tagName)}`));
+    await E(() => { window.__r0 = window.__refused; window.__dustin.hooks.job('gaff'); });
+    check(await until(() => !!window.__dustin.save.tasks.gaff && window.__refused > window.__r0, null, 10000), 'the next job counts too, and its save is refused as well');
+    const w = await warnings();
+    check(w.filter((x) => x.startsWith('toast')).length === 1 && w.filter((x) => x.startsWith('announce')).length === 1, 'and the warning is not given again', JSON.stringify(w));
+    await erase(p);
+    check(await until(() => /nothing was erased/i.test(document.getElementById('reset-status').textContent), null, 10000), 'an erase the browser refuses says so', await E(() => document.getElementById('reset-status').textContent));
+    const said = await E(() => window.__said);
+    check(!said.includes('button: ERASED') && said.includes('button: NOT ERASED'), 'and never says ERASED', JSON.stringify(said));
+    l = await listed(E);
+    check(l.coffee && l.wrench && l.gaff, 'and this session keeps what it had', JSON.stringify(l));
+    raw = await stored(p.page);
+  } finally { await close(p.page); }
+
+  // loaded again, with the browser still refusing: what was stored is what comes back
+  p = await boot(raw, true);
+  try {
+    const { E, until } = p;
+    const l = await listed(E);
+    check(l.coffee === true && l.wrench === false && l.gaff === false, 'loaded again: the job that was saved, and neither that was not', JSON.stringify(l));
+    await E(() => { window.__refusing = false; });
+    // an erase that works reloads the game: the world is built once, from the fresh save, to the title (#166, #252)
+    await erase(p);
+    check(await until(() => !!window.__dustin && window.__dustin.mode === 'title' && !document.querySelector('#screen-title').hidden, null, 60000), 'with saving working again, an erase reloads the game, to the title', await E(() => (window.__dustin && window.__dustin.mode) || 'none'));
+    raw = await stored(p.page);
+  } finally { await close(p.page); }
+
+  p = await boot(raw, false);
+  try {
+    const l = await listed(p.E);
+    check(l.tasks === '' && l.coffee === false, 'and loaded again, the save is empty', JSON.stringify(l));
+  } finally { await close(p.page); }
 }
 
 // No time limit on HR quizzes is a setting: off for a player whose settings are from before it, kept across a
@@ -3375,10 +3571,98 @@ async function house(browser) {
   return housePreReads(page, k);
 }
 
-// The end of the house group. It sets up the day it wants, so --section can start here and leave out the rest.
+// The end of the house group: the notebook, then the pre-reads. Each sets up the day it wants, so --section can start here and leave out the rest.
 // (Inbox zero says the same, but it needs the day the sections before it leave: on a fresh one it fails.)
 async function housePreReads(page, k) {
   const { shot, E, until, gsleep, walkUntil, calm, tp, pos, mode, stats, task, day, marks, talkTo, line } = k;
+
+  section('the notebook scrolls');
+  // A notebook longer than its pane, on a short landscape phone screen (568x320): a swipe on the list reads on
+  // without folding the map, and so do PgDn and the wheel. The notes, the errands, the screen and touch are put
+  // back as they were.
+  await until(() => window.__dustin.mode === 'play' && !window.__dustin.meeting, null, 120000);
+  await calm();
+  const vp0 = page.viewportSize();
+  await E(() => {
+    const g = window.__dustin, s = g.save;
+    window.__nb = { notes: JSON.stringify(s.notes), errands: JSON.stringify(s.errands), track: s.track, touch: document.body.classList.contains('touch'), tab: g.ui.mapTab };
+    for (let i = 1; i <= 7; i++) s.notes.push(`Smoke note ${i}: somebody said something worth writing down, and it went in the notebook.`);
+    let n = 0;
+    for (const e of g.errands.list) if (n < 8 && !(s.errands[e.id] && s.errands[e.id].st)) { s.errands[e.id] = { st: 2, step: 0, have: 0 }; n++; }
+    if (g.showTasks) g.hooks.foldMap();
+    g.ui.touch(true);
+  });
+  await page.setViewportSize({ width: 568, height: 320 });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+  const touchAt = async (pts) => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pts[0]] });
+    for (const p of pts.slice(1)) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [p] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  // where the last entry is against the list's visible pane, and what else is on screen
+  const nbAt = () => E(() => {
+    const n = document.getElementById('notes'), box = n.getBoundingClientRect(), last = n.lastElementChild.getBoundingClientRect(), tabs = document.getElementById('map-tabs').getBoundingClientRect();
+    return { open: !document.getElementById('map').hidden, book: document.getElementById('map-side').classList.contains('book'), entries: n.children.length, overflow: n.scrollHeight > n.clientHeight + 1,
+      below: last.bottom > box.bottom + 1, inView: last.top >= box.top - 1 && last.bottom <= box.bottom + 1, tabsTop: Math.round(tabs.top), mid: [Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2)], fold: (() => { const c = document.getElementById('map-canvas').getBoundingClientRect(); return [Math.round(c.left + c.width / 2), Math.round(c.top + c.height / 2)]; })() };
+  });
+  const atTop = () => until(() => { const n = document.getElementById('notes'), box = n.getBoundingClientRect(), last = n.lastElementChild.getBoundingClientRect(); return !document.getElementById('map').hidden && document.getElementById('map-side').classList.contains('book') && n.scrollHeight > n.clientHeight + 1 && last.bottom > box.bottom + 1; }, null, 8000);
+  const lastInView = (t = 3000) => until(() => { const n = document.getElementById('notes'), box = n.getBoundingClientRect(), last = n.lastElementChild.getBoundingClientRect(); return last.top >= box.top - 1 && last.bottom <= box.bottom + 1; }, null, t);
+  await page.keyboard.press('KeyM');
+  await until(() => !document.getElementById('map').hidden, null, 5000);
+  await page.keyboard.press('KeyM');
+  const nb0 = (await atTop()) && await nbAt();
+  check(!!nb0 && nb0.entries >= 15, 'at 568x320, seven notes and eight errands run the notebook past the bottom of its pane', JSON.stringify(nb0));
+  if (nb0) {
+    // swipes up, each starting on an entry, until the last one is all there
+    let swipes = 0, stayed = true, reached = false;
+    const [x, y] = nb0.mid;
+    for (; swipes < 14 && !reached; swipes++) {
+      await touchAt([{ x, y: y + 50 }, { x, y: y + 30 }, { x, y: y + 10 }, { x, y: y - 10 }, { x, y: y - 30 }, { x, y: y - 50 }]);
+      stayed = stayed && await E(() => !document.getElementById('map').hidden);
+      reached = await lastInView(1500);
+    }
+    const sw = await nbAt();
+    check(reached && stayed && sw.open && sw.book && sw.tabsTop === nb0.tabsTop, 'a swipe on the list reads on to its last entry: the map stays open and the tabs stay put', JSON.stringify({ swipes, stayed, ...sw }));
+    await shot('27b-notebook-swiped');
+    // the tabs still turn the page, and the notebook opens at its top again
+    await touchAt([{ x: (await E(() => { const r = document.getElementById('map-title').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }))[0], y: nb0.tabsTop + 8 }]);
+    check(await until(() => !document.getElementById('map-side').classList.contains('book') && !document.getElementById('map').hidden, null, 5000), 'a tap on TO DO still turns to the list');
+    const nt = await E(() => { const r = document.getElementById('notes-title').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    await touchAt([{ x: nt[0], y: nt[1] }]);
+    check(await atTop(), 'and NOTEBOOK back to the notebook, at its top');
+    // the keyboard: PgDn, as often as it takes
+    let presses = 0, keyed = false;
+    for (; presses < 14 && !keyed; presses++) {
+      await page.keyboard.press('PageDown');
+      keyed = await lastInView(1500);
+    }
+    const kb = await nbAt();
+    check(keyed && kb.open && kb.book, 'PgDn reads on to the last entry too, and the map stays open', JSON.stringify({ presses, ...kb }));
+    await page.keyboard.press('Home');
+    check(await atTop(), 'Home goes back to the top');
+    // the wheel, turned over the map beside the list (where a locked pointer's wheel lands too)
+    await page.mouse.move(nb0.fold[0], nb0.fold[1]);
+    let turns = 0, wheeled = false;
+    for (; turns < 20 && !wheeled; turns++) {
+      await page.mouse.wheel(0, 120);
+      wheeled = await lastInView(1500);
+    }
+    check(wheeled && (await nbAt()).open, 'and so does the wheel', JSON.stringify({ turns }));
+    // a tap off the list, on the map, still folds it
+    await touchAt([{ x: nb0.fold[0], y: nb0.fold[1] }]);
+    check(await until(() => document.getElementById('map').hidden, null, 5000), 'a tap on the map, off the list, still folds it away');
+  }
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  await cdp.detach();
+  await page.setViewportSize(vp0);
+  await E(() => {
+    const g = window.__dustin, s = g.save, w = window.__nb;
+    if (g.showTasks) g.hooks.foldMap();
+    s.notes = JSON.parse(w.notes); s.errands = JSON.parse(w.errands); s.track = w.track;
+    g.ui.touch(w.touch); g.ui.mapTab = w.tab;
+    g.errands.refresh();
+  });
 
   section('pre-reads');
   // Email that helps with a scene coming up, if it is read before the scene starts: Marge's agenda for the
@@ -3567,7 +3851,7 @@ async function ending(browser) {
     Object.assign(s.story.flags, { kyleLine: 1, kyleHint: 1, fog: 'fixed', kyleTold: 1, divaStage: 3, casino: 'theatre', margeGap: 1, metSat: 1, report: 'good', louM: 1, louA: 1, louWear: 1, ghostFirst: 1, ghostAsked: 3, ghost: 3, od1: 1, od2: 1, walkout: 1 });
     for (const who of ['kyle', 'marge', 'lou', 'ghost']) s.story.thanks[who] = 1;
     for (const id of ['five0', 'unsend', 'loadin', 'thought2', 'five1', 'technotes', 'tech', 'halfhour', 'five2', 'headset', 'thought31']) s.story.mail[id] = 1;
-    for (const [id, st, step, have] of [['comp', 2, 2, 0], ['coffee', 2, 1, 1], ['sandwich', 2, 1, 1], ['form', 2, 2, 0], ['report', 2, 2, 0], ['wrongdustin', 2, 0, 0], ['three', 2, 1, 0]]) s.errands[id] = { st, step, have };
+    for (const [id, st, step, have] of [['comp', 2, 2, 0], ['coffee', 2, 1, 1], ['form', 2, 2, 0], ['report', 2, 2, 0], ['wrongdustin', 2, 0, 0], ['three', 2, 1, 0]]) s.errands[id] = { st, step, have };
     s.notes.push('Kyle knows about a noise. It is also a smell.', 'Kyle wants to "unsend" the fog machine.', 'Lou has never seen a show. Nobody ever brought a ticket.',
       'The ghost light: "Somebody left the work lights on in the dimmer room. It was not me this time. Turn them off."',
       'The ghost light: "Stand here. With me. Fifteen seconds. They put me out and they run. Nobody stands."',
@@ -3598,6 +3882,22 @@ async function ending(browser) {
   check(woke.act === 2 && woke.sky === 0xffffff, 'and he wakes up at the time of day he melted down in', JSON.stringify(woke));
 
   section('ending');
+  // Marge's sandwich, found on the roof and handed over: the errand takes it out of the world for good
+  const sandwiches = () => E(() => window.__dustin.props.list.filter((p) => p.type === 'sandwich').map((p) => { const t = p.body.translation(); return { id: p.id, held: p.held, home: [p.home.x, p.home.y, p.home.z].join(), near: Math.hypot(t.x - 17.95, t.y - 5.3, t.z - 3.55) < 1.5 }; }));
+  const handOver = () => E(() => {
+    const g = window.__dustin, er = g.errands, e = er.list.find((x) => x.id === 'sandwich'), p = g.props.list.find((x) => x.id === 'sandwich');
+    if (!p) return 'no sandwich';
+    er.start(e, true);
+    g.props.pickUp(p, g.player.fp.hand); g.player.held = p; er.onPickup(p);
+    const o = er.optionsFor('marge').find((x) => x.label === e.steps[0].say);
+    if (!o) return 'nothing to say to Marge';
+    o.then();
+    return 'handed over';
+  });
+  const onRoof = (l) => l.length === 1 && l[0].id === 'sandwich' && !l[0].held && l[0].home === '17.95,5.3,3.55' && l[0].near;
+  const gave = await handOver();
+  check(gave === 'handed over' && await until(() => window.__dustin.save.errands.sandwich?.st === 2, null, 5000), 'Marge gets her sandwich', gave);
+  check((await sandwiches()).length === 0, 'and it is gone from the world', JSON.stringify(await sandwiches()));
   await E(() => { const g = window.__dustin; for (const id of ['coffee', 'wrench', 'gaff', 'ghost', 'pigeons', 'actors', 'break', 'arcade']) g.save.tasks[id] = 1; g.rage = 0; g.save.wanted = 0; g.save.hr.record = 0; });
   // Nobody at the console: USE goes to whoever is nearest, and after a meltdown Marge is often right there.
   // (they are held there until the show is over, and let go at the curtain call below)
@@ -3844,6 +4144,12 @@ async function ending(browser) {
   // something left burning overnight (nobody's: there is nobody to come and find him about it)
   await E(() => { const g = window.__dustin; g.story.set('imp:truck', 'open'); g.story.set('fuse:truck', { step: 1, notch: 1 }); g.fuses.create({ id: 'smoke', from: 'A Test', who: 'nobody', subj: 'Left overnight' }); });
   const lit = await E(() => window.__dustin.fuses.burning().map((x) => x.id).join(' '));
+  // and the ghost light left lit on its mark, centre stage, as the day had it
+  const litOnMark = await E(() => {
+    const g = window.__dustin, gl = g.props.list.find((x) => x.id === 'ghostlight');
+    gl.body.setTranslation({ x: 0, y: 1.9, z: -12 }, true); gl.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    return !!g.save.tasks.ghost && g.flags.ghostLit;
+  });
   await page.click('#btn-ending');
   // after the credits: Marge reads the show report in his office, and nothing in it is played
   check(await until(() => window.__dustin.mode === 'report', null, 5000), 'after the credits comes the show report');
@@ -3873,8 +4179,19 @@ async function ending(browser) {
   check((await until(() => window.__dustin.mode === 'play', null, 5000)) && (await E(() => window.__dustin.save.endings)) === 1, 'a press skips it, and the ending returns to the sandbox as new game plus');
   check(await until(() => { const g = window.__dustin, m = g.npcs.find((n) => n.id === 'marge'); return !g.report.on && !g.player.locked && !(m.pos.x > -20 && m.pos.x < -12 && m.pos.z > -22 && m.pos.z < -14) && m.state !== 'scripted'; }, null, 5000), 'and Marge is back at her desk', await E(() => { const g = window.__dustin, m = g.npcs.find((n) => n.id === 'marge'); return `report ${g.report.on}, locked ${g.player.locked}, at ${m.pos.x.toFixed(1)}, ${m.pos.z.toFixed(1)}, ${m.state}`; }));
   const again = await E(() => { const g = window.__dustin; const redone = ['coffee', 'gaff', 'pigeons', 'break', 'arcade', 'diva'].filter((id) => g.save.tasks[id]); return { jobs: redone.length, which: redone.join(), held: g.heldName, act: g.story.act, n: g.hooks.taskList().length, card: document.getElementById('wake').textContent, pigeons: g.pigeonsOut }; });
-  // (a job whose thing is still where he left it, like the ghost light on its mark or a stage with no actors on it, is quietly done again at once)
+  // (a job whose thing is still where he left it, like a stage with no actors on it, is quietly done again at once)
   check(again.jobs === 0 && again.act === 0 && again.n === 5 && /9:00 AM\. LOAD-IN\./.test(again.card) && again.pigeons === 0, 'and it is the morning again, with a clear list', JSON.stringify(again));
+  // but not the ghost light: it was put back in the dimmer room overnight, dark, and has to be fetched again.
+  // The wait is on a task poll having run on the new day (rules.js sets pollT back to 0.4 when it polls).
+  await E(() => { window.__dustin.pollT = 0; });
+  await until(() => window.__dustin.pollT > 0, null, 5000);
+  const lamp = await E(() => {
+    const g = window.__dustin, gl = g.props.list.find((x) => x.id === 'ghostlight'), t = gl.body.translation();
+    return { done: !!g.save.tasks.ghost, lit: g.flags.ghostLit, early: !!g.save.story.early.ghost, held: gl.held, home: +Math.hypot(t.x - gl.home.x, t.y - gl.home.y, t.z - gl.home.z).toFixed(2) };
+  });
+  check(litOnMark && !lamp.done && !lamp.lit && !lamp.early && !lamp.held && lamp.home < 0.5, 'and the ghost light is back in the dimmer room, dark, its job not done until it is fetched again', JSON.stringify({ litOnMark, ...lamp }));
+  const lunch = await sandwiches();
+  check(!(await E(() => window.__dustin.save.errands.sandwich?.st)) && onRoof(lunch), 'the sandwich errand starts again, and the one sandwich is back on the roof', JSON.stringify(lunch));
   const unlit = await E(() => { const g = window.__dustin; return { burning: g.fuses.burning().length, monitor: g.office.shown, flags: Object.keys(g.save.story.flags).filter((k) => /^(imp|fuse):/.test(k)).join(' ') }; });
   check(lit === 'truck smoke' && unlit.burning === 0 && unlit.monitor === 0 && unlit.flags === '', 'and nothing is burning: the threads and their fuses went with the day', `${lit} -> ${JSON.stringify(unlit)}`);
 
@@ -3983,9 +4300,60 @@ async function ending(browser) {
   check(await until(() => window.__dustin.mode === 'play', null, 120000), 'the report, left alone, ends by itself');
   const afterSeen = await E(() => { const g = window.__dustin; return { ach: !!g.save.achievements.seen, days: g.save.endings, end: g.hooks.endingLines('good').join(' | '), ghost: g.threads.ghostSay() }; });
   check(afterSeen.ach && afterSeen.days === 2, 'it earns Seen, and the day comes round again', JSON.stringify([afterSeen.ach, afterSeen.days]));
+  // nobody took Marge her sandwich yesterday: the morning leaves it be, and makes no second one
+  const kept = await sandwiches();
+  check(onRoof(kept), 'a sandwich never handed over is not doubled by the morning', JSON.stringify(kept));
+  const gaveAgain = await handOver();
+  check(gaveAgain === 'handed over' && await until(() => window.__dustin.save.errands.sandwich?.st === 2, null, 5000) && (await sandwiches()).length === 0, 'and Marge can have it again, the next day', gaveAgain);
   check(!/ending: Seen/.test(afterSeen.end) && /ending: Professional/.test(afterSeen.end), 'with the ordinary endings back', afterSeen.end.slice(-80));
   check(/You can stop, you know/.test(afterSeen.ghost), 'and the ghost light will leave a light on', afterSeen.ghost);
+
+  section('good night, then a reload');
+  // The new day: the ghost light has not said thank you yet. Good night is said, and the save is taken in the same
+  // breath, with the banner's cue still pending: that save handed to a new profile is the reload before the banner.
+  // (A new profile stands in for a reload: see 'the pack is saved'.)
+  const night = await E(() => {
+    const g = window.__dustin, f = g.save.story.flags;
+    Object.assign(f, { ghostFirst: 1, ghostAsked: 3, ghost: 2 });
+    delete g.save.story.thanks.ghost; delete f['hrNamed:ghost'];
+    const before = { score: g.save.score, credited: g.story.thanked('ghost'), step: g.threads.ghostStep() };
+    window.__banners = 0;
+    const banner = g.ui.banner.bind(g.ui);
+    g.ui.banner = (...a) => {
+      if (/ghost/i.test(a[1])) { window.__banners++; const s0 = g.save.score; queueMicrotask(() => { window.__bannerGave = g.save.score - s0; }); }
+      return banner(...a);
+    };
+    g.threads.goodNight();
+    return { before, days: g.save.endings, step: g.threads.ghostStep(), credited: g.story.thanked('ghost'), score: g.save.score, banners: window.__banners, raw: localStorage.getItem('dustinsim.save.v1') };
+  });
+  const gained = night.score - night.before.score;
+  check(night.before.step === 'night' && !night.before.credited && night.step === 'done' && night.credited && night.banners === 0,
+    'good night counts the ghost light toward Seen at once, ahead of its banner', JSON.stringify({ ...night, raw: undefined }));
+  // left alone, the banner comes once, and gives nothing more
+  check(await until(() => window.__banners === 1, null, 60000), 'without a reload, the thank-you banner still comes');
+  const stayed = await E(() => { const g = window.__dustin; return { gave: window.__bannerGave, banners: window.__banners, credited: g.story.thanked('ghost') }; });
+  check(stayed.gave === 0 && stayed.banners === 1 && stayed.credited && gained === 650, 'once, scoring nothing more: good night and the thank-you, 650 in all', JSON.stringify({ ...stayed, gained }));
   await page.context().close();
+  // the reload, twice: the credit and the score are what one uninterrupted good night left, and nothing is given again
+  const reloaded = async (raw) => {
+    const pg = await open(browser, { route: (x) => x.addInitScript((r) => { try { if (!localStorage.getItem('__reloaded')) { localStorage.setItem('dustinsim.save.v1', r); localStorage.setItem('__reloaded', '1'); } } catch {} }, raw) });
+    await pg.waitForFunction(() => window.__dustin && window.__dustin.threads, null, { timeout: 60000 });
+    await pg.click('#btn-start');
+    await pg.waitForFunction(() => window.__dustin.mode === 'play', null, { timeout: 60000 });
+    const st = await pg.evaluate(() => {
+      const g = window.__dustin, score = g.save.score;
+      g.threads.goodNight(); g.threads.ghostDid(2); // he goes back to it: it has had its good night
+      return { days: g.save.endings, step: g.threads.ghostStep(), credited: g.story.thanked('ghost'), seen: g.story.thanks().includes('ghost'), score, after: g.save.score, raw: localStorage.getItem('dustinsim.save.v1') };
+    });
+    await pg.context().close();
+    return st;
+  };
+  const once = await reloaded(night.raw);
+  const show = (x) => JSON.stringify({ ...x, raw: undefined, want: night.score });
+  check(once.days === night.days && once.step === 'done' && once.credited && once.seen && once.score === night.score && once.after === night.score,
+    'reloaded before the banner, the same day still has the good night and the thank-you, with the same score', show(once));
+  const twice = await reloaded(once.raw);
+  check(twice.days === night.days && twice.step === 'done' && twice.credited && twice.score === night.score && twice.after === night.score, 'and reloaded again, nothing changes', show(twice));
 }
 
 async function others(browser) {
@@ -4429,8 +4797,8 @@ async function theoryThread(browser) {
   const people = await E(() => { const g = window.__dustin, line = (id) => (g.hooks.storyLine(g.npcs.find((n) => n.id === id)) || {}).t || ''; return { marge: line('marge'), kyle: g.story.brief(g.npcs.find((n) => n.id === 'kyle')), dir: g.story.brief(g.npcs.find((n) => n.id === 'director')) }; });
   check(people.marge === 'The universe has been minuted.', 'at stage 2 people mention it, once each', people.marge);
   check(/main character/.test(people.kyle) && !/a phase/.test(people.kyle) && /a phase/.test(people.dir) && /Never say you are an AI/.test(people.dir), 'and the improviser is told about it, and never to settle it', JSON.stringify(people));
-  // a meltdown
-  check(await until(() => { const g = window.__dustin; if (g.meltdown <= 0) g.rage = 100; return g.meltdown > 0; }, null, 10000) && await until(() => window.__dustin.meltdown <= 0 && window.__dustin.mode === 'play', null, 60000), 'another meltdown');
+  // a meltdown (waking at the dumpster: on the roof, looking level, he would find the hills too, and too soon)
+  check(await until(() => { const g = window.__dustin; g.wakeAt = 0; if (g.meltdown <= 0) g.rage = 100; return g.meltdown > 0; }, null, 10000) && await until(() => window.__dustin.meltdown <= 0 && window.__dustin.mode === 'play', null, 60000), 'another meltdown');
   check(await until(() => (window.__dustin.save.story.theory.evidence || []).includes('subtitles'), null, 20000), 'and this time waking from it is evidence: the subtitles');
   // the taxi, watched as it turns at the end of Main Street
   await calm();
@@ -4487,6 +4855,7 @@ async function theoryThread(browser) {
 // THE THEORY at stage 3 reaches the office (missions.js: IMPORTANT `build`, OUTBOX `universe`; HR.existential and
 // MEETING_UNIVERSE in cast.js), on a day of its own: the theory is set up at stage 2 and a fourth piece takes it to 3.
 async function theoryOffice(browser) {
+  if (skipping('the theory at the office')) return theoryOnStage(browser);
   const page = await open(browser);
   const k = kit(page), { shot, E, until, gsleep, calm, tp } = k;
   await begin(page, k);
@@ -4636,6 +5005,240 @@ async function theoryOffice(browser) {
   check(!!met.met && met.met.sat && met.met.items === 8 && met.met.said === 7, 'the meeting has eight items', JSON.stringify(met));
   check(!!met.met.eighth && met.met.eighth.rose === 0 && met.met.eighth.back === 10 && met.rage < 40, 'and the eighth, the universe, costs him nothing and gives 10 back', JSON.stringify(met));
   await page.context().close();
+  return theoryOnStage(browser);
+}
+
+// THE THEORY on the stage, on a first day of its own: the stage-3 evidence (src/game/rebill.js, page 95), cue 17
+// (src/game/show.js) on the three kinds of night, and the ghost light's venue (src/game/theory.js). Every wait is on
+// game state: the show's clock, its cues, the Narrator's step.
+async function theoryOnStage(browser) {
+  const page = await open(browser);
+  const k = kit(page), { shot, E, until, gsleep, calm, tp, walkUntil } = k;
+  await begin(page, k);
+
+  section('the theory on stage');
+  const evs = () => E(() => (window.__dustin.save.story.theory.evidence || []).join(' '));
+  await calm();
+  // open, with four pieces: stage 3
+  await E(() => { const g = window.__dustin, s = g.save.story.theory; g.evidence.seed('poem'); s.evidence = ['doors', 'mirror', 'hills', 'dogs']; g.evidence.restage(true); });
+  check(await E(() => window.__dustin.save.story.theory.stage === 3 && window.__dustin.evidence.thin()), 'the theory is open at stage 3');
+  // Kyle, the first time he comes through a wall while it is open
+  // (the theory's own line, asked of evidence.lineFor: a line of his from another storyline may come first in the chain)
+  const wall = await E(() => { const g = window.__dustin; g.hooks.kylePop(); const k = g.npcs.find((n) => n.id === 'kyle'); return [(g.evidence.lineFor(k) || {}).t || '', (g.evidence.lineFor(k) || {}).t || '']; });
+  check(wall[0] === "Did you see that? I didn't." && wall[1] !== wall[0], 'Kyle, through a wall: "Did you see that? I didn\'t.", once', JSON.stringify(wall));
+  // the marquee: into the theatre, and out again
+  const bill = () => E(() => { const g = window.__dustin; return { star: g.bill.star, diva: g.diva.name, sign: g.casino.lines.join(' / '), job: g.hooks.taskList().map((t) => t.text).join(' | ') }; });
+  const before = await bill();
+  await tp(1.4, 0.2, -28.6, Math.PI, 0);
+  await gsleep(0.5);
+  check(!/marquee/.test(await evs()) && (await bill()).star === before.star, 'inside the theatre nothing has changed yet', JSON.stringify(await bill()));
+  await tp(0, 0.2, 25.5, Math.PI, 0.25);
+  check(await until(() => (window.__dustin.save.story.theory.evidence || []).includes('marquee'), null, 10000), 'out again, and the marquee is evidence');
+  const after = await bill();
+  const surname = (n) => n.split(' ').pop();
+  check(after.star !== before.star && after.diva === after.star && after.sign.includes(after.star.toUpperCase()) && !after.sign.includes(before.star.toUpperCase()), 'the headliner on the marquee is somebody else, and so is she', JSON.stringify([before, after]));
+  check(!after.job.includes(surname(before.star)) || !before.job.includes(surname(before.star)) || after.job.includes(surname(after.star)), 'and the job on the list says so too', after.job);
+  const mline = await E(() => window.__dustin.evidence.line('marquee'));
+  check(mline === `She was ${before.star} when I went in. She is ${after.star} now. Nobody finds this interesting.`, 'the notebook has both her names', mline);
+  await shot('33-theory-marquee');
+  // in and out once more: once a day
+  await tp(1.4, 0.2, -28.6, Math.PI, 0);
+  await gsleep(0.4);
+  await tp(0, 0.2, 25.5, Math.PI, 0);
+  await gsleep(0.4);
+  check((await bill()).star === after.star, 'and it changes once a day', (await bill()).star);
+  // page 95, after the report's last page
+  const thanks0 = await E(() => window.__dustin.story.thanks().join());
+  await E(() => { const g = window.__dustin; g.story.set('report', 'good'); g.threads.useFixture({ id: 'report' }); });
+  check(await until(() => (window.__dustin.save.story.theory.evidence || []).includes('page95'), null, 15000), 'reading Marge\'s report to the end, there is a page 95, and it is evidence');
+  const p95 = await E(() => ({ line: window.__dustin.evidence.line('page95'), report: window.__dustin.story.get('report'), thanks: window.__dustin.story.thanks().join(), toasts: document.getElementById('toasts') ? document.getElementById('toasts').textContent : '' }));
+  check(p95.line === "Marge's report has a page 95. There has never been a page 95." && p95.report === 'good' && p95.thanks === thanks0, 'it changes nothing about the report or Marge\'s thank-you', JSON.stringify(p95));
+  // a meltdown: from stage 3 he can wake under the stage
+  await calm();
+  check(await until(() => { const g = window.__dustin; g.wakeAt = 7; if (g.meltdown <= 0) g.rage = 100; return g.meltdown > 0; }, null, 10000) && await until(() => window.__dustin.meltdown <= 0 && window.__dustin.mode === 'play', null, 60000), 'a meltdown');
+  const under = await E(() => { const g = window.__dustin, p = g.player.pos; return { y: +p.y.toFixed(2), x: +p.x.toFixed(1), z: +p.z.toFixed(1), card: document.getElementById('wake').textContent }; });
+  check(under.y < -1 && under.x > -12 && under.x < -8.7 && under.z > -16.6 && under.z < -13.4 && /under the stage\. In the dark\. A monitor beside him says NO SIGNAL\./.test(under.card), 'he wakes under the stage, in the dark, by a monitor that says NO SIGNAL', JSON.stringify(under));
+  await gsleep(1.6);
+  await shot('34-under-the-stage');
+  // and it is not a trap: the ladder goes up through the wing
+  await tp(-11.0, -1.9, -15, Math.PI / 2, 0);
+  check(await walkUntil(['KeyW'], () => window.__dustin.player.pos.y > 0.9, 30000), 'the ladder takes him up to the stage', await k.pos());
+  // and the bar's line, a little thinner
+  await calm();
+  check(await until(() => { const g = window.__dustin; g.wakeAt = 6; if (g.meltdown <= 0) g.rage = 100; return g.meltdown > 0; }, null, 10000) && await until(() => window.__dustin.meltdown <= 0 && window.__dustin.mode === 'play', null, 60000), 'another, at the bar');
+  check(/Lou says he was only gone a frame\./.test(await E(() => document.getElementById('wake').textContent)), 'Lou says he was only gone a frame', await E(() => document.getElementById('wake').textContent));
+
+  // cue 17, on the Narrator's night: the theory presented today (landfill), and no Narrator for it yet
+  await calm();
+  await E(() => { const t = window.__dustin.save.story.theory; t.end = 'landfill'; t.ended = ['landfill']; delete t.narrated; });
+  check(await E(() => window.__dustin.narrator.due()), 'the Narrator is due tonight');
+  // every frame of it, on the show's clock: the sixteenth, cue 17's standby and its light, the wireframe second,
+  // and what the picture comes back to; and in the Narrator's scene, the mannequins
+  const watch = () => E(() => {
+    const g = window.__dustin, s = g.show, n = g.narrator, fade = document.getElementById('fade');
+    const w = (window.__c17 = { black: null, standby: false, red: false, label: '', wire: 0, wireFrom: null, wireTo: null, hud: true, back: null, lastShow: null, nar: null, dollsTo: 0, actorsHid: true });
+    const f = () => {
+      if (s.on) {
+        // GO on every one of the sixteen, on green
+        if (s.cur && s.cur.state === 'open') s.resolve(s.cur, 'on');
+        const sixteen = s.cues[s.cues.length - 1];
+        if (sixteen.state !== 'wait' && sixteen.state !== 'standby' && !w.black) w.black = { pools: s.pools.map((p) => p.material.color.getHex()), fade: fade.style.opacity, c17: !!s.c17 };
+        const x = s.c17;
+        if (x && x.state === 'standby') { w.standby = true; w.red = w.red || s.light === 'red'; w.label = s.label; }
+        if (g.gfx.fx.wire > 0) { w.wire = g.gfx.fx.wire; if (w.wireFrom == null) w.wireFrom = s.t; w.wireTo = s.t; w.hud = w.hud && !document.getElementById('hud').hidden; }
+        if (w.wireTo != null && !g.gfx.fx.wire) {
+          const h = n.host && n.host.group, dolls = (s.dolls || []).filter((d) => d.group.visible).length;
+          w.lastShow = { grey: +g.gfx.fx.grey.toFixed(3), tv: g.gfx.fx.tv, fade: fade.style.opacity, dolls, actors: s.cast().filter((q) => q.group.visible).length, host: !!h && h.visible, at: h ? [+h.position.x.toFixed(1), +h.position.y.toFixed(1), +h.position.z.toFixed(1)] : null, pools: s.pools.map((p) => p.material.color.getHex()) };
+          if (!w.back) w.back = w.lastShow;
+        }
+      }
+      if (n.on) {
+        const h = n.host.group.position;
+        if (n.step === 'bows' && !w.nar) w.nar = { grey: +g.gfx.fx.grey.toFixed(3), tv: g.gfx.fx.tv, host: n.host.group.visible, at: [+h.x.toFixed(1), +h.y.toFixed(1), +h.z.toFixed(1)], cam: g.gfx.camera.position.z };
+        if (n.step !== 'black') { const d = (s.dolls || []).filter((x) => x.group.visible).length; w.dollsTo = d; w.actorsHid = w.actorsHid && s.cast().every((q) => !q.group.visible); }
+        w.walked = Math.max(w.walked || 0, n.walk && n.walk.down != null ? n.walk.down : 0);
+      }
+      if (s.on || n.on || g.mode === 'show') requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  });
+  await E(() => window.__dustin.hooks.callPlaces());
+  check(await until(() => window.__dustin.mode === 'show', null, 8000), 'places: the show');
+  await E(() => { const s = window.__dustin.show; s.window = 30; s.pace = 4; });
+  await watch();
+  check(await until(() => !!window.__dustin.show.c17 && window.__dustin.show.c17.state === 'open', null, 240000), 'after the sixteenth, Marge calls a seventeenth, and its light goes green', await E(() => JSON.stringify(window.__c17)));
+  let c = await E(() => window.__c17);
+  check(c.black && c.black.c17 && c.black.pools.every((h) => h === 0) && Number(c.black.fade) >= 0.9, 'the sixteenth gives the blackout and holds it, though the Narrator is due', JSON.stringify(c.black));
+  check(c.standby && c.red && /Cue 17/.test(c.label), 'cue 17 goes to standby in the dark, with the cue light red', JSON.stringify([c.standby, c.red, c.label]));
+  await page.keyboard.press('KeyE');
+  check(await until(() => window.__dustin.mode === 'narrator', null, 60000), 'GO on it, and after it the Narrator', await E(() => window.__dustin.mode));
+  c = await E(() => window.__c17);
+  const span = c.wireTo - c.wireFrom;
+  check(c.wire === 1 && span > 0.6 && span < 1.3 && c.hud, 'on GO the stage is drawn in its lines for a second, with the HUD still up', JSON.stringify([c.wire, span, c.hud]));
+  check(c.back && c.back.pools.some((h) => h) && Number(c.back.fade) === 0, 'and it comes back on the bows, lit', JSON.stringify(c.back));
+  const L = c.lastShow;
+  check(L.grey > 0 && L.grey < 0.35 && L.tv === 0, 'a little of the colour has gone before his scene starts, no more than a hint, and the frame has not begun to close', JSON.stringify(L));
+  check(L.dolls === 4 && L.actors === 0, 'the four on stage are mannequins', JSON.stringify(L));
+  check(L.host && L.at[0] > -8.5 && L.at[0] < 8.5 && L.at[2] > -14.4 && L.at[2] < -12 && L.at[1] > 0.9, 'and the Narrator is already standing among them, upstage', JSON.stringify(L.at));
+  check(await until(() => !!window.__c17.nar, null, 10000), 'the Narrator\'s scene begins');
+  c = await E(() => window.__c17);
+  check(c.nar.host && c.nar.cam < -15 && c.nar.grey >= L.grey - 0.01 && c.nar.grey < 0.35 && c.nar.tv < 0.05, 'he is on the stage before the camera leaves Dustin, and the hint holds', JSON.stringify(c.nar));
+  const res = await E(() => ({ ...window.__dustin.showResult }));
+  check(res.total === 16 && res.on === 16 && res.c17 === 'on' && !!(await E(() => window.__dustin.save.achievements.go)), 'and the show still counts sixteen: sixteen of sixteen is Go., and cue 17 ran clean', JSON.stringify({ ...res, wrong: undefined }));
+  await gsleep(0.5);
+  await shot('35-cue17-bows');
+  await E(() => { window.__dustin.narrator.pace = 6; });
+  check(await until(() => (window.__c17.walked || 0) >= 1, null, 120000), 'he turns and walks down, between them');
+  check(await until(() => window.__dustin.mode === 'ending', null, 180000), 'then black, and the ending cards');
+  c = await E(() => window.__c17);
+  const back = await E(() => { const s = window.__dustin.show; return { dolls: (s.dolls || []).filter((d) => d.group.visible).length, actors: s.cast().filter((q) => q.group.visible).length, grey: window.__dustin.gfx.fx.grey }; });
+  check(c.dollsTo === 4 && c.actorsHid && back.dolls === 0 && back.actors === 4 && back.grey === 0, 'the mannequins stay mannequins to the end of his scene, and are the actors again after it', JSON.stringify([c.dollsTo, c.actorsHid, back]));
+  const cards = async () => {
+    for (let i = 0; i < 20 && !(await E(() => !document.getElementById('btn-ending').hidden)); i++) {
+      const n = await E(() => window.__dustin.endingCard);
+      await sleep(450);
+      await page.keyboard.press('Space');
+      await page.waitForFunction((n) => window.__dustin.endingCard > n || !document.getElementById('btn-ending').hidden, n, { timeout: 8000 }).catch(() => {});
+    }
+    await page.click('#btn-ending');
+  };
+  await cards();
+  check(await until(() => window.__dustin.mode === 'play', null, 20000), 'the next morning');
+  check(await E(() => window.__dustin.bill.star) === before.star, 'and the marquee has the bill the day began with', await E(() => window.__dustin.bill.star));
+
+  // the same ending again: no Narrator. Cue 17 runs itself, and it is black again after it
+  await calm();
+  await E(() => { window.__dustin.save.story.theory.end = 'landfill'; });
+  check(!(await E(() => window.__dustin.narrator.due())), 'an ending that has had its Narrator');
+  await E(() => window.__dustin.hooks.callPlaces());
+  await until(() => !!window.__dustin.ui._dlg, null, 5000);
+  await E(() => window.__dustin.ui.dialogPick(0)); // run the show
+  check(await until(() => window.__dustin.mode === 'show', null, 8000), 'places: the show again');
+  await E(() => { const s = window.__dustin.show; s.window = 30; s.pace = 4; });
+  await watch();
+  check(await until(() => !!window.__dustin.show.c17 && window.__dustin.show.c17.state === 'open', null, 240000), 'cue 17 again');
+  await E(() => { window.__dustin.show.window = 0.5; }); // nobody presses it
+  check(await until(() => window.__dustin.mode === 'ending', null, 120000), 'it runs itself, and the show ends');
+  c = await E(() => window.__c17);
+  check(c.wire === 1 && c.back && Number(c.back.fade) >= 0.9 && c.back.dolls === 0 && c.back.actors === 4 && c.back.grey === 0 && !c.back.host, 'black again after the wireframe: no mannequins, no colour gone, nobody waiting', JSON.stringify(c.back));
+  check((await E(() => window.__dustin.showResult.c17)) === 'late', 'it ran late');
+  await cards();
+  check(await until(() => window.__dustin.mode === 'report', null, 10000), 'Marge\'s report, as usual');
+  const rep1 = await E(() => window.__dustin.report.lines.map((l) => l.text).join(' | '));
+  check(/Cue 17: not a cue\. Ran late\. It is in the report\./.test(rep1) && /16 cues/.test(rep1), 'and it has cue 17\'s line, with the count still sixteen', rep1);
+  await E(() => { window.__dustin.report.pace = 8; });
+  check(await until(() => window.__dustin.mode === 'play', null, 120000), 'the next morning');
+
+  // with the show skipped: no cue 17, and the report does not mention one
+  await calm();
+  await E(() => { window.__dustin.save.story.theory.end = 'landfill'; });
+  await E(() => window.__dustin.hooks.callPlaces());
+  await until(() => !!window.__dustin.ui._dlg, null, 5000);
+  await E(() => window.__dustin.ui.dialogPick(1)); // straight to the bows
+  check(await until(() => window.__dustin.mode === 'ending', null, 20000) && !(await E(() => window.__dustin.show.on)), 'straight to the bows: no show, so no cue 17', await k.mode());
+  await cards();
+  check(await until(() => window.__dustin.mode === 'report', null, 10000), 'and the report');
+  const rep2 = await E(() => window.__dustin.report.lines.map((l) => l.text).join(' | '));
+  check(!/Cue 17/.test(rep2), 'with nothing about a cue 17', rep2);
+  await E(() => { window.__dustin.report.pace = 8; });
+  check(await until(() => window.__dustin.mode === 'play', null, 120000), 'another morning');
+
+  // another day, at stage 4: the ghost light, on its mark
+  await calm();
+  await E(() => {
+    const g = window.__dustin, s = g.save.story.theory;
+    s.evidence = ['doors', 'mirror', 'hills', 'dogs', 'marquee', 'page95'];
+    g.evidence.restage(true);
+    g.flags.ghostLit = true;
+    const gl = g.props.list.find((x) => x.id === 'ghostlight');
+    gl.body.setTranslation({ x: 0, y: 1.6, z: -12 }, true);
+    gl.body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+    gl.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    gl.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+  });
+  await gsleep(1);
+  check(await E(() => window.__dustin.save.story.theory.stage === 4 && window.__dustin.theory.ghostReady()), 'stage 4, with the ghost light on its mark: it can be told');
+  // (the stage to himself, so that nobody is under the crosshair but the lamp)
+  await E(() => { const g = window.__dustin; for (const n of g.npcs) if (!n.def.statue && n.pos.x > -12 && n.pos.x < 12 && n.pos.z > -20 && n.pos.z < -6.5) { n.pos.set(-30 + Math.random() * 4, 0.05, 30); n.target = { x: n.pos.x, z: n.pos.z }; n.release(60); } });
+  await tp(0, 1.2, -9.6, 0, -0.25);
+  await gsleep(0.4);
+  const gprompt = await E(() => document.querySelector('#prompt').textContent);
+  check(/I need to present something\./.test(gprompt), 'E on it: "I need to present something."', gprompt);
+  await E(() => { window.__dustin.rage = 10; });
+  await page.keyboard.press('KeyE');
+  check(await until(() => window.__dustin.mode === 'theory' && window.__dustin.theory.venue === 'ghost', null, 10000), 'and he presents it to the ghost light', await k.mode());
+  await E(() => {
+    const g = window.__dustin;
+    const w = (window.__gl = { rage: 0, lines: [], subs: [], third: false, cam: 0 });
+    const f = () => {
+      if (!g.theory.on) return;
+      w.rage = Math.max(w.rage, g.rage);
+      w.third = w.third || g.player.third;
+      const sub = document.getElementById('subs').textContent;
+      if (!w.subs.includes(sub)) w.subs.push(sub);
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  });
+  check(await until(() => /cosmic landfill/.test(document.getElementById('subs').textContent), null, 120000), 'the quote, to "the cosmic landfill"');
+  await gsleep(0.3);
+  await shot('36-theory-ghost-light');
+  await E(() => { window.__dustin.theory.pace = 3; });
+  check(await until(() => window.__dustin.mode === 'play' && !window.__dustin.theory.on, null, 120000), 'and the scene ends');
+  const gl = await E(() => window.__gl);
+  const said = gl.subs.join(' ');
+  check(!(await E(() => !!window.__dustin.ui._dlg)) && /Ghost Light: A world built by people\. Lit for two hours\. Struck at nine\./.test(said) && /Ghost Light: It was still worth doing\./.test(said), 'there is no choice: the light answers', said);
+  check(gl.rage >= 85 && gl.rage < 99.5 && !gl.third, 'it cost him the same patience, in his own eyes, and nothing melted down', JSON.stringify(gl));
+  const struck = await E(() => { const g = window.__dustin, s = g.save.story.theory; return { end: s.end, rage: g.rage, ach: !!g.save.achievements.struck, cards: g.hooks.endingLines('good').join(' | '), lines: g.evidence.lines(), board: g.theory.where, sheet: g.theory.dressed }; });
+  check(struck.end === 'struck' && struck.ach && struck.rage === 0, 'theory.end is "struck", with The Set Remembers, and the meter is empty', JSON.stringify({ ...struck, cards: undefined }));
+  check(/The ghost light heard the whole theory\. Then it said:/.test(struck.cards) && /It was still worth doing\.'/.test(struck.cards), 'its ending card', struck.cards);
+  check(struck.lines[struck.lines.length - 1] === 'Conclusion: it is a theatre.' && /struck/.test(struck.sheet) && struck.board === 'office', 'the notebook\'s conclusion, and the board\'s sheet, in his office', JSON.stringify(struck));
+  check(!(await E(() => window.__dustin.hooks.theory.ready())), 'and Lou cannot be asked today');
+  // the Narrator's last paragraph that night
+  const nl = await E(() => { const g = window.__dustin; g.hooks.theory.narrator('struck'); return g.narrator.lines; });
+  check(nl.includes('Every set is a world somebody built and somebody strikes. This one was well lit.') && !nl.some((l) => /Our Dustin believes|since load-in/.test(l)), 'the Narrator\'s paragraph that night is the set\'s', nl.join(' | '));
+  await E(() => window.__dustin.narrator.finish(true));
+  await page.context().close();
 }
 
 // --parallel: a process for each group, all at once. Each writes its own log beside the screenshots; a
@@ -4694,8 +5297,7 @@ async function withASecondAttempt(names) {
 const GROUPS = { first, house, ending, others, strays: straysAndRaulk };
 // Where a group can begin besides its first section: a function that carries on the group from a section that
 // sets up the day it wants itself, so --section can leave out everything before it.
-const PARTS = { first: [keyboardLook, comfort], house: [housePreReads], others: [presentation, theoryThread, theoryOffice] };
-
+const PARTS = { first: [keyboardLook, comfort], house: [housePreReads], strays: [eraseSave], others: [presentation, theoryThread, theoryOffice, theoryOnStage] };
 // --section="<name>": the sections are the section('...') calls in this file, in the order they are written, each
 // belonging to the group whose function (or part, above) it is written in. The run starts from the nearest place
 // at or before the named section where its group can begin, and stops after it.

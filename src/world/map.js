@@ -68,6 +68,7 @@ export const AREAS = [
 export const LADDERS = [
   { r: [-12, 0.1, -10.9, 1.5], y0: 0, y1: 6.4, out: 0.2, top: [-9.7, 6.02, 0.8], foot: [-10.2, 0.06, 0.8] }, // house -> catwalk
   { r: [20.15, 0, 21, 1.2], y0: 0, y1: 5.1, out: 0.1, top: [18.9, 4.72, 0.6], foot: [21.6, 0.1, 0.6] }, // outside east wall -> roof
+  { r: [-11.85, -15.45, -11.3, -14.55], y0: -2, y1: 1, out: 0.1, top: [-10.2, 1.05, -15], foot: [-10.6, -1.95, -15], quiet: true }, // under the stage -> the trap in the wing (no arrows)
 ];
 
 export const WAKE = [
@@ -77,8 +78,12 @@ export const WAKE = [
   { x: 5, y: 3.9, z: -35 }, // truck
   { x: 0, y: 1.3, z: -13 }, // centre stage
   { x: 2, y: 6.3, z: 0.8 }, // catwalk
-  { x: 16, y: 0.3, z: 39 }, // bar
+  { x: 16, y: 0.3, z: 39, id: 'bar' }, // bar
 ];
+// and one more, from THE THEORY's stage 3 (src/game/meltdown.js): under the stage, beside a monitor with nothing on it
+export const WAKE_UNDER = { x: -9.9, y: -1.75, z: -14.4 };
+// the room under the stage-right wing, and the trap in the deck over its ladder: [x0, z0, x1, z1]
+export const UNDER = { r: [-11.85, -16.6, -8.75, -13.4], floor: -2, trap: [-11.85, -15.6, -10.65, -14.4] };
 
 export const RAT_SPOTS = [
   [-19, 0.6, -29], [0, 5.0, 21.2], [-9.7, 0.6, -36.8], [22.6, 0.6, 45],
@@ -106,7 +111,12 @@ export function buildWorld(scene, phys, assets) {
   const F = 0.05; // interior floor height
 
   // ---------------------------------------------------------------- ground
-  B.box(M.grass, -70, -1, -60, 70, 0, 70);
+  // (with a hole in it under the stage-right wing, where the room under the stage is: UNDER)
+  const [ux0, uz0, ux1, uz1] = UNDER.r;
+  B.box(M.grass, -70, -1, -60, ux0, 0, 70);
+  B.box(M.grass, ux1, -1, -60, 70, 0, 70);
+  B.box(M.grass, ux0, -1, -60, ux1, 0, uz0);
+  B.box(M.grass, ux0, -1, uz1, ux1, 0, 70);
   B.box(M.asphalt, -70, -0.5, 23, 70, 0.02, 31); // Main Street
   B.box(M.asphalt, 22, -0.5, -46, 30, 0.02, 23); // side street
   B.box(M.asphalt, -22, -0.5, -42, 22, 0.02, -30.15); // alley / dock
@@ -171,7 +181,27 @@ export function buildWorld(scene, phys, assets) {
   B.box(M.concrete, -12, -0.5, -30, 20, F, -20); // scene shop
   B.box(M.wood, -20, -0.5, -30, -12, F, 10); // west rooms
   B.box(M.wood, 12, -0.5, -20, 20, F, 10); // east rooms
-  B.box(M.stage, -11.85, 0, -20, 11.85, 1, -8); // stage
+  // the stage, around the room under its stage-right wing, and the deck over that room, with the trap in it
+  B.box(M.stage, ux1, 0, -20, 11.85, 1, -8);
+  B.box(M.stage, -11.85, 0, -20, ux1, 1, uz0);
+  B.box(M.stage, -11.85, 0, uz1, ux1, 1, -8);
+  const [tx0, tz0, tx1, tz1] = UNDER.trap;
+  B.box(M.stage, tx1, 0.9, uz0, ux1, 1, uz1, { flat: true });
+  B.box(M.stage, ux0, 0.9, uz0, tx1, 1, tz0, { flat: true });
+  B.box(M.stage, ux0, 0.9, tz1, tx1, 1, uz1, { flat: true });
+  // under the stage: a floor, walls where the ground stops, a ladder up to the trap, a knee rail either side of it
+  // on the deck, and a monitor that nobody has plugged in. It is dark down here (src/game/meltdown.js wakes him here)
+  const uy = UNDER.floor;
+  B.box(M.concrete, ux0, uy - 0.2, uz0, ux1, uy, uz1);
+  B.box(M.black, ux0 - 0.2, uy - 0.2, uz0 - 0.2, ux0, 0, uz1 + 0.2);
+  B.box(M.black, ux1, uy - 0.2, uz0 - 0.2, ux1 + 0.2, 0, uz1 + 0.2);
+  B.box(M.black, ux0, uy - 0.2, uz0 - 0.2, ux1, 0, uz0);
+  B.box(M.black, ux0, uy - 0.2, uz1, ux1, 0, uz1 + 0.2);
+  ladder(B, -11.84, -15.4, -14.6, 1.7, uy);
+  for (const z of [tz0, tz1]) B.box(M.metal, tx0, 1, z - 0.04, tx1, 1.45, z + 0.04, { tint: [1.7, 1.3, 0.22] });
+  B.box(M.black, -9.25, uy, -14.9, -8.85, uy + 0.75, -14.1, { tint: 0.6 }); // a road case, and the monitor on it
+  B.box(M.black, -9.15, uy + 0.75, -14.85, -8.95, uy + 1.3, -14.15, { tint: 0.5 });
+  B.sign(signMaterial(['NO SIGNAL'], { w: 128, h: 96, bg: '#05070a', fg: '#7a8794', border: null, font: 'bold 22px "Courier New", monospace' }), -9.16, uy + 1.03, -14.5, 0.64, 0.48, -Math.PI / 2, 0.6);
   B.box(M.stage, -8, 0, -8, 8, 1, -6.5); // apron
   for (const s of [-1, 1]) {
     // steps house -> apron
@@ -592,11 +622,11 @@ export function buildWorld(scene, phys, assets) {
 }
 
 /** A ladder up a wall: two rails and rungs, painted the yellow of things you are meant to notice. x is the wall side of the rails. */
-function ladder(B, x, z0, z1, top) {
+function ladder(B, x, z0, z1, top, bottom = 0) {
   const paint = { ghost: true, fade: false, tint: [1.7, 1.3, 0.22] };
-  B.box(M.metal, x, 0, z0, x + 0.08, top, z0 + 0.08, paint);
-  B.box(M.metal, x, 0, z1 - 0.08, x + 0.08, top, z1, paint);
-  for (let y = 0.4; y < top - 0.1; y += 0.4) B.box(M.metal, x, y, z0 + 0.08, x + 0.06, y + 0.05, z1 - 0.08, paint);
+  B.box(M.metal, x, bottom, z0, x + 0.08, top, z0 + 0.08, paint);
+  B.box(M.metal, x, bottom, z1 - 0.08, x + 0.08, top, z1, paint);
+  for (let y = bottom + 0.4; y < top - 0.1; y += 0.4) B.box(M.metal, x, y, z0 + 0.08, x + 0.06, y + 0.05, z1 - 0.08, paint);
 }
 
 function arcade(B, fixtures, id, x, y, z, face) {

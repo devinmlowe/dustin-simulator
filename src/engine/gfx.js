@@ -196,7 +196,10 @@ export class Gfx {
     });
 
     // black: the meltdown's ending when Reduce flashing is on, in place of the white of flash
-    this.fx = { rage: 0, glitch: 0, flash: 0, bonk: 0, dark: 0, black: 0, pull: 0, pullX: 0.5, pullY: 0.5, grey: 0, tv: 0 };
+    // wire: cue 17's second, the whole scene in pale green lines on the dark (src/game/show.js)
+    this.fx = { rage: 0, glitch: 0, flash: 0, bonk: 0, dark: 0, black: 0, pull: 0, pullX: 0.5, pullY: 0.5, grey: 0, tv: 0, wire: 0 };
+    this.wireMat = new THREE.MeshBasicMaterial({ color: 0x9cf0b4, wireframe: true, fog: false });
+    this.wireBg = new THREE.Color(0x020604);
     this.before = null; // (renderer) => void: anything that has to be drawn first, each frame (the studio camera's feed)
     this.reduce = { flash: false, motion: false }; // G.reduce: Reduce motion holds the bonk wobble and the blur's throb still
     this.post = new THREE.ShaderMaterial({
@@ -361,7 +364,17 @@ export class Gfx {
     if (this.sky) this.camera.getWorldPosition(this.sky.position);
     if (this.before) this.before(this.renderer);
     this.renderer.setRenderTarget(this.rt);
-    this.renderer.render(this.scene, this.camera);
+    if (this.fx.wire > 0) {
+      // every surface drawn as its lines, and nothing behind them
+      const sc = this.scene, bg = sc.background, sky = this.sky && this.sky.visible;
+      sc.overrideMaterial = this.wireMat;
+      sc.background = this.wireBg;
+      if (this.sky) this.sky.visible = false;
+      this.renderer.render(sc, this.camera);
+      sc.overrideMaterial = null;
+      sc.background = bg;
+      if (this.sky) this.sky.visible = sky;
+    } else this.renderer.render(this.scene, this.camera);
     this.renderer.setRenderTarget(null);
     this.renderer.render(this.postScene, this.postCam);
   }

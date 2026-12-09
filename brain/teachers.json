@@ -1,0 +1,8 @@
+{
+  "_": "The models that write the brain's training lines (generate.mjs). Only open-weight models whose licence allows using their output to train another model. Check the licence, and the OpenRouter provider's terms, before adding one: docs/wiki/Mechanics/NPC-Brain.md.",
+  "teachers": [
+    { "model": "mistralai/mistral-small-3.2-24b-instruct", "licence": "Apache-2.0", "weights": "https://huggingface.co/mistralai/Mistral-Small-3.2-24B-Instruct-2506" },
+    { "model": "qwen/qwen3-235b-a22b-2507", "licence": "Apache-2.0", "weights": "https://huggingface.co/Qwen/Qwen3-235B-A22B-Instruct-2507" },
+    { "model": "deepseek/deepseek-v3.2", "licence": "MIT", "weights": "https://huggingface.co/deepseek-ai/DeepSeek-V3.2" }
+  ]
+}

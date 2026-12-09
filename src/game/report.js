@@ -6,7 +6,8 @@
 // The report is what actually happened in the show (G.showResult), in order,
 // up to REPORT.most of the cues that went wrong and then "and others", each
 // with the name of whoever on stage it hit. A clean
-// show still gets one thing found; a skipped show gets the one she called.
+// show still gets one thing found; a skipped show gets the one she called. A
+// night with cue 17 gets its line after the sixteen.
 
 import { G, pick } from '../state.js';
 import { REPORT, SHOW } from '../data/cast.js';
@@ -50,6 +51,8 @@ export const report = {
       if (result.held) say(R.held);
       // a clean show: she finds something anyway, and it is not his
       if (result.on >= result.total) { say(R.clean); say(pick(R.found)); }
+      // and the one that was not in the book (src/game/show.js): not one of them, so after them
+      if (result.c17) say(R.c17[result.c17]);
     }
     if (pat) say(R.pat, 'pat');
     if (dogs) say(R.dogs);

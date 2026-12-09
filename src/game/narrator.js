@@ -22,6 +22,17 @@
 // tunnel is a frame later than the one in front of it, and when he glances
 // back at it, they glance back one after another.
 //
+// On a night with cue 17 (src/game/show.js) it opens differently: the bows come
+// back out of the wireframe second already lit, a little grey, with mannequins
+// on the actors' marks and the Narrator standing upstage among them, his back to
+// the house (stand()). The red drop hides him from the desk. The colour goes the
+// rest of the way over the same eight seconds, the frame closes in from nothing,
+// and instead of walking on from the wing he turns and walks down. The
+// mannequins stay mannequins to the end of the scene.
+//
+// After Struck at Nine (the ghost light's ending, src/game/theory.js) one line,
+// NARRATOR.struck, stands in place of the glance's line and the one after it.
+//
 // The scene runs on its own clock (game time, `pace` for the smoke run), like
 // the presentation; G.hooks.theory.narrator(end) starts it from anywhere.
 // What it leaves behind is in save.story.theory: `narrated`, the endings it
@@ -44,6 +55,10 @@ const DUSTIN = { x: 9.55, z: -17.95 }; // at the desk, on headset, facing the st
 const WALK = { from: [-8.7, -9.3], to: [0.7, -9.0], speed: 1.7 }; // on from stage right, behind the curtain, downstage of the actors
 // and from there, as he talks, over to Dustin: downstage of Chadwick's bow, and up to just downstage of the desk
 const STROLL = [WALK.to, [5.6, -10.6], [8.2, -15.2]];
+// on cue 17's night: where he stands among the mannequins, upstage, his back to the house (the red drop is between
+// him and the desk), and the way he walks down from there, between them, to the same place
+const UP = [-1.7, -13.7];
+const DOWN = [UP, [-1.8, -10.5], WALK.to];
 // how far the push in on Dustin has got by the end of each line from NARRATOR.push on (the last ends it); the camera
 // passes the Narrator's shoulder at about 0.88, so it has lost him before the last line
 const PUSH = [0.3, 0.58, 0.86, 1];
@@ -131,6 +146,28 @@ export const narrator = {
   due() {
     const s = story.theory;
     return !!s.end && !(s.narrated || []).includes(s.end);
+  },
+
+  /**
+   * Cue 17 has brought the bows back for him (src/game/show.js): he is standing upstage among the mannequins, his
+   * back to the house, and start() carries on from there.
+   */
+  stand() {
+    this.rig();
+    const hg = this.host.group;
+    hg.position.set(UP[0], STAGE_Y + 0.02, UP[1]);
+    hg.rotation.y = Math.PI; // facing upstage
+    hg.scale.setScalar(this.host.scale);
+    poseHumanoid(this.host, 'still', 0, 0);
+    hg.visible = true;
+    this.waiting = true;
+  },
+
+  /** He was not wanted after all: off again. */
+  unstand() {
+    if (!this.waiting) return;
+    this.waiting = false;
+    if (this.host && !this.on) this.host.group.visible = false;
   },
 
   /** The Narrator, the studio camera and its operator, the drop, and the tube. Made the first time. */
@@ -244,6 +281,10 @@ export const narrator = {
   start(end = story.theory.end, done = null) {
     if (this.on || !end || G.meltdown > 0) return false;
     this.rig();
+    // cue 17's opening: he is on already, among the mannequins, and the colour has started to go
+    this.up = !!this.waiting;
+    this.waiting = false;
+    this.hint = this.up ? G.gfx.fx.grey : 0;
     this.on = true; this.end = end; this.done = done;
     this.t = 0; this.ev = []; this.line = -1; this.step = 'bows'; this.lookAt = 0; this.glance = 0; this.glanceAmt = 0; this.feedOn = false;
     this.walk = null; this.dropY = DROP.out; this.talk = 0; this.headYaw = 0; this.black = 0;
@@ -278,7 +319,9 @@ export const narrator = {
     G.gfx.camera.position.set(...DESK.eye);
     G.gfx.camera.lookAt(...DESK.look);
 
-    const lines = NARRATOR.lines.map((l, i) => (i === 1 && !save.endings ? NARRATOR.first : l));
+    let lines = NARRATOR.lines.map((l, i) => (i === 1 && !save.endings ? NARRATOR.first : l));
+    // after the ghost light's ending, one line in place of the glance's and the one after it
+    if (end === 'struck') lines = [...lines.slice(0, NARRATOR.glance), NARRATOR.struck, ...lines.slice(NARRATOR.glance + 2)];
     lines.push(NARRATOR.last[end] || NARRATOR.last.bit);
     this.lines = lines;
     const at = (t, fn) => this.ev.push({ t, fn });
@@ -287,7 +330,8 @@ export const narrator = {
     at(2.0, () => { this.step = 'camera'; });
     at(2.5, () => { this.redOut = true; });
     at(3.4, () => { this.dolly = 0; this.cam.visible = true; this.op.group.visible = true; });
-    at(3.6, () => { this.step = 'enter'; this.walk = { x: WALK.from[0], z: WALK.from[1] }; this.host.group.visible = true; });
+    // he walks on from the wing; or, on cue 17's night, turns round where he stands and walks down
+    at(3.6, () => { this.step = 'enter'; this.walk = this.up ? { x: UP[0], z: UP[1], down: 0 } : { x: WALK.from[0], z: WALK.from[1] }; this.host.group.visible = true; });
     at(6.0, () => { this.step = 'drop'; this.feedOn = true; G.gfx.before = (r) => this.feedPass(r); G.sound.sfx('thud', 0.3); });
     at(10.0, () => { this.step = 'talk'; this.say(0); });
     this.ev.sort((a, b) => a.t - b.t);
@@ -306,7 +350,8 @@ export const narrator = {
     if (i >= NARRATOR.push) {
       // the camera pushes in on Dustin over the rest of it, and the Narrator strolls over to him, until the last line
       const k = i - NARRATOR.push, n = this.lines.length - 1 - NARRATOR.push;
-      this.ease(this.push, PUSH[Math.min(k, PUSH.length - 1)], next);
+      // counted from the last line, which ends it (with fewer lines, after the ghost light's ending, it starts further in)
+      this.ease(this.push, PUSH[Math.max(0, PUSH.length - 1 - (n - k))], next);
       if (!last) this.ease(this.stroll, Math.min(1, (k + 1) / n), d); // he stops at the end of the line, and for the glance
     }
     // Dustin does not move until the last line, and on it he turns his head and looks into the lens
@@ -375,7 +420,7 @@ export const narrator = {
 
     // the colour, over eight seconds, and the television with it
     const g = clamp((this.t - 1.0) / 8, 0, 1);
-    fx.grey = g;
+    fx.grey = this.hint + (1 - this.hint) * g; // (on cue 17's night, from the hint it already has, the rest of the way)
     fx.tv = smooth(g * 1.15);
     G.warmKey = 1;
     document.body.style.setProperty('--tvw', Math.round(innerWidth * G.gfx.boxW() * 0.9) + 'px');
@@ -416,7 +461,32 @@ export const narrator = {
 
     // the Narrator: on, across, into the light, and round to camera
     const hm = this.host, hg = hm.group;
-    if (this.walk) {
+    show.pose(); // the mannequins, if cue 17 put them there
+    if (this.up && !this.walk) {
+      // among them, his back to the house, until he turns
+      hg.position.set(UP[0], STAGE_Y + 0.02, UP[1]);
+      hg.rotation.y = Math.PI;
+      poseHumanoid(hm, 'still', 0, 0);
+      this.puff(k);
+    }
+    if (this.walk && this.walk.down != null && this.walk.down < 1) {
+      // he turns round, and walks down between them to where he would have walked on to
+      const w = this.walk, len = DOWN.reduce((a, p, i) => (i ? a + Math.hypot(p[0] - DOWN[i - 1][0], p[1] - DOWN[i - 1][1]) : 0), 0);
+      const [, , dir0] = along(DOWN, w.down);
+      let r = dir0 - hg.rotation.y;
+      r = Math.atan2(Math.sin(r), Math.cos(r));
+      hg.rotation.y += r * Math.min(1, k * 4);
+      if (Math.abs(r) < 0.35) {
+        w.down = Math.min(1, w.down + (WALK.speed * k) / len);
+        poseHumanoid(hm, 'walk', this.t * 7.5);
+      } else poseHumanoid(hm, 'still', 0, 0);
+      const [x, z] = along(DOWN, w.down);
+      w.x = x; w.z = z;
+      if (w.down >= 1) { w.x = WALK.to[0]; w.z = WALK.to[1]; }
+      hg.position.set(w.x, STAGE_Y + 0.02, w.z);
+      hg.scale.setScalar(hm.scale);
+      this.puff(k);
+    } else if (this.walk) {
       const w = this.walk, dx = WALK.to[0] - w.x, dz = WALK.to[1] - w.z, d = Math.hypot(dx, dz);
       const sv = this.eased(this.stroll);
       if (d > 0.02 && !w.there) {
@@ -537,6 +607,8 @@ export const narrator = {
     P.setThird(this.wasThird);
     P.model.parts.head.rotation.y = 0;
     this.headYaw = 0;
+    this.up = false; this.hint = 0;
+    show.unhint(); // the mannequins are the actors again
     show.tidy();
     document.body.classList.remove('scene', 'tv');
     G.mode = 'play';

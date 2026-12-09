@@ -1,4 +1,4 @@
-import { G, save } from '../state.js';
+import { G, save, saveGame } from '../state.js';
 import { THREADS, GHOST_LIGHT } from '../data/cast.js';
 import { story } from './story.js';
 import { addScore, addRage, dustinSays } from './rules.js';
@@ -140,6 +140,8 @@ export const threads = {
       this.page = 0;
       story.set('report', tier);
       G.errands.advance(e);
+      // THE THEORY, from stage 3: there is a page after the last page (src/game/evidence.js). It changes nothing here
+      G.after(2.8, () => G.evidence && G.evidence.page95());
     } else if (story.get('report')) {
       // again, later: the last page keeps up with the record
       const was = story.get('report');
@@ -150,6 +152,7 @@ export const threads = {
         G.after(2.5, () => G.ui.toast(M.revised[0], M.revised[1], 'lead'));
         if (s.st === 2) G.after(5, () => this.thanked('marge', 'Marge'));
       }
+      G.after(was === 'bad' && tier !== 'bad' ? 7.5 : 2.8, () => G.evidence && G.evidence.page95());
     } else {
       G.sound.sfx('blip');
       G.ui.toast(M.closed[0], M.closed[1]);
@@ -168,11 +171,22 @@ export const threads = {
 
   /** Somebody noticed. */
   thanked(id, name) {
-    if (!story.thank(id)) return;
-    G.ui.banner('THANK YOU.', name, THREADS.thanked, '+500');
-    G.sound.sfx('achieve');
+    if (this.credit(id)) this.thankYou(name);
+  },
+
+  /** The thank-you itself: counted toward Seen, scored, and saved. False if it was not theirs to give today. */
+  credit(id) {
+    if (!story.thank(id)) return false;
     addScore(500);
     addRage(-20);
+    saveGame();
+    return true;
+  },
+
+  /** What the player sees and hears of it. Awards nothing. */
+  thankYou(name) {
+    G.ui.banner('THANK YOU.', name, THREADS.thanked, '+500');
+    G.sound.sfx('achieve');
   },
 
   /** A written line that goes ahead of this person's own, once. Called as they open their mouth. */
@@ -269,7 +283,8 @@ export const threads = {
     story.set('ghost', n + 1);
     addScore(150);
     G.after(n === 2 ? 1.8 : 2.5, () => G.hooks.ghostVoice(GH.asks[n].after));
-    if (n === 2) G.after(7, () => this.thanked('ghost', GH.name));
+    // the thank-you is earned now and saved now; only the banner waits for the voice. A reload before it loses the banner, not the credit
+    if (n === 2 && this.credit('ghost')) G.after(7, () => this.thankYou(GH.name));
     this.refresh();
   },
 

@@ -25,15 +25,25 @@
 // exit sign to be lit; the car horn has Gerald at the lip of the stage looking
 // for the car; the drop lands on whoever is under it. The next cue that runs
 // right puts them back in a picture.
+//
+// Cue 17. On a night the theory was presented that day (wherever: save.story.theory.end),
+// the sixteenth gives the blackout and holds it, even when the Narrator is due, and
+// in the dark Marge calls one more. It is not in the book: on GO the stage is drawn
+// in its lines for one second (fx.wire), out of the black, and it cannot be failed.
+// It stays out of the sixteen: the count, the score and Go. It is a toast when it
+// runs and a line in the report. On the night the Narrator is due, the picture comes
+// back to the bows lit, a little of the colour gone (`HINT`), the four on stage
+// mannequins, and the Narrator already among them, his back to the house
+// (src/game/narrator.js carries on from there). Otherwise it goes black again.
 
 import * as THREE from 'three';
 import { G, pick, rand } from '../state.js';
 import { ZONES } from '../world/map.js';
-import { SHOW, DIVA } from '../data/cast.js';
+import { SHOW, DIVA, CAST as PEOPLE } from '../data/cast.js';
 import { story } from './story.js';
 import { addScore, achieve } from './rules.js';
 import { wanted } from './wanted.js';
-import { poseHumanoid, seatHumanoid } from './models.js';
+import { poseHumanoid, seatHumanoid, makeHumanoid } from './models.js';
 
 const EYE = [9.4, 2.75, -17.9], LOOK = [-1.5, 1.9, -12.6]; // from the desk, across the stage
 const POOLS = [[-5.4, -13.2], [0, -12.4], [5.4, -13.2]];
@@ -51,6 +61,8 @@ const LIP = -7.6; // how far downstage somebody goes to look for a car
 const WING = [11.1, -18.2]; // by the desk, behind Dustin: for whoever lives on the stage and is not in the show
 const KENNEL = [10.9, -17.5]; // and for a dog that has followed him on
 const LAMP = { off: 0x1a1a1a, red: 0xff3b30, green: 0x3dff6e };
+const BOWS = [0xc8781e, 0xe08a26, 0xc8781e]; // the bows' light, amber, when cue 17 brings it back for the Narrator
+const HINT = 0.22; // how much of the colour has gone when it does: a hint, reached over a second and a half, then held
 // the house: where somebody who is out there at places sits down, and the empty seats they can take, between the
 // figures that fill it (src/game/wanted.js: six to a row, in the first six rows of the eight)
 const HOUSE = [-10.5, -6.5, 10.5, 10];
@@ -284,7 +296,7 @@ export const show = {
 
   head(who, text, opts) {
     const n = G.npcs.find((x) => x.id === who), v = (n && n.def.voice) || {};
-    G.voice.say({ who: `${n ? n.name : who} (headset)`, text, pitch: v.pitch || 1, rate: v.rate || 1, color: n ? n.color : '#ffe14a', seed: n ? n.seed : 3, ...opts });
+    return G.voice.say({ who: `${n ? n.name : who} (headset)`, text, pitch: v.pitch || 1, rate: v.rate || 1, color: n ? n.color : '#ffe14a', seed: n ? n.seed : 3, ...opts });
   },
 
   /** What a cue is called: "Lights 4". */
@@ -300,6 +312,9 @@ export const show = {
     this.on = true; this.done = done;
     this.t = 0; this.ev = []; this.cues = []; this.cur = null; this.fake = 0; this.kill = 0; this.label = H.wait; this.light = 'off';
     this.said = {}; this.his = 0; this.notes = 0; this.wrong = []; this.fogAsked = false; this.fogKilled = false; this.held = false;
+    // the theory was presented today: there is a seventeenth, after the blackout
+    this.c17 = story.theory.end ? { state: 'wait', called: null } : null;
+    this.hint = false;
     const at = (t, fn) => this.ev.push({ t, fn });
     const fog = story.get('fog'), house = story.get('casino') === 'house', theatre = story.get('casino') === 'theatre';
     const hr = wanted.endTier() === 'bad';
@@ -375,6 +390,15 @@ export const show = {
       t = go + (last ? 0 : P.gap);
     }
     // after the blackout
+    if (this.c17) {
+      // in the dark, one more. What follows waits for it (run17)
+      const C = S.c17, x = this.c17;
+      at(t + 2.2, () => { this.head('marge', C.standby); x.state = 'standby'; this.label = H.standbyLabel.replace('{cue}', C.name); });
+      at(t + 2.2 + T.last.lead, () => { if (x.state === 'standby') { x.called = this.t; this.head('marge', C.go, { cut: true, onStart: () => { if (this.on && x.state === 'standby') this.open17(); } }); } });
+      this.ev.sort((a, b) => a.t - b.t);
+      this.length = t + 2.2 + T.last.lead + 12;
+      return;
+    }
     const ghost = story.thanked('ghost'), lou = story.thanked('lou');
     at(t + 2.2, () => {
       this.head('marge', H.close);
@@ -385,6 +409,99 @@ export const show = {
     at(t + (lou || ghost ? 8 : 6), () => this.finish());
     this.ev.sort((a, b) => a.t - b.t);
     this.length = t + (lou || ghost ? 8 : 6);
+  },
+
+  /** The end of the show, from wherever it has got to: her close, and the two who were thanked, and the curtain call. */
+  close(dt = 0) {
+    const S = SHOW, H = S.headset, at = (d, fn) => { this.ev.push({ t: this.t + d, fn }); this.ev.sort((a, b) => a.t - b.t); };
+    const ghost = story.thanked('ghost'), lou = story.thanked('lou');
+    at(dt, () => {
+      this.head('marge', H.close);
+      this.label = '';
+      if (ghost) G.after(1.4, () => G.ui.toast(S.ghost[0], S.ghost[1]));
+      if (lou) G.after(ghost ? 3.4 : 1.4, () => G.ui.toast(S.lou[0], S.lou[1]));
+    });
+    at(dt + (lou || ghost ? 5.8 : 3.8), () => this.finish());
+  },
+
+  /** Cue 17's light goes green. */
+  open17() {
+    const x = this.c17;
+    x.state = 'open';
+    x.goAt = this.t;
+    this.label = SHOW.headset.goLabel.replace('{cue}', SHOW.c17.name);
+  },
+
+  /**
+   * Cue 17 runs: 'on' (GO on green) or 'late' (it ran itself). One second of
+   * the stage in its lines, out of the black; then the bows for the Narrator,
+   * or the black again; then Marge.
+   */
+  run17(how) {
+    const x = this.c17, C = SHOW.c17, fx = G.gfx.fx;
+    x.state = how;
+    this.label = '';
+    G.sound.sfx('select');
+    G.ui.toast(C.toast[how][0], C.toast[how][1]);
+    const due = !!(G.narrator && G.narrator.due());
+    const at = (d, fn) => { this.ev.push({ t: this.t + d, fn }); this.ev.sort((a, b) => a.t - b.t); };
+    fade(0, 0);
+    fx.wire = 1;
+    at(1, () => {
+      fx.wire = 0;
+      if (due) this.bowsBack();
+      else fade(story.thanked('ghost') ? 0.9 : 1, 0);
+    });
+    at(1.8, () => {
+      const m = G.npcs.find((n) => n.id === 'marge'), d = G.voice.estimate(C.after, (m && m.def.voice && m.def.voice.rate) || 1);
+      this.head('marge', C.after);
+      this.close(d + 0.5);
+    });
+  },
+
+  /** After cue 17, on the Narrator's night: the bows, lit, a little grey, mannequins on the marks, and him among them. */
+  bowsBack() {
+    this.pools.forEach((p, i) => p.material.color.setHex(BOWS[i]));
+    this.exit.material.color.setHex(0x000000);
+    this.dummies(true);
+    this.hint = true;
+    if (G.narrator) G.narrator.stand();
+  },
+
+  /**
+   * The costume shop mannequin's model, one on each of the four's marks, upright, in place of them; or the four
+   * again. Each stands where its actor stands, every frame, until this is called with false.
+   */
+  dummies(on) {
+    if (on && !this.dolls) {
+      const look = PEOPLE.find((d) => d.id === 'mannequin').look;
+      this.dolls = [0, 1, 2, 3].map(() => { const h = makeHumanoid(look); G.gfx.scene.add(h.group); h.group.visible = false; return h; });
+    }
+    this.dummy = on ? this.cast().slice(0, 4) : null;
+    for (const q of this.cast()) { q.group.visible = !on || !this.dummy.includes(q); if (q.h.shadow) q.h.shadow.visible = q.group.visible; }
+    (this.dolls || []).forEach((h, i) => { h.group.visible = !!on && !!this.dummy[i]; });
+    this.pose();
+  },
+
+  /** The mannequins where their four are. */
+  pose() {
+    if (!this.dummy) return;
+    this.dummy.forEach((q, i) => {
+      const h = this.dolls[i], g = h.group;
+      g.position.set(q.pos.x, q.pos.y, q.pos.z);
+      g.rotation.y = q.yaw;
+      g.scale.setScalar(h.scale);
+      poseHumanoid(h, 'still', 0, 0);
+    });
+  },
+
+  /** Nothing of cue 17 left on the picture: the colour, the mannequins, and the Narrator waiting among them. */
+  unhint() {
+    if (this.hint) G.gfx.fx.grey = 0;
+    this.hint = false;
+    G.gfx.fx.wire = 0;
+    if (this.dummy) this.dummies(false);
+    if (G.narrator && !G.narrator.on) G.narrator.unstand();
   },
 
   /** Marge says "go". The light goes green when she is heard, or soon after if nobody says so. */
@@ -408,7 +525,8 @@ export const show = {
     const right = how === 'on', good = right && !c.his;
     const part = c.def.part, last = part === 'last';
     // on the night the Narrator is due, the last cue leaves the bows lit: the blackout does not come (src/game/narrator.js)
-    const bows = last && G.narrator && G.narrator.due();
+    // (but not on a night with cue 17: the sixteenth gives the blackout and holds it, and the seventeenth decides)
+    const bows = last && G.narrator && G.narrator.due() && !this.c17;
     if (c.k === 'lights') { if (!bows) this.look(c, right); }
     else if (c.k === 'sound') G.sound.sfx(right ? c.def.sfx : S.wrongSfx);
     else if (right) this.fly(c.def.fly);
@@ -453,8 +571,13 @@ export const show = {
     }
 
     const press = G.input.pressed('interact');
-    const c = this.cur;
-    if (this.kill) {
+    const c = this.cur, x = this.c17;
+    if (x && (x.state === 'standby' || x.state === 'open')) {
+      // cue 17: a press on green runs it, and nothing runs it wrong. A press before her "go" does nothing
+      if (x.state === 'standby' && x.called != null && this.t - x.called >= this.grace) this.open17();
+      if (x.state === 'open' && press) this.run17('on');
+      else if (x.state === 'open' && this.t - x.goAt > this.window) this.run17('late');
+    } else if (this.kill) {
       if (press) { this.kill = 0; this.fogKilled = true; G.showFog = 0; G.sound.sfx('select'); G.ui.toast(S.fogKilled[0], S.fogKilled[1]); }
       else if (this.t > this.kill) { this.kill = 0; G.after(4, () => { G.showFog = 0; }); }
     } else if (c && c.state === 'open') {
@@ -474,8 +597,11 @@ export const show = {
     if (this.fake && this.t >= this.fake) this.fake = 0;
 
     // the cue light: green on her "go", red while anything is on standby
-    const open = this.cur && this.cur.state === 'open';
-    this.light = this.kill ? 'off' : open ? 'green' : this.cues.some((x) => x.state === 'standby') ? 'red' : 'off';
+    const open = (this.cur && this.cur.state === 'open') || (x && x.state === 'open');
+    this.light = this.kill ? 'off' : open ? 'green' : this.cues.some((q) => q.state === 'standby') || (x && x.state === 'standby') ? 'red' : 'off';
+    // after cue 17, on the Narrator's night: a little of the colour goes, and the mannequins stand where the four do
+    if (this.hint) G.gfx.fx.grey = Math.min(HINT, G.gfx.fx.grey + (dt * this.pace * HINT) / 1.5);
+    this.pose();
     this.lamp.material.color.setHex(LAMP[this.light]);
     const to = DROP[this.dropTo], dp = this.drop.position, k = Math.min(1, dt * this.pace * (this.dropTo === 'on' ? 9 : 2.2));
     dp.set(dp.x + (to[0] - dp.x) * k, dp.y + (to[1] - dp.y) * k, dp.z + (to[2] - dp.z) * k);
@@ -496,20 +622,23 @@ export const show = {
       on, total: this.cues.length, his: this.his,
       early: this.cues.filter((c) => c.state === 'early').length, late: this.cues.filter((c) => c.state === 'late').length,
       wrong: this.wrong, notes: this.notes, fogAsked: this.fogAsked, fogKilled: this.fogKilled, held: this.held,
+      c17: this.c17 && ['on', 'late'].includes(this.c17.state) ? this.c17.state : null, // not one of the sixteen
     };
     G.showResult = this.result;
     story.set('show', on);
     if (on === this.cues.length) achieve('go');
-    this.tidy();
+    this.tidy(true); // (what cue 17 put up stays for the Narrator, if he comes)
     G.mode = 'play';
     const done = this.done;
     this.done = null;
     if (done) done();
+    if (!(G.narrator && G.narrator.on)) this.unhint();
     fade(0, 1.2);
   },
 
-  /** Whatever the show put up comes down. Safe to call when there was none. */
-  tidy() {
+  /** Whatever the show put up comes down. Safe to call when there was none. `keep`: cue 17's picture stays up. */
+  tidy(keep = false) {
+    if (!keep && !(G.narrator && G.narrator.on)) this.unhint();
     this.on = false;
     this.ev = []; this.cur = null; this.kill = 0; this.fake = 0; this.light = 'off';
     G.showFog = 0;

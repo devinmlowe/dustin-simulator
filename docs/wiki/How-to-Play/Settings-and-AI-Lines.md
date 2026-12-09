@@ -28,7 +28,7 @@ Everything on the Settings screen, what the optional AI lines change and how to 
 
 ## Erase save
 
-**ERASE SAVE** starts the game over. Press it once and it says **REALLY ERASE?**; press it again within three seconds and it says **ERASED**.
+**ERASE SAVE** starts the game over. Press it once and it says **REALLY ERASE? THE GAME WILL RESTART.**; press it again within three seconds and the game restarts at the title, as if it had just been loaded: press Start for a fresh morning, with Dustin in the scene shop and every rat back where it was. It works the same from the title and from the pause screen.
 
 It clears your progress: the to-do list, the notebook and errands, the dogs, the HR file, achievements, the score and where the story has got to. It does not touch the settings, including your key. See [Save Data](../Mechanics/Save-Data.md).
 
@@ -55,8 +55,9 @@ What stays written:
 The game tries these in order and falls back without saying anything:
 
 1. **Your key**, if you typed one into Settings.
-2. **The game relay**: a small server run for the game that holds its own OpenRouter key. It fixes the model, caps how long a reply can be, only answers the game's own pages, and is rate limited. Nothing to set up.
-3. **The written lines**, if neither answers.
+2. **The on-device brain**, in builds that offer it: a small model that runs in your browser after one download (**On-device brain** in Settings, shown only when there is one to download and only used with WebGPU). Experimental: see [NPC Brain](../Mechanics/NPC-Brain.md).
+3. **The game relay**: a small server run for the game that holds its own OpenRouter key. It fixes the model, caps how long a reply can be, only answers the game's own pages, and is rate limited. Nothing to set up.
+4. **The written lines**, if none of them answers.
 
 The line above the checkbox says which one is in use:
 
@@ -124,5 +125,6 @@ Neither option changes your save.
 - [Controls](Controls.md)
 - [Getting Started](Getting-Started.md)
 - [How to Play](How-to-Play.md)
+- [NPC Brain](../Mechanics/NPC-Brain.md)
 - [Talking to People](Talking-to-People.md)
 <!-- backlinks:end -->

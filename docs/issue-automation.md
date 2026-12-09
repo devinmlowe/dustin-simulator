@@ -52,14 +52,15 @@ still runs on every new issue, before deep triage looks at it.
 - `tracking`: collects sub-issues; never built. The dispatcher closes it when
   every sub-issue is closed.
 - `retro-note`: a session's look back at its own run, filed as an issue
-  when the session ends. Always with `no-pipeline`: never triaged, queued or
-  built. The retro gives each one a state: `retro-candidate` (open, waiting
+  when the session ends, unless the run was quiet. Always with
+  `no-pipeline`: never triaged, queued or built. The retro gives each one a state: `retro-candidate` (open, waiting
   for a second run to say the same), `retro-acted` (closed, it led to a
   change), `retro-owner` (open, for the owner to decide), `retro-declined`
   (closed, nothing to act on).
 - `no-pipeline`: the owner handles it by hand, usually because the change is
-  under `.github/`, which work sessions never touch. Deep triage, dispatch
-  and the work task all leave it alone. The owner adds it.
+  under `.github/`, which work sessions never touch. The first read (when
+  the label is there at open), deep triage, dispatch and the work task all
+  leave it alone. The owner adds it.
 
 Order lives in GitHub's sub-issues: a parent's sub-issue list is the build
 order, and "blocked by" links say what must close first. Only the links hold
@@ -126,10 +127,12 @@ next issue if nothing is being built.
 
 ## Retro notes
 
-Every task session ends by filing one short issue, labelled `retro-note`
-and `no-pipeline`: what it did, what went well, what cost time, and whether
+Every task session that has something to report ends by filing one short
+issue, labelled `retro-note` and `no-pipeline`: what it did, what went well, what cost time, and whether
 its guide was the reason (`docs/issue-retro-notes.md`). It names the issues
-and pull requests the run touched, so the note shows on their timelines. The
+and pull requests the run touched, so the note shows on their timelines. A
+quiet run (done as the guide intends, nothing retried or failed, nothing to
+suggest) files none. The
 session that just did the work knows why it went the way it did; the labels
 and check runs only show that it did.
 
@@ -138,9 +141,9 @@ reads the open ones together and gives each a state. To see what is waiting
 on you, list open issues labelled `retro-owner`; to see what the retro is
 watching, `retro-candidate`.
 
-The first read (`issue-triage.yml`) still runs on a note when it is opened
-and may add a kind label. That is harmless, and changing it means a change
-under `.github/`.
+The first read (`issue-triage.yml`) leaves alone any issue opened with
+`no-pipeline`: no model call, no labels, no comment. That covers every note,
+and any issue the owner opens to hold for review.
 
 ## How the guides change
 

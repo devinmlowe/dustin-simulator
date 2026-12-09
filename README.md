@@ -46,13 +46,17 @@ Glitches and slop are features, not bugs.
 - A fold-out **map** (M, Tab, or MAP on a phone): where you are, which way you are facing,
   a numbered pin for every job on the to-do list (the list itself names a place only once
   Dustin has been there), a star on the stage manager's desk, and a
-  **notebook** of errands and things overheard. The game keeps running under it.
+  **notebook** of errands and things overheard. The game keeps running under it. A notebook
+  longer than its page scrolls: swipe the list, or use the wheel or PgUp/PgDn. A swipe on the
+  list leaves the map open; a tap anywhere else on a phone still folds it.
 - **Errands.** Small jobs with a beginning and an end, in the manner of the open-world games
   this one admires. People with a pink arrow over them want something; some errands arrive by
   **email**; one is just an idea Dustin has on the roof. The one you are on is written at the
   top of the screen with an arrow and a distance, and a pink marker stands over where to go.
   They work from both ends: find a cupcake before you meet the dog who wants one and Dustin
-  makes a note of it, and when you meet the dog it falls into place.
+  makes a note of it, and when you meet the dog it falls into place. The errands start again
+  each morning, and so does Marge's prop sandwich: handed over yesterday, it is back on the
+  roof; never handed over, it stays where he left it.
 - **Threads.** A few people have a story of their own that runs through the day: something
   in the morning, something in the afternoon, something in the evening. The notebook keeps
   track and the arrow at the top of the screen follows whichever has just moved. See one
@@ -112,6 +116,13 @@ it unless the player picks THE THEORY on the notebook page (E, or a tap), when t
 "Forget the theory." to Lou drops it for the day; picking the page again brings it back. The progress carries
 over from day to day (`src/game/evidence.js`, `THEORY_THREAD` in `src/data/cast.js`).
 
+From the third stage the Playhouse wears a little thin. The next time Dustin goes into the theatre and comes back
+out, the headliner on the marquee is somebody else, and so is she, for the rest of the day, and nobody finds this
+interesting (`src/game/rebill.js`). Marge's report, read to the end, has a page 95 after page 94: "See page 96."
+Both are evidence. A meltdown can wake him somewhere new, under the stage, in the dark, beside a monitor that says
+NO SIGNAL (there is a ladder up through a trap in the stage-right wing), and at the bar Lou says he was only gone
+a frame. Kyle, the first time he comes through a wall, asks if Dustin saw that.
+
 At the third stage the theory reaches the office. An email from `noreply@build-server` says the current build
 (the same string as on the pause screen) has been deprecated and archived: the one email that shows its body, and
 its coming up is a piece of evidence. Replied to, it does not read replies; replied all, Kyle wants to know if
@@ -130,10 +141,22 @@ which, in its ending cards and a hidden achievement, and the theory keeps it: a 
 on the board, and a word from the ghost light the next morning. `__dustin.hooks.theory.present()` starts the
 scene from the browser console, from anywhere (`src/game/theory.js`, `THEORY` in `src/data/cast.js`).
 
-On the night the theory reaches one of its endings, the show does not end in a blackout, once for each ending.
+There is another venue. With the ghost light on its mark, centre stage, Dustin can tell it he needs to present
+something, on the empty stage, in his own eyes: the same quote at the same cost, and no choice at the end. The
+light answers, very low and slow, and the meter empties over its last line. That is a third ending, with its own
+card, hidden achievement and conclusion (`__dustin.hooks.theory.ghost()` starts it, when the light is on its mark).
+
+On a night the theory was presented, Marge calls one more cue after the blackout, a seventeenth that is not in the
+book. On GO the stage is drawn in its lines for one second, pale green on the dark, with the HUD still up; it
+cannot be failed, it is a toast and a line in the report, and it stays out of the count, the score and *Go.*
+(`src/game/show.js`).
+
+On the night the theory reaches one of its endings, the show does not stay dark, once for each ending: after cue
+17 the bows come back lit, a little grey, with mannequins on the actors' marks and the host already standing among
+them, his back to the house (if the show was skipped, the bows simply stay lit).
 The colour drains out of the picture, the screen closes in to an old 4:3 television with round corners, and the
 camera leaves Dustin's eyes to find him at the desk. The show's red drop flies out, a studio camera is pushed in
-from behind the shot, and a host from an older kind of television walks on, turns to camera and closes the
+from behind the shot, and a host from an older kind of television walks on (or, among the mannequins, turns and walks down), turns to camera and closes the
 episode, while the drop that has flown in behind him shows that camera's own feed: real video feedback, a spiral
 of him inside himself, each copy a frame behind the one in front. As he talks the camera pushes in on Dustin and
 the host strolls over to him, until it is close on Dustin's face and he looks into the lens. Then black, as a
@@ -282,7 +305,7 @@ time of day, and what that person must not give away yet. The story's own scenes
   the moment the list catches up. Places can be called in the evening.
 - An optional to-do list of 15 jobs, two "real work" minigames (focus a light on the
   catwalk; coil a cable in the wings, stage right), an ending once 10 jobs are done and you
-  call places at the stage manager's desk (stage left), and New Game+ (the same morning again, with a clear list). The ending is about
+  call places at the stage manager's desk (stage left), and New Game+ (the same morning again, with a clear list, and the ghost light back in the dimmer room, dark, to be fetched again). The ending is about
   the day you had: what got done, what did not, and what that looked like from the house.
   A press moves it on a card.
 - **Tonight's headliner**, a legend, who is performing here soon and is certain this is the
@@ -307,6 +330,12 @@ time of day, and what that person must not give away yet. The story's own scenes
   to pin it.
 - Synthesised 90s-console music and sound effects, generated in code. No audio files.
 - Optional AI improvisation for NPC lines (see below). The game is complete without it.
+- The game saves as you go, in the browser. If the browser will not let it (a private
+  window, storage turned off, a full disk), the first save that fails says **NOT SAVED**,
+  once, and a screen reader reads it out: play goes on, but anything new is gone on a
+  reload. **ERASE SAVE** in Settings says what its own attempt came to: **ERASED** only
+  when the empty save was stored, and **NOT ERASED**, with the old save left as it was, when
+  it was not.
 
 ## Controls
 

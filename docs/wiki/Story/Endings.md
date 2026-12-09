@@ -9,9 +9,11 @@ Sources: `ENDING`, `showCard()`, `TIERS`, `THANKS`, `SEEN` and `REPORT` in `src/
 <details>
 <summary>Spoiler: the night the theory ends</summary>
 
-On a day [The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md) reached an ending (`theory.end`) that has not had him before, the Narrator takes the stage after the bows, before the cards: the colour drains out, the picture becomes an old television, and he closes the episode to camera. Then black, then the cards as usual. He is that night's show report: after the cards, the next morning comes straight away. Once per ending (`theory.narrated`); on a later night with the same ending, the curtain call and Marge's report are as usual.
+On a day [The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md) reached an ending (`theory.end`), a show that is run has a seventeenth cue after the blackout, which is not in the book: a second of the stage in wireframe, a toast, and a line in the report, but not one of the sixteen in the count, the score or *Go.* (`src/game/show.js`).
 
-The theory keeps the ending (`theory.ended`): THE THEORY in the notebook gains "Conclusion: the bit." or "Conclusion: landfill.", the board a sheet, and the next morning the ghost light's first line remembers it, ahead of everything but the *Seen* line. The stage carries over, so on a later day Lou can be asked again, for the other ending.
+On a day it reached an ending that has not had him before, the Narrator takes the stage after the bows, before the cards: after cue 17 the bows come back lit, with mannequins on the actors' marks and him among them (or, with the show skipped, the bows simply stay lit); the colour drains out, the picture becomes an old television, and he closes the episode to camera. Then black, then the cards as usual. He is that night's show report: after the cards, the next morning comes straight away. Once per ending (`theory.narrated`); on a later night with the same ending, the curtain call and Marge's report are as usual.
+
+The theory keeps the ending (`theory.ended`): THE THEORY in the notebook gains "Conclusion: the bit.", "Conclusion: landfill." or "Conclusion: it is a theatre.", the board a sheet, and the next morning the ghost light's first line remembers it, ahead of everything but the *Seen* line. The stage carries over, so on a later day Lou (or the ghost light) can be asked again, for another ending.
 
 </details>
 
@@ -42,6 +44,7 @@ The theory keeps the ending (`theory.ended`): THE THEORY in the notebook gains "
 | 4 | "Dustin presented the theory at The Dead Mic. Then he turned and looked straight at you." / "'OOOOORRRRRR, you are a bit of a lying liar that over commits to the bit.'" / "Lou poured the usual. The universe held. Strike is at 9 AM." (three cards) | `theory.end = bit` | [The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md) |
 | 4 | "Dustin explained the universe to Lou. Lou said 'Huh.'" / "The building is falling into a black hole at the speed of a production meeting. The show opened anyway." (two cards) | `theory.end = landfill` | [The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md) |
 | 4 | "The universe was archived at 11:14 PM. Other Dustin approved it. He got flowers." | `theory.end = landfill` and `theory.archived` (Other Dustin said YES to the build server today) | [The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md) |
+| 4 | "The ghost light heard the whole theory. Then it said: 'Somebody built it, somebody lit it, and at nine they strike it. That is a set. It was still worth doing.'" | `theory.end = struck` | [The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md) |
 | 4 | "The Plimpton Civic Playhouse was a casino for one night. It lost four hundred dollars…" | `casino = house` | [The Casino](Storylines/The-Casino.md) |
 | 4 | "Ms. {last} sang to a full house, in a theatre. She thanked the Sapphire Sands…" | `casino = theatre` | [The Casino](Storylines/The-Casino.md) |
 | 4 | "In the second act the fog machine went off by itself. The house smelled of warm apple…" | fog left, or hinted and nothing done | [What Kyle Did](Storylines/What-Kyle-Did.md) |
