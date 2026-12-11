@@ -15,7 +15,10 @@ whole smoke run.
   `npm run smoke:fast`.
 - `agent-review` (`.github/workflows/agent-review.yml`): a model reads the
   diff. Only a blocker it is highly confident in fails the check; the rest of
-  what it says is advice in a comment on the pull request.
+  what it says is advice in a comment on the pull request. On a
+  documentation-only pull request it checks what the text says is correct,
+  and files its notes as an issue (`review-followup`) instead of holding the
+  merge.
 - `pr-title` (`.github/workflows/pr-title.yml`): the pull request's title is
   a Conventional Commit (`fix: ...`, `feat(map): ...`, `feat!: ...`).
 
@@ -87,6 +90,8 @@ npm run smoke -- --only=house   # the group or groups the change touches, when i
 npm run smoke -- --section="pre-reads"   # one section while you work on it: its group runs only as far as it needs to
 npm run wiki:links   # when the change touches docs/wiki: checks the links, rewrites the backlinks
 ```
+
+A documentation-only change needs only the last line, when it applies.
 
 The whole run is CI's job, on the pull request. To have it here anyway:
 
