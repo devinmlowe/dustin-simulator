@@ -33,7 +33,7 @@ export const BUILD = {
   brainUrl: (env.VITE_NPC_BRAIN_URL || '').replace(/\/+$/, ''),
   // Cloudflare Web Analytics (src/analytics.js). The site token is public: it ends up in the page
   // either way. Empty means no analytics. The hosts are the only ones whose visits are counted.
-  analyticsToken: env.VITE_CF_ANALYTICS_TOKEN || '8af8a3f785b94d2ba424e5eedccb520f',
+  analyticsToken: env.VITE_CF_ANALYTICS_TOKEN || 'd394c29ee2674d47a73d2a0f8cdb3566',
   analyticsHosts: (env.VITE_ANALYTICS_HOSTS || 'devinmlowe.github.io').split(',').map((h) => h.trim()).filter(Boolean),
 };
 
@@ -91,12 +91,22 @@ export const save = read(SAVE_KEY, {
 // and no other one does: one warning, not one for every autosave after it.
 let refusedOnce = false, refusedFn = null;
 export function onSaveRefused(fn) { refusedFn = fn; }
+// Once the save is erased and the page is on its way to a reload, nothing the old world does may write over it.
+let saving = true;
 export function saveGame() {
+  if (!saving) return false; // the old world's teardown writes are dropped: the fresh save is already stored
   const ok = write(SAVE_KEY, save);
   if (!ok && !refusedOnce) {
     refusedOnce = true;
     if (refusedFn) refusedFn();
   }
+  return ok;
+}
+/** Erase the progress (not the settings) for good in this document: it is about to be reloaded.
+ *  False: nothing was erased, here or in the browser, and the player carries on as they were. */
+export function eraseSave() {
+  const ok = resetSave(); // #252's write-first resetSave: the fresh save goes to the browser before the old world empties
+  if (ok) saving = false;
   return ok;
 }
 /** ERASE SAVE. The empty save is written first and the one in play is emptied only if that worked: false means

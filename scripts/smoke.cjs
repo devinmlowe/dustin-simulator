@@ -97,7 +97,10 @@ async function open(browser, opts = {}, settings = { llmMode: 'off' }) {
     await route.fulfill({ status: r.status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(r.body) });
   });
   if (opts.route) await opts.route(page);
-  await page.goto(file + (opts.query || ''));
+  // opts.origin: the built game served from a made-up http origin instead of file://, for a section that reloads the page
+  // and needs its storage to come through the reload (file:// storage in headless Chromium sometimes does not)
+  if (opts.origin) await page.route(opts.origin, (route) => route.fulfill({ path: path.resolve(__dirname, '..', 'dist', 'index.html') }));
+  await page.goto(opts.origin || file + (opts.query || ''));
   await page.waitForSelector('#screen-title:not([hidden])', { timeout: 60000 });
   return page;
 }
@@ -105,6 +108,7 @@ async function open(browser, opts = {}, settings = { llmMode: 'off' }) {
 // Raulk and the dogs get their own page and their own save, so the long office
 // saga cannot disturb (or be disturbed by) the main run above.
 async function straysAndRaulk(browser) {
+  if (skipping('raulk')) return eraseSave(browser);
   const page = await open(browser);
   const E = (fn, a) => page.evaluate(fn, a);
   const until = (fn, arg = null, timeout = 30000) => page.waitForFunction(fn, arg, { timeout: timeout * SLOW }).then(() => true).catch(() => false);
@@ -410,6 +414,85 @@ async function straysAndRaulk(browser) {
   await page2.waitForFunction(() => window.__dustin.time >= window.__t0, null, { timeout: 120000 });
   await page2.screenshot({ path: path.join(out, '50-office-after.png') });
   await page2.context().close();
+  return eraseSave(browser);
+}
+
+// ERASE SAVE starts the game again: the page reloads and the world is built once, from the fresh save. A page and a
+// storage of its own, served over http so that what is stored comes through the reload.
+async function eraseSave(browser) {
+  section('erase save');
+  const page = await open(browser, { origin: 'http://dustin-sim.test/' });
+  const { E, until, gsleep, calm, tp } = kit(page);
+  const shot = (n) => page.screenshot({ path: path.join(out, n + '.png') });
+  const stored = () => E(() => ({ save: JSON.parse(localStorage.getItem('dustinsim.save.v1') || 'null'), settings: JSON.parse(localStorage.getItem('dustinsim.settings.v1') || 'null') }));
+  // the world as the smoke run can see it: the rats left to find (and that they are in the scene), the monitor planes in the scene
+  const world = () => E(() => {
+    const g = window.__dustin;
+    let monitors = 0;
+    g.player.gfx.scene.traverse((o) => { if (o.isMesh && o.material && o.material.map === g.office.tex) monitors++; });
+    return { found: g.rats.found, rats: g.rats.items.map((it) => it.i).sort((a, b) => a - b).join(' '), inScene: g.rats.items.every((it) => !!it.m.parent && it.m.visible), saved: Object.keys(g.save.rats).join(' '), monitors };
+  });
+  // erase from whichever screen Settings was opened from, and wait for a new document with the title on it
+  const erase = async (label) => {
+    await E(() => { window.__erase_sentinel = 1; });
+    await page.click('#btn-reset');
+    const armed = await E(() => document.getElementById('btn-reset').textContent);
+    const kept = (await stored()).save;
+    check(/RESTART/.test(armed) && !!kept && Object.keys(kept.rats).length > 0, `${label}: the first press asks, says the game will restart, and erases nothing`, `${armed}; rats ${kept && JSON.stringify(kept.rats)}`);
+    const loaded = page.waitForEvent('load', { timeout: 60000 * SLOW });
+    await page.click('#btn-reset');
+    await loaded;
+    check(await until(() => !window.__erase_sentinel && !!window.__dustin && !!window.__dustin.rats && window.__dustin.mode === 'title' && !document.querySelector('#screen-title').hidden, null, 60000), `${label}: the second press reloads the game, to the title`);
+  };
+
+  await page.click('#btn-start');
+  await until(() => window.__dustin.mode === 'play');
+  await pace(E);
+  await calm();
+  const fresh = await world();
+  check(fresh.found === 0 && fresh.rats === '0 1 2 3 4 5 6' && fresh.inScene && fresh.monitors === 1, 'a fresh game: every rat out there, one monitor', JSON.stringify(fresh));
+  // a rat, found the way a player finds one: walk into it
+  await E(() => { window.__dustin.showTasks = false; });
+  await tp(-19, 0.2, -29, 0);
+  check(await until(() => !!window.__dustin.save.rats[0] && !window.__dustin.rats.items.some((it) => it.i === 0), null, 10000), 'walking into a rat collects it', JSON.stringify(await world()));
+  // a prop in his hands, away from the spawn point
+  await tp(0, 1.1, -10.5, Math.PI);
+  await E(() => { window.__dustin.props.spawn('sandbag', 0, 2.0, -9.2); });
+  await gsleep(1);
+  await E(() => { window.__dustin.player.pitch = -0.75; });
+  await gsleep(0.2);
+  await page.keyboard.press('KeyE');
+  check(await until(() => !!window.__dustin.player.held, null, 5000), 'and he is holding a prop, on the stage');
+  // Pause, Settings: a setting changed, then ERASE SAVE twice
+  await page.keyboard.press('KeyP');
+  await until(() => window.__dustin.mode === 'paused', null, 5000);
+  await page.click('#btn-pause-settings');
+  await page.fill('#set-volume', '0.35');
+  check((await stored()).settings.volume === 0.35, 'the volume is turned down, and kept');
+  await erase('from Pause');
+  await shot('36-erased-title');
+  const after = await stored();
+  check(!!after.save && Object.keys(after.save.rats).length === 0 && Object.keys(after.save.tasks).length === 0 && after.save.score === 0 && after.save.story.act === 0, 'the save after the reload is a fresh one', JSON.stringify(after.save && { rats: after.save.rats, tasks: after.save.tasks, act: after.save.story.act }));
+  check(after.settings.volume === 0.35 && await E(() => Number(document.getElementById('set-volume').value)) === 0.35, 'and the settings are as they were', JSON.stringify(after.settings.volume));
+  await page.click('#btn-start');
+  await until(() => window.__dustin.mode === 'play');
+  await calm();
+  const re = await E(() => { const g = window.__dustin, p = g.player.pos; return { d: Math.hypot(p.x - 1.4, p.z + 28.6), held: !!g.player.held, act: g.story.act, time: g.timeOfDay, done: Object.keys(g.save.tasks).length }; });
+  check(re.d < 1 && !re.held && re.act === 0 && re.time === 0 && re.done === 0, 'Start: Dustin at the spawn point, empty-handed, in the morning, no jobs done', JSON.stringify(re));
+  const back = await world();
+  check(back.found === 0 && back.saved === '' && back.rats === '0 1 2 3 4 5 6' && back.inScene && back.monitors === 1, 'and every rat is back where it was, with one monitor in the office', JSON.stringify(back));
+  await tp(-19, 0.2, -29, 0);
+  check(await until(() => window.__dustin.rats.found === 1 && !!window.__dustin.save.rats[0], null, 10000), 'the rat he had found can be found again', JSON.stringify(await world()));
+  // From the title: a rat found in an earlier session, loaded as any save is, then erased before Start
+  await page.reload();
+  await until(() => !!window.__dustin && !!window.__dustin.rats && window.__dustin.mode === 'title', null, 60000);
+  const loadedRat = await world();
+  check(loadedRat.saved === '0' && loadedRat.rats === '1 2 3 4 5 6', 'a new session loads the rat he found: it is not out there', JSON.stringify(loadedRat));
+  await page.click('#btn-settings');
+  await erase('from the title');
+  const t2 = await world();
+  check(t2.found === 0 && t2.rats === '0 1 2 3 4 5 6' && t2.inScene && t2.monitors === 1 && (await stored()).settings.volume === 0.35, 'and after it, every rat is back, one monitor, the settings kept', JSON.stringify(t2));
+  await page.context().close();
 }
 
 const untilOn = (pg) => (fn, arg = null, timeout = 30000) => pg.waitForFunction(fn, arg, { timeout: timeout * SLOW }).then(() => true).catch(() => false);
@@ -1331,7 +1414,7 @@ async function saveRefused(browser) {
   const boot = async (raw, refusing) => {
     const page = await open(browser, {
       route: async (pg) => {
-        await pg.addInitScript(([KEY, raw]) => { try { if (raw) localStorage.setItem(KEY, raw); } catch {} }, [KEY, raw]);
+        await pg.addInitScript(([KEY, raw]) => { try { if (raw && !localStorage.getItem(KEY)) localStorage.setItem(KEY, raw); } catch {} }, [KEY, raw]);
         await pg.addInitScript(([KEY, refusing]) => {
           Element.prototype.requestPointerLock = function () { return Promise.reject(new Error('no pointer here')); };
           const set = Storage.prototype.setItem, rm = Storage.prototype.removeItem;
@@ -1409,8 +1492,9 @@ async function saveRefused(browser) {
     const l = await listed(E);
     check(l.coffee === true && l.wrench === false && l.gaff === false, 'loaded again: the job that was saved, and neither that was not', JSON.stringify(l));
     await E(() => { window.__refusing = false; });
+    // an erase that works reloads the game: the world is built once, from the fresh save, to the title (#166, #252)
     await erase(p);
-    check(await until(() => document.getElementById('reset-status').textContent === 'Save erased.' && document.getElementById('btn-reset').textContent === 'ERASED', null, 10000), 'with saving working again, an erase says ERASED', await E(() => document.getElementById('reset-status').textContent));
+    check(await until(() => !!window.__dustin && window.__dustin.mode === 'title' && !document.querySelector('#screen-title').hidden, null, 60000), 'with saving working again, an erase reloads the game, to the title', await E(() => (window.__dustin && window.__dustin.mode) || 'none'));
     raw = await stored(p.page);
   } finally { await close(p.page); }
 
@@ -3512,10 +3596,98 @@ async function house(browser) {
   return housePreReads(page, k);
 }
 
-// The end of the house group. It sets up the day it wants, so --section can start here and leave out the rest.
+// The end of the house group: the notebook, then the pre-reads. Each sets up the day it wants, so --section can start here and leave out the rest.
 // (Inbox zero says the same, but it needs the day the sections before it leave: on a fresh one it fails.)
 async function housePreReads(page, k) {
   const { shot, E, until, gsleep, walkUntil, calm, tp, pos, mode, stats, task, day, marks, talkTo, line } = k;
+
+  section('the notebook scrolls');
+  // A notebook longer than its pane, on a short landscape phone screen (568x320): a swipe on the list reads on
+  // without folding the map, and so do PgDn and the wheel. The notes, the errands, the screen and touch are put
+  // back as they were.
+  await until(() => window.__dustin.mode === 'play' && !window.__dustin.meeting, null, 120000);
+  await calm();
+  const vp0 = page.viewportSize();
+  await E(() => {
+    const g = window.__dustin, s = g.save;
+    window.__nb = { notes: JSON.stringify(s.notes), errands: JSON.stringify(s.errands), track: s.track, touch: document.body.classList.contains('touch'), tab: g.ui.mapTab };
+    for (let i = 1; i <= 7; i++) s.notes.push(`Smoke note ${i}: somebody said something worth writing down, and it went in the notebook.`);
+    let n = 0;
+    for (const e of g.errands.list) if (n < 8 && !(s.errands[e.id] && s.errands[e.id].st)) { s.errands[e.id] = { st: 2, step: 0, have: 0 }; n++; }
+    if (g.showTasks) g.hooks.foldMap();
+    g.ui.touch(true);
+  });
+  await page.setViewportSize({ width: 568, height: 320 });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+  const touchAt = async (pts) => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pts[0]] });
+    for (const p of pts.slice(1)) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [p] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  // where the last entry is against the list's visible pane, and what else is on screen
+  const nbAt = () => E(() => {
+    const n = document.getElementById('notes'), box = n.getBoundingClientRect(), last = n.lastElementChild.getBoundingClientRect(), tabs = document.getElementById('map-tabs').getBoundingClientRect();
+    return { open: !document.getElementById('map').hidden, book: document.getElementById('map-side').classList.contains('book'), entries: n.children.length, overflow: n.scrollHeight > n.clientHeight + 1,
+      below: last.bottom > box.bottom + 1, inView: last.top >= box.top - 1 && last.bottom <= box.bottom + 1, tabsTop: Math.round(tabs.top), mid: [Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2)], fold: (() => { const c = document.getElementById('map-canvas').getBoundingClientRect(); return [Math.round(c.left + c.width / 2), Math.round(c.top + c.height / 2)]; })() };
+  });
+  const atTop = () => until(() => { const n = document.getElementById('notes'), box = n.getBoundingClientRect(), last = n.lastElementChild.getBoundingClientRect(); return !document.getElementById('map').hidden && document.getElementById('map-side').classList.contains('book') && n.scrollHeight > n.clientHeight + 1 && last.bottom > box.bottom + 1; }, null, 8000);
+  const lastInView = (t = 3000) => until(() => { const n = document.getElementById('notes'), box = n.getBoundingClientRect(), last = n.lastElementChild.getBoundingClientRect(); return last.top >= box.top - 1 && last.bottom <= box.bottom + 1; }, null, t);
+  await page.keyboard.press('KeyM');
+  await until(() => !document.getElementById('map').hidden, null, 5000);
+  await page.keyboard.press('KeyM');
+  const nb0 = (await atTop()) && await nbAt();
+  check(!!nb0 && nb0.entries >= 15, 'at 568x320, seven notes and eight errands run the notebook past the bottom of its pane', JSON.stringify(nb0));
+  if (nb0) {
+    // swipes up, each starting on an entry, until the last one is all there
+    let swipes = 0, stayed = true, reached = false;
+    const [x, y] = nb0.mid;
+    for (; swipes < 14 && !reached; swipes++) {
+      await touchAt([{ x, y: y + 50 }, { x, y: y + 30 }, { x, y: y + 10 }, { x, y: y - 10 }, { x, y: y - 30 }, { x, y: y - 50 }]);
+      stayed = stayed && await E(() => !document.getElementById('map').hidden);
+      reached = await lastInView(1500);
+    }
+    const sw = await nbAt();
+    check(reached && stayed && sw.open && sw.book && sw.tabsTop === nb0.tabsTop, 'a swipe on the list reads on to its last entry: the map stays open and the tabs stay put', JSON.stringify({ swipes, stayed, ...sw }));
+    await shot('27b-notebook-swiped');
+    // the tabs still turn the page, and the notebook opens at its top again
+    await touchAt([{ x: (await E(() => { const r = document.getElementById('map-title').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }))[0], y: nb0.tabsTop + 8 }]);
+    check(await until(() => !document.getElementById('map-side').classList.contains('book') && !document.getElementById('map').hidden, null, 5000), 'a tap on TO DO still turns to the list');
+    const nt = await E(() => { const r = document.getElementById('notes-title').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    await touchAt([{ x: nt[0], y: nt[1] }]);
+    check(await atTop(), 'and NOTEBOOK back to the notebook, at its top');
+    // the keyboard: PgDn, as often as it takes
+    let presses = 0, keyed = false;
+    for (; presses < 14 && !keyed; presses++) {
+      await page.keyboard.press('PageDown');
+      keyed = await lastInView(1500);
+    }
+    const kb = await nbAt();
+    check(keyed && kb.open && kb.book, 'PgDn reads on to the last entry too, and the map stays open', JSON.stringify({ presses, ...kb }));
+    await page.keyboard.press('Home');
+    check(await atTop(), 'Home goes back to the top');
+    // the wheel, turned over the map beside the list (where a locked pointer's wheel lands too)
+    await page.mouse.move(nb0.fold[0], nb0.fold[1]);
+    let turns = 0, wheeled = false;
+    for (; turns < 20 && !wheeled; turns++) {
+      await page.mouse.wheel(0, 120);
+      wheeled = await lastInView(1500);
+    }
+    check(wheeled && (await nbAt()).open, 'and so does the wheel', JSON.stringify({ turns }));
+    // a tap off the list, on the map, still folds it
+    await touchAt([{ x: nb0.fold[0], y: nb0.fold[1] }]);
+    check(await until(() => document.getElementById('map').hidden, null, 5000), 'a tap on the map, off the list, still folds it away');
+  }
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  await cdp.detach();
+  await page.setViewportSize(vp0);
+  await E(() => {
+    const g = window.__dustin, s = g.save, w = window.__nb;
+    if (g.showTasks) g.hooks.foldMap();
+    s.notes = JSON.parse(w.notes); s.errands = JSON.parse(w.errands); s.track = w.track;
+    g.ui.touch(w.touch); g.ui.mapTab = w.tab;
+    g.errands.refresh();
+  });
 
   section('pre-reads');
   // Email that helps with a scene coming up, if it is read before the scene starts: Marge's agenda for the
@@ -3997,6 +4169,12 @@ async function ending(browser) {
   // something left burning overnight (nobody's: there is nobody to come and find him about it)
   await E(() => { const g = window.__dustin; g.story.set('imp:truck', 'open'); g.story.set('fuse:truck', { step: 1, notch: 1 }); g.fuses.create({ id: 'smoke', from: 'A Test', who: 'nobody', subj: 'Left overnight' }); });
   const lit = await E(() => window.__dustin.fuses.burning().map((x) => x.id).join(' '));
+  // and the ghost light left lit on its mark, centre stage, as the day had it
+  const litOnMark = await E(() => {
+    const g = window.__dustin, gl = g.props.list.find((x) => x.id === 'ghostlight');
+    gl.body.setTranslation({ x: 0, y: 1.9, z: -12 }, true); gl.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    return !!g.save.tasks.ghost && g.flags.ghostLit;
+  });
   await page.click('#btn-ending');
   // after the credits: Marge reads the show report in his office, and nothing in it is played
   check(await until(() => window.__dustin.mode === 'report', null, 5000), 'after the credits comes the show report');
@@ -4026,8 +4204,17 @@ async function ending(browser) {
   check((await until(() => window.__dustin.mode === 'play', null, 5000)) && (await E(() => window.__dustin.save.endings)) === 1, 'a press skips it, and the ending returns to the sandbox as new game plus');
   check(await until(() => { const g = window.__dustin, m = g.npcs.find((n) => n.id === 'marge'); return !g.report.on && !g.player.locked && !(m.pos.x > -20 && m.pos.x < -12 && m.pos.z > -22 && m.pos.z < -14) && m.state !== 'scripted'; }, null, 5000), 'and Marge is back at her desk', await E(() => { const g = window.__dustin, m = g.npcs.find((n) => n.id === 'marge'); return `report ${g.report.on}, locked ${g.player.locked}, at ${m.pos.x.toFixed(1)}, ${m.pos.z.toFixed(1)}, ${m.state}`; }));
   const again = await E(() => { const g = window.__dustin; const redone = ['coffee', 'gaff', 'pigeons', 'break', 'arcade', 'diva'].filter((id) => g.save.tasks[id]); return { jobs: redone.length, which: redone.join(), held: g.heldName, act: g.story.act, n: g.hooks.taskList().length, card: document.getElementById('wake').textContent, pigeons: g.pigeonsOut }; });
-  // (a job whose thing is still where he left it, like the ghost light on its mark or a stage with no actors on it, is quietly done again at once)
+  // (a job whose thing is still where he left it, like a stage with no actors on it, is quietly done again at once)
   check(again.jobs === 0 && again.act === 0 && again.n === 5 && /9:00 AM\. LOAD-IN\./.test(again.card) && again.pigeons === 0, 'and it is the morning again, with a clear list', JSON.stringify(again));
+  // but not the ghost light: it was put back in the dimmer room overnight, dark, and has to be fetched again.
+  // The wait is on a task poll having run on the new day (rules.js sets pollT back to 0.4 when it polls).
+  await E(() => { window.__dustin.pollT = 0; });
+  await until(() => window.__dustin.pollT > 0, null, 5000);
+  const lamp = await E(() => {
+    const g = window.__dustin, gl = g.props.list.find((x) => x.id === 'ghostlight'), t = gl.body.translation();
+    return { done: !!g.save.tasks.ghost, lit: g.flags.ghostLit, early: !!g.save.story.early.ghost, held: gl.held, home: +Math.hypot(t.x - gl.home.x, t.y - gl.home.y, t.z - gl.home.z).toFixed(2) };
+  });
+  check(litOnMark && !lamp.done && !lamp.lit && !lamp.early && !lamp.held && lamp.home < 0.5, 'and the ghost light is back in the dimmer room, dark, its job not done until it is fetched again', JSON.stringify({ litOnMark, ...lamp }));
   const lunch = await sandwiches();
   check(!(await E(() => window.__dustin.save.errands.sandwich?.st)) && onRoof(lunch), 'the sandwich errand starts again, and the one sandwich is back on the roof', JSON.stringify(lunch));
   const unlit = await E(() => { const g = window.__dustin; return { burning: g.fuses.burning().length, monitor: g.office.shown, flags: Object.keys(g.save.story.flags).filter((k) => /^(imp|fuse):/.test(k)).join(' ') }; });
@@ -4730,6 +4917,10 @@ async function theoryOffice(browser) {
   // the build server's email: its subject has the build, and its body is on screen
   const desk = async () => { await tp(-18.1, 0.2, -16.6, 0, -0.4); await until(() => window.__dustin.office.inside, null, 5000); };
   const mailUp = async () => {
+    // ponytail: Kyle out of the way and standing still before every E here. calm() only stops an NPC setting off
+    // towards Dustin; one already coming (or talking at the desk) takes the E meant for the screen (#270). Idle, not
+    // just moved: a Kyle still in `accost` far away comes back through a wall.
+    await E(() => { const n = window.__dustin.npcs.find((x) => x.id === 'kyle'); if (n.rag) n.getUp(); n.pos.set(30, 0.1, -38); n.state = 'idle'; n.stateT = 99; n.cool = 999; });
     await page.keyboard.press('KeyE');
     return until(() => { const g = window.__dustin; return g.mode === 'dialogue' && !!g.ui._dlg && g.ui._dlg.options.length === 3; }, null, 5000);
   };
@@ -5135,7 +5326,7 @@ async function withASecondAttempt(names) {
 const GROUPS = { first, house, ending, others, strays: straysAndRaulk };
 // Where a group can begin besides its first section: a function that carries on the group from a section that
 // sets up the day it wants itself, so --section can leave out everything before it.
-const PARTS = { first: [keyboardLook, comfort], house: [housePreReads], others: [presentation, theoryThread, theoryOffice, theoryOnStage] };
+const PARTS = { first: [keyboardLook, comfort], house: [housePreReads], strays: [eraseSave], others: [presentation, theoryThread, theoryOffice, theoryOnStage] };
 // --section="<name>": the sections are the section('...') calls in this file, in the order they are written, each
 // belonging to the group whose function (or part, above) it is written in. The run starts from the nearest place
 // at or before the named section where its group can begin, and stops after it.

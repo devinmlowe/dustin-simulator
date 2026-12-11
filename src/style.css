@@ -117,7 +117,9 @@ body.touch #map { pointer-events: auto; background: #0006; }
 #tasks li.nopin i { background: transparent; color: #cbb; box-shadow: 0 0 0 1px #776; }
 #tasks li.done { text-decoration: line-through; opacity: .45; }
 #tasks li.done i { background: #7a7566; }
-#notes { margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.22; flex: 1; overflow: hidden; }
+/* the notebook can run past the bottom of the pane: it scrolls (a swipe, the wheel, PgUp/PgDn), its tabs stay put */
+#notes { margin: 0; padding: 0 4px 0 0; list-style: none; font-size: 13px; line-height: 1.22; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; pointer-events: auto; scrollbar-width: thin; scrollbar-color: #ff9ad866 transparent; }
+#notes:focus-visible { outline: 1px dashed #ff9ad8; outline-offset: 1px; }
 #notes li { padding-left: 14px; position: relative; margin-bottom: 5px; }
 #notes li.done { opacity: .5; }
 #notes li.done::before { content: '\2713'; }

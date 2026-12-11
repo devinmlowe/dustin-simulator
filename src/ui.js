@@ -29,14 +29,35 @@ export const ui = {
     // on a phone the open map covers the controls, so a tap anywhere folds it away
     this.mapTab = 'todo';
     this.el.map.addEventListener('pointerdown', (e) => {
+      const at = (sel) => (e.target.closest ? e.target.closest(sel) : null);
+      // what starts on the notebook's list is a swipe through it, or a tap on it (below): the map stays
+      if (at('#notes')) return;
       e.preventDefault();
       // the two headings are tabs; anywhere else folds the map
-      const tab = e.target.closest ? e.target.closest('#map-title, #notes-title') : null;
+      const tab = at('#map-title, #notes-title');
       if (tab && this.onMapTab) return this.onMapTab(tab.id === 'notes-title' ? 'book' : 'todo');
-      // a page that can be followed (THE THEORY) is picked by a tap on it
-      const page = this.mapTab === 'book' && e.target.closest ? e.target.closest('[data-follow]') : null;
-      if (page && this.onFollow) return this.onFollow(page.dataset.follow);
       if (this.onMapTap) this.onMapTap();
+    });
+    // a page that can be followed (THE THEORY) is picked by a tap on it: a tap, not the start of a swipe
+    this.el.notes.addEventListener('click', (e) => {
+      const page = this.mapTab === 'book' && e.target.closest ? e.target.closest('[data-follow]') : null;
+      if (page && this.onFollow) this.onFollow(page.dataset.follow);
+    });
+    // The open notebook takes the wheel and PgUp/PgDn (Home/End) wherever they land, the pointer locked or not.
+    // The arrow keys stay Dustin's: the game keeps running under the map.
+    const reading = () => this.mapOpen && this.mapTab === 'book' && G.mode === 'play';
+    window.addEventListener('wheel', (e) => {
+      const n = this.el.notes;
+      if (!reading() || n.contains(e.target)) return; // over the list itself the browser scrolls it
+      n.scrollBy(0, e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? n.clientHeight : 1));
+    }, { passive: true });
+    window.addEventListener('keydown', (e) => {
+      if (!reading() || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) return;
+      const n = this.el.notes, page = Math.max(20, n.clientHeight - 24);
+      const by = { PageDown: page, PageUp: -page, End: n.scrollHeight, Home: -n.scrollHeight }[e.code];
+      if (by === undefined) return;
+      e.preventDefault();
+      n.scrollBy(0, by);
     });
   },
 
@@ -183,25 +204,34 @@ export const ui = {
   renderTasks(tasks, visible, book, need = 10) {
     this.el.map.hidden = !visible;
     this.mapOpen = !!visible;
-    if (!visible) return;
+    if (!visible) return void (this._onBook = false);
     const done = tasks.filter((t) => t.done).length, onBook = this.mapTab === 'book', touch = document.body.classList.contains('touch');
     this.el['map-side'].classList.toggle('book', onBook);
+    // the notebook opens at its top, each time it is turned to
+    if (onBook && !this._onBook) this.el.notes.scrollTop = 0;
+    this._onBook = onBook;
     this.el['map-title'].textContent = `TO DO ${done}/${tasks.length + (tasks.later || 0)}`;
     if (book) {
       const esc = (x) => String(x).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
       const open = book.entries.filter((e) => !e.note && !e.done).length;
       this.el['notes-title'].textContent = 'NOTEBOOK' + (open ? ` (${open})` : '');
-      this.el.notes.innerHTML = book.entries.length
+      const html = book.entries.length
         ? book.entries.map((e) => (e.note ? `<li class="note">${esc(e.note)}</li>`
           : `<li class="${e.on ? 'on' : ''}${e.done ? ' done' : ''}${e.lines ? ' page' : ''}"${e.follow ? ` data-follow="${esc(e.id)}"` : ''}><b>${esc(e.title)}</b> ${esc(e.text)}${(e.lines || []).map((l) => `<small>${esc(l)}</small>`).join('')}</li>`)).join('')
         : '<li class="note">Nothing yet. People will ask. So will your inbox.</li>';
+      // rewritten only when it changes, so a refresh does not throw the reader back to the top
+      if (this.el.notes.innerHTML !== html) {
+        const top = this.el.notes.scrollTop;
+        this.el.notes.innerHTML = html;
+        this.el.notes.scrollTop = top;
+      }
       this.el['map-sub'].textContent = `Errands handled: ${book.done} of ${book.total}. The one in white is at the top of the screen.`;
     }
     const goal = done >= need ? 'Enough done: call places at Marge\'s desk \u2605' : `${need} done, then Marge's desk \u2605`;
     this.el.tasks.innerHTML = tasks.map((t) => `<li class="${t.done ? 'done' : ''}${t.at.length ? '' : ' nopin'}"><i>${t.n}</i>${t.text}</li>`).join('') + (tasks.later ? `<li class="later nopin">Later: ${tasks.later} more</li>` : '');
     this.el['map-foot'].textContent = touch
-      ? (onBook ? 'Tap TO DO for the list, elsewhere to fold.' : goal + '. Tap NOTEBOOK for errands.')
-      : (onBook ? 'M or Tab folds the map. None of this is required.' : goal + '. M again: notebook.');
+      ? (onBook ? 'Swipe the list to read on. Tap TO DO for the list, elsewhere to fold.' : goal + '. Tap NOTEBOOK for errands.')
+      : (onBook ? 'Wheel or PgUp/PgDn to read on. M or Tab folds the map. None of this is required.' : goal + '. M again: notebook.');
     if (onBook && book && book.pick) this.el['map-foot'].textContent = book.pick + ' ' + this.el['map-foot'].textContent;
   },
 
@@ -362,15 +392,19 @@ export const ui = {
     reset.addEventListener('click', () => {
       if (!armed) {
         armed = true;
-        reset.textContent = 'REALLY ERASE?';
+        reset.textContent = 'REALLY ERASE? THE GAME WILL RESTART.';
         resetStatus.textContent = '';
         setTimeout(() => { armed = false; reset.textContent = 'ERASE SAVE'; }, 3000);
         return;
       }
       // what this erase came to, whatever was said about saving before it
       const ok = onReset();
-      reset.textContent = ok ? 'ERASED' : 'NOT ERASED';
-      resetStatus.textContent = ok ? 'Save erased.' : 'Your browser would not let the game change the save, so nothing was erased. Your old save is still there.';
+      if (ok) {
+        reset.textContent = 'RESTARTING...'; // the fresh game is on its way
+      } else {
+        reset.textContent = 'NOT ERASED';
+        resetStatus.textContent = 'Your browser would not let the game change the save, so nothing was erased. Your old save is still there.';
+      }
     });
   },
 

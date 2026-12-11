@@ -1,7 +1,7 @@
 import './style.css';
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { G, settings, save, saveGame, resetSave, onSaveRefused, rand, pick, clamp, stat, reduced, onSystemMotion } from './state.js';
+import { G, settings, save, saveGame, eraseSave, onSaveRefused, rand, pick, clamp, stat, reduced, onSystemMotion } from './state.js';
 import { Gfx } from './engine/gfx.js';
 import { Phys } from './engine/phys.js';
 import { Input } from './engine/input.js';
@@ -232,6 +232,7 @@ async function boot() {
   G.hooks.endingLines = (tier = wanted.endTier()) => endingLines(tier).map((l) => l[0]); // the cards the day would get, for the smoke run
   G.save = save;
   G.prereads = prereads; // for the smoke run
+  G.rats = rats; // for the smoke run
   G.catPos = () => ({ x: cat.pos.x, y: cat.pos.y, z: cat.pos.z });
   window.__dustin_stats = () => save.stats;
   G.analytics = { status: startAnalytics(), decide: analyticsDecision }; // visit counts; off unless this is the published site
@@ -279,10 +280,12 @@ function wireUi() {
       if (key === 'brain') brain.load(ui.brainStatus);
       if (key === 'brain' || key === 'llmMode') ui.brainStatus();
     },
+    // the save is erased, then the page starts again, so the world is built once, from the fresh save, the way any boot
+    // builds it. A refused erase changes nothing, here or in the browser: it says so and does not reload.
     onReset: () => {
-      if (!resetSave()) return false; // the browser kept the old save, so this session keeps it too
-      ui.setScore(0); refreshTasks(); dogs.spawn(); errands.init(); threads.init(); office.init(gfx.scene); wanted.init(gfx.scene); evidence.init(false);
-      return true;
+      const ok = eraseSave();
+      if (ok) location.reload();
+      return ok;
     },
     llmStatus: () => 'Status: ' + llm.describe(),
     brainStatus: () => brain.describe(),
@@ -1077,6 +1080,14 @@ function newDay() {
   // the pigeons are back on the rail
   G.pigeonsOut = 0;
   for (const p of pigeons) if (p.task) { p.gone = false; p.fly = 0; p.mesh.visible = true; p.pos.copy(p.home); }
+  // the ghost light was put back in the dimmer room after the bows, and is dark until it is fetched again
+  // ("Come and get me in the morning"); the rest of the set remembers where it was left
+  const gl = props.list.find((x) => x.id === 'ghostlight');
+  if (gl) {
+    if (player.held === gl) player.held = null;
+    props.putBack(gl);
+  }
+  G.flags.ghostLit = false;
   // and she is back in the lobby, as sure as ever
   const d = G.diva;
   if (d && !d.rag) d.pos.set(POINTS.divaStart.x, 0.05, POINTS.divaStart.z);

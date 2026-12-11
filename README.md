@@ -46,7 +46,9 @@ Glitches and slop are features, not bugs.
 - A fold-out **map** (M, Tab, or MAP on a phone): where you are, which way you are facing,
   a numbered pin for every job on the to-do list (the list itself names a place only once
   Dustin has been there), a star on the stage manager's desk, and a
-  **notebook** of errands and things overheard. The game keeps running under it.
+  **notebook** of errands and things overheard. The game keeps running under it. A notebook
+  longer than its page scrolls: swipe the list, or use the wheel or PgUp/PgDn. A swipe on the
+  list leaves the map open; a tap anywhere else on a phone still folds it.
 - **Errands.** Small jobs with a beginning and an end, in the manner of the open-world games
   this one admires. People with a pink arrow over them want something; some errands arrive by
   **email**; one is just an idea Dustin has on the roof. The one you are on is written at the
@@ -303,7 +305,7 @@ time of day, and what that person must not give away yet. The story's own scenes
   the moment the list catches up. Places can be called in the evening.
 - An optional to-do list of 15 jobs, two "real work" minigames (focus a light on the
   catwalk; coil a cable in the wings, stage right), an ending once 10 jobs are done and you
-  call places at the stage manager's desk (stage left), and New Game+ (the same morning again, with a clear list). The ending is about
+  call places at the stage manager's desk (stage left), and New Game+ (the same morning again, with a clear list, and the ghost light back in the dimmer room, dark, to be fetched again). The ending is about
   the day you had: what got done, what did not, and what that looked like from the house.
   A press moves it on a card.
 - **Tonight's headliner**, a legend, who is performing here soon and is certain this is the

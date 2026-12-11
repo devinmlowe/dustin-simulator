@@ -119,7 +119,9 @@ Clean means all of these:
 Then mark it ready for review and turn on auto-merge with the squash method,
 one straight after the other. Marking it ready runs `agent-review` once more
 on the same commit, and its notes may differ: do not wait for it, and give
-the new notes outcomes when it lands (step 7).
+the new notes outcomes when it lands (step 7). If auto-merge is refused
+because the pull request is in "clean status" (every check had already
+passed), try again once that `agent-review` run has started.
 
 If any of these fails, hand it to the owner (below).
 
@@ -153,11 +155,14 @@ way, the session keeps `agent-ready`.
 - If `test` or a `smoke (...)` job fails, fix the cause and push. If it fails
   for something outside the change, comment and hand it to the owner (above).
 - If one of them passed on a second attempt (a warning on the job, and a
-  paragraph in its summary), read the first attempt's failure and the line
+  paragraph in its summary), or a local run failed a check that passes when
+  run again or fails on `main` run the same way, read the failure and the line
   under it that says what the game was doing. If the change caused it, fix
   it. If not, and no open issue names that check, open one: title
   `smoke: "<the check>" fails some of the time`, the failure lines, a link to
-  the job, labelled `bug`. Do not fix it in this pull request.
+  the job (or "local"), labelled `bug`; if one does, add the failure to it.
+  Do not fix it in this pull request; say in it what happened. The run that
+  passed counts for step 6.
 
 **Advisory notes.** Most of what `agent-review` says does not fail the
 check: concerns and nits in its comment. Check each one against the code and
