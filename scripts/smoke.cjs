@@ -1881,9 +1881,14 @@ async function audioSettings(browser) {
   const near = (a, b) => typeof a === 'number' && Math.abs(a - b) < 1e-4;
   const slide = (page, v) => page.evaluate((v) => { const el = document.getElementById('set-effects'); el.value = String(v); el.dispatchEvent(new Event('input')); }, v);
   // Settings from the pause screen and back into the day
+  // (P is not heard in the first 300 ms after a change of mode, as just after RESUME: pressed again until it is)
   const fromPause = async (page, { until }, fn) => {
-    await page.keyboard.press('KeyP');
-    await until(() => window.__dustin.mode === 'paused', null, 10000);
+    let paused = false;
+    for (let i = 0; i < 5 && !paused; i++) {
+      await page.keyboard.press('KeyP');
+      paused = await until(() => window.__dustin.mode === 'paused' && !document.getElementById('screen-pause').hidden, null, 3000);
+    }
+    check(paused, 'P pauses, to get to Settings', await page.evaluate(() => window.__dustin.mode));
     await page.click('#btn-pause-settings');
     await fn();
     await page.click('#screen-settings .back');
