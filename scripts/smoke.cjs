@@ -4892,6 +4892,10 @@ async function theoryOffice(browser) {
   // the build server's email: its subject has the build, and its body is on screen
   const desk = async () => { await tp(-18.1, 0.2, -16.6, 0, -0.4); await until(() => window.__dustin.office.inside, null, 5000); };
   const mailUp = async () => {
+    // ponytail: Kyle out of the way and standing still before every E here. calm() only stops an NPC setting off
+    // towards Dustin; one already coming (or talking at the desk) takes the E meant for the screen (#270). Idle, not
+    // just moved: a Kyle still in `accost` far away comes back through a wall.
+    await E(() => { const n = window.__dustin.npcs.find((x) => x.id === 'kyle'); if (n.rag) n.getUp(); n.pos.set(30, 0.1, -38); n.state = 'idle'; n.stateT = 99; n.cool = 999; });
     await page.keyboard.press('KeyE');
     return until(() => { const g = window.__dustin; return g.mode === 'dialogue' && !!g.ui._dlg && g.ui._dlg.options.length === 3; }, null, 5000);
   };
