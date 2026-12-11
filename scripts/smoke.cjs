@@ -564,7 +564,7 @@ async function begin(page, { E, until, gsleep, calm, tp }) {
 
 async function first(browser) {
   // --section can start at a part of this group, each with a page of its own
-  if (skipping('boot + title')) return skipping('keyboard look') ? comfort(browser) : keyboardLook(browser);
+  if (skipping('boot + title')) return skipping('reduced flashing and motion') ? audioSettings(browser) : skipping('keyboard look') ? comfort(browser) : keyboardLook(browser);
   const page = await open(browser);
   const { shot, E, until, gsleep, walkUntil, calm, tp, pos, mode, stats, task, day, marks, talkTo, line } = kit(page);
 
@@ -1398,7 +1398,7 @@ async function hrQuizTime(page, { E, until, gsleep }) {
   for (let i = 0; i < 3; i++) await step();
   const b1 = await look();
   check(b.end !== a.end && b1.open && b1.hold === 'speech' && b1.t === 4, 'and the end of that question, heard late, does not start the next one\'s clock', JSON.stringify(b1));
-  // she could not say it (Robot voices off, no voice, the synthesizer gave up): a reading allowance, and then the clock
+  // she could not say it (Voices not on Speech, no voice, the synthesizer gave up): a reading allowance, and then the clock
   await said(b.end, false);
   const r0 = await look();
   let r = 0, r1 = r0;
@@ -1562,7 +1562,7 @@ async function saveRefused(browser) {
 // reload and New Game+, and nothing else in the save is touched by it. New profiles stand in for reloads
 // (see 'the pack is saved'); the save is one of this check's own.
 async function hrUntimedKept(browser) {
-  const OLD = { llmMode: 'off', volume: 0.5, music: 0.4, tts: true, sens: 1.2, invertY: false, hires: false }; // from before the box
+  const OLD = { llmMode: 'off', volume: 0.5, music: 0.4, tts: true, sens: 1.2, invertY: false, hires: false }; // from before the box (and before Voices)
   const SAVE = { score: 4321, endings: 1, stats: { smokeKept: 7 }, hr: { visits: 3, sat: 1, escaped: 0, seen: {}, record: 0, writeups: 0, today: 2 } };
   const withSave = (page) => page.addInitScript((s) => { try { if (!localStorage.getItem('__saved')) { localStorage.setItem('dustinsim.save.v1', JSON.stringify(s)); localStorage.setItem('__saved', '1'); } } catch {} }, SAVE);
   const state = (page) => page.evaluate(() => { const g = window.__dustin, raw = localStorage.getItem('dustinsim.settings.v1'); return { box: document.getElementById('set-hr-untimed').checked, stored: raw ? JSON.parse(raw) : {}, score: g.save.score, endings: g.save.endings, kept: g.save.stats.smokeKept, today: g.save.hr.today, tasks: Object.keys(g.save.tasks).length }; });
@@ -1847,6 +1847,167 @@ async function comfort(browser) {
   await play(true, { reduceFlash: false, reduceMotion: false }, { flash: false, motion: false, hud: 'none' });
   await play(false, { reduceFlash: false, reduceMotion: true }, { flash: false, motion: true, hud: 'jit' });
   await play(false, { reduceFlash: true, reduceMotion: false }, { flash: true, motion: false, hud: 'none' });
+  await audioSettings(browser);
+}
+
+// Effects and Voices (Settings): an effects level of its own, and voices as Speech, Mumble or Silent. Pages of their
+// own, each with its own storage, so the first page's save, its one-time bonk and the groups after it are left as they
+// were. Speech is a stand-in synthesizer that records what it is handed: headless Chromium has no voices to speak with.
+async function audioSettings(browser) {
+  section('effects and voices');
+  const BASE = { llmMode: 'off', volume: 0.5, music: 0.4, sens: 1.2, invertY: false, hires: false };
+  const SAVE = { score: 4321, endings: 1, stats: { smokeKept: 7 }, hr: { visits: 3, sat: 1, escaped: 0, seen: {}, record: 0, writeups: 0, today: 2 } };
+  const speech = (page) => page.addInitScript(() => {
+    const said = (window.__speech = []);
+    window.__cancels = 0;
+    class Utterance {
+      constructor(text) { this.text = text; this.ls = {}; }
+      addEventListener(k, f) { (this.ls[k] = this.ls[k] || []).push(f); }
+    }
+    const fire = (u, k) => { if (u['on' + k]) u['on' + k](); for (const f of u.ls[k] || []) f(); };
+    const synth = { pending: false, speaking: false, getVoices: () => [{ name: 'smoke', lang: 'en-US' }], addEventListener() {}, cancel() { window.__cancels++; }, speak(u) { said.push(u.text); setTimeout(() => { fire(u, 'start'); fire(u, 'end'); }, 0); } };
+    Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
+    window.SpeechSynthesisUtterance = Utterance;
+  });
+  const withSave = (page) => page.addInitScript((s) => { try { if (!localStorage.getItem('__saved')) { localStorage.setItem('dustinsim.save.v1', JSON.stringify(s)); localStorage.setItem('__saved', '1'); } } catch {} }, SAVE);
+  const withPage = async (settings, route, fn) => {
+    const page = await open(browser, { route }, settings);
+    try { return await fn(page, kit(page)); } finally { await page.context().close().catch(() => {}); }
+  };
+  const state = (page) => page.evaluate(() => {
+    const g = window.__dustin, s = g.sound, raw = localStorage.getItem('dustinsim.settings.v1');
+    return { voices: document.getElementById('set-voices').value, effects: Number(document.getElementById('set-effects').value), stored: raw ? JSON.parse(raw) : {}, gain: s.sfxGain ? s.sfxGain.gain.value : null, master: s.master ? s.master.gain.value : null, music: s.musicGain ? s.musicGain.gain.value : null, score: g.save.score, endings: g.save.endings, kept: g.save.stats.smokeKept, tasks: Object.keys(g.save.tasks).length };
+  });
+  const near = (a, b) => typeof a === 'number' && Math.abs(a - b) < 1e-4;
+  const slide = (page, v) => page.evaluate((v) => { const el = document.getElementById('set-effects'); el.value = String(v); el.dispatchEvent(new Event('input')); }, v);
+  // Settings from the pause screen and back into the day
+  // (P is not heard in the first 300 ms after a change of mode, as just after RESUME: pressed again until it is)
+  const fromPause = async (page, { until }, fn) => {
+    let paused = false;
+    for (let i = 0; i < 5 && !paused; i++) {
+      await page.keyboard.press('KeyP');
+      paused = await until(() => window.__dustin.mode === 'paused' && !document.getElementById('screen-pause').hidden, null, 3000);
+    }
+    check(paused, 'P pauses, to get to Settings', await page.evaluate(() => window.__dustin.mode));
+    await page.click('#btn-pause-settings');
+    await fn();
+    await page.click('#screen-settings .back');
+    await page.click('#btn-resume');
+    await until(() => window.__dustin.mode === 'play', null, 10000);
+  };
+
+  // Effects: minimum chosen on the title, then a quieter level and the top from the pause screen
+  await withPage(BASE, null, async (page, k) => {
+    const { until } = k;
+    let s = await state(page);
+    check(s.effects === 1 && s.voices === 'speech', 'a player with no Effects or Voices yet starts at the top of Effects, and with Speech', JSON.stringify(s));
+    await page.click('#btn-settings');
+    await slide(page, 0);
+    await page.click('#screen-settings .back');
+    await begin(page, k);
+    check(await until(() => { const s = window.__dustin.sound; return !!s.sfxGain && s.sfxGain.gain.value === 0; }, null, 10000), 'Effects at the bottom: once the day starts, the effects gain is there and is 0', JSON.stringify(await state(page)));
+    s = await state(page);
+    check(near(s.master, 0.5) && near(s.music, 0.2) && s.stored.effects === 0 && s.stored.volume === 0.5 && s.stored.music === 0.4, 'and volume and music are as they were', JSON.stringify(s));
+    await fromPause(page, k, () => slide(page, 0.5));
+    s = await state(page);
+    check(near(s.gain, 0.45) && near(s.master, 0.5) && near(s.music, 0.2) && s.stored.effects === 0.5, 'halfway, the effects are quieter but there', JSON.stringify(s));
+    await fromPause(page, k, () => slide(page, 1));
+    s = await state(page);
+    check(near(s.gain, 0.9) && s.stored.effects === 1, 'and at the top, the mix is as it always was', JSON.stringify(s));
+  });
+
+  // Voices: one line of Kyle's, and his answer, with each choice
+  await withPage(BASE, speech, async (page, k) => {
+    const { E, until, calm, talkTo } = k;
+    await begin(page, k);
+    await calm();
+    await E(() => {
+      const g = window.__dustin, v = g.voice, m = v.mumble.bind(v), b = g.sound.tone.bind(g.sound);
+      window.__mumbles = [];
+      window.__tones = 0;
+      v.mumble = (t, p, r) => { window.__mumbles.push(t); return m(t, p, r); };
+      g.sound.tone = (o) => { if (!o.dest) window.__tones++; return b(o); };
+      g.actT = 1e6; g.story.setAct(1); // an ordinary chat with Kyle, as in 'dialogue'
+    });
+    const heard = (t) => E((t) => { const c = t.replace(/[\[\]*_]/g, ''); return { speech: window.__speech.filter((x) => x === c).length, mumbles: window.__mumbles.filter((x) => x === t).length }; }, t);
+    const chat = async (choice) => {
+      await fromPause(page, k, () => page.selectOption('#set-voices', choice));
+      check(await E((c) => JSON.parse(localStorage.getItem('dustinsim.settings.v1')).voices === c, choice), `Voices: ${choice} is stored`);
+      // a line of his own from here on, said under this choice: one he said before it would only be shown again (src/game/dialogue.js openReply)
+      await E(() => { const n = window.__dustin.npcs.find((x) => x.id === 'kyle'); n.lineAt = -99; n.talkT = 0; window.__speech.length = 0; window.__mumbles.length = 0; });
+      const opened = await talkTo('kyle');
+      const said = await E(() => (window.__dustin.npcs.find((x) => x.id === 'kyle').lastLine || {}).t || '');
+      const shown = await until((t) => document.getElementById('subs').textContent.includes(t), said, 10000);
+      const h = await heard(said);
+      const want = { speech: choice === 'speech', mumbles: choice === 'mumble' };
+      const as = (x) => (x.speech > 0) === want.speech && (x.mumbles > 0) === want.mumbles;
+      check(opened && shown && as(h), `Voices: ${choice}: Kyle's line is subtitled, and ${choice === 'speech' ? 'spoken' : choice === 'mumble' ? 'mumbled' : 'neither spoken nor mumbled'}`, `${JSON.stringify(h)} "${said}"`);
+      const answer = await E(() => { const n = window.__dustin.npcs.find((x) => x.id === 'kyle'); return (n.lastLine.r || [['', '']])[0][1]; });
+      await page.keyboard.press('Digit1');
+      const replied = await until((t) => window.__dustin.npcs.find((x) => x.id === 'kyle').lastLine.t === t && document.getElementById('subs').textContent.includes(t), answer, 60000);
+      const a = await heard(answer);
+      check(replied && as(a), `Voices: ${choice}: and the conversation goes on, his answer heard the same way`, `${JSON.stringify(a)} "${answer}"`);
+      await until(() => { const g = window.__dustin, b = document.querySelector('#dialog .leave'); if (g.mode === 'dialogue' && b) b.click(); return g.mode === 'play'; }, null, 60000);
+    };
+    await chat('speech');
+    await chat('mumble');
+    await chat('silent');
+    const t0 = await E(() => window.__tones);
+    await E(() => window.__dustin.sound.sfx('bonk'));
+    const bonk = await E(() => ({ tones: window.__tones, gain: window.__dustin.sound.sfxGain.gain.value }));
+    check(bonk.tones > t0 && near(bonk.gain, 0.9), 'Silent quiets voices, not the bonk', JSON.stringify(bonk));
+    // switched to Silent mid-line: what is still to be mumbled stops, the subtitle stays
+    await fromPause(page, k, () => page.selectOption('#set-voices', 'mumble'));
+    const long = 'This is a long line of mumbling that the smoke run says, and it goes on for quite a while yet.';
+    await E((t) => window.__dustin.voice.say({ who: 'Smoke', text: t }), long);
+    const queued = await E(() => window.__dustin.voice.blabs.length);
+    const c0 = await E(() => window.__cancels);
+    await E(() => { const el = document.getElementById('set-voices'); el.value = 'silent'; el.dispatchEvent(new Event('change')); });
+    const after = await E((t) => ({ blabs: window.__dustin.voice.blabs.length, cancels: window.__cancels, sub: document.getElementById('subs').textContent.includes(t) }), long);
+    check(queued > 0 && after.blabs === 0 && after.cancels > c0 && after.sub, 'switching to Silent mid-line stops the voice at once and keeps the subtitle', JSON.stringify({ queued, c0, ...after }));
+  });
+
+  // what a player's settings from before carry over to, kept through a save, a reload and New Game+
+  const legacy = async (tts, want) => {
+    let stored = null;
+    await withPage({ ...BASE, tts, hrUntimed: true }, null, async (page) => {
+      let s = await state(page);
+      check(s.voices === want && s.effects === 1, `settings from before, with Robot voices ${tts ? 'on' : 'off'}, load as Voices: ${want}, and Effects at the top`, JSON.stringify(s));
+      await page.click('#btn-settings');
+      await page.evaluate(() => { const v = document.getElementById('set-volume'); v.value = '0.35'; v.dispatchEvent(new Event('input')); });
+      await page.click('#screen-settings .back');
+      s = await state(page);
+      check(s.stored.voices === want && s.stored.effects === 1 && !('tts' in s.stored) && s.stored.hrUntimed === true && s.stored.sens === 1.2 && s.stored.volume === 0.35, 'saved, they are stored as that, and the other settings with them', JSON.stringify(s.stored));
+      stored = s.stored;
+    });
+    await withPage(stored, null, async (page) => {
+      const s = await state(page);
+      check(s.voices === want && s.effects === 1, 'and loaded again, they mean the same', JSON.stringify(s));
+    });
+  };
+  await legacy(true, 'speech');
+  await legacy(false, 'mumble');
+  let stored = null;
+  await withPage({ ...BASE, voices: 'silent', effects: 0, tts: true, hrUntimed: true }, withSave, async (page) => {
+    let s = await state(page);
+    check(s.voices === 'silent' && s.effects === 0 && s.score === 4321, 'Voices: Silent and Effects at 0, once stored, load as that (a 0 is not taken for no choice)', JSON.stringify(s));
+    await page.click('#btn-settings');
+    await page.evaluate(() => { const v = document.getElementById('set-volume'); v.value = '0.35'; v.dispatchEvent(new Event('input')); });
+    await page.click('#screen-settings .back');
+    s = await state(page);
+    check(s.stored.voices === 'silent' && s.stored.effects === 0 && s.stored.hrUntimed === true && s.kept === 7, 'and saved again, they stay so', JSON.stringify(s.stored));
+    stored = s.stored;
+  });
+  await withPage(stored, withSave, async (page, { E, until }) => {
+    let s = await state(page);
+    check(s.voices === 'silent' && s.effects === 0, 'loaded again, still Silent and 0', JSON.stringify(s));
+    await page.click('#btn-start');
+    await until(() => window.__dustin.mode === 'play');
+    check(await until(() => { const s = window.__dustin.sound; return !!s.sfxGain && s.sfxGain.gain.value === 0; }, null, 10000), 'and the day starts with no effects');
+    await E(() => window.__dustin.hooks.newGamePlus());
+    s = await state(page);
+    check(s.stored.voices === 'silent' && s.stored.effects === 0 && s.gain === 0 && s.endings === 2 && s.tasks === 0 && s.kept === 7, 'after New Game+, which starts the day again as it always has, they are kept', JSON.stringify(s));
+  });
 }
 
 async function house(browser) {
@@ -5433,7 +5594,7 @@ async function withASecondAttempt(names) {
 const GROUPS = { first, house, ending, others, strays: straysAndRaulk };
 // Where a group can begin besides its first section: a function that carries on the group from a section that
 // sets up the day it wants itself, so --section can leave out everything before it.
-const PARTS = { first: [keyboardLook, comfort], house: [housePreReads], strays: [eraseSave], others: [screenReaders, presentation, theoryThread, theoryOffice, theoryOnStage] };
+const PARTS = { first: [keyboardLook, comfort, audioSettings], house: [housePreReads], strays: [eraseSave], others: [screenReaders, presentation, theoryThread, theoryOffice, theoryOnStage] };
 // --section="<name>": the sections are the section('...') calls in this file, in the order they are written, each
 // belonging to the group whose function (or part, above) it is written in. The run starts from the nearest place
 // at or before the named section where its group can begin, and stops after it.

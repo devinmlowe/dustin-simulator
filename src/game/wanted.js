@@ -107,7 +107,7 @@ export const BOSS = {
   reviewQuizzes: 3,
   quizT: 4, // seconds to answer, counted from when the question has been asked
   // While HR asks the question the clock holds, full: until the synthesizer says she has finished saying it, or,
-  // when she is not heard (Robot voices off, no voices, the line failed or was cut off), for as long as she would
+  // when she is not heard (Voices not on Speech, no voices, the line failed or was cut off), for as long as she would
   // take to say it (Voice.estimate: a seven-word question is about three and a half seconds). The synthesizer
   // is waited on for that long and `holdMore` seconds more at most: it does not always say when it has finished.
   holdMore: 6,
