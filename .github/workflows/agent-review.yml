@@ -2,6 +2,8 @@ name: Agent review
 
 # `agent-review` is a required check on main. A model reads the pull request's
 # diff and the job passes or fails on what it finds.
+# A pull request that changes only documentation passes with its notes filed
+# as an issue, unless the model finds a high-confidence blocker.
 #
 # pull_request_target, so this file, the script and the guidelines all come
 # from main: a pull request cannot rewrite its own reviewer. In exchange the
@@ -25,6 +27,8 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+      # a documentation-only pull request's notes go to an issue
+      issues: write
     steps:
       # The base branch, never the pull request's head.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0

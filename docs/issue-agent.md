@@ -97,6 +97,10 @@ the change reaches past the first few sections, the group or groups of
 whole run is CI's: its four `smoke (...)` jobs are required checks.
 `npm run wiki:links` when `docs/wiki` changed.
 
+A change that is only documentation (files under `docs/`, and Markdown files
+anywhere outside `.github/`) needs no build and no smoke run, here or on CI:
+`npm run wiki:links` when `docs/wiki` changed, and nothing else.
+
 ### 5. Open the pull request
 
 - Title: a Conventional Commit picked for what a player would notice, since
@@ -110,11 +114,13 @@ The owner allows these pull requests to auto-merge when they are clean.
 Clean means all of these:
 
 - `smoke:fast`, and every smoke group the change touches, passed locally on
-  the final commit.
+  the final commit. A documentation-only change skips this.
 - The diff stays inside the issue's scope and touches nothing under
   `.github/`.
 - Nothing from step 3 came up during the build.
-- Every advisory note from `agent-review` has an outcome (step 7).
+- Every advisory note from `agent-review` has an outcome (step 7). On a
+  documentation-only change the reviewer files its notes as an issue
+  itself, and that is their outcome.
 
 Then mark it ready for review and turn on auto-merge with the squash method,
 one straight after the other. Marking it ready runs `agent-review` once more

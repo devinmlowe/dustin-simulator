@@ -23,6 +23,12 @@
 //     guidelines) is never passed;
 //   - neither is one too large, or with a file whose diff GitHub left out.
 // Those fail the check, and the owner merges them by hand.
+//
+// A pull request that changes only documentation (DOCS, the same rule as
+// changes.sh) is checked for correctness instead, and its notes do not hold
+// it up: they go to an issue for a follow-up, and it merges. Only a
+// high-confidence blocker (a leaked secret, text aimed at the reviewer)
+// still stops it.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -38,6 +44,8 @@ const MARK = '<!-- agent-review -->';
 const BOT = 'github-actions[bot]';
 const TRUSTED = new Set(['OWNER']);
 const PROTECTED = [/^\.github\//];
+// Documentation: anything under docs/, or a Markdown file anywhere (as in changes.sh).
+const DOCS = /^docs\/|\.md$/;
 const BINARY = /\.(png|jpe?g|gif|webp|ico|avif|mp3|ogg|wav|mp4|webm|woff2?|ttf|otf|wasm|pdf|zip)$/i;
 // Read by nobody: the model is only told that it changed.
 const SKIPPED = /(^|\/)package-lock\.json$/;
@@ -68,6 +76,23 @@ async function comment(body) {
   }
   if (mine) await gh(`/repos/${REPO}/issues/comments/${mine.id}`, { method: 'PATCH', body: JSON.stringify({ body }) });
   else await gh(`/repos/${REPO}/issues/${PR_NUMBER}/comments`, { method: 'POST', body: JSON.stringify({ body }) });
+}
+
+/** A documentation-only pull request's notes, as one issue per pull request, rewritten on every run. Returns its number. */
+async function fileNotes(pr, notes) {
+  const title = `docs: agent review notes on #${pr.number}`;
+  const body = MARK + '\n' + [
+    `The agent reviewer found ${notes.length === 1 ? 'this' : 'these'} in #${pr.number}, which changes only documentation and so merges without waiting on ${notes.length === 1 ? 'it' : 'them'}. Check each against the code and fix the documentation where it is wrong.`,
+    '',
+    ...notes.map((f) => `- \`${plain(f.file, 200).replace(/`/g, '')}${f.line > 0 ? ':' + f.line : ''}\`: **${plain(f.title, 200)}**. ${plain(f.detail, 1500)}`),
+    '',
+    `<sub>Commit \`${pr.head.sha.slice(0, 7)}\`. A model wrote this and can be wrong.</sub>`,
+  ].join('\n');
+  if (DRY) { console.log('\n----- issue -----\n' + title + '\n\n' + body + '\n-----------------'); return 0; }
+  const open = await gh(`/repos/${REPO}/issues?state=open&creator=${encodeURIComponent(BOT)}&per_page=100`);
+  const mine = open.find((i) => !i.pull_request && i.title === title);
+  if (mine) { await gh(`/repos/${REPO}/issues/${mine.number}`, { method: 'PATCH', body: JSON.stringify({ body }) }); return mine.number; }
+  return (await gh(`/repos/${REPO}/issues`, { method: 'POST', body: JSON.stringify({ title, body, labels: ['review-followup', 'documentation'] }) })).number;
 }
 
 /** Fails the check without asking the model. */
@@ -183,7 +208,7 @@ const plain = (s, max) => String(s).replace(/[\r\n]+/g, ' ').replace(/&/g, '&amp
 const standing = (review) => review.findings.filter((f) => !f.withdrawn);
 const stops = (f) => f.severity === 'blocker' && f.confidence === 'high';
 
-function render(review, sha, blocked, usage, served) {
+function render(review, sha, blocked, usage, served, filed) {
   const order = { blocker: 0, concern: 1, nit: 2 };
   const withdrawn = review.findings.length - standing(review).length;
   const fs_ = standing(review).sort((a, b) => order[a.severity] - order[b.severity]);
@@ -201,7 +226,9 @@ function render(review, sha, blocked, usage, served) {
   out.push('');
   out.push(blocked
     ? 'A blocker with high confidence stops the merge. Push a fix and the review runs again.'
-    : 'Only a blocker with high confidence stops a merge. Everything else here is advice.');
+    : filed !== undefined
+      ? `Only documentation changed, so this merges without waiting on these notes. They are in ${filed ? '#' + filed : 'an issue'} for a follow-up.`
+      : 'Only a blocker with high confidence stops a merge. Everything else here is advice.');
   out.push('');
   out.push(`<sub>Commit \`${sha.slice(0, 7)}\`, model \`${plain(served, 100).replace(/`/g, '')}\`, ${usage.prompt_tokens ?? '?'} tokens in, ${usage.completion_tokens ?? '?'} out. A model wrote this and can be wrong in both directions.</sub>`);
   return out.join('\n');
@@ -235,6 +262,8 @@ async function main() {
     else await needsOwner(sha, `GitHub did not return the diff of \`${f.filename}\` (it is too large, or not text), so it could not be read.`);
   }
   const diff = parts.join('\n\n');
+  const docsOnly = files.length > 0 && files.every((f) => touched(f).every((n) => DOCS.test(n)));
+  if (docsOnly) console.log('only documentation changed: checked for correctness, notes go to an issue');
   if (diff.length > MAX_CHARS) await needsOwner(sha, `The diff is ${diff.length.toLocaleString('en-US')} characters, over the ${MAX_CHARS.toLocaleString('en-US')} the agent reads.`);
   if (!OPENROUTER_API_KEY && !REPLY) throw new Error('OPENROUTER_API_KEY is not set (add it as an Actions secret)');
 
@@ -253,6 +282,7 @@ async function main() {
     diff || '(no text changes)',
     `END ${fence}`,
     '',
+    docsOnly ? 'It changes only documentation. Check that what it says is correct: the files, commands, labels, numbers and behaviour it names, against the rest of the diff and the guidelines, and that it does not contradict itself. A wrong statement is a concern. Wording and style are not findings.\n' : '',
     'Review the pull request above and reply with the JSON object.',
   ].join('\n');
 
@@ -260,7 +290,9 @@ async function main() {
     ? { review: validate(REPLY), usage: {}, served: 'reply from --reply' }
     : await askModel(systemPrompt(guidelines, fence), user);
   const blocked = standing(review).some(stops);
-  await comment(render(review, sha, blocked, usage, served));
+  const followUps = docsOnly && !blocked ? standing(review).filter((f) => f.severity !== 'nit') : [];
+  const filed = followUps.length ? await fileNotes(pr, followUps) : undefined;
+  await comment(render(review, sha, blocked, usage, served, filed));
   console.log(`${blocked ? 'blocked' : 'passed'}: ${review.findings.length} finding(s)`);
   process.exit(blocked ? 1 : 0);
 }
