@@ -357,6 +357,11 @@ replies (and the box to type in, when there is one), Space or Enter picks the on
 and the number keys pick the reply with that number. Tab is the map again once the
 conversation is over.
 
+With a screen reader: the conversation box is a dialog named for whoever is talking, a new
+errand or any other notice is read out as it arrives (the notices are a polite live log, and
+nothing moves the focus to them), the subtitles are read as before, and the meter is a
+progress bar, named by its label, that reads its level from 0 to 100.
+
 ## Run it
 
 ```sh

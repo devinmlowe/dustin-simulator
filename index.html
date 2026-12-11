@@ -16,7 +16,7 @@
 <div id="hud" hidden>
   <div id="meter">
     <div id="meter-label">STUPIDITY TOLERANCE</div>
-    <div id="meter-bar"><i></i></div>
+    <div id="meter-bar" role="progressbar" aria-labelledby="meter-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
     <div id="wanted" hidden><span>HR FILE</span><i></i><i></i><i></i><i></i><i></i></div>
   </div>
   <div id="score">CHAOS <b>0</b></div>
@@ -27,7 +27,7 @@
   <div id="banner" hidden><b></b><span></span><small></small><em></em></div>
   <div id="prompt"></div>
   <div id="subs" aria-live="polite"></div>
-  <div id="toasts"></div>
+  <div id="toasts" role="log" aria-live="polite"></div>
 </div>
 
 <div id="map" hidden>
@@ -59,8 +59,8 @@
   </div>
 </div>
 
-<div id="dialog" hidden>
-  <div class="dlg-who"></div>
+<div id="dialog" role="dialog" aria-labelledby="dlg-name" hidden>
+  <div class="dlg-who"><span id="dlg-name"></span></div>
   <div class="dlg-text"></div>
   <div class="dlg-opts"></div>
   <form class="dlg-input" hidden autocomplete="off">

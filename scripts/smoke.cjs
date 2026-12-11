@@ -1521,13 +1521,14 @@ async function saveRefused(browser) {
     });
     const warnings = () => E(() => window.__said.filter((x) => /^(toast|announce): Not saved/i.test(x)));
     await E(() => { window.__r0 = window.__refused; window.__dustin.hooks.job('wrench'); });
-    check(await until(() => !!window.__dustin.save.tasks.wrench && window.__refused > window.__r0 && window.__said.some((x) => /^announce: Not saved/.test(x)), null, 10000), 'when the browser refuses a save, the job still counts and the player is told, aloud as well', JSON.stringify(await E(() => window.__said)));
+    // aloud: the notice lands in #toasts, a polite live log, and only there (no second announcer reads it again)
+    check(await until(() => { const t = document.getElementById('toasts'); return !!window.__dustin.save.tasks.wrench && window.__refused > window.__r0 && window.__said.some((x) => /^toast: NOT SAVED/.test(x)) && t.getAttribute('role') === 'log' && t.getAttribute('aria-live') === 'polite'; }, null, 10000), 'when the browser refuses a save, the job still counts and the player is told, aloud as well', JSON.stringify(await E(() => window.__said)));
     // nothing it shows can be focused, and no screen comes up over the game
     check(await E(() => !['toasts', 'announce'].some((id) => document.getElementById(id).contains(document.activeElement)) && !document.querySelector('.screen:not([hidden])') && window.__dustin.mode === 'play'), 'without taking focus or stopping play', await E(() => `${window.__dustin.mode}, focus on ${document.activeElement && (document.activeElement.id || document.activeElement.tagName)}`));
     await E(() => { window.__r0 = window.__refused; window.__dustin.hooks.job('gaff'); });
     check(await until(() => !!window.__dustin.save.tasks.gaff && window.__refused > window.__r0, null, 10000), 'the next job counts too, and its save is refused as well');
     const w = await warnings();
-    check(w.filter((x) => x.startsWith('toast')).length === 1 && w.filter((x) => x.startsWith('announce')).length === 1, 'and the warning is not given again', JSON.stringify(w));
+    check(w.filter((x) => x.startsWith('toast')).length === 1 && w.filter((x) => x.startsWith('announce')).length === 0, 'and the warning is not given again (nor read out twice)', JSON.stringify(w));
     await erase(p);
     check(await until(() => /nothing was erased/i.test(document.getElementById('reset-status').textContent), null, 10000), 'an erase the browser refuses says so', await E(() => document.getElementById('reset-status').textContent));
     const said = await E(() => window.__said);
@@ -4434,7 +4435,7 @@ async function ending(browser) {
 }
 
 async function others(browser) {
-  if (skipping('AI NPCs (relay mocked)')) return presentation(browser);
+  if (skipping('AI NPCs (relay mocked)')) return screenReaders(browser);
   // an ordinary load: what it calls the publisher, to set beside a pinned one below, and how slow this machine is
   const plain = await open(browser);
   const brand = { name: await plain.evaluate(() => window.__dustin.brand.name) };
@@ -4600,6 +4601,60 @@ async function others(browser) {
   await page3.tap('#mini-touch [data-m="exit"]');
   check(await wait3(() => window.__dustin.mode === 'play'), 'QUIT leaves the board');
   await page3.context().close();
+  return screenReaders(browser);
+}
+
+// What a screen reader is given (#174): the conversation box, the notices, the meter and the subtitles. On a page of
+// its own, so nothing set up here reaches the relay, typed-reply and phone checks before it, and --section can start here.
+async function screenReaders(browser) {
+  if (skipping('screen readers')) return presentation(browser);
+  const page = await open(browser);
+  const k = kit(page), { E, until, calm, talkTo } = k;
+  await page.click('#btn-start');
+  check(await until(() => window.__dustin.mode === 'play'), 'screen readers: the game starts');
+  await pace(E);
+  await calm();
+
+  section('screen readers');
+  // the meter: a progressbar named by its label, read from the same rounded level as the bar's width.
+  // setMeter is synchronous, so each level is given and read back in the same evaluation (the next frame redraws it)
+  const meter = await E(() => {
+    const ui = window.__dustin.ui, bar = document.getElementById('meter-bar');
+    const read = (v) => {
+      ui.setMeter(v, false);
+      const by = document.getElementById(bar.getAttribute('aria-labelledby'));
+      return { role: bar.getAttribute('role'), min: bar.getAttribute('aria-valuemin'), max: bar.getAttribute('aria-valuemax'), now: bar.getAttribute('aria-valuenow'), width: bar.querySelector('i').style.width, name: by ? by.textContent : null, label: document.getElementById('meter-label').textContent, text: bar.getAttribute('aria-valuetext') };
+    };
+    return [read(31.6), read(68.2)];
+  });
+  const [m1, m2] = meter;
+  check(meter.every((m) => m.role === 'progressbar' && m.min === '0' && m.max === '100' && m.name && m.name === m.label && m.text === null) && m1.now === '32' && m1.width === '32%' && m2.now === '68' && m2.width === '68%' && m1.now !== m2.now && m1.name === 'PATIENCE: THINNING' && m2.name === 'JAW: CLENCHED', 'the meter is a progress bar named by its label, and reads the level its bar shows (0 to 100)', JSON.stringify(meter));
+  // and the game's own frame keeps it: the value follows the level the bar is drawn at, and the role is found by its name
+  check(await until(() => { const b = document.getElementById('meter-bar'); return b.getAttribute('aria-valuenow') === String(Math.round(window.__dustin.rage)) && b.querySelector('i').style.width === b.getAttribute('aria-valuenow') + '%'; }, null, 10000) && (await page.getByRole('progressbar', { name: await E(() => document.getElementById('meter-label').textContent), exact: true }).count()) === 1, 'and the game keeps it there, frame by frame', await E(() => document.getElementById('meter-bar').outerHTML.slice(0, 200)));
+  // the conversation box: a dialog named for whoever is talking (the name alone, not the role beside it)
+  const box = () => E(() => {
+    const d = document.getElementById('dialog'), by = document.getElementById(d.getAttribute('aria-labelledby'));
+    return { mode: window.__dustin.mode, shown: !d.hidden && d.getClientRects().length > 0, role: d.getAttribute('role'), modal: d.getAttribute('aria-modal'), inside: !!by && d.contains(by), name: by ? by.textContent : null, who: window.__dustin.ui._dlg ? window.__dustin.ui._dlg.who : null, replies: d.querySelectorAll('.dlg-opts button').length };
+  });
+  const named = async (b) => b.mode === 'dialogue' && b.shown && b.role === 'dialog' && b.modal === null && b.inside && !!b.who && b.name === b.who && b.replies > 0 && (await page.getByRole('dialog', { name: b.who, exact: true }).count()) === 1;
+  check(await talkTo('marge'), 'screen readers: Marge can be talked to');
+  const b1 = await box();
+  check(await named(b1), 'the conversation box is a dialog named for whoever is talking', JSON.stringify(b1));
+  await E(() => { const b = document.querySelector('#dialog .leave'); if (b && window.__dustin.mode === 'dialogue') b.click(); });
+  check(await until(() => window.__dustin.mode === 'play' && document.getElementById('dialog').hidden, null, 20000), 'screen readers: and the conversation ends');
+  check(await talkTo('lou'), 'screen readers: Lou can be talked to');
+  const b2 = await box();
+  check(await named(b2) && b2.name !== b1.name, 'and its name changes with the speaker', JSON.stringify({ before: b1.name, after: b2 }));
+  await E(() => { const b = document.querySelector('#dialog .leave'); if (b && window.__dustin.mode === 'dialogue') b.click(); });
+  check(await until(() => window.__dustin.mode === 'play' && document.getElementById('dialog').hidden, null, 20000), 'screen readers: and that one ends too');
+  // the notices: a polite log before anything is in it, and a new errand's own notice lands there, once
+  const log0 = await E(() => { const t = document.getElementById('toasts'); window.__heard = []; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) window.__heard.push(n.textContent); }).observe(t, { childList: true }); return { role: t.getAttribute('role'), live: t.getAttribute('aria-live'), subs: document.getElementById('subs').getAttribute('aria-live') }; });
+  check(log0.role === 'log' && log0.live === 'polite', 'the notices are a polite live log before the first one arrives', JSON.stringify(log0));
+  const title = await E(() => { const g = window.__dustin, e = g.errands.list.find((x) => x.id === 'report'); g.errands.start(e); return e.title; });
+  check(await until((t) => window.__heard.filter((x) => x.startsWith('New errand: ' + t)).length === 1 && [...document.querySelectorAll('#toasts .toast')].some((d) => d.textContent.startsWith('New errand: ' + t)), title, 10000), 'a new errand\'s notice is read out from that log, once', JSON.stringify(await E(() => window.__heard)));
+  check(await E(() => !document.getElementById('toasts').contains(document.activeElement) && window.__dustin.mode === 'play' && document.getElementById('announce').textContent === ''), 'without taking the focus, and not read out again anywhere else');
+  check(log0.subs === 'polite', 'the subtitles are still a polite live region, as they were', log0.subs);
+  await page.context().close();
   return presentation(browser);
 }
 
@@ -5378,7 +5433,7 @@ async function withASecondAttempt(names) {
 const GROUPS = { first, house, ending, others, strays: straysAndRaulk };
 // Where a group can begin besides its first section: a function that carries on the group from a section that
 // sets up the day it wants itself, so --section can leave out everything before it.
-const PARTS = { first: [keyboardLook, comfort], house: [housePreReads], strays: [eraseSave], others: [presentation, theoryThread, theoryOffice, theoryOnStage] };
+const PARTS = { first: [keyboardLook, comfort], house: [housePreReads], strays: [eraseSave], others: [screenReaders, presentation, theoryThread, theoryOffice, theoryOnStage] };
 // --section="<name>": the sections are the section('...') calls in this file, in the order they are written, each
 // belonging to the group whose function (or part, above) it is written in. The run starts from the nearest place
 // at or before the named section where its group can begin, and stops after it.
