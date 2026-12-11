@@ -112,6 +112,22 @@ day, such as `housePreReads`). Any other section runs with the sections
 before it in its group, back to the nearest such start, and the run says so
 before it begins. It stops after the named section.
 
+What passes on a fast machine can fail on CI's slower runner, or leak state into
+the next section. When a check reloads, pauses or talks to people:
+
+- Reload with a new profile, never a plain reload of `file://`: its storage
+  can come back empty (`the pack is saved` shows the way round it).
+- On a side page, refuse the pointer lock: a lock granted and then lost
+  pauses the game.
+- Let game time pass (`gsleep`) before pressing P: within 300 ms of Start
+  the game ignores it.
+- Don't trust a value you set, like rage, to hold: it changes before the
+  game reacts.
+- Expect Dustin's patience to run out over several conversations; reset it
+  (`calm()`) before each one.
+- Clear the spot of props and NPCs first, as `talkTo` does.
+- Let the previous section's pending lines finish before the next starts.
+
 ## Opening the pull request
 
 1. Push the branch and open the pull request.
