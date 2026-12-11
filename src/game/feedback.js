@@ -54,7 +54,7 @@ export function facts(ctx = {}) {
     ['Stupidity meter', `${Math.round(G.rage || 0)}%${G.meltdown > 0 ? ', in meltdown' : ''}`],
     ['HR file', `${save.wanted || 0} of 5`],
     ['View', ctx.third ? 'third person' : 'first person'],
-    ['Settings', `voices ${yn(settings.tts)}, Expansion Pak ${yn(settings.hires)}, invert ${yn(settings.invertY)}, look speed ${settings.sens}`],
+    ['Settings', `voices ${settings.voices}, effects ${settings.effects}, Expansion Pak ${yn(settings.hires)}, invert ${yn(settings.invertY)}, look speed ${settings.sens}`],
     ['AI lines', ctx.llm || 'off'], // which way in, never the key
   ].map(([k, v]) => [k, clean(v)]);
 }

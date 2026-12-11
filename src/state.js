@@ -40,7 +40,8 @@ export const BUILD = {
 export const settings = read(SETTINGS_KEY, {
   volume: 0.7,
   music: 0.6,
-  tts: true,
+  effects: 1, // Effects (Settings): 1 is the mix as it always was, 0 is no sound effects or mumbling at all
+  voices: 'speech', // Voices (Settings): speech | mumble | silent. Settings from before it had tts: true or false
   sens: 1,
   invertY: false,
   hires: false,
@@ -51,6 +52,16 @@ export const settings = read(SETTINGS_KEY, {
   llmProxy: '',
   brain: false, // download and use the on-device NPC brain (src/game/brain.js), when the build has one
 });
+// Voices replaced the Robot voices box (tts): a stored choice of it carries over, and a stored Voices wins.
+export const VOICES = ['speech', 'mumble', 'silent'];
+{
+  let raw = {};
+  try { raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {}; } catch { /* the defaults, then */ }
+  if (!VOICES.includes(raw.voices)) settings.voices = raw.tts === false ? 'mumble' : 'speech';
+  delete settings.tts;
+  const fx = Number(settings.effects);
+  settings.effects = typeof settings.effects === 'number' && fx >= 0 && fx <= 1 ? fx : 1;
+}
 export function saveSettings() {
   return write(SETTINGS_KEY, settings);
 }

@@ -272,6 +272,13 @@ time of day, and what that person must not give away yet. The story's own scenes
   the rage blur steady instead of throbbing. Neither changes what happens in the game. Until
   you tick or untick one, it follows the system's reduced-motion setting; after that your
   choice is kept, through a new day too.
+- **Effects** and **Voices** in Settings. Effects is a slider for the sound effects alone
+  (bonks, props, cues and the mumbling) that leaves music and volume where they are: at the
+  top the mix is as it always was, at the bottom there are no effects at all. Voices is
+  **Speech** (browser text-to-speech, mumbling where there is none), **Mumble**, or
+  **Silent**: subtitles only, with conversations going on exactly as before. Switching to
+  Silent stops whoever is talking at once. Settings from before keep their choice: Robot
+  voices on is Speech, off is Mumble.
 - An **HR file**: a row of marks under the meter for what everybody else thinks of Dustin.
   Shoving people, throwing things at them, a meltdown, kicking the air handler, throwing
   somebody's lunch off the roof and taking somebody's dog all go on it; taking in a stray takes

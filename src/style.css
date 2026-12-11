@@ -266,6 +266,7 @@ body.touch #mini-touch { display: flex; }
 .panel label { display: block; margin: 9px 0; font-weight: 700; font-size: 14px; }
 .panel label.row { display: flex; align-items: center; gap: 8px; font-weight: 400; }
 .panel input[type=range] { width: 100%; accent-color: var(--red); }
+.panel select { padding: 4px 6px; border: 2px solid #000; border-radius: 6px; font: 14px var(--body-font); background: #fff; color: #1d1d26; }
 .panel input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--red); }
 .panel input[type=text], .panel input[type=password] { width: 100%; padding: 8px; border: 2px solid #000; border-radius: 6px; font: 14px monospace; background: #fff; -webkit-user-select: text; user-select: text; }
 .panel textarea { width: 100%; padding: 8px; border: 2px solid #000; border-radius: 6px; font: 15px var(--body-font); background: #fff; resize: vertical; -webkit-user-select: text; user-select: text; }

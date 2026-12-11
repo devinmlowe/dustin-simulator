@@ -126,8 +126,13 @@
     <h2>SETTINGS</h2>
     <label>Volume <input id="set-volume" type="range" min="0" max="1" step="0.05"></label>
     <label>Music <input id="set-music" type="range" min="0" max="1" step="0.05"></label>
+    <label>Effects <input id="set-effects" type="range" min="0" max="1" step="0.05"></label>
     <label>Look speed <input id="set-sens" type="range" min="0.3" max="2.5" step="0.1"></label>
-    <label class="row"><input id="set-tts" type="checkbox"> Robot voices (off = mumbling)</label>
+    <label class="row">Voices <select id="set-voices">
+      <option value="speech">Speech (robot voices)</option>
+      <option value="mumble">Mumble</option>
+      <option value="silent">Silent (subtitles only)</option>
+    </select></label>
     <label class="row"><input id="set-invert" type="checkbox"> Invert look up/down</label>
     <label class="row"><input id="set-hires" type="checkbox"> Expansion Pak (sharper picture)</label>
     <label class="row"><input id="set-reduce-flash" type="checkbox"> Reduce flashing (a calmer meltdown)</label>

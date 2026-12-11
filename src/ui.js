@@ -341,10 +341,11 @@ export const ui = {
       const el = document.getElementById(id);
       const load = () => {
         if (type === 'check') el.checked = !!settings[key];
+        else if (type === 'select') el.value = settings[key];
         else el.value = settings[key];
       };
       load();
-      el.addEventListener(type === 'text' ? 'change' : 'input', () => {
+      el.addEventListener(type === 'text' || type === 'select' ? 'change' : 'input', () => {
         settings[key] = type === 'check' ? el.checked : type === 'range' ? Number(el.value) : el.value.trim();
         saveSettings();
         onChange(key);
@@ -353,8 +354,9 @@ export const ui = {
     };
     bind('set-volume', 'volume');
     bind('set-music', 'music');
+    bind('set-effects', 'effects');
     bind('set-sens', 'sens');
-    bind('set-tts', 'tts', 'check');
+    bind('set-voices', 'voices', 'select');
     bind('set-invert', 'invertY', 'check');
     bind('set-hires', 'hires', 'check');
     bind('set-hr-untimed', 'hrUntimed', 'check');
