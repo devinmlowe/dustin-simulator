@@ -639,9 +639,10 @@ function exchange(dog, dustinLine, answer, rage, then) {
 }
 
 function typed(dog, text) {
+  // ponytail: bound once, while it is the open one; a dog's conversation has no busy flag to carry
+  const on = still();
   dog.remember(`Dustin said: "${text.slice(0, 120)}"`);
   dustinThen(text, () => {
-    const on = still();
     show('…', [], () => {}, null);
     llm.reply(dog, text).then((t) => {
       if (!on()) return;

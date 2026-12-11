@@ -831,6 +831,58 @@ async function first(browser) {
     await E(() => { const b = document.querySelector('#dialog .leave'); if (b) b.click(); });
   }
   check(await until(() => window.__dustin.mode === 'play', null, 5000), 'walking away closes the reply box');
+
+  section('a late reply');
+  // Played as a player would: he answers Kyle, and walks off (Esc) while he is still saying it. What would have come
+  // next is held (G.dlgHold) until another conversation is open, then let go: it is dropped, and that conversation,
+  // with somebody else and then with Kyle again, keeps its own line, choices and turn. Staying for it, it lands.
+  // Still the afternoon, as in the chat above: in the evening Kyle's own story would answer instead.
+  const kyleAnew = async () => {
+    await calm();
+    await E(() => { const n = window.__dustin.npcs.find((x) => x.id === 'kyle'); n.talkT = 0; n.lineAt = -99; }); // a line of his own to answer
+    if (!(await talkTo('kyle'))) return -1;
+    await until(() => (window.__dustin.ui._dlg || { options: [] }).options.length > 0, null, 5000);
+    return E(() => { const g = window.__dustin, l = g.npcs.find((x) => x.id === 'kyle').lastLine || {}, d = g.ui._dlg || { options: [] }; return l.r && l.r.length ? d.options.findIndex((o) => o.label === l.r[0][0]) : -1; });
+  };
+  const box = () => E(() => { const g = window.__dustin, d = g.ui._dlg || {}; return { mode: g.mode, who: d.who, text: d.text, opts: (d.options || []).map((o) => o.label), busy: g.hooks.dlgBusy() }; });
+  const kept = () => E(() => { const g = window.__dustin; return { score: g.save.score || 0, kyle: (g.npcs.find((x) => x.id === 'kyle').lastLine || {}).t }; });
+  for (const [bWho, said] of [['director', 'somebody else'], ['kyle', 'Kyle again']]) {
+    const reply = await kyleAnew();
+    check(reply >= 0, `a written reply to Kyle is on offer (before talking to ${said})`, JSON.stringify(await box()));
+    if (reply < 0) break;
+    await E(() => { window.__dustin.dlgHold = []; });
+    await page.keyboard.press('Digit' + (reply + 1));
+    const held = await until(() => window.__dustin.dlgHold.length > 0 && window.__dustin.mode === 'dialogue', null, 30000);
+    await page.keyboard.press('Escape');
+    const left = await until(() => window.__dustin.mode === 'play', null, 5000);
+    check(held && left, `Esc while Dustin is still answering Kyle walks away (then ${said})`, JSON.stringify(await box()));
+    await calm();
+    if (bWho === 'kyle') await E(() => { const n = window.__dustin.npcs.find((x) => x.id === 'kyle'); n.talkT = 0; n.lineAt = -99; });
+    const opened = await talkTo(bWho) && await until(() => (window.__dustin.ui._dlg || { options: [] }).options.length > 0, null, 5000);
+    const b0 = await box(), k0 = await kept(); // after the new conversation's own line, which is heard (and scores) as any line is
+    const ran = await E(() => { const g = window.__dustin, h = g.dlgHold || []; g.dlgHold = null; for (const f of h) f(); return h.length; });
+    const b1 = await box(), k1 = await kept();
+    check(opened && ran > 0 && b0.mode === 'dialogue' && !b0.busy && JSON.stringify(b1) === JSON.stringify(b0),
+      `what Kyle had coming is dropped: the conversation with ${said} keeps its own speaker, line and choices, and its turn`, JSON.stringify({ ran, b0, b1 }));
+    check(k1.score === k0.score && k1.kyle === k0.kyle, `and Kyle's answer, and anything it would have earned, never comes (with ${said} open)`, JSON.stringify({ k0, k1 }));
+    // its choices take a key straight away: walking away by number
+    const walk = b1.opts.findIndex((o) => /^Walk away/.test(o));
+    if (walk >= 0) await page.keyboard.press('Digit' + (walk + 1));
+    check(walk >= 0 && await until(() => window.__dustin.mode === 'play', null, 5000), `and its choices answer at once: walking away from ${said} by key`, JSON.stringify(b1.opts));
+  }
+  // staying for it, it goes as it always did
+  const pick2 = await kyleAnew();
+  const want = await E(() => { const l = window.__dustin.npcs.find((x) => x.id === 'kyle').lastLine || {}; return l.r && l.r[0] ? l.r[0][1] : null; });
+  await E(() => { window.__seenDlg = window.__dustin.ui._dlg; });
+  if (pick2 >= 0) await page.keyboard.press('Digit' + (pick2 + 1));
+  check(pick2 >= 0 && await until((w) => window.__dustin.npcs.find((x) => x.id === 'kyle').lastLine.t === w, want, 60000), 'staying for Kyle\'s answer, it comes as before', want);
+  await until(() => { const g = window.__dustin; return g.mode === 'play' || (g.ui._dlg && g.ui._dlg !== window.__seenDlg && g.ui._dlg.options.length >= 2 && !g.hooks.dlgBusy()); }, null, 60000);
+  if ((await mode()) === 'dialogue') {
+    const more = await E(() => window.__dustin.ui._dlg.options.map((o) => o.label));
+    check(more.length === 2 && /Walk away/.test(more[1]), 'and then he can ask for more, or go, as before', more.join(' | '));
+    await E(() => { const b = document.querySelector('#dialog .leave'); if (b) b.click(); });
+  }
+  check(await until(() => window.__dustin.mode === 'play', null, 5000), 'and walking away closes it');
   await E(() => { const g = window.__dustin; g.npcs.find((x) => x.id === 'kyle').pos.set(30, 0.1, -38); g.story.setAct(2); });
   // a thread that has something new to say takes the tracker when it says it: let it, before anything else wants the tracker
   await until(() => { const t = window.__dustin.threads; return t.steps().every((s) => t.last[s.id] === s.text); }, null, 20000);
