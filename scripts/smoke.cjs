@@ -393,11 +393,12 @@ async function straysAndRaulk(browser) {
     const before = await E(() => ({ score: window.__dustin.save.score }));
     // every line said from here on, for what the dogs answered
     // (the meter drifts down on its own in a quiet office, so a payout is the one sudden drop of 10 between two looks;
-    // and it is topped back up to 20 when it gets low, so the floor never eats the 10)
+    // and it is topped back up to 20 when it gets low, so the floor never eats the 10; the payout closes the conversation
+    // in the same call, so the last look is taken when the poll stops, not left to its next tick)
     await E(() => { window.__said = []; window.__drop = 0; window.__r = window.__dustin.rage; window.__poll = setInterval(() => { const g = window.__dustin, d = g.ui._dlg; if (d && d.text && window.__said[window.__said.length - 1] !== d.text) window.__said.push(d.text); window.__drop = Math.max(window.__drop, window.__r - g.rage); if (g.rage < 15) g.rage = 20; window.__r = g.rage; }, 20); });
     await page.keyboard.press('Digit' + pickN);
     await until(() => window.__dustin.mode === 'play', null, 90000);
-    return E((b) => { clearInterval(window.__poll); const g = window.__dustin; return { said: window.__said.join(' | '), score: g.save.score - b.score, drop: +window.__drop.toFixed(2), thanked: g.story.thanked('dogs'), ready: g.dogs.showReady() }; }, before);
+    return E((b) => { clearInterval(window.__poll); const g = window.__dustin; window.__drop = Math.max(window.__drop, window.__r - g.rage); return { said: window.__said.join(' | '), score: g.save.score - b.score, drop: +window.__drop.toFixed(2), thanked: g.story.thanked('dogs'), ready: g.dogs.showReady() }; }, before);
   };
   await askShow(2, 'is tonight the show?');
   // he named the pack to HR and has not owned up: the dogs say no, every time, and nothing is paid or promised
