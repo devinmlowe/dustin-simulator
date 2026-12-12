@@ -26,8 +26,9 @@ export const ui = {
     this.el['title-tip'].textContent = LOADING_TIPS[(Math.random() * LOADING_TIPS.length) | 0];
     document.querySelectorAll('.back').forEach((b) => b.addEventListener('click', () => this.show(this.backTo)));
     this.el.useBtn = $('#touch [data-act="interact"]');
-    // a subtitle that comes or goes while the reply box is open changes the room the box has (fitDialog)
-    if (typeof ResizeObserver === 'function') new ResizeObserver(() => this.fitDialog()).observe(this.el.subs);
+    // a subtitle that comes or goes while the reply box is open changes the room the box has (fitDialog): fitted
+    // straight after the change, before the browser draws anything, so the two never meet for a frame
+    new MutationObserver(() => this.fitDialog()).observe(this.el.subs, { childList: true });
     window.addEventListener('resize', () => this.fitDialog());
     // on a phone the open map covers the controls, so a tap anywhere folds it away
     this.mapTab = 'todo';
