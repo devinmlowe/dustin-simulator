@@ -164,6 +164,27 @@ It prints the comment and posts nothing. It needs `GH_TOKEN` and
 environment, the network supplies both: set `OPENROUTER_API_KEY=proxy-injected`
 and `NODE_USE_ENV_PROXY=1` for that command.
 
+## Fleet factory
+
+Dustin Simulator is the pilot for the shared pipeline. Until the pilot
+week is over, `docs/issue-*.md` stay here as the way back; the scheduled
+tasks read `.factory/guides/` once they are switched over.
+
+This project takes its agent pipeline from the factory, the git submodule
+`.factory/` (devinmlowe/cloud-factory), pinned to one commit. Before any
+pipeline task, run `git submodule update --init .factory` and read
+`.factory/FLEET.md`: it holds the rules every project shares and the read
+order (factory guide, then `.factory-local/` overlay, then this file).
+This file and the overlays may add restrictions, never relax the factory's.
+
+- Project settings for the pipeline: `factory.config.yml`.
+- Project-only rules and learnings: `.factory-local/`.
+- Never edit `.factory/` here. A factory change is a pull request to
+  cloud-factory; it reaches this project through a `chore: bump factory`
+  pull request.
+- Files under `.github/` that start with "Synced from cloud-factory" are
+  written by `node .factory/tools/sync.mjs`. Change them in the factory.
+
 ## Issues
 
 Three scheduled Claude Code tasks take an issue from opened to merged: deep
