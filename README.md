@@ -253,7 +253,7 @@ time of day, and what that person must not give away yet. The story's own scenes
   whoever last cost him patience today (never HR, never Lou; it can be a dog), and he does
   not pick. The first two of the day turn her round: the file drops to 3, and she walks to
   them and gives them the presentation instead. Naming Kyle, Marge or the dogs closes their
-  thank-you for the day. The one he named writes to him: reply, which is owning up, and the
+  thank-you for the day (the pack turns down a seat at the show while it stands). The one he named writes to him: reply, which is owning up, and the
   file goes up a mark and the thank-you opens again; leave it to its fuse and they tell
   everybody, nobody walks over to talk to him for the rest of the act, and the ending has a
   card about it. From the third complaint, HR sees a pattern: a mediation, the presentation

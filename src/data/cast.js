@@ -1347,6 +1347,8 @@ export const PACK = {
     dustin: 'Back row. Nobody barks at the tall lady.',
     hunter: 'Which tall lady. ... I will not bark at any of them.',
     toast: ['The pack is coming to the show.', 'They have been told about sitting.'],
+    // the first answer, while his HR complaint about them stands or has been told to everybody
+    refuse: ['chief', 'We heard about the paper. The one you sent to the clipboard lady, with our name on it. We do not sit for that.'],
   },
   finale: {
     say: 'BEAST. BEAST. BEAST.',

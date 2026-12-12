@@ -115,12 +115,12 @@ export const story = {
     delete f[flag];
     saveGame();
   },
+  /** He complained to HR about them, and has not owned up: no thank-you today (OUTBOX `hr`). */
+  complained: (who) => ['stands', 'told'].includes(S().flags['hrNamed:' + who]),
   /** Somebody noticed. */
   thank(who) {
     const t = S().thanks;
-    if (t[who]) return false;
-    // he complained to HR about them, and has not owned up: not today (OUTBOX `hr`)
-    if (['stands', 'told'].includes(S().flags['hrNamed:' + who])) return false;
+    if (t[who] || this.complained(who)) return false;
     t[who] = 1;
     saveGame();
     return true;

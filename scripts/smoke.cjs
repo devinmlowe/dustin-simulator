@@ -378,18 +378,45 @@ async function straysAndRaulk(browser) {
   check(await until(() => /dogs have a question/i.test(document.querySelector('#tracker').innerText), null, 20000), 'and the tracker says so', await tracker());
   await tp(-16.4, 0.2, -14.6, 0, -0.3);
   await until(() => window.__dustin.dogs.pack().filter((d) => d.pos.x > -20 && d.pos.x < -12 && d.pos.z > -22 && d.pos.z < -14).length >= 1, null, 120000);
-  for (const pickN of [2, 1]) {
-    await E(() => { window.__dustin.rage = 0; });
+  // talk to the nearest pack dog, wait for a fresh 'is tonight the show?', and give answer `pickN`; resolves once the
+  // conversation is over, with what the dogs said after it and what it paid. Rage starts at 20: above the floor and
+  // under strays's own clamp of 30, so a payout's -10 is all there.
+  const askShow = async (pickN, label) => {
+    await E(() => { window.__dustin.rage = 20; });
     const who = await E(() => { const g = window.__dustin, p = g.player.pos; return g.dogs.pack().slice().sort((a, b) => a.distTo(p) - b.distTo(p))[0].id; });
     await face(who, 1.7, true);
     await E(() => { window.__seen = window.__dustin.ui._dlg; });
     await page.keyboard.press('KeyE');
     const got = await until(() => { const d = window.__dustin.ui._dlg; return d && d !== window.__seen && d.options.length >= 3 && /come\. Back row/.test(d.options[0].label); }, null, 60000);
-    check(got, pickN === 2 ? 'is tonight the show?' : 'told no, they ask again', await E(() => window.__dustin.mode + ' ' + ((window.__dustin.ui._dlg || {}).text || '')));
-    if (!got) break;
+    check(got, label, await E(() => window.__dustin.mode + ' ' + ((window.__dustin.ui._dlg || {}).text || '')));
+    if (!got) return null;
+    const before = await E(() => ({ score: window.__dustin.save.score }));
+    // every line said from here on, for what the dogs answered
+    // (the meter drifts down on its own in a quiet office, so a payout is the one sudden drop of 10 between two looks;
+    // and it is topped back up to 20 when it gets low, so the floor never eats the 10; the payout closes the conversation
+    // in the same call, so the last look is taken when the poll stops, not left to its next tick)
+    await E(() => { window.__said = []; window.__drop = 0; window.__r = window.__dustin.rage; window.__poll = setInterval(() => { const g = window.__dustin, d = g.ui._dlg; if (d && d.text && window.__said[window.__said.length - 1] !== d.text) window.__said.push(d.text); window.__drop = Math.max(window.__drop, window.__r - g.rage); if (g.rage < 15) g.rage = 20; window.__r = g.rage; }, 20); });
     await page.keyboard.press('Digit' + pickN);
     await until(() => window.__dustin.mode === 'play', null, 90000);
+    return E((b) => { clearInterval(window.__poll); const g = window.__dustin; window.__drop = Math.max(window.__drop, window.__r - g.rage); return { said: window.__said.join(' | '), score: g.save.score - b.score, drop: +window.__drop.toFixed(2), thanked: g.story.thanked('dogs'), ready: g.dogs.showReady() }; }, before);
+  };
+  await askShow(2, 'is tonight the show?');
+  // he named the pack to HR and has not owned up: the dogs say no, every time, and nothing is paid or promised
+  await E(() => window.__dustin.story.set('hrNamed:dogs', 'stands'));
+  for (const n of [1, 2]) {
+    const r = await askShow(1, n === 1 ? 'told no, they ask again' : 'refused, they ask again');
+    check(r && /clipboard lady/.test(r.said) && !/Which tall lady/.test(r.said) && r.score === 0 && r.drop < 8 && !r.thanked && r.ready, `with a complaint standing, invited (${n}): the chief says why not, no points, no calm, and they are not coming`, JSON.stringify(r));
   }
+  await E(() => { const g = window.__dustin; g.story.set('hrNamed:dogs', 'told'); g.story.set('hrShun', g.story.act); });
+  const rTold = await askShow(1, 'told everybody, they still ask');
+  check(rTold && /clipboard lady/.test(rTold.said) && rTold.score === 0 && rTold.drop < 8 && !rTold.thanked && rTold.ready, 'with the complaint told to everybody, the same: refused, nothing paid', JSON.stringify(rTold));
+  const toldEnd = await E(() => window.__dustin.hooks.endingLines('good').join(' | '));
+  check(!/back row for two hours/.test(toldEnd), 'and the ending does not seat them', toldEnd);
+  // owned up instead (the state the reply to his thread leaves: that reply is checked in 'others'): the invitation goes through, once
+  await E(() => { const g = window.__dustin; g.story.clear('hrShun'); g.story.set('hrNamed:dogs', 'owned'); });
+  check(await E(() => !window.__dustin.story.complained('dogs') && window.__dustin.dogs.showReady()), 'owned up, nothing stands in the way');
+  const rOwn = await askShow(1, 'owned up, they ask once more');
+  check(rOwn && /Which tall lady/.test(rOwn.said) && !/clipboard lady/.test(rOwn.said) && rOwn.score === 300 && rOwn.drop >= 9.9 && rOwn.thanked && !rOwn.ready, 'and invited, they accept: 300 points and 10 off the meter', JSON.stringify(rOwn));
   check(await E(() => window.__dustin.story.thanked('dogs') && !window.__dustin.dogs.showReady()), 'invited, the pack is coming to the show');
   const dogEnd = await E(() => window.__dustin.hooks.endingLines('good').join(' | '));
   check(/back row for two hours/.test(dogEnd) && !/Four dogs live/.test(dogEnd), 'and the ending says where they sat', dogEnd);
