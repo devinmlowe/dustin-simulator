@@ -11,7 +11,7 @@ export const ui = {
   backTo: 'title',
 
   init() {
-    for (const id of ['hud', 'meter', 'meter-label', 'score', 'area', 'prompt', 'subs', 'toasts', 'tasks', 'held', 'touch', 'dialog', 'map', 'map-canvas', 'map-title', 'map-side', 'map-sub', 'map-foot', 'notes', 'notes-title', 'tracker', 'banner', 'splash-sub', 'mini', 'mini-canvas', 'mini-hint', 'wake', 'boot-msg', 'title-tip', 'llm-status', 'pause-quip', 'pause-ach', 'ending-text']) {
+    for (const id of ['hud', 'meter', 'meter-label', 'score', 'area', 'prompt', 'subs', 'toasts', 'tasks', 'held', 'touch', 'dialog', 'map', 'map-canvas', 'map-title', 'map-side', 'map-sub', 'map-foot', 'notes', 'notes-title', 'tracker', 'banner', 'splash-sub', 'mini', 'mini-canvas', 'mini-hint', 'wake', 'boot-msg', 'title-tip', 'llm-status', 'pause-quip', 'pause-ach', 'pause-recent', 'ending-text']) {
       this.el[id] = document.getElementById(id);
     }
     this.el.meterFill = $('#meter-bar i');
@@ -122,7 +122,14 @@ export const ui = {
     }
   },
 
+  /** Every toast this day on this page, newest first: what Recent on the pause screen lists. Not saved. */
+  history: [],
+  HISTORY_MAX: 30,
+
   toast(title, sub = '', kind = '', ms = 0) {
+    // kept before it is shown, so a toast pushed off the stack, or gone before anyone read it, can still be looked up
+    this.history.unshift({ title: String(title), sub: sub ? String(sub) : '', kind });
+    if (this.history.length > this.HISTORY_MAX) this.history.length = this.HISTORY_MAX;
     const d = document.createElement('div');
     d.className = 'toast ' + kind;
     d.textContent = title;
@@ -511,6 +518,37 @@ export const ui = {
     this.el['pause-ach'].innerHTML =
       `<b>ACHIEVEMENTS ${got}/${shown.length}</b>` +
       shown.map((a) => (save.achievements[a.id] ? `<span title="${a.sub}">${a.name}</span>` : '<span class="no">???</span>')).join('');
+  },
+
+  /** Recent, under the achievements: the toasts again, newest first, to read. Reading them changes nothing. */
+  renderRecent() {
+    const box = this.el['pause-recent'];
+    box.replaceChildren();
+    const h = document.createElement('b');
+    h.textContent = 'RECENT';
+    box.append(h);
+    if (!this.history.length) {
+      const p = document.createElement('p');
+      p.className = 'none';
+      p.textContent = 'Nothing yet.';
+      box.append(p);
+      return;
+    }
+    const ol = document.createElement('ol');
+    for (const t of this.history) {
+      const li = document.createElement('li');
+      li.className = t.kind || '';
+      const s = document.createElement('strong');
+      s.textContent = t.title;
+      li.append(s);
+      if (t.sub) {
+        const small = document.createElement('small');
+        small.textContent = t.sub;
+        li.append(small);
+      }
+      ol.append(li);
+    }
+    box.append(ol);
   },
 };
 
