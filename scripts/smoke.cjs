@@ -589,7 +589,155 @@ async function begin(page, { E, until, gsleep, calm, tp }) {
   await tp(1.4, 0.2, -28.6, Math.PI, 0);
 }
 
+// Text size (Settings): a page and a storage of its own, served over http so the size comes through a reload, and
+// closed before the first group's own page opens. A save and settings from before the slider existed go in first.
+async function textSize(browser) {
+  section('text size');
+  const OLD = { llmMode: 'off', volume: 0.5, music: 0.4, tts: true, sens: 1.2, invertY: false, hires: false }; // from before the slider
+  const SAVE = { score: 4321, endings: 1, stats: { smokeKept: 7 } };
+  const seed = (save) => (page) => page.addInitScript((s) => {
+    try { if (!localStorage.getItem('__saved')) { localStorage.setItem('dustinsim.save.v1', JSON.stringify(s)); localStorage.setItem('__saved', '1'); } } catch {}
+    Element.prototype.requestPointerLock = function () { return Promise.reject(new Error('no pointer here')); };
+  }, save);
+  const state = (page) => page.evaluate(() => {
+    const g = window.__dustin, raw = localStorage.getItem('dustinsim.settings.v1');
+    return { scale: getComputedStyle(document.body).getPropertyValue('--ui-scale').trim(), slider: document.getElementById('set-text-size').value, shown: document.getElementById('text-size-out').textContent, stored: raw ? JSON.parse(raw) : {}, score: g.save.score, endings: g.save.endings, kept: g.save.stats.smokeKept, tasks: Object.keys(g.save.tasks).length };
+  });
+  const titleReady = (page) => untilOn(page)(() => !!window.__dustin && !!window.__dustin.npcs && window.__dustin.mode === 'title' && !document.querySelector('#screen-title').hidden, null, 60000);
+  // the reply box and the subtitle over it, measured together while both are on screen; and whether its last reply can be got at
+  const talking = (page) => untilOn(page)(() => {
+    const sub = [...document.querySelectorAll('#subs .sub')].reverse().find((s) => s.offsetHeight > 0 && s.textContent.trim()), d = document.getElementById('dialog');
+    const opts = [...d.querySelectorAll('.dlg-opts button')];
+    if (!sub || d.hidden || !opts.length || opts.some((b) => !b.offsetHeight)) return false;
+    const s = sub.getBoundingClientRect(), r = d.getBoundingClientRect(), last = opts[opts.length - 1];
+    d.scrollTop = d.scrollHeight; // as far down as the box goes: a swipe, the wheel, or Tab onto it
+    const l = last.getBoundingClientRect(), at = document.elementFromPoint((l.left + l.right) / 2, (l.top + l.bottom) / 2);
+    window.__talk = { subTop: s.top, subBottom: s.bottom, dlgTop: r.top, dlgBottom: r.bottom, h: innerHeight, scrolls: d.scrollHeight > d.clientHeight + 1, lastIn: l.top >= r.top - 1 && l.bottom <= r.bottom + 1 && l.bottom <= innerHeight, lastHit: !!at && last.contains(at), lines: Math.round(s.height / parseFloat(getComputedStyle(sub).lineHeight)), font: getComputedStyle(d.querySelector('.dlg-opts button')).fontSize };
+    d.scrollTop = 0;
+    return true;
+  }, null, 60000).then((ok) => (ok ? page.evaluate(() => window.__talk) : null));
+  const talkOk = (t) => !!t && t.subTop >= 0 && t.subBottom <= t.dlgTop + 1 && t.dlgBottom <= t.h + 1 && t.lastIn && t.lastHit;
+  // a long line of his own, said aloud, while the box is open: two or more lines of subtitle at this size
+  const LONG = 'Did you know the fog machine and the haze machine are different machines? Different fluid, different smell, different guy you have to ask about it.';
+
+  // 1. a desktop window: 100% to start, 150% through the slider, and the same after a reload
+  let page = await open(browser, { origin: 'http://text-size.test/', route: seed(SAVE) }, OLD);
+  try {
+    const { E, until, gsleep, calm, talkTo } = kit(page);
+    let s = await state(page);
+    check(s.scale === '1' && s.slider === '100' && s.shown === '100%' && s.stored.textSize === undefined && s.score === 4321 && s.kept === 7 && s.stored.volume === 0.5, 'settings from before Text size load at 100%, with the save and the other settings as they were', JSON.stringify(s));
+    const base = await E(() => ({ toast: (window.__dustin.ui.toast('SIZE CHECK', 'small print'), getComputedStyle(document.querySelector('#toasts .toast:last-child')).fontSize), obj: getComputedStyle(document.querySelector('#tracker .obj')).fontSize, hr: getComputedStyle(document.querySelector('#wanted span')).fontSize, foot: getComputedStyle(document.getElementById('map-foot')).fontSize }));
+    check(base.toast === '13px' && base.obj === '12px' && base.hr === '9px' && base.foot === '11px', 'and at 100% the text is the size it always was', JSON.stringify(base));
+    await page.click('#btn-settings');
+    await page.fill('#set-text-size', '150');
+    s = await state(page);
+    check(s.scale === '1.5' && s.shown === '150%' && s.stored.textSize === 150 && s.stored.volume === 0.5 && s.stored.sens === 1.2 && s.score === 4321 && s.kept === 7, 'moving the slider to 150% applies it at once and stores it, and nothing else', JSON.stringify(s));
+    await page.click('#screen-settings .back');
+    await page.reload();
+    check(await titleReady(page) && await until(() => getComputedStyle(document.body).getPropertyValue('--ui-scale').trim() === '1.5', null, 10000), 'reloaded, the title comes up at 150% before Settings is opened', JSON.stringify(await state(page)));
+    await page.click('#btn-settings');
+    s = await state(page);
+    check(s.slider === '150' && s.shown === '150%' && s.score === 4321 && s.kept === 7 && s.stored.volume === 0.5, 'and Settings shows 150%, with the save and the volume kept', JSON.stringify(s));
+    await page.click('#screen-settings .back');
+
+    await page.click('#btn-start');
+    await until(() => window.__dustin.mode === 'play');
+    check(await until(() => /Today: 0\/10 jobs/i.test(document.querySelector('#tracker').innerText), null, 30000), 'play begins with the goal on screen');
+    await pace(E);
+    await gsleep(0.8);
+    await calm();
+    const obj = await until(() => { const o = document.querySelector('#tracker .obj'); return !!o && o.offsetHeight > 0 && !!o.textContent.trim(); }, null, 30000) && await E(() => getComputedStyle(document.querySelector('#tracker .obj')).fontSize);
+    check(obj === '18px', 'at 150% the to-do line under the meter is 18px (12px at 100%)', obj);
+
+    // the air handler on the roof, as in "the roof": its toast, measured the moment it is added
+    await E(() => {
+      window.__sized = null;
+      new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (!window.__sized && n.isConnected && /rattles|shudders/i.test(n.textContent)) window.__sized = { t: n.textContent, size: getComputedStyle(n).fontSize }; }).observe(document.querySelector('#toasts'), { childList: true });
+    });
+    await E(() => { const g = window.__dustin; g.player.teleport(16, 4.8, -2.2, 0); g.player.pitch = -0.25; });
+    await until(() => /air handler/i.test(document.querySelector('#prompt').textContent), null, 20000);
+    await page.keyboard.press('KeyE');
+    const toast = await until(() => !!window.__sized, null, 10000) && await E(() => window.__sized);
+    check(!!toast && toast.size === '19.5px', 'at 150% a toast is 19.5px (13px at 100%)', JSON.stringify(toast));
+
+    // a conversation with a subtitle over the reply box, at 150%, and then at 175% with a line long enough to wrap
+    await calm();
+    await E(() => (window.__dustin.actT = 1e6, window.__dustin.story.setAct(1)));
+    check(await talkTo('kyle'), 'at 150%, E opens the reply box');
+    let t = await talking(page);
+    check(talkOk(t) && t.font === '20.25px', 'at 150% the subtitle is above the reply box, and every reply can be reached', JSON.stringify(t));
+    await E(() => { const b = document.querySelector('#dialog .leave'); if (b) b.click(); });
+    check(await until(() => window.__dustin.mode === 'play', null, 10000), 'walking away closes the reply box');
+    await gsleep(0.5);
+    await page.keyboard.press('KeyP');
+    await until(() => window.__dustin.mode === 'paused', null, 10000);
+    await page.click('#btn-pause-settings');
+    await page.fill('#set-text-size', '175');
+    check((await state(page)).stored.textSize === 175, 'the slider goes to 175% from the pause screen');
+    await page.click('#screen-settings .back');
+    await page.click('#btn-resume');
+    await until(() => window.__dustin.mode === 'play', null, 10000);
+    await calm();
+    check(await talkTo('kyle'), 'at 175%, E opens the reply box');
+    await E((line) => window.__dustin.voice.subtitle('Kyle', line, '#ffd84a', 60), LONG);
+    t = await talking(page);
+    check(talkOk(t) && t.lines >= 2 && t.font === '23.625px', 'at 175%, desktop: a subtitle of two lines or more stays in view above the reply box, and the last reply can be reached', JSON.stringify(t));
+    // the keyboard's way down a box that scrolls: Tab from the first reply to the last brings it into view
+    const tabs = await E(() => { const ui = window.__dustin.ui, s = ui.dialogStops(), opts = [...document.querySelectorAll('#dialog .dlg-opts button')]; s[0].focus({ preventScroll: true }); document.getElementById('dialog').scrollTop = 0; return s.indexOf(opts[opts.length - 1]); });
+    for (let i = 0; i < tabs; i++) await page.keyboard.press('Tab');
+    const seen = await until(() => { const d = document.getElementById('dialog'), opts = d.querySelectorAll('.dlg-opts button'), last = opts[opts.length - 1], r = last.getBoundingClientRect(), b = d.getBoundingClientRect(); return document.activeElement === last && r.top >= b.top - 1 && r.bottom <= b.bottom + 1; }, null, 10000);
+    check(t.scrolls && seen, 'and Tab down to the last reply scrolls the box to it', `${tabs} presses`);
+  } finally { await page.context().close().catch(() => {}); }
+
+  // 2. a phone on its side, at 175% from the start: the touch rules grow too, and the reply box scrolls rather than cover the subtitle
+  page = await open(browser, { device: { ...devices['iPhone 13 landscape'] }, route: seed(SAVE) }, { ...OLD, textSize: 175 });
+  try {
+    const { E, until, gsleep, calm, talkTo } = kit(page);
+    await page.tap('#btn-start');
+    await until(() => window.__dustin.mode === 'play');
+    await gsleep(0.8);
+    await calm();
+    const sizes = await E((line) => { const g = window.__dustin; g.ui.toast('SIZE CHECK', 'small print'); g.voice.subtitle('Kyle', line, '#ffd84a', 60); return { sub: getComputedStyle(document.querySelector('#subs .sub:last-child')).fontSize, toast: getComputedStyle(document.querySelector('#toasts .toast:last-child')).fontSize, small: getComputedStyle(document.querySelector('#toasts .toast:last-child small')).fontSize }; }, LONG);
+    check(sizes.sub === '22.75px' && sizes.toast === '21px' && sizes.small === '19.25px', 'on a phone at 175%, subtitles and toasts grow from their own phone sizes (13px, 12px, 11px)', JSON.stringify(sizes));
+    check(await talkTo('kyle'), 'on a phone at 175%, a conversation opens');
+    await E((line) => window.__dustin.voice.subtitle('Kyle', line, '#ffd84a', 60), LONG);
+    const t = await talking(page);
+    check(talkOk(t) && t.lines >= 2, 'and a subtitle of two lines or more stays in view above the reply box, whose last reply can be scrolled to and pressed', JSON.stringify(t));
+    const s = await state(page);
+    check(s.stored.textSize === 175 && s.stored.volume === 0.5 && s.endings === 1 && s.kept === 7, 'the size, the other settings and the save are as they were', JSON.stringify(s));
+  } finally { await page.context().close().catch(() => {}); }
+
+  // 3. a size that is not one of the four falls back to 100%, and keeps everything else; New Game+ and ERASE SAVE keep the size
+  page = await open(browser, { route: seed(SAVE) }, { ...OLD, textSize: 'huge' });
+  try {
+    const s = await state(page);
+    check(s.scale === '1' && s.slider === '100' && s.shown === '100%' && s.stored.textSize === 'huge' && s.stored.volume === 0.5 && s.score === 4321, 'a stored size that makes no sense is drawn at 100%, and nothing is thrown away', JSON.stringify(s));
+  } finally { await page.context().close().catch(() => {}); }
+  page = await open(browser, { origin: 'http://text-size.test/', route: seed(SAVE) }, { ...OLD, textSize: 125 });
+  try {
+    const { E, until } = kit(page);
+    await page.click('#btn-start');
+    await until(() => window.__dustin.mode === 'play');
+    await E(() => window.__dustin.hooks.newGamePlus());
+    let s = await state(page);
+    check(s.scale === '1.25' && s.stored.textSize === 125 && s.stored.volume === 0.5 && s.endings === 2 && s.tasks === 0 && s.kept === 7, 'after New Game+, which starts the day again as it always has, the size is still 125%', JSON.stringify(s));
+    await page.keyboard.press('KeyP');
+    if (!(await until(() => window.__dustin.mode === 'paused', null, 5000))) { await E(() => { window.__t0 = window.__dustin.time + 0.5; }); await until(() => window.__dustin.time >= window.__t0); await page.keyboard.press('KeyP'); }
+    await until(() => window.__dustin.mode === 'paused', null, 10000);
+    await page.click('#btn-pause-settings');
+    const loaded = page.waitForEvent('load', { timeout: 60000 * SLOW });
+    await page.click('#btn-reset');
+    await page.click('#btn-reset');
+    await loaded;
+    await titleReady(page);
+    s = await state(page);
+    check(s.scale === '1.25' && s.slider === '125' && s.stored.volume === 0.5 && s.score === 0 && s.endings === 0, 'ERASE SAVE starts a new game with a fresh save, and the size still 125%', JSON.stringify(s));
+  } finally { await page.context().close().catch(() => {}); }
+}
+
 async function first(browser) {
+  // Text size runs on pages of its own, closed before this group's page opens
+  if (!skipping('text size')) await textSize(browser);
   // --section can start at a part of this group, each with a page of its own
   if (skipping('boot + title')) return skipping('keyboard look') ? comfort(browser) : keyboardLook(browser);
   const page = await open(browser);
@@ -5479,7 +5627,7 @@ async function withASecondAttempt(names) {
 const GROUPS = { first, house, ending, others, strays: straysAndRaulk };
 // Where a group can begin besides its first section: a function that carries on the group from a section that
 // sets up the day it wants itself, so --section can leave out everything before it.
-const PARTS = { first: [keyboardLook, comfort], house: [housePreReads], strays: [eraseSave], others: [screenReaders, presentation, theoryThread, theoryOffice, theoryOnStage] };
+const PARTS = { first: [textSize, keyboardLook, comfort], house: [housePreReads], strays: [eraseSave], others: [screenReaders, presentation, theoryThread, theoryOffice, theoryOnStage] };
 // --section="<name>": the sections are the section('...') calls in this file, in the order they are written, each
 // belonging to the group whose function (or part, above) it is written in. The run starts from the nearest place
 // at or before the named section where its group can begin, and stops after it.

@@ -66,6 +66,11 @@ export function onSystemMotion(fn) {
   if (osQuery) osQuery.addEventListener('change', fn);
 }
 
+// Text size (Settings): how much bigger the small in-play text is drawn, in percent. Stored only once the player moves
+// the slider; anything stored that is not one of these (or nothing at all) is 100%, and the rest of the settings stay.
+export const TEXT_SIZES = [100, 125, 150, 175];
+export const textSize = () => (TEXT_SIZES.includes(settings.textSize) ? settings.textSize : 100);
+
 export const save = read(SAVE_KEY, {
   score: 0,
   tasks: {},

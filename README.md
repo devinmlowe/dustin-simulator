@@ -272,6 +272,11 @@ time of day, and what that person must not give away yet. The story's own scenes
   the rage blur steady instead of throbbing. Neither changes what happens in the game. Until
   you tick or untick one, it follows the system's reduced-motion setting; after that your
   choice is kept, through a new day too.
+- **Text size** in Settings: 100, 125, 150 or 175%, applied as the slider moves. It enlarges
+  the small in-play text (subtitles, toasts, the errand under the meter, the reply box and
+  its replies, the HR FILE label and the line under the map) without changing the 3D view or
+  the menus. Larger text wraps rather than being cut off; a reply box too tall for the room
+  under the subtitle scrolls. The size is kept through a reload, a new day and ERASE SAVE.
 - An **HR file**: a row of marks under the meter for what everybody else thinks of Dustin.
   Shoving people, throwing things at them, a meltdown, kicking the air handler, throwing
   somebody's lunch off the roof and taking somebody's dog all go on it; taking in a stray takes

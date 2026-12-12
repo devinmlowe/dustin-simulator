@@ -1,4 +1,4 @@
-import { G, settings, saveSettings, save, BUILD, reduced, REDUCE } from './state.js';
+import { G, settings, saveSettings, save, BUILD, reduced, REDUCE, textSize } from './state.js';
 import { logoSvg } from './assets/logo.js';
 import { BRAND } from './assets/brand.js';
 import { LOADING_TIPS } from './data/cast.js';
@@ -26,6 +26,10 @@ export const ui = {
     this.el['title-tip'].textContent = LOADING_TIPS[(Math.random() * LOADING_TIPS.length) | 0];
     document.querySelectorAll('.back').forEach((b) => b.addEventListener('click', () => this.show(this.backTo)));
     this.el.useBtn = $('#touch [data-act="interact"]');
+    // a subtitle that comes or goes while the reply box is open changes the room the box has (fitDialog): fitted
+    // straight after the change, before the browser draws anything, so the two never meet for a frame
+    new MutationObserver(() => this.fitDialog()).observe(this.el.subs, { childList: true });
+    window.addEventListener('resize', () => this.fitDialog());
     // on a phone the open map covers the controls, so a tap anywhere folds it away
     this.mapTab = 'todo';
     this.el.map.addEventListener('pointerdown', (e) => {
@@ -286,6 +290,8 @@ export const ui = {
       input.blur();
       this._dlg.onType(v);
     };
+    d.scrollTop = 0;
+    this.fitDialog();
     // a conversation: the keyboard starts on the first reply, unless the player is typing one of their own
     const first = box.querySelector('button');
     if (G.mode === 'dialogue' && first && !(document.activeElement === input && !form.hidden)) first.focus({ preventScroll: true });
@@ -314,6 +320,9 @@ export const ui = {
         e.preventDefault();
         stops[wrap].focus({ preventScroll: true });
       }
+      // a box too tall for the screen scrolls (fitDialog): it brings the reply the keyboard is on into view, and nothing else moves
+      // (on the next frame: without a wrap the browser moves the focus itself, after this handler)
+      requestAnimationFrame(() => { const f = document.activeElement; if (f && d.contains(f)) this.reveal(f); });
       return true;
     }
     if (e.code === 'Space' || e.code === 'Enter') {
@@ -321,6 +330,13 @@ export const ui = {
       return !!f && f.tagName === 'BUTTON' && d.contains(f);
     }
     return false;
+  },
+
+  /** Scroll the reply box (and only it) so that el, inside it, is in view. */
+  reveal(el) {
+    const d = this.el.dialog, r = el.getBoundingClientRect(), b = d.getBoundingClientRect();
+    if (r.top < b.top) d.scrollTop -= b.top - r.top + 4;
+    else if (r.bottom > b.bottom) d.scrollTop += r.bottom - b.bottom + 4;
   },
 
   /** The small line beside the name, changed while the box is open (a countdown). */
@@ -332,6 +348,28 @@ export const ui = {
   dialogPick(i) {
     const o = this._dlg;
     if (o && o.options && o.options[i] && !o.locked) o.onPick(i);
+  },
+
+  // --------------------------------------------------------- text size ---
+
+  /** Text size (Settings): --ui-scale on the body, which the in-play text rules multiply their own sizes by (src/style.css). */
+  applyTextSize() {
+    const pct = textSize(), b = document.body;
+    b.style.setProperty('--ui-scale', String(pct / 100));
+    b.classList.toggle('big-text', pct > 100);
+    const out = document.getElementById('text-size-out'), size = document.getElementById('set-text-size');
+    if (out) out.textContent = pct + '%';
+    if (size) size.setAttribute('aria-valuetext', pct + '%');
+    this.fitDialog();
+  },
+
+  /** The reply box stops short of the subtitle over it: taller than the room left, it scrolls instead (#dialog). */
+  fitDialog() {
+    const d = this.el.dialog, s = this.el.subs;
+    if (!d || d.hidden) return;
+    d.style.maxHeight = '';
+    const room = d.getBoundingClientRect().bottom - s.getBoundingClientRect().bottom - 6;
+    if (d.offsetHeight > room) d.style.maxHeight = Math.max(80, Math.floor(room)) + 'px';
   },
 
   // ---------------------------------------------------------- settings ---
@@ -358,6 +396,16 @@ export const ui = {
     bind('set-invert', 'invertY', 'check');
     bind('set-hires', 'hires', 'check');
     bind('set-hr-untimed', 'hrUntimed', 'check');
+    // Text size: the slider shows the size in effect and applies it as it moves. Only moving it stores a size.
+    const size = document.getElementById('set-text-size');
+    size.value = String(textSize());
+    this.applyTextSize();
+    size.addEventListener('input', () => {
+      settings.textSize = Number(size.value);
+      saveSettings();
+      this.applyTextSize();
+      onChange('textSize');
+    });
     // Reduce flashing and Reduce motion show what is in effect. Unticked or ticked, the box is then the player's
     // choice and is stored; until then it follows the system (src/state.js reduced()).
     const comfort = [['set-reduce-flash', 'flash'], ['set-reduce-motion', 'motion']].map(([id, k]) => [document.getElementById(id), k]);
