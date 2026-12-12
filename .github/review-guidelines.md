@@ -18,6 +18,18 @@ A merge to `main` is a release.
 - `proxy/` is a Cloudflare Worker that relays in-game chat to OpenRouter and
   holds that key. It is deployed by hand, not by a merge.
 
+## Blockers
+
+The agent reviewer's script is shared with other projects, so these, which
+it used to say for this game alone, are stated here:
+
+- Merging it would break the game for players: it no longer boots, a
+  section can no longer be finished, or a control stops working.
+- It would lose or corrupt a player's save.
+- It would break the build or the smoke run.
+
+A merge to `main` is a release to the public site.
+
 ## What to hold a change to
 
 - The game must still boot and play with the AI switched off and with no

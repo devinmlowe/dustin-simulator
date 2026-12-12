@@ -1,21 +1,28 @@
 {
   "name": "main",
   "target": "branch",
-  "source_type": "Repository",
-  "source": "devinmlowe/dustin-simulator",
   "enforcement": "active",
   "conditions": {
     "ref_name": {
       "exclude": [],
-      "include": ["~DEFAULT_BRANCH"]
+      "include": [
+        "~DEFAULT_BRANCH"
+      ]
     }
   },
   "rules": [
-    { "type": "deletion" },
-    { "type": "non_fast_forward" },
+    {
+      "type": "deletion"
+    },
+    {
+      "type": "non_fast_forward"
+    },
     {
       "type": "pull_request",
       "parameters": {
+        "allowed_merge_methods": [
+          "squash"
+        ],
         "required_approving_review_count": 0,
         "dismiss_stale_reviews_on_push": false,
         "require_code_owner_review": false,
@@ -29,19 +36,48 @@
         "strict_required_status_checks_policy": false,
         "do_not_enforce_on_create": false,
         "required_status_checks": [
-          { "context": "test", "integration_id": 15368 },
-          { "context": "agent-review", "integration_id": 15368 },
-          { "context": "pr-title", "integration_id": 15368 },
-          { "context": "smoke (first)", "integration_id": 15368 },
-          { "context": "smoke (house)", "integration_id": 15368 },
-          { "context": "smoke (ending)", "integration_id": 15368 },
-          { "context": "smoke (others)", "integration_id": 15368 },
-          { "context": "smoke (strays)", "integration_id": 15368 }
+          {
+            "context": "test",
+            "integration_id": 15368
+          },
+          {
+            "context": "agent-review",
+            "integration_id": 15368
+          },
+          {
+            "context": "pr-title",
+            "integration_id": 15368
+          },
+          {
+            "context": "smoke (first)",
+            "integration_id": 15368
+          },
+          {
+            "context": "smoke (house)",
+            "integration_id": 15368
+          },
+          {
+            "context": "smoke (ending)",
+            "integration_id": 15368
+          },
+          {
+            "context": "smoke (others)",
+            "integration_id": 15368
+          },
+          {
+            "context": "smoke (strays)",
+            "integration_id": 15368
+          }
         ]
       }
     }
   ],
   "bypass_actors": [
-    { "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always" }
-  ]
+    {
+      "actor_id": 5,
+      "actor_type": "RepositoryRole",
+      "bypass_mode": "always"
+    }
+  ],
+  "_note": "Synced from cloud-factory by tools/sync.mjs. Import it in Settings, Rules, Rulesets; required checks come from checks in factory.config.yml."
 }

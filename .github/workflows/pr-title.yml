@@ -1,8 +1,9 @@
+# Synced from cloud-factory (ci/workflows/pr-title.yml) by tools/sync.mjs. Edit it in the factory, not here.
 name: PR title
 
 # Pull requests squash-merge, and the pull request's title becomes the commit
-# on main that the release job in ci.yml reads. So the title must be a
-# Conventional Commit:
+# on main (and, in a project that releases, what git-cliff reads). So the
+# title must be a Conventional Commit:
 #
 #   type(optional scope)!: description
 #
@@ -39,6 +40,6 @@ jobs:
           if printf '%s' "$TITLE" | grep -Eq "$pattern"; then
             echo "OK: $TITLE"
           else
-            echo "::error title=PR title is not a Conventional Commit::\"$TITLE\" should look like \"fix: dogs stop clipping through walls\" or \"feat(map)!: ...\". Allowed types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert."
+            echo "::error title=PR title is not a Conventional Commit::\"$TITLE\" should look like \"fix: the export button works on Safari\" or \"feat(api)!: ...\". Allowed types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert."
             exit 1
           fi

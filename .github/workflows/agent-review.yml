@@ -1,7 +1,10 @@
+# Synced from cloud-factory (ci/workflows/agent-review.yml) by tools/sync.mjs. Edit it in the factory, not here.
 name: Agent review
 
 # `agent-review` is a required check on main. A model reads the pull request's
-# diff and the job passes or fails on what it finds.
+# diff and the job passes or fails on what it finds. The script is shared by
+# every project through cloud-factory; the project's own part is
+# .github/review-guidelines.md and the review section of .github/factory.json.
 #
 # pull_request_target, so this file, the script and the guidelines all come
 # from main: a pull request cannot rewrite its own reviewer. In exchange the

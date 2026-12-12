@@ -1,0 +1,64 @@
+{
+  "_note": "Synced from cloud-factory by tools/sync.mjs from factory.config.yml. Edit the config, then run the sync.",
+  "project": {
+    "repo": "devinmlowe/dustin-simulator",
+    "name": "Dustin Simulator",
+    "blurb": "a small open-source first-person browser game (Three.js, one HTML file, played on desktop and phones)",
+    "owner": "devinmlowe"
+  },
+  "review": {
+    "owner_paths": [],
+    "protected_sections": [
+      {
+        "glob": ".factory-local/*.md",
+        "heading": "Never"
+      }
+    ]
+  },
+  "triage": {
+    "areas": [
+      {
+        "name": "gameplay",
+        "about": "rules, tasks, people, dogs, minigames"
+      },
+      {
+        "name": "graphics",
+        "about": "how it looks, the map view"
+      },
+      {
+        "name": "audio",
+        "about": "sound, voices"
+      },
+      {
+        "name": "controls",
+        "about": "keyboard, mouse, movement"
+      },
+      {
+        "name": "mobile",
+        "about": "phones, tablets, touch"
+      },
+      {
+        "name": "ai-chat",
+        "about": "the optional AI replies from characters"
+      },
+      {
+        "name": "performance",
+        "about": "speed, loading, crashes from load"
+      },
+      {
+        "name": "accessibility",
+        "label": "accessibility"
+      }
+    ],
+    "markers": [
+      {
+        "label": "from-game",
+        "marker": "<!-- from-game -->",
+        "description": "Sent from the feedback form in the game"
+      }
+    ]
+  },
+  "ci": {
+    "docs_paths": "^docs/|\\.md$"
+  }
+}

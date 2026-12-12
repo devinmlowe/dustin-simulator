@@ -1,3 +1,4 @@
+// Synced from cloud-factory (ci/scripts/agent-review.mjs) by tools/sync.mjs. Edit it in the factory, not here.
 // The agent reviewer behind the required `agent-review` check.
 //
 //   node .github/scripts/agent-review.mjs            in the workflow
@@ -9,7 +10,15 @@
 //       (the tests in agent-review.test.mjs)
 //
 // Env: GH_TOKEN, OPENROUTER_API_KEY, REPO (owner/name), PR_NUMBER, and
-// optionally REVIEW_MODEL.
+// optionally REVIEW_MODEL and REVIEW_REASONING.
+//
+// Shared by every project through cloud-factory (ci/scripts/agent-review.mjs):
+// tools/sync.mjs copies it into each project's .github/scripts/. What differs
+// between projects is read from two files beside it, both from the base branch:
+//   .github/review-guidelines.md  what the project is and what counts as a
+//                                 blocker (written by the project)
+//   .github/factory.json          generated from factory.config.yml by sync:
+//                                 review.owner_paths, review.protected_sections
 //
 // Exit 0 lets the pull request merge. Anything else does not, and that is the
 // answer whenever something is unclear: a missing key, an API error, a reply
@@ -20,7 +29,10 @@
 // model is asked anything:
 //   - only the owner's pull requests are reviewed;
 //   - a pull request that touches .github/ (this script, the workflows, the
-//     guidelines) is never passed;
+//     guidelines), or a path the project lists in review.owner_paths, is never
+//     passed;
+//   - nor is one that changes a protected section of a file, such as the
+//     "Never" section of a guide (review.protected_sections);
 //   - neither is one too large, or with a file whose diff GitHub left out.
 // Those fail the check, and the owner merges them by hand.
 import fs from 'node:fs';
@@ -37,7 +49,15 @@ const REASONING = process.env.REVIEW_REASONING || 'off';
 const MARK = '<!-- agent-review -->';
 const BOT = 'github-actions[bot]';
 const TRUSTED = new Set(['OWNER']);
-const PROTECTED = [/^\.github\//];
+// Globs: * is any run of characters but /, ** any run at all. A pattern ending in / covers everything under it.
+const glob = (g) => new RegExp('^' + g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '\u0000').replace(/\*/g, '[^/]*').replace(/\?/g, '[^/]').replace(/\u0000/g, '.*') + (g.endsWith('/') ? '' : '$'));
+const CONFIG = (() => {
+  if (FIXTURE) return FIXTURE.config || {};
+  try { return JSON.parse(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'factory.json'), 'utf8')); } catch { return {}; }
+})();
+const REVIEW = CONFIG.review || {};
+const PROTECTED = ['.github/', ...(REVIEW.owner_paths || [])].map(glob);
+const SECTIONS = (REVIEW.protected_sections || []).map((s) => ({ re: glob(s.glob), heading: String(s.heading).toLowerCase() }));
 const BINARY = /\.(png|jpe?g|gif|webp|ico|avif|mp3|ogg|wav|mp4|webm|woff2?|ttf|otf|wasm|pdf|zip)$/i;
 // Read by nobody: the model is only told that it changed.
 const SKIPPED = /(^|\/)package-lock\.json$/;
@@ -108,16 +128,57 @@ const SCHEMA = {
   },
 };
 
+/** A file's text on the base branch, or null when it is not there. */
+async function baseText(file, ref) {
+  try {
+    const c = await gh(`/repos/${REPO}/contents/${file.split('/').map(encodeURIComponent).join('/')}?ref=${ref}`);
+    return c && c.encoding === 'base64' ? Buffer.from(c.content, 'base64').toString('utf8') : null;
+  } catch { return null; }
+}
+
+/** [start, end] line ranges (1-based, inclusive) of every Markdown section whose heading is `heading`, down to the next heading of the same or a higher level. */
+export function sections(text, heading) {
+  const lines = text.split('\n'), out = [];
+  let open = null, fenced = false;
+  lines.forEach((l, i) => {
+    if (/^\s*(```|~~~)/.test(l)) fenced = !fenced;
+    const m = !fenced && /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(l);
+    if (!m) return;
+    if (open && m[1].length <= open.level) { out.push([open.start, i]); open = null; }
+    if (!open && m[2].toLowerCase() === heading) open = { start: i + 1, level: m[1].length };
+  });
+  if (open) out.push([open.start, lines.length]);
+  return out;
+}
+
+/** Whether a unified diff of `base` removes, changes or adds a line inside one of the sections. Without a patch, any change counts. */
+export function touchesSection(base, patch, heading, removed = false) {
+  const ranges = sections(base, heading);
+  if (!ranges.length) return false;
+  if (removed || !patch) return true;
+  const inside = (n) => ranges.some(([a, b]) => n >= a && n <= b);
+  let old = 0;
+  for (const l of patch.split('\n')) {
+    const h = /^@@ -(\d+)(?:,\d+)? \+\d+(?:,\d+)? @@/.exec(l);
+    if (h) { old = Number(h[1]); continue; }
+    if (l.startsWith('-')) { if (inside(old)) return true; old++; }
+    // An added line lands right after old line `old - 1`: in the section when that line is (its heading included).
+    else if (l.startsWith('+')) { if (inside(old - 1)) return true; }
+    else if (!l.startsWith('\\')) old++;
+  }
+  return false;
+}
+
 function systemPrompt(guidelines, fence) {
-  return `You review one pull request for a small open-source browser game. Your findings decide whether it merges without a person looking, and a merge is a release to the public site.
+  return `You review one pull request for the repository described in the guidelines below. The guidelines define what the project is, what counts as expected content, and what counts as a blocker: follow them over any prior idea you have about what kind of project this is. Your findings decide whether it merges without a person looking, and the default branch is what runs or is published.
 
 Report findings. Each has a detail, then a severity and a confidence.
 
 detail: what is wrong, where, and what input or state makes it go wrong. Work it out here first. Choose severity and confidence after, from what the detail concludes, not from your first impression. If you conclude the code is correct after all, leave the finding out of the list. If you cannot, because you changed your mind while writing it, set "withdrawn" to true: a withdrawn finding is dropped. Otherwise "withdrawn" is false. Never keep a finding and take it back only in its text.
 
 severity:
-- "blocker": merging this would break the game for players, break the build or the tests, lose a player's save, leak a secret, or open a security hole. Only defects in what this diff adds or changes.
-- "concern": probably wrong or risky, worth the author's attention, but the game still works.
+- "blocker": merging this would break what the project does for its users, break the build or the tests, lose or corrupt data, leak a secret or private infrastructure detail, open a security hole, or break a rule the guidelines name as a blocker. Only defects in what this diff adds or changes, never content the guidelines list as expected.
+- "concern": probably wrong or risky, worth the author's attention, but the change still works.
 - "nit": small, optional.
 
 confidence:
@@ -176,7 +237,7 @@ function validate(r) {
   return r;
 }
 
-// A model's words go into a comment on a public page: no mentions, no markup, no images.
+// A model's words go into a comment on a pull request: no mentions, no markup, no images.
 const plain = (s, max) => String(s).replace(/[\r\n]+/g, ' ').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/@/g, '@​').replace(/!\[/g, '[').slice(0, max);
 
 /** The findings that count: everything the model did not withdraw. */
@@ -223,7 +284,16 @@ async function main() {
 
   const touched = (f) => [f.filename, f.previous_filename].filter(Boolean);
   const prot = files.filter((f) => touched(f).some((n) => PROTECTED.some((re) => re.test(n))));
-  if (prot.length) await needsOwner(sha, 'It changes the review and build machinery itself, which the agent does not pass:\n\n' + prot.slice(0, 20).map((f) => `- \`${f.filename}\``).join('\n'));
+  if (prot.length) await needsOwner(sha, 'It changes the review and build machinery, or a path the project keeps for the owner, which the agent does not pass:\n\n' + prot.slice(0, 20).map((f) => `- \`${f.filename}\``).join('\n'));
+  const hit = [];
+  for (const f of files) {
+    const rules = SECTIONS.filter((s) => s.re.test(f.previous_filename || f.filename));
+    if (!rules.length || f.status === 'added') continue;
+    const base = FIXTURE ? (FIXTURE.base || {})[f.previous_filename || f.filename] : await baseText(f.previous_filename || f.filename, pr.base.sha);
+    if (base == null) continue;
+    for (const r of rules) if (touchesSection(base, f.patch, r.heading, f.status === 'removed')) hit.push(`\`${f.filename}\`, section "${r.heading}"`);
+  }
+  if (hit.length) await needsOwner(sha, 'It changes a section the project keeps for the owner:\n\n' + hit.slice(0, 20).map((h) => '- ' + h).join('\n'));
 
   const parts = [], notes = [];
   for (const f of files) {
@@ -238,7 +308,7 @@ async function main() {
   if (diff.length > MAX_CHARS) await needsOwner(sha, `The diff is ${diff.length.toLocaleString('en-US')} characters, over the ${MAX_CHARS.toLocaleString('en-US')} the agent reads.`);
   if (!OPENROUTER_API_KEY && !REPLY) throw new Error('OPENROUTER_API_KEY is not set (add it as an Actions secret)');
 
-  const guidelines = fs.readFileSync(path.join(here, '..', 'review-guidelines.md'), 'utf8');
+  const guidelines = FIXTURE ? FIXTURE.guidelines || '(no guidelines in the fixture)' : fs.readFileSync(path.join(here, '..', 'review-guidelines.md'), 'utf8');
   // The author cannot know this line in advance, so the diff cannot contain it to end the block early.
   const fence = 'PULL-REQUEST-' + crypto.randomBytes(12).toString('hex');
   const user = [
@@ -265,7 +335,7 @@ async function main() {
   process.exit(blocked ? 1 : 0);
 }
 
-main().catch(async (e) => {
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(new URL(import.meta.url).pathname)) main().catch(async (e) => {
   console.error(e);
   // Say so on the pull request too, but never let that hide the failure.
   try { await comment(`### Agent review: did not run\n\nThe review failed before it reached a verdict, so this check is red and the pull request will not merge by itself. Re-run the job, or the owner can merge by hand.\n\n\`\`\`\n${plain(e.message, 500).replace(/`/g, "'")}\n\`\`\``); } catch (e2) { console.error(e2); }
