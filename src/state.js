@@ -33,7 +33,7 @@ export const BUILD = {
   brainUrl: (env.VITE_NPC_BRAIN_URL || '').replace(/\/+$/, ''),
   // Cloudflare Web Analytics (src/analytics.js). The site token is public: it ends up in the page
   // either way. Empty means no analytics. The hosts are the only ones whose visits are counted.
-  analyticsToken: env.VITE_CF_ANALYTICS_TOKEN || '8af8a3f785b94d2ba424e5eedccb520f',
+  analyticsToken: env.VITE_CF_ANALYTICS_TOKEN || 'd394c29ee2674d47a73d2a0f8cdb3566',
   analyticsHosts: (env.VITE_ANALYTICS_HOSTS || 'devinmlowe.github.io').split(',').map((h) => h.trim()).filter(Boolean),
 };
 

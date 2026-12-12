@@ -857,6 +857,58 @@ async function first(browser) {
     await E(() => { const b = document.querySelector('#dialog .leave'); if (b) b.click(); });
   }
   check(await until(() => window.__dustin.mode === 'play', null, 5000), 'walking away closes the reply box');
+
+  section('a late reply');
+  // Played as a player would: he answers Kyle, and walks off (Esc) while he is still saying it. What would have come
+  // next is held (G.dlgHold) until another conversation is open, then let go: it is dropped, and that conversation,
+  // with somebody else and then with Kyle again, keeps its own line, choices and turn. Staying for it, it lands.
+  // Still the afternoon, as in the chat above: in the evening Kyle's own story would answer instead.
+  const kyleAnew = async () => {
+    await calm();
+    await E(() => { const n = window.__dustin.npcs.find((x) => x.id === 'kyle'); n.talkT = 0; n.lineAt = -99; }); // a line of his own to answer
+    if (!(await talkTo('kyle'))) return -1;
+    await until(() => (window.__dustin.ui._dlg || { options: [] }).options.length > 0, null, 5000);
+    return E(() => { const g = window.__dustin, l = g.npcs.find((x) => x.id === 'kyle').lastLine || {}, d = g.ui._dlg || { options: [] }; return l.r && l.r.length ? d.options.findIndex((o) => o.label === l.r[0][0]) : -1; });
+  };
+  const box = () => E(() => { const g = window.__dustin, d = g.ui._dlg || {}; return { mode: g.mode, who: d.who, text: d.text, opts: (d.options || []).map((o) => o.label), busy: g.hooks.dlgBusy() }; });
+  const kept = () => E(() => { const g = window.__dustin; return { score: g.save.score || 0, kyle: (g.npcs.find((x) => x.id === 'kyle').lastLine || {}).t }; });
+  for (const [bWho, said] of [['director', 'somebody else'], ['kyle', 'Kyle again']]) {
+    const reply = await kyleAnew();
+    check(reply >= 0, `a written reply to Kyle is on offer (before talking to ${said})`, JSON.stringify(await box()));
+    if (reply < 0) break;
+    await E(() => { window.__dustin.dlgHold = []; });
+    await page.keyboard.press('Digit' + (reply + 1));
+    const held = await until(() => window.__dustin.dlgHold.length > 0 && window.__dustin.mode === 'dialogue', null, 30000);
+    await page.keyboard.press('Escape');
+    const left = await until(() => window.__dustin.mode === 'play', null, 5000);
+    check(held && left, `Esc while Dustin is still answering Kyle walks away (then ${said})`, JSON.stringify(await box()));
+    await calm();
+    if (bWho === 'kyle') await E(() => { const n = window.__dustin.npcs.find((x) => x.id === 'kyle'); n.talkT = 0; n.lineAt = -99; });
+    const opened = await talkTo(bWho) && await until(() => (window.__dustin.ui._dlg || { options: [] }).options.length > 0, null, 5000);
+    const b0 = await box(), k0 = await kept(); // after the new conversation's own line, which is heard (and scores) as any line is
+    const ran = await E(() => { const g = window.__dustin, h = g.dlgHold || []; g.dlgHold = null; for (const f of h) f(); return h.length; });
+    const b1 = await box(), k1 = await kept();
+    check(opened && ran > 0 && b0.mode === 'dialogue' && !b0.busy && JSON.stringify(b1) === JSON.stringify(b0),
+      `what Kyle had coming is dropped: the conversation with ${said} keeps its own speaker, line and choices, and its turn`, JSON.stringify({ ran, b0, b1 }));
+    check(k1.score === k0.score && k1.kyle === k0.kyle, `and Kyle's answer, and anything it would have earned, never comes (with ${said} open)`, JSON.stringify({ k0, k1 }));
+    // its choices take a key straight away: walking away by number
+    const walk = b1.opts.findIndex((o) => /^Walk away/.test(o));
+    if (walk >= 0) await page.keyboard.press('Digit' + (walk + 1));
+    check(walk >= 0 && await until(() => window.__dustin.mode === 'play', null, 5000), `and its choices answer at once: walking away from ${said} by key`, JSON.stringify(b1.opts));
+  }
+  // staying for it, it goes as it always did
+  const pick2 = await kyleAnew();
+  const want = await E(() => { const l = window.__dustin.npcs.find((x) => x.id === 'kyle').lastLine || {}; return l.r && l.r[0] ? l.r[0][1] : null; });
+  await E(() => { window.__seenDlg = window.__dustin.ui._dlg; });
+  if (pick2 >= 0) await page.keyboard.press('Digit' + (pick2 + 1));
+  check(pick2 >= 0 && await until((w) => window.__dustin.npcs.find((x) => x.id === 'kyle').lastLine.t === w, want, 60000), 'staying for Kyle\'s answer, it comes as before', want);
+  await until(() => { const g = window.__dustin; return g.mode === 'play' || (g.ui._dlg && g.ui._dlg !== window.__seenDlg && g.ui._dlg.options.length >= 2 && !g.hooks.dlgBusy()); }, null, 60000);
+  if ((await mode()) === 'dialogue') {
+    const more = await E(() => window.__dustin.ui._dlg.options.map((o) => o.label));
+    check(more.length === 2 && /Walk away/.test(more[1]), 'and then he can ask for more, or go, as before', more.join(' | '));
+    await E(() => { const b = document.querySelector('#dialog .leave'); if (b) b.click(); });
+  }
+  check(await until(() => window.__dustin.mode === 'play', null, 5000), 'and walking away closes it');
   await E(() => { const g = window.__dustin; g.npcs.find((x) => x.id === 'kyle').pos.set(30, 0.1, -38); g.story.setAct(2); });
   // a thread that has something new to say takes the tracker when it says it: let it, before anything else wants the tracker
   await until(() => { const t = window.__dustin.threads; return t.steps().every((s) => t.last[s.id] === s.text); }, null, 20000);
@@ -1495,13 +1547,14 @@ async function saveRefused(browser) {
     });
     const warnings = () => E(() => window.__said.filter((x) => /^(toast|announce): Not saved/i.test(x)));
     await E(() => { window.__r0 = window.__refused; window.__dustin.hooks.job('wrench'); });
-    check(await until(() => !!window.__dustin.save.tasks.wrench && window.__refused > window.__r0 && window.__said.some((x) => /^announce: Not saved/.test(x)), null, 10000), 'when the browser refuses a save, the job still counts and the player is told, aloud as well', JSON.stringify(await E(() => window.__said)));
+    // aloud: the notice lands in #toasts, a polite live log, and only there (no second announcer reads it again)
+    check(await until(() => { const t = document.getElementById('toasts'); return !!window.__dustin.save.tasks.wrench && window.__refused > window.__r0 && window.__said.some((x) => /^toast: NOT SAVED/.test(x)) && t.getAttribute('role') === 'log' && t.getAttribute('aria-live') === 'polite'; }, null, 10000), 'when the browser refuses a save, the job still counts and the player is told, aloud as well', JSON.stringify(await E(() => window.__said)));
     // nothing it shows can be focused, and no screen comes up over the game
     check(await E(() => !['toasts', 'announce'].some((id) => document.getElementById(id).contains(document.activeElement)) && !document.querySelector('.screen:not([hidden])') && window.__dustin.mode === 'play'), 'without taking focus or stopping play', await E(() => `${window.__dustin.mode}, focus on ${document.activeElement && (document.activeElement.id || document.activeElement.tagName)}`));
     await E(() => { window.__r0 = window.__refused; window.__dustin.hooks.job('gaff'); });
     check(await until(() => !!window.__dustin.save.tasks.gaff && window.__refused > window.__r0, null, 10000), 'the next job counts too, and its save is refused as well');
     const w = await warnings();
-    check(w.filter((x) => x.startsWith('toast')).length === 1 && w.filter((x) => x.startsWith('announce')).length === 1, 'and the warning is not given again', JSON.stringify(w));
+    check(w.filter((x) => x.startsWith('toast')).length === 1 && w.filter((x) => x.startsWith('announce')).length === 0, 'and the warning is not given again (nor read out twice)', JSON.stringify(w));
     await erase(p);
     check(await until(() => /nothing was erased/i.test(document.getElementById('reset-status').textContent), null, 10000), 'an erase the browser refuses says so', await E(() => document.getElementById('reset-status').textContent));
     const said = await E(() => window.__said);
@@ -2165,10 +2218,35 @@ async function house(browser) {
   await gsleep(0.5); await shot('53-email');
   await E(() => { const g = window.__dustin, n = g.npcs.find((x) => x.id === 'marge'); window.__marge = [n.pos.x, n.pos.y, n.pos.z, n.state]; n.pos.set(-15.2, 0.05, -18.6); n.state = 'scripted'; });
   await tp(-15.2, 0.2, -16.7, 0);
-  await page.keyboard.press('KeyE');
-  await until(() => window.__dustin.mode === 'dialogue' && !!window.__dustin.ui._dlg, null, 5000);
-  const sign = await E(() => (window.__dustin.ui._dlg || { options: [] }).options.findIndex((o) => /Sign this/.test(o.label)));
+  const talkMarge = async () => {
+    // patience kept where the triage above left it: three talks with her are three times being talked at, and a meltdown would take him away
+    await E(() => { const g = window.__dustin, n = g.npcs.find((x) => x.id === 'marge'); g.rage = Math.min(g.rage, 20); n.pos.set(-15.2, 0.05, -18.6); n.state = 'scripted'; });
+    await page.keyboard.press('KeyE');
+    await until(() => window.__dustin.mode === 'dialogue' && !!window.__dustin.ui._dlg && window.__dustin.ui._dlg.options.length > 0, null, 5000);
+    return E(() => (window.__dustin.ui._dlg || { options: [] }).options.findIndex((o) => /Sign this/.test(o.label)));
+  };
+  let sign = await talkMarge();
   check(sign >= 0, 'Marge can be asked to sign it', await E(() => (window.__dustin.ui._dlg || { options: [] }).options.map((o) => o.label).join(' | ')));
+  // asked, and walked away from before she answers: her answer, held until another conversation is open, is dropped
+  const formStep0 = await E(() => window.__dustin.save.errands.form.step);
+  await E(() => { window.__dustin.dlgHold = []; });
+  if (sign >= 0) await page.keyboard.press('Digit' + (sign + 1));
+  const aHeld = await until(() => window.__dustin.dlgHold.length > 0 && window.__dustin.mode === 'dialogue', null, 30000);
+  check(aHeld, 'asked to sign, Dustin starts to say so, and what comes next waits', await E(() => window.__dustin.mode));
+  await page.keyboard.press('Escape');
+  await until(() => window.__dustin.mode === 'play', null, 5000);
+  sign = await talkMarge();
+  const look = () => E(() => { const g = window.__dustin, d = g.ui._dlg || {}; return { mode: g.mode, who: d.who, text: d.text, opts: (d.options || []).map((o) => o.label), busy: g.hooks.dlgBusy(), step: g.save.errands.form.step }; });
+  const b0 = await look();
+  const aRan = await E(() => { const g = window.__dustin, h = g.dlgHold || []; g.dlgHold = null; for (const f of h) f(); return h.length; });
+  const b1 = await look();
+  check(aHeld && aRan > 0 && b0.mode === 'dialogue' && JSON.stringify(b1) === JSON.stringify(b0) && b1.step === formStep0,
+    'Esc drops what was coming: the next conversation, with her again, keeps its own line, choices and turn, and the form is not signed', JSON.stringify({ aRan, b0, b1, formStep0 }));
+  // and staying for it, it goes as it always did
+  const walk = b1.opts.findIndex((o) => /^Walk away/.test(o));
+  if (walk >= 0) await page.keyboard.press('Digit' + (walk + 1));
+  await until(() => window.__dustin.mode === 'play', null, 30000);
+  sign = await talkMarge();
   if (sign >= 0) await page.keyboard.press('Digit' + (sign + 1));
   check(await until(() => window.__dustin.save.errands.form.step === 1 && window.__dustin.mode === 'play', null, 60000), 'and signs');
   await E(() => { const g = window.__dustin, n = g.npcs.find((x) => x.id === 'marge'), m = window.__marge; n.pos.set(m[0], m[1], m[2]); n.release(30); });
@@ -4383,7 +4461,7 @@ async function ending(browser) {
 }
 
 async function others(browser) {
-  if (skipping('AI NPCs (relay mocked)')) return presentation(browser);
+  if (skipping('AI NPCs (relay mocked)')) return screenReaders(browser);
   // an ordinary load: what it calls the publisher, to set beside a pinned one below, and how slow this machine is
   const plain = await open(browser);
   const brand = { name: await plain.evaluate(() => window.__dustin.brand.name) };
@@ -4549,6 +4627,60 @@ async function others(browser) {
   await page3.tap('#mini-touch [data-m="exit"]');
   check(await wait3(() => window.__dustin.mode === 'play'), 'QUIT leaves the board');
   await page3.context().close();
+  return screenReaders(browser);
+}
+
+// What a screen reader is given (#174): the conversation box, the notices, the meter and the subtitles. On a page of
+// its own, so nothing set up here reaches the relay, typed-reply and phone checks before it, and --section can start here.
+async function screenReaders(browser) {
+  if (skipping('screen readers')) return presentation(browser);
+  const page = await open(browser);
+  const k = kit(page), { E, until, calm, talkTo } = k;
+  await page.click('#btn-start');
+  check(await until(() => window.__dustin.mode === 'play'), 'screen readers: the game starts');
+  await pace(E);
+  await calm();
+
+  section('screen readers');
+  // the meter: a progressbar named by its label, read from the same rounded level as the bar's width.
+  // setMeter is synchronous, so each level is given and read back in the same evaluation (the next frame redraws it)
+  const meter = await E(() => {
+    const ui = window.__dustin.ui, bar = document.getElementById('meter-bar');
+    const read = (v) => {
+      ui.setMeter(v, false);
+      const by = document.getElementById(bar.getAttribute('aria-labelledby'));
+      return { role: bar.getAttribute('role'), min: bar.getAttribute('aria-valuemin'), max: bar.getAttribute('aria-valuemax'), now: bar.getAttribute('aria-valuenow'), width: bar.querySelector('i').style.width, name: by ? by.textContent : null, label: document.getElementById('meter-label').textContent, text: bar.getAttribute('aria-valuetext') };
+    };
+    return [read(31.6), read(68.2)];
+  });
+  const [m1, m2] = meter;
+  check(meter.every((m) => m.role === 'progressbar' && m.min === '0' && m.max === '100' && m.name && m.name === m.label && m.text === null) && m1.now === '32' && m1.width === '32%' && m2.now === '68' && m2.width === '68%' && m1.now !== m2.now && m1.name === 'PATIENCE: THINNING' && m2.name === 'JAW: CLENCHED', 'the meter is a progress bar named by its label, and reads the level its bar shows (0 to 100)', JSON.stringify(meter));
+  // and the game's own frame keeps it: the value follows the level the bar is drawn at, and the role is found by its name
+  check(await until(() => { const b = document.getElementById('meter-bar'); return b.getAttribute('aria-valuenow') === String(Math.round(window.__dustin.rage)) && b.querySelector('i').style.width === b.getAttribute('aria-valuenow') + '%'; }, null, 10000) && (await page.getByRole('progressbar', { name: await E(() => document.getElementById('meter-label').textContent), exact: true }).count()) === 1, 'and the game keeps it there, frame by frame', await E(() => document.getElementById('meter-bar').outerHTML.slice(0, 200)));
+  // the conversation box: a dialog named for whoever is talking (the name alone, not the role beside it)
+  const box = () => E(() => {
+    const d = document.getElementById('dialog'), by = document.getElementById(d.getAttribute('aria-labelledby'));
+    return { mode: window.__dustin.mode, shown: !d.hidden && d.getClientRects().length > 0, role: d.getAttribute('role'), modal: d.getAttribute('aria-modal'), inside: !!by && d.contains(by), name: by ? by.textContent : null, who: window.__dustin.ui._dlg ? window.__dustin.ui._dlg.who : null, replies: d.querySelectorAll('.dlg-opts button').length };
+  });
+  const named = async (b) => b.mode === 'dialogue' && b.shown && b.role === 'dialog' && b.modal === null && b.inside && !!b.who && b.name === b.who && b.replies > 0 && (await page.getByRole('dialog', { name: b.who, exact: true }).count()) === 1;
+  check(await talkTo('marge'), 'screen readers: Marge can be talked to');
+  const b1 = await box();
+  check(await named(b1), 'the conversation box is a dialog named for whoever is talking', JSON.stringify(b1));
+  await E(() => { const b = document.querySelector('#dialog .leave'); if (b && window.__dustin.mode === 'dialogue') b.click(); });
+  check(await until(() => window.__dustin.mode === 'play' && document.getElementById('dialog').hidden, null, 20000), 'screen readers: and the conversation ends');
+  check(await talkTo('lou'), 'screen readers: Lou can be talked to');
+  const b2 = await box();
+  check(await named(b2) && b2.name !== b1.name, 'and its name changes with the speaker', JSON.stringify({ before: b1.name, after: b2 }));
+  await E(() => { const b = document.querySelector('#dialog .leave'); if (b && window.__dustin.mode === 'dialogue') b.click(); });
+  check(await until(() => window.__dustin.mode === 'play' && document.getElementById('dialog').hidden, null, 20000), 'screen readers: and that one ends too');
+  // the notices: a polite log before anything is in it, and a new errand's own notice lands there, once
+  const log0 = await E(() => { const t = document.getElementById('toasts'); window.__heard = []; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) window.__heard.push(n.textContent); }).observe(t, { childList: true }); return { role: t.getAttribute('role'), live: t.getAttribute('aria-live'), subs: document.getElementById('subs').getAttribute('aria-live') }; });
+  check(log0.role === 'log' && log0.live === 'polite', 'the notices are a polite live log before the first one arrives', JSON.stringify(log0));
+  const title = await E(() => { const g = window.__dustin, e = g.errands.list.find((x) => x.id === 'report'); g.errands.start(e); return e.title; });
+  check(await until((t) => window.__heard.filter((x) => x.startsWith('New errand: ' + t)).length === 1 && [...document.querySelectorAll('#toasts .toast')].some((d) => d.textContent.startsWith('New errand: ' + t)), title, 10000), 'a new errand\'s notice is read out from that log, once', JSON.stringify(await E(() => window.__heard)));
+  check(await E(() => !document.getElementById('toasts').contains(document.activeElement) && window.__dustin.mode === 'play' && document.getElementById('announce').textContent === ''), 'without taking the focus, and not read out again anywhere else');
+  check(log0.subs === 'polite', 'the subtitles are still a polite live region, as they were', log0.subs);
+  await page.context().close();
   return presentation(browser);
 }
 
@@ -4686,7 +4818,9 @@ async function presentation(browser) {
       w.crowd = w.crowd && g.wanted.crowdG.visible;
       if (n.line >= 0 && w.line0 == null) w.line0 = n.t;
       if (n.step === 'glance' && w.glance == null) w.glance = n.line;
-      if (n.line === 5) w.sixth = document.getElementById('subs').textContent;
+      // the subtitle comes down on the wall clock and the line moves on by game time: on a slow machine it can be gone
+      // while the line is still 5, so keep the last subtitle that was up during it
+      if (n.line === 5 && document.getElementById('subs').textContent) w.sixth = document.getElementById('subs').textContent;
       if (n.line < last) w.headBefore = Math.max(w.headBefore, Math.abs(head.rotation.y));
       else if (n.step !== 'black') {
         w.headLast = Math.max(w.headLast, Math.abs(head.rotation.y));
@@ -4918,6 +5052,10 @@ async function theoryOffice(browser) {
   // the build server's email: its subject has the build, and its body is on screen
   const desk = async () => { await tp(-18.1, 0.2, -16.6, 0, -0.4); await until(() => window.__dustin.office.inside, null, 5000); };
   const mailUp = async () => {
+    // ponytail: Kyle out of the way and standing still before every E here. calm() only stops an NPC setting off
+    // towards Dustin; one already coming (or talking at the desk) takes the E meant for the screen (#270). Idle, not
+    // just moved: a Kyle still in `accost` far away comes back through a wall.
+    await E(() => { const n = window.__dustin.npcs.find((x) => x.id === 'kyle'); if (n.rag) n.getUp(); n.pos.set(30, 0.1, -38); n.state = 'idle'; n.stateT = 99; n.cool = 999; });
     await page.keyboard.press('KeyE');
     return until(() => { const g = window.__dustin; return g.mode === 'dialogue' && !!g.ui._dlg && g.ui._dlg.options.length === 3; }, null, 5000);
   };
@@ -4957,9 +5095,26 @@ async function theoryOffice(browser) {
   // Reply All: everybody knows, and Kyle says so
   await fresh();
   await calm();
+  // The browser says the lock is gone a moment after the mail lets it go, and a quick answer can close the mail first
+  // (#246). Hold that moment back until the answer is in, so the race goes the bad way every time.
+  const holdRelease = () => E(() => {
+    window.__letGo = null;
+    document.exitPointerLock = function () { delete document.exitPointerLock; window.__letGo = () => Document.prototype.exitPointerLock.call(document); };
+    return !!document.pointerLockElement;
+  });
+  check(await holdRelease(), 'at the desk, with the pointer locked');
   check(await mailUp(), 'the build server again');
   await page.keyboard.press('Digit3');
   check(await until(() => window.__dustin.story.get('imp:build') === 'all' && window.__dustin.mode === 'play', null, 5000), 'Reply All');
+  check(await E(() => typeof window.__letGo === 'function' && !!document.pointerLockElement), 'answered before the browser has let the lock go');
+  await E(() => window.__letGo());
+  check(await until(() => !window.__dustin.input.letGo, null, 5000) && (await E(() => window.__dustin.mode)) === 'play', 'and when it does, the game plays on: a lock let go on purpose is not a lock lost', await E(() => window.__dustin.mode));
+  check(await until(() => !!document.pointerLockElement && window.__dustin.input.locked, null, 5000), 'and it takes the lock back');
+  // a lock the browser takes away by itself (Escape, another window) still pauses
+  await E(() => document.exitPointerLock());
+  check(await until(() => window.__dustin.mode === 'paused', null, 5000), 'a lock lost in play still pauses the game');
+  await page.click('#btn-resume');
+  check(await until(() => window.__dustin.mode === 'play' && !!document.pointerLockElement, null, 5000), 'and Resume takes it up again, with the lock');
   const kyle = await E(() => { const g = window.__dustin; return (g.office.lineFor(g.npcs.find((n) => n.id === 'kyle')) || {}).t || null; });
   check(kyle === 'Dustin! Are we deprecated? Is that good?' && !(await office()).archived, 'and Kyle\'s next line is about it', kyle);
   // Reply: it closes, and nobody archives anything
@@ -5323,7 +5478,7 @@ async function withASecondAttempt(names) {
 const GROUPS = { first, house, ending, others, strays: straysAndRaulk };
 // Where a group can begin besides its first section: a function that carries on the group from a section that
 // sets up the day it wants itself, so --section can leave out everything before it.
-const PARTS = { first: [keyboardLook, comfort], house: [housePreReads], strays: [eraseSave], others: [presentation, theoryThread, theoryOffice, theoryOnStage] };
+const PARTS = { first: [keyboardLook, comfort], house: [housePreReads], strays: [eraseSave], others: [screenReaders, presentation, theoryThread, theoryOffice, theoryOnStage] };
 // --section="<name>": the sections are the section('...') calls in this file, in the order they are written, each
 // belonging to the group whose function (or part, above) it is written in. The run starts from the nearest place
 // at or before the named section where its group can begin, and stops after it.

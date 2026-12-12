@@ -80,7 +80,9 @@ export const ui = {
   },
 
   setMeter(v, melting) {
-    this.el.meterFill.style.width = Math.round(v) + '%';
+    const pct = Math.round(v); // the bar's width, and what a screen reader reads off it (#meter-bar, a progressbar)
+    this.el.meterFill.style.width = pct + '%';
+    if (this._meterNow !== pct) this.el.meterFill.parentNode.setAttribute('aria-valuenow', String((this._meterNow = pct)));
     this.el.meter.classList.toggle('hot', v > 75);
     const label = melting ? 'ST̷UPID1TY OV3RFLOW 0xD057' : v < 25 ? 'STUPIDITY TOLERANCE' : v < 50 ? 'PATIENCE: THINNING' : v < 75 ? 'JAW: CLENCHED' : 'ABOUT TO SAY SOMETHING';
     if (this.el['meter-label'].textContent !== label) this.el['meter-label'].textContent = label;
@@ -141,8 +143,7 @@ export const ui = {
   /** The browser refused a save (src/state.js onSaveRefused): said once a session, and play goes on. */
   saveRefused() {
     const sub = 'Your browser is not letting the game save. Play on, but anything new is lost when the page reloads.';
-    this.toast('NOT SAVED', sub, 'bad', 12000);
-    this.announce('Not saved. ' + sub);
+    this.toast('NOT SAVED', sub, 'bad', 12000); // #toasts is a polite live log: a screen reader reads it out, once
   },
 
   /** The errand on screen: its name, what to do, and which way (ang: radians clockwise from straight ahead; null for nowhere in particular). */
@@ -252,8 +253,10 @@ export const ui = {
     }
     this._dlg = opts;
     d.hidden = false;
+    // the name alone names the box for a screen reader (#dialog is labelled by #dlg-name); the role sits beside it
     const who = d.querySelector('.dlg-who');
-    who.textContent = opts.who || '';
+    who.querySelector('#dlg-name').textContent = opts.who || '';
+    who.querySelector('small')?.remove();
     if (opts.role) {
       const s = document.createElement('small');
       s.textContent = opts.role;
