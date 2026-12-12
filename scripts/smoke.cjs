@@ -4792,7 +4792,9 @@ async function presentation(browser) {
       w.crowd = w.crowd && g.wanted.crowdG.visible;
       if (n.line >= 0 && w.line0 == null) w.line0 = n.t;
       if (n.step === 'glance' && w.glance == null) w.glance = n.line;
-      if (n.line === 5) w.sixth = document.getElementById('subs').textContent;
+      // the subtitle comes down on the wall clock and the line moves on by game time: on a slow machine it can be gone
+      // while the line is still 5, so keep the last subtitle that was up during it
+      if (n.line === 5 && document.getElementById('subs').textContent) w.sixth = document.getElementById('subs').textContent;
       if (n.line < last) w.headBefore = Math.max(w.headBefore, Math.abs(head.rotation.y));
       else if (n.step !== 'black') {
         w.headLast = Math.max(w.headLast, Math.abs(head.rotation.y));
@@ -5067,9 +5069,26 @@ async function theoryOffice(browser) {
   // Reply All: everybody knows, and Kyle says so
   await fresh();
   await calm();
+  // The browser says the lock is gone a moment after the mail lets it go, and a quick answer can close the mail first
+  // (#246). Hold that moment back until the answer is in, so the race goes the bad way every time.
+  const holdRelease = () => E(() => {
+    window.__letGo = null;
+    document.exitPointerLock = function () { delete document.exitPointerLock; window.__letGo = () => Document.prototype.exitPointerLock.call(document); };
+    return !!document.pointerLockElement;
+  });
+  check(await holdRelease(), 'at the desk, with the pointer locked');
   check(await mailUp(), 'the build server again');
   await page.keyboard.press('Digit3');
   check(await until(() => window.__dustin.story.get('imp:build') === 'all' && window.__dustin.mode === 'play', null, 5000), 'Reply All');
+  check(await E(() => typeof window.__letGo === 'function' && !!document.pointerLockElement), 'answered before the browser has let the lock go');
+  await E(() => window.__letGo());
+  check(await until(() => !window.__dustin.input.letGo, null, 5000) && (await E(() => window.__dustin.mode)) === 'play', 'and when it does, the game plays on: a lock let go on purpose is not a lock lost', await E(() => window.__dustin.mode));
+  check(await until(() => !!document.pointerLockElement && window.__dustin.input.locked, null, 5000), 'and it takes the lock back');
+  // a lock the browser takes away by itself (Escape, another window) still pauses
+  await E(() => document.exitPointerLock());
+  check(await until(() => window.__dustin.mode === 'paused', null, 5000), 'a lock lost in play still pauses the game');
+  await page.click('#btn-resume');
+  check(await until(() => window.__dustin.mode === 'play' && !!document.pointerLockElement, null, 5000), 'and Resume takes it up again, with the lock');
   const kyle = await E(() => { const g = window.__dustin; return (g.office.lineFor(g.npcs.find((n) => n.id === 'kyle')) || {}).t || null; });
   check(kyle === 'Dustin! Are we deprecated? Is that good?' && !(await office()).archived, 'and Kyle\'s next line is about it', kyle);
   // Reply: it closes, and nobody archives anything
