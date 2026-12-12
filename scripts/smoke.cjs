@@ -682,6 +682,11 @@ async function textSize(browser) {
     await E((line) => window.__dustin.voice.subtitle('Kyle', line, '#ffd84a', 60), LONG);
     t = await talking(page);
     check(talkOk(t) && t.lines >= 2 && t.font === '23.625px', 'at 175%, desktop: a subtitle of two lines or more stays in view above the reply box, and the last reply can be reached', JSON.stringify(t));
+    // the keyboard's way down a box that scrolls: Tab from the first reply to the last brings it into view
+    const tabs = await E(() => { const ui = window.__dustin.ui, s = ui.dialogStops(), opts = [...document.querySelectorAll('#dialog .dlg-opts button')]; s[0].focus({ preventScroll: true }); document.getElementById('dialog').scrollTop = 0; return s.indexOf(opts[opts.length - 1]); });
+    for (let i = 0; i < tabs; i++) await page.keyboard.press('Tab');
+    const seen = await until(() => { const d = document.getElementById('dialog'), opts = d.querySelectorAll('.dlg-opts button'), last = opts[opts.length - 1], r = last.getBoundingClientRect(), b = d.getBoundingClientRect(); return document.activeElement === last && r.top >= b.top - 1 && r.bottom <= b.bottom + 1; }, null, 10000);
+    check(t.scrolls && seen, 'and Tab down to the last reply scrolls the box to it', `${tabs} presses`);
   } finally { await page.context().close().catch(() => {}); }
 
   // 2. a phone on its side, at 175% from the start: the touch rules grow too, and the reply box scrolls rather than cover the subtitle

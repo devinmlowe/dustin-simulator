@@ -320,8 +320,8 @@ export const ui = {
         stops[wrap].focus({ preventScroll: true });
       }
       // a box too tall for the screen scrolls (fitDialog): it brings the reply the keyboard is on into view, and nothing else moves
-      const f = document.activeElement;
-      if (f && d.contains(f)) requestAnimationFrame(() => this.reveal(f));
+      // (on the next frame: without a wrap the browser moves the focus itself, after this handler)
+      requestAnimationFrame(() => { const f = document.activeElement; if (f && d.contains(f)) this.reveal(f); });
       return true;
     }
     if (e.code === 'Space' || e.code === 'Enter') {
