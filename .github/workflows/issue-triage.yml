@@ -1,3 +1,4 @@
+# Synced from cloud-factory (ci/workflows/issue-triage.yml) by tools/sync.mjs. Edit it in the factory, not here.
 name: Issue triage
 
 # A model gives each new issue a first read: labels, a one-line summary, what
