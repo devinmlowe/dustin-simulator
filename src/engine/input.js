@@ -25,6 +25,8 @@ export class Input {
     this.enabled = false; // gameplay capture on/off
     this.touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
     this.onLockLost = null;
+    this.letGo = false; // the game let the lock go, and the browser has not said so yet
+    this.again = false; // and asked for it back meanwhile
     this._drag = null;
     // (e) => true when the page takes this key for itself: Tab, Space and Enter on an open conversation's buttons
     // (src/ui.js). The browser moves the focus and presses the button; the game neither sees the key nor cancels it.
@@ -82,13 +84,24 @@ export class Input {
       // a lock asked for just before something let it go (a reply that goes straight to the ending) arrives late: let it go too
       if (this.locked && this.unwanted) { this.unwanted = false; this.locked = false; document.exitPointerLock(); return; }
       if (this.locked) this._lockAt = performance.now();
+      if (was && !this.locked && this.letGo) {
+        // the game let it go itself (a conversation opened): not lost. Asked for back while that was on its way, take it now.
+        this.letGo = false;
+        if (this.again) { this.again = false; this.requestLock(); }
+        return;
+      }
       if (was && !this.locked && this.enabled && this.onLockLost) this.onLockLost();
     });
   }
 
   requestLock() {
     this.unwanted = false;
-    if (this.touch || this.locked) return;
+    if (this.touch) return;
+    // ponytail: the browser says a lock is gone a moment after the game lets it go. A conversation answered with a
+    // number key in that moment asks for it back while `locked` is still true; remember that, and ask when it lands.
+    if (this.letGo && this.locked) { this.again = true; return; }
+    this.letGo = false;
+    if (this.locked) return;
     try {
       const p = this.canvas.requestPointerLock();
       if (p && p.catch) p.catch(() => {});
@@ -98,7 +111,8 @@ export class Input {
   }
   releaseLock() {
     this.unwanted = !document.pointerLockElement; // if one is on its way, it is not wanted now
-    if (document.pointerLockElement) document.exitPointerLock();
+    this.again = false;
+    if (document.pointerLockElement) { this.letGo = true; document.exitPointerLock(); }
   }
 
   /** Wire up the on-screen touch controls. */
