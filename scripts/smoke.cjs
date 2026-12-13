@@ -4370,15 +4370,18 @@ async function ending(browser) {
   const before = await stagePicture();
   check(before.extras.includes('kyle') && before.extras.includes('deb') && before.guards.every((q) => q.state === 'escort'), 'before places, Kyle and Deb are on the stage and her guards are circling her', JSON.stringify(before));
   // and somebody out in the house, on their feet, in front of the seats
-  const goer = await E(() => { const g = window.__dustin, n = g.npcs.find((q) => q.def.zone === 'house' && !q.gone && !window.__held.includes(q.id)); if (n.rag) n.getUp(); n.pos.set(3.2, 0.05, -5.2); n.state = 'idle'; n.stateT = 99; return n.id; });
-  // Is the house seated? The figures in the seats, and anybody out there who is not one of her guards: [all seated, what is not]
-  const houseSeated = () => E(() => {
+  // (there are two who live out there, and the meltdown can leave both by the console, held: then one is let out of that to do this)
+  // ponytail: a held one is simply taken off the list; it is in the house now, not at the console
+  const goer = await E(() => { const g = window.__dustin, live = g.npcs.filter((q) => q.def.zone === 'house' && !q.gone), n = live.find((q) => !window.__held.includes(q.id)) || live[0]; window.__held = window.__held.filter((id) => id !== n.id); if (n.rag) n.getUp(); n.pos.set(3.2, 0.05, -5.2); n.state = 'idle'; n.stateT = 99; return n.id; });
+  // Is the house seated? The figures in the seats, and anybody out there who is not one of her guards (or a mannequin,
+  // which the show leaves where it lies: src/game/show.js, clear): [all seated, what is not]
+  await E(() => { window.__houseSeated = () => {
     const g = window.__dustin, sat = (h) => h.group.position.y < 0 && Math.abs(h.parts.legL.rotation.x + Math.PI / 2) < 0.01 && Math.abs(h.parts.legR.rotation.x + Math.PI / 2) < 0.01;
     const figures = g.wanted.crowdG.visible && g.wanted.crowdG.children.every((o) => sat(o.userData.h));
-    const out = g.npcs.filter((n) => !n.gone && !n.def.entourage && !n.rag && n.pos.x > -10.5 && n.pos.x < 10.5 && n.pos.z > -6.5 && n.pos.z < 10 && n.pos.y < 1.2);
+    const out = g.npcs.filter((n) => !n.gone && !n.def.entourage && !n.def.statue && !n.rag && n.pos.x > -10.5 && n.pos.x < 10.5 && n.pos.z > -6.5 && n.pos.z < 10 && n.pos.y < 1.2);
     const standing = out.filter((n) => !n.seated || !sat(n.h) || Math.hypot(n.pos.x - n.seated[0], n.pos.z - n.seated[1]) > 0.01).map((n) => `${n.id} ${n.state} (${n.pos.x.toFixed(1)}, ${n.pos.z.toFixed(1)})`);
     return [figures && !standing.length, `figures ${figures ? 'seated' : 'not seated'}; on their feet: ${standing.join(', ') || 'nobody'}`];
-  });
+  }; });
   await page.keyboard.press('KeyE');
   // the show: sixteen cues on headset, with the window widened and the pace picked up for the run
   check(await until(() => window.__dustin.mode === 'show', null, 8000), 'calling places starts the show', atDesk);
@@ -4389,7 +4392,10 @@ async function ending(browser) {
   check(during.guards.every((q) => q.state === 'post' && q.z > -6.5 && q.z < -4 && q.y < 0.5 && q.out > 0.95), 'her guards are in front of the stage, facing the house', JSON.stringify(during.guards));
   // the house sits: the figures in the seats, and whoever was out there at places, in an empty seat (and stays in it)
   check(await until(() => { const n = window.__dustin.npcs.find((q) => q.def.zone === 'house' && q.seated); return !!n && n.group.position.y < 0; }, null, 8000), 'whoever is in the house at places takes a seat');
-  const sat0 = await houseSeated();
+  // and the rest of the house settles: anybody the meltdown left out there is seated on the next frame, or once they are up
+  // off the floor, so wait for the whole house, not just the one above, before looking
+  await until(() => window.__houseSeated()[0], null, 15000);
+  const sat0 = await E(() => window.__houseSeated());
   check(sat0[0], 'during the show nobody in the house is on their feet: the figures in the seats sit, and so does whoever was out there', sat0[1]);
   const seatOf = await E((id) => { const n = window.__dustin.npcs.find((q) => q.id === id); return n.seated && [n.seated[0], n.seated[1]]; }, goer);
   // (at the last cue, as it goes to standby: where they are, and the house)
