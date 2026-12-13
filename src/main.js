@@ -276,6 +276,7 @@ function wireUi() {
       if (key === 'hires') gfx.setHires(settings.hires);
       if (key === 'reduceFlash' || key === 'reduceMotion') applyReduce();
       sound.applyVolume();
+      if (key === 'voices' && settings.voices === 'silent') voice.hush(); // mid-line too: the subtitle stays and the talk goes on
       if (key === 'llmKey' || key === 'llmModel' || key === 'brain') llm.fails = 0;
       if (key === 'brain') brain.load(ui.brainStatus);
       if (key === 'brain' || key === 'llmMode') ui.brainStatus();

@@ -36,7 +36,7 @@ export class Voice {
    * there is none. A caller that needs it must not wait on it for long.
    * `onEnd(spoken)` is called once at most: with true when the synthesizer says
    * the line has been said, with false when it was not said aloud (no voices,
-   * Robot voices off, quiet, mumbled) or the synthesizer gave up on it (an error,
+   * Voices on Mumble or Silent, quiet, mumbled) or the synthesizer gave up on it (an error,
    * or cut off by `cut` or hush()). It may never come at all: a caller bounds its wait.
    * @returns {number} seconds the line is expected to take
    */
@@ -46,9 +46,10 @@ export class Voice {
     if (!text) { end(false); return 0; }
     const dur = this.estimate(text, rate);
     this.subtitle(who, text, color, dur + 0.8);
-    if (quiet) { if (onStart) onStart(); end(false); return dur; }
+    // Voices: Silent (Settings) is a line with its subtitle and its timing, and no sound: neither speech nor mumble
+    if (quiet || settings.voices === 'silent') { if (onStart) onStart(); end(false); return dur; }
 
-    const canSpeak = settings.tts && this.synth && this.voices.length > 0;
+    const canSpeak = settings.voices === 'speech' && this.synth && this.voices.length > 0;
     if (canSpeak) {
       try {
         if (cut || this.synth.pending) this.synth.cancel(); // people talk over each other here
@@ -81,6 +82,7 @@ export class Voice {
   }
 
   mumble(text, pitch, rate) {
+    if (settings.voices === 'silent') return;
     const n = Math.min(40, Math.ceil(text.length / 3.2));
     this.blabs.push({ left: n, every: 0.075 / clamp(rate, 0.6, 1.8), t: 0, pitch });
   }

@@ -15,15 +15,16 @@ Everything on the Settings screen, what the optional AI lines change and how to 
 | --- | --- | --- |
 | Volume | Everything: music, sound effects and voices | 0.7 |
 | Music | The music only | 0.6 |
+| Effects | The sound effects only: bonks, props, cues and the mumbling. At the top, the mix as it always was; at the bottom, none at all | Top |
 | Look speed | How far the view turns for a given mouse move or drag, and how fast the look keys (I J K L) turn it (0.3 to 2.5) | 1 |
-| Robot voices (off = mumbling) | On: people speak with your browser's text-to-speech. Off: they mumble in beeps. Subtitles show either way | On |
+| Voices | Speech: people speak with your browser's text-to-speech. Mumble: they mumble in beeps. Silent: no voice at all, subtitles only. Subtitles show whichever you pick, and conversations go on the same | Speech |
 | Invert look up/down | Moving the mouse or dragging up looks down. I still looks up and K down | Off |
 | Expansion Pak (sharper picture) | Renders the picture at 480 lines instead of 240 | Off |
 | Let NPCs improvise new stupid things | The AI lines. See below | On |
 | Your OpenRouter key | Your own key for the AI lines. See below | Empty |
 | Model | The model your key uses | Empty |
 
-- **Robot voices:** what the voices sound like depends on your browser and device. With no voices available, people mumble whatever the setting says.
+- **Voices:** what Speech sounds like depends on your browser and device. With no voices available, Speech mumbles instead. Switching to Silent stops whoever is talking at once. Settings saved before Voices existed carry over: Robot voices on became Speech, off became Mumble.
 - **Expansion Pak** is the resolution toggle. The low picture is the intended look. On an old phone, leave it off.
 
 ## Erase save

@@ -98,7 +98,7 @@ export class Sound {
     if (!this.ctx) return;
     this.master.gain.value = settings.volume;
     this.musicGain.gain.value = settings.music * 0.5;
-    this.sfxGain.gain.value = 0.9;
+    this.sfxGain.gain.value = 0.9 * settings.effects; // Effects at the top is the mix as it always was
   }
 
   duck(on) {
