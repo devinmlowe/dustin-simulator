@@ -293,6 +293,16 @@ body.touch #mini-touch { display: flex; }
 #pause-ach b { font-family: var(--hud-font); letter-spacing: 1px; font-size: 15px; display: block; }
 #pause-ach span { display: inline-block; background: #1d1d26; color: var(--gold); border-radius: 4px; padding: 1px 7px; margin: 2px 3px 2px 0; }
 #pause-ach span.no { background: #0001; color: #0006; }
+#pause-recent { margin-top: 12px; font-size: 12.5px; line-height: 1.35; text-align: left; }
+#pause-recent > b { font-family: var(--hud-font); letter-spacing: 1px; font-size: 15px; display: block; text-align: center; }
+#pause-recent .none { margin: 4px 0; text-align: center; opacity: .6; }
+#pause-recent ol { list-style: none; margin: 4px 0 0; padding: 0; }
+#pause-recent li { background: #1d1d26; color: #eee; border-left: 4px solid var(--gold); border-radius: 3px; padding: 3px 8px; margin: 3px 0; }
+#pause-recent li.ach { border-left-color: #5fe0a0; }
+#pause-recent li.bad { border-left-color: var(--red); }
+#pause-recent li.lead { border-left-color: #ff9ad8; }
+#pause-recent li strong { display: block; }
+#pause-recent li small { display: block; opacity: .85; }
 #screen-ending { background: #000; }
 #ending-text { font: italic 700 clamp(18px, 3.4vw, 30px)/1.5 var(--body-font); max-width: 760px; white-space: pre-line; min-height: 8em; }
 #ending-text .big { display: block; font: italic 400 clamp(40px, 9vw, 86px)/1 var(--hud-font); color: var(--gold); margin-bottom: 16px; }

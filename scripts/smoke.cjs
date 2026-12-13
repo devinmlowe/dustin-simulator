@@ -447,6 +447,7 @@ async function straysAndRaulk(browser) {
 // ERASE SAVE starts the game again: the page reloads and the world is built once, from the fresh save. A page and a
 // storage of its own, served over http so that what is stored comes through the reload.
 async function eraseSave(browser) {
+  if (skipping('recent')) return recentToasts(browser);
   section('erase save');
   const page = await open(browser, { origin: 'http://dustin-sim.test/' });
   const { E, until, gsleep, calm, tp } = kit(page);
@@ -520,6 +521,57 @@ async function eraseSave(browser) {
   const t2 = await world();
   check(t2.found === 0 && t2.rats === '0 1 2 3 4 5 6' && t2.inScene && t2.monitors === 1 && (await stored()).settings.volume === 0.35, 'and after it, every rat is back, one monitor, the settings kept', JSON.stringify(t2));
   await page.context().close();
+  return recentToasts(browser);
+}
+
+// RECENT on the pause screen: the last 30 toasts, newest first, for today on this page. A page of its own, served
+// over http so it can reload, and no pointer lock (a lock granted and then lost pauses the game). The toasts here
+// are made up, numbered, and sent straight to the toast entry point, so they stay out of every other page.
+async function recentToasts(browser) {
+  section('recent');
+  const page = await open(browser, { origin: 'http://recent.test/', route: (pg) => pg.addInitScript(() => { Element.prototype.requestPointerLock = function () { return Promise.reject(new Error('no pointer here')); }; }) });
+  const k = kit(page), { E, until, shot } = k;
+  const RECENT = (t) => /^RECENT \d+\|/.test(t);
+  try {
+    await begin(page, k);
+    // 35 of them in one go, every third with a second line; a stack of three (two on a phone) shows the last of them
+    const sent = await E(() => {
+      const ui = window.__dustin.ui;
+      for (let i = 1; i <= 35; i++) ui.toast('RECENT ' + i, i % 3 ? '' : 'line ' + i);
+      return { h: ui.history.map((t) => t.title + '|' + t.sub), live: [...document.querySelectorAll('#toasts .toast')].map((d) => d.firstChild.textContent) };
+    });
+    const want = Array.from({ length: 30 }, (_, j) => 35 - j).map((i) => 'RECENT ' + i + '|' + (i % 3 ? '' : 'line ' + i));
+    check(sent.h.join('\n') === want.join('\n'), 'Recent keeps the last 30 toasts, newest first, with their second lines, and lets the oldest go', JSON.stringify(sent.h.slice(0, 4)) + ' ... ' + JSON.stringify(sent.h.slice(-2)));
+    check(sent.live.includes('RECENT 35') && !sent.live.includes('RECENT 10') && sent.h.includes('RECENT 10|'), 'a toast pushed off the stack on screen is still in Recent', JSON.stringify(sent.live));
+    // the pause screen shows them, read-only, under the achievements
+    await page.keyboard.press('KeyP');
+    check(await until(() => window.__dustin.mode === 'paused' && !document.getElementById('screen-pause').hidden && document.querySelectorAll('#pause-recent li').length > 0, null, 5000), 'P pauses, and RECENT on the pause screen has rows');
+    const shown = await E(() => ({
+      rows: [...document.querySelectorAll('#pause-recent li')].map((li) => li.querySelector('strong').textContent + '|' + ((li.querySelector('small') || {}).textContent || '')),
+      h: window.__dustin.ui.history.map((t) => t.title + '|' + t.sub),
+      under: !!document.querySelector('#pause-ach + #pause-recent'),
+    }));
+    const mine = shown.rows.filter(RECENT);
+    check(shown.under && shown.rows.length <= 30 && shown.rows.join('\n') === shown.h.join('\n') && mine[0] === 'RECENT 35|' && mine.join('\n') === want.slice(0, mine.length).join('\n'), 'they are listed under the achievements, as kept: newest first, 30 at most', JSON.stringify(shown.rows.slice(0, 4)) + ` (${shown.rows.length} rows)`);
+    await shot('36b-recent');
+    await page.click('#btn-resume');
+    check(await until(() => window.__dustin.mode === 'play', null, 5000), 'BACK TO WORK from there is back to play');
+    const after = (await E(() => window.__dustin.ui.history.map((t) => t.title + '|' + t.sub))).filter(RECENT);
+    check(after[0] === 'RECENT 35|' && after.join('\n') === want.slice(0, after.length).join('\n') && after.length >= mine.length, 'reading them took nothing out of Recent', JSON.stringify(after.slice(0, 3)));
+    // a new day (New Game+ is the morning after the credits) starts it again: what it says about itself, and nothing from before
+    await E(() => window.__dustin.ui.toast('RECENT 99', 'from the day before'));
+    await E(() => window.__dustin.hooks.newGamePlus());
+    check(await until(() => window.__dustin.mode === 'play', null, 10000), 'New Game+ is a new day, in play');
+    const morning = await E(() => window.__dustin.ui.history.map((t) => t.title + '|' + t.sub));
+    check(!morning.some(RECENT), 'and Recent has nothing from the day before in it', JSON.stringify(morning));
+    // and so does a reload: the list is not saved, and an empty one says so
+    await E(() => window.__dustin.ui.toast('RECENT 100', 'before the reload'));
+    await page.reload();
+    check(await until(() => !!window.__dustin && !!window.__dustin.npcs && window.__dustin.mode === 'title', null, 60000), 'the page reloads, to the title');
+    const fresh = await E(() => { const ui = window.__dustin.ui, h = ui.history.map((t) => t.title + '|' + t.sub); ui.renderRecent(); const box = document.getElementById('pause-recent'); return { h, text: (box.querySelector('.none') || {}).textContent || '', rows: box.querySelectorAll('li').length, saved: /RECENT/.test(localStorage.getItem('dustinsim.save.v1') || '') }; });
+    check(!fresh.h.some(RECENT) && !fresh.saved, 'after a reload Recent has nothing from before it, and nothing of it was saved', JSON.stringify(fresh));
+    check(fresh.h.length === 0 && fresh.rows === 0 && fresh.text === 'Nothing yet.', 'an empty Recent says "Nothing yet."', JSON.stringify(fresh.text));
+  } finally { await page.context().close().catch(() => {}); }
 }
 
 const untilOn = (pg) => (fn, arg = null, timeout = 30000) => pg.waitForFunction(fn, arg, { timeout: timeout * SLOW }).then(() => true).catch(() => false);
@@ -2539,11 +2591,22 @@ async function house(browser) {
   check(fz2.fuse.truck === '1.0' && fz2.fuse.avail === '0.2' && fz2.fuse.lights === '2.0', 'each email has its own notches to a step: two for most, one for the board, three for Marge', JSON.stringify(fz2.fuse));
   check(fz2.monitor === 3 && fz2.burning === 'lights truck avail', 'the monitor still says three: how many, not how far', JSON.stringify(fz2));
   // the board is due in person and cannot get away. The fuse does not wait for her: from the board, that is HR
-  await E(() => { const g = window.__dustin; g.save.wanted = 0; g.save.hr.record = 0; });
+  await E(() => { const g = window.__dustin; g.save.wanted = 0; g.save.hr.record = 0; window.__recent0 = g.ui.history[0] || null; });
   const hrRose = await leave();
   const fz3 = await E(() => { const g = window.__dustin, out = { ...window.__fz.see(), file: g.save.wanted, record: g.save.hr.record, visit: !!g.fuses.visit }; g.save.wanted = 0; g.save.hr.record = 0; return out; });
   check(fz3.imp.lights === 'hr' && fz3.last.how === 'hr' && !fz3.visit && fz3.fuse.truck === '1.1' && fz3.fuse.avail === '1.0', 'a sender who cannot get to him does not stop the fuse: the next exit is the end of it', JSON.stringify(fz3));
   check(fz3.file === 1 && fz3.record === 1 && hrRose === 0 && fz3.burning === 'truck avail' && fz3.monitor === 2, 'from the board (or Marge) the consequence is a complaint: a mark on the HR file, and no reply all', JSON.stringify(fz3));
+  // missed on the way out, the complaint is still there to read: RECENT, under the achievements on the pause screen
+  // (the words are FUSE.escalated in src/data/missions.js, for the board's sender; not necessarily the top row)
+  const ESC = { title: 'Mrs. Pennington-Voss has escalated.', sub: 'It is on your file.' };
+  const recentKept = await E((ESC) => { const h = window.__dustin.ui.history, at = h.indexOf(window.__recent0), i = h.findIndex((t) => t.title === ESC.title && t.sub === ESC.sub); return { i, at, n: h.length, top: h.slice(0, 4).map((t) => t.title) }; }, ESC);
+  check(recentKept.i >= 0 && (recentKept.at < 0 || recentKept.i < recentKept.at), 'the complaint is kept in Recent when it is shown, as a new entry', JSON.stringify(recentKept));
+  await page.keyboard.press('KeyP');
+  const recentRow = await until((ESC) => window.__dustin.mode === 'paused' && !document.getElementById('screen-pause').hidden && [...document.querySelectorAll('#pause-recent li')].some((li) => li.querySelector('strong').textContent === ESC.title && (li.querySelector('small') || {}).textContent === ESC.sub), ESC, 5000);
+  check(recentRow, 'and on the pause screen RECENT lists it, with its second line', await E(() => window.__dustin.mode + ': ' + document.getElementById('pause-recent').innerText.slice(0, 300)));
+  await shot('53a-recent');
+  await page.click('#btn-resume');
+  check(await until(() => window.__dustin.mode === 'play', null, 5000), 'and BACK TO WORK from there is back to play');
   // the follow-up: at the front of the queue, as a follow-up
   await E(() => { window.__dustin.rage = 20; });
   await page.keyboard.press('KeyE');
@@ -5627,7 +5690,7 @@ async function withASecondAttempt(names) {
 const GROUPS = { first, house, ending, others, strays: straysAndRaulk };
 // Where a group can begin besides its first section: a function that carries on the group from a section that
 // sets up the day it wants itself, so --section can leave out everything before it.
-const PARTS = { first: [textSize, keyboardLook, comfort], house: [housePreReads], strays: [eraseSave], others: [screenReaders, presentation, theoryThread, theoryOffice, theoryOnStage] };
+const PARTS = { first: [textSize, keyboardLook, comfort], house: [housePreReads], strays: [eraseSave, recentToasts], others: [screenReaders, presentation, theoryThread, theoryOffice, theoryOnStage] };
 // --section="<name>": the sections are the section('...') calls in this file, in the order they are written, each
 // belonging to the group whose function (or part, above) it is written in. The run starts from the nearest place
 // at or before the named section where its group can begin, and stops after it.

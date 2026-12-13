@@ -392,6 +392,7 @@ function pause() {
   voice.hush();
   ui.el['pause-quip'].textContent = pick(['Marge has noted the time.', 'The meeting continues without you.', 'Kyle is waiting. Kyle is always waiting.', 'Ten minute break. Thank you, ten.']);
   ui.renderAchievements(ACH);
+  ui.renderRecent();
   ui.show('pause');
 }
 
@@ -1045,6 +1046,7 @@ function endEnding() {
   const seen = story.seenAll(); // the ending he has just had was the last one
   if (seen) story.seenDone();
   save.endings = (save.endings || 0) + 1;
+  ui.history.length = 0; // Recent is today's: cleared before the new day says anything
   wanted.newDay(); // a new day, a clean file and no record
   wanted.reset();
   newDay();
