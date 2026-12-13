@@ -1,0 +1,78 @@
+# Dustin Simulator's settings for the shared pipeline in .factory/
+# (devinmlowe/cloud-factory). .factory/templates/factory.config.yml explains
+# each key. After changing this file, run `node .factory/tools/sync.mjs` and
+# commit what it writes; a change under .github/ is merged by the owner.
+version: 1
+
+project:
+  repo: devinmlowe/dustin-simulator
+  name: Dustin Simulator
+  blurb: a small open-source first-person browser game (Three.js, one HTML file, played on desktop and phones)
+  owner: devinmlowe
+  default_branch: main
+  timezone: America/Chicago
+  environment: dustin-sim
+
+commands:
+  setup: npm ci
+  build: npm run build
+  test: npm run smoke:fast
+  test_affected: npm run smoke -- --only=<groups>
+  docs_check: npm run wiki:links
+
+# The ruleset on main requires these (CLAUDE.md, "A merge is a release").
+checks: [test, agent-review, pr-title, smoke (first), smoke (house), smoke (ending), smoke (others), smoke (strays)]
+
+branch: claude/issue-<n>-<slug>
+
+merge:
+  mode: auto
+
+pipeline:
+  tasks: [triage, dispatch, dispatch-on-park, work, docs-audit, retro]
+  quiet_hours: 6
+  pause_at_parked: 2
+
+triage:
+  areas:
+    - name: gameplay
+      about: rules, tasks, people, dogs, minigames
+    - name: graphics
+      about: how it looks, the map view
+    - name: audio
+      about: sound, voices
+    - name: controls
+      about: keyboard, mouse, movement
+    - name: mobile
+      about: phones, tablets, touch
+    - name: ai-chat
+      about: the optional AI replies from characters
+    - name: performance
+      about: speed, loading, crashes from load
+    - name: accessibility
+      label: accessibility
+  # The game's feedback form starts an issue's body with this
+  # (src/game/feedback.js, proxy/worker.js).
+  markers:
+    - label: from-game
+      marker: "<!-- from-game -->"
+      description: Sent from the feedback form in the game
+
+ci:
+  # wiki-sync and pages stay Dustin's own: they check and publish the game's wiki.
+  workflows: [agent-review, pr-title, issue-triage]
+  changes: true
+  docs_paths: '^docs/|\.md$'
+  ruleset: true
+
+labels:
+  extra:
+    - name: from-game
+      color: f9d0c4
+      description: Sent from the feedback form in the game
+    - name: story
+      color: d4a017
+      description: Part of the storyline (see the story bible)
+
+skills: true
+releases: git-cliff

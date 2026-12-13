@@ -253,7 +253,7 @@ time of day, and what that person must not give away yet. The story's own scenes
   whoever last cost him patience today (never HR, never Lou; it can be a dog), and he does
   not pick. The first two of the day turn her round: the file drops to 3, and she walks to
   them and gives them the presentation instead. Naming Kyle, Marge or the dogs closes their
-  thank-you for the day. The one he named writes to him: reply, which is owning up, and the
+  thank-you for the day (the pack turns down a seat at the show while it stands). The one he named writes to him: reply, which is owning up, and the
   file goes up a mark and the thank-you opens again; leave it to its fuse and they tell
   everybody, nobody walks over to talk to him for the rest of the act, and the ending has a
   card about it. From the third complaint, HR sees a pattern: a mediation, the presentation
@@ -279,6 +279,11 @@ time of day, and what that person must not give away yet. The story's own scenes
   **Silent**: subtitles only, with conversations going on exactly as before. Switching to
   Silent stops whoever is talking at once. Settings from before keep their choice: Robot
   voices on is Speech, off is Mumble.
+- **Text size** in Settings: 100, 125, 150 or 175%, applied as the slider moves. It enlarges
+  the small in-play text (subtitles, toasts, the errand under the meter, the reply box and
+  its replies, the HR FILE label and the line under the map) without changing the 3D view or
+  the menus. Larger text wraps rather than being cut off; a reply box too tall for the room
+  under the subtitle scrolls. The size is kept through a reload, a new day and ERASE SAVE.
 - An **HR file**: a row of marks under the meter for what everybody else thinks of Dustin.
   Shoving people, throwing things at them, a meltdown, kicking the air handler, throwing
   somebody's lunch off the roof and taking somebody's dog all go on it; taking in a stray takes
