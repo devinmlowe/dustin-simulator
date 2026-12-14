@@ -415,6 +415,9 @@ Afterwards the loop goes on. THE THEORY keeps its evidence and gains a last line
 - [Plot Map](../Plot-Map.md)
 - [Story Flags](../Story-Flags.md)
 - [Storylines](Storylines.md)
+- [The HR File](The-HR-File.md)
 - [The Inbox](The-Inbox.md)
+- [The Loop](../The-Loop.md)
 - [The Production Meeting](The-Production-Meeting.md)
+- [Three Small Things](Three-Small-Things.md)
 <!-- backlinks:end -->
