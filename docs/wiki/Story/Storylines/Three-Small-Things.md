@@ -61,6 +61,7 @@ The ghost light is the only character who knows the day repeats. On a later day 
 | Condition | First line |
 | --- | --- |
 | The *Seen* ending has been had, yesterday or on any day before | "You can stop, you know. I will leave a light on." |
+| Yesterday THE THEORY was presented ([The Cosmic Landfill](The-Cosmic-Landfill.md)) | By its ending: "You looked at someone who was not there. I do that too.", "You told Lou the world was ending. Then it was morning." or "You asked me what this was. I told you. Then it was morning." |
 | This is the 4th day or later | "You have done this day {n} times. I have done it since nineteen eighty-four." |
 | Dustin said good night yesterday | "You said good night. Then it was morning. The same one. I am sorry about that." |
 | Yesterday the theatre went casino | "Last time it was a casino. I liked the carpet less." |
@@ -107,7 +108,7 @@ The priority-1 card needs only the job, so it can also be shown when all three a
 
 ## Open questions
 
-- On a later day the lamp may still be centre stage from the day before. See [Story Open Questions](../Story-Open-Questions.md).
+- ~~On a later day the lamp may still be centre stage from the day before.~~ Settled: a new day puts the lamp back in the dimmer room, dark, and its job waits to be done again (`newDay()` in `src/main.js`). See [Story Open Questions](../Story-Open-Questions.md).
 
 <!-- backlinks:start -->
 ## Linked from

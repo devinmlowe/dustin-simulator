@@ -24,7 +24,7 @@ When you press START the game takes over the mouse, so moving it looks around. I
 | M, Tab or T | Open the map and to-do list. Press again for the notebook, and again to fold it away |
 | V | Third person on or off |
 | Esc or P | Pause. In a conversation, it walks away instead |
-| 1, 2, 3, 4 | Pick a reply in a conversation |
+| 1 to 9 | Pick a reply in a conversation |
 
 The first click after the game has let go of the mouse only takes the mouse back; it does not shove. If your browser will not hand over the mouse, hold the button and drag to look.
 
@@ -43,7 +43,7 @@ The game plays from the keyboard alone: press Enter on START, turn with **J** an
 | SIGH | Sigh |
 | JUMP | Jump |
 | DUCK (hold) | Duck |
-| MAP (top) | Open the map. Tap TO DO or NOTEBOOK to change page, anywhere else to fold it |
+| MAP (top) | Open the map. Tap TO DO or NOTEBOOK to change page, anywhere else to fold it (except the notebook's list: swipe it to read on) |
 | II (top) | Pause |
 
 - In a conversation, tap a reply. The stick and buttons hide until it is over.
@@ -85,7 +85,7 @@ Ladders are painted yellow and have a blue arrow over them. There is no ladder k
 
 | Moment | Desktop | Phone |
 | --- | --- | --- |
-| A conversation | 1 to 4, or click a reply. Esc or P walks away | Tap a reply |
+| A conversation | 1 to 9, or click a reply. Esc or P walks away | Tap a reply |
 | Typing your own reply (AI lines on) | Type in the box and press SAY IT or Enter | Same |
 | The production meeting: sip coffee | E (between lines) | USE |
 | The show: a cue | E when the cue light goes green | USE |

@@ -2,7 +2,7 @@
 
 # Achievements
 
-Every achievement in the game, and how to get it. There are 33 you can see from the start and 7 hidden ones. The hidden ones are named at the bottom, behind a spoiler; how to get them is left to the Story pages.
+Every achievement in the game, and how to get it. There are 33 you can see from the start and 8 hidden ones. The hidden ones are named at the bottom, behind a spoiler; how to get them is left to the Story pages.
 
 ## Where to see them
 

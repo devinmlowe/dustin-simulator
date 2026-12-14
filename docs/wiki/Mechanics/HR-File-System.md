@@ -43,7 +43,7 @@ He is seated in his office facing the slides; a door is "part of the presentatio
 | Performance review | 8 | 3 | 1.4 | 0 | 0 |
 
 - **The drip** (`dripRate`): rage per second = (1 + 0.3 × slide) × the visit's multiplier, from the first slide after the title (slide 0) on, paused while a quiz is up. The ordinary rise and fall of the meter is off while it plays.
-- **The quiz:** three answers from `HR.quiz` (ten questions), 4 s to answer (`quizT`). Right: the next slide's drip is a fifth (`slow` 0.2). Wrong or too slow: one more slide (`HR.remedial`). With HR's pre-read read, the right answers are starred.
+- **The quiz:** three answers from `HR.quiz` (ten questions), 4 s to answer (`quizT`), counted from when she has finished asking it (the clock holds while she says the question, `holdMore` s past her estimated time at most); no limit at all with *No time limit on HR quizzes* in Settings (`settings.hrUntimed`). Right: the next slide's drip is a fifth (`slow` 0.2). Wrong or too slow: one more slide (`HR.remedial`). With HR's pre-read read, the right answers are starred.
 - **Email:** 12 unread a slide (`INBOX.slide`), none with the sign up, and a notch on every burning thread when it ends sat through or written up. Walking out of it costs no email.
 - **Sit through it** (`sat`): the table's amounts off (a mediation takes nothing off the file), +150 score, achievement *Thank You For Your Attention* (`hrsat`).
 - **Melt down** (`writeUp`): written up. The file to 5, `save.hr.writeups` +1 (the floor), the record +3.5 (the meltdown's 1.5 and the write-up's 2), one sip fewer in the production meeting on any day with a write-up (`wanted.coffee`), achievement *See Me After* (`writeup`).

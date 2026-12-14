@@ -398,7 +398,7 @@ The bands: under 2 is **Professional**, 2 to under 5 is **Fine.**, 5 and over is
 <details>
 <summary>Spoiler: The Cosmic Landfill</summary>
 
-From [The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md). This is the one storyline that is still being built:
+From [The Cosmic Landfill](Storylines/The-Cosmic-Landfill.md). This was the last storyline to be built:
 
 - **Built** (on `main`), all of it: the seed, THE THEORY in the notebook, the evidence and the four stages, the board, people's lines, the presentation at The Dead Mic and its endings, the Narrator after the show and its restaging, the office's part (issue 197: the build server, HR's slide, the eighth meeting item) and the stage's part (issue 198: the marquee, page 95, cue 17, a third ending at the ghost light).
 

@@ -17,7 +17,8 @@ in this folder, read from `main`.
 | Retro | weekly | `docs/issue-retro.md` | a `docs:` pull request with the week's ledger and up to three changes to the guides; a state on every retro note |
 
 The first read by `.github/workflows/issue-triage.yml` (kind and area labels)
-still runs on every new issue, before deep triage looks at it.
+still runs on every new issue not opened with `no-pipeline`, before deep
+triage looks at it.
 
 ## Labels
 

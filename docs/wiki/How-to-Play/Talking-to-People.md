@@ -39,7 +39,7 @@ Sighing can be repeated about once a second. Sigh 40 times and there is an achie
 
 ## Talking back
 
-A conversation opens a box with their line and a numbered list of things Dustin can say. Pick one with 1 to 4, or click or tap it. Esc closes the conversation.
+A conversation opens a box with their line and a numbered list of things Dustin can say. Pick one with 1 to 9, or click or tap it. Esc closes the conversation.
 
 What is on offer:
 
