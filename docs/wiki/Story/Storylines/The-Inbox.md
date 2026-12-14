@@ -21,7 +21,7 @@ The very first email Dustin ever reads is junk: Marge's "Per my last email (see 
 
 ## Email that wants an answer
 
-Eight emails from named colleagues (`IMPORTANT`), arriving by act. They are the only email with a choice. The sender and subject come up with three choices (keys 1 to 3, or the buttons), before the email is opened:
+Eight emails from named colleagues (`IMPORTANT`), arriving by act, and from THE THEORY's stage 3 a ninth, from the build server ([The Cosmic Landfill](The-Cosmic-Landfill.md)). They are the only email with a choice. The sender and subject come up with three choices (keys 1 to 3, or the buttons), before the email is opened:
 
 | Choice | Now | Later |
 | --- | --- | --- |

@@ -74,6 +74,8 @@ Once the pack is done, in the evening: **The dogs have a question (your office)*
 | "Dogs are not allowed in the house." | thinker: "There is no rule. I checked the rules. We ate the rules, but I checked first." | They ask again later |
 | "Who told you about the show." | chief: "The Squeaky. It does not squeak any more. It knows things now." | They ask again later |
 
+While a complaint to HR naming the dogs stands or has been told to everybody ([The Inbox](The-Inbox.md)), "You can come." gets the pup's answer and then chief: "We heard about the paper. The one you sent to the clipboard lady, with our name on it. We do not sit for that." Nothing is settled: no thank-you, no score, and they ask again later (`PACK.show.refuse`, `openShow()` in `src/game/dogs.js`).
+
 The dogs' thank-you is recorded quietly (no banner): it is given at the show, in the ending.
 
 </details>

@@ -50,7 +50,6 @@ Once the page is open, things the game already does are evidence (`src/game/evid
 | The rat's spelling (bonus) | Collecting a rat after a reload with a different spelling | "The rats are spelled differently every time I look away." |
 | The truck (bonus) | Near the truck at the loading dock, on day 2 or later | "It is the same truck. It has the same dent. The dent is in the same mood." |
 | The build server (stage 3) | Its email coming up at his desk, whatever he then picks (see **the theory at the office**) | "The building has been deprecated. No action is possible." |
-
 | The marquee (stage 3) | Going into the theatre and back out: the headliner's name has changed | "She was {old} when I went in. She is {new} now. Nobody finds this interesting." (her two names) |
 | Page 95 (stage 3) | Reading Marge's report to the end | "Marge's report has a page 95. There has never been a page 95." |
 
@@ -403,8 +402,6 @@ Afterwards the loop goes on. THE THEORY keeps its evidence and gains a last line
 ## Open questions
 
 - Where the studio camera stands: built at the front of the house, near enough to be large in the shot (see **Beats**). The owner may move it.
-
-</content>
 
 <!-- backlinks:start -->
 ## Linked from
