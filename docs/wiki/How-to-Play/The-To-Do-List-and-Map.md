@@ -14,7 +14,7 @@ The fold-out map, the to-do list beside it, how the list grows through the day, 
 | The same key again | MAP again | Turns to the notebook page |
 | Once more | MAP once more, or tap the map | Folds it away |
 
-On a phone, tap the **TO DO** or **NOTEBOOK** heading to switch pages; a tap anywhere else folds the map.
+On a phone, tap the **TO DO** or **NOTEBOOK** heading to switch pages; a tap anywhere else folds the map, except on the notebook's list, which you swipe to read on.
 
 The game keeps running under the map: people can still walk up to you while you read. Talking to somebody folds it away.
 

@@ -83,7 +83,7 @@ The notebook is the second page of the map.
 
 | Desktop | Phone |
 | --- | --- |
-| M or Tab opens the map on the to-do list. Press it again for the notebook, and again to fold the map. | Tap MAP, then tap the NOTEBOOK heading. Tap TO DO to go back, anywhere else to fold. |
+| M or Tab opens the map on the to-do list. Press it again for the notebook, and again to fold the map. | Tap MAP, then tap the NOTEBOOK heading. Tap TO DO to go back, anywhere else to fold. Swipe the list to read on. |
 
 What it holds, top to bottom:
 
