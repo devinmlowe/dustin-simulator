@@ -735,9 +735,53 @@ async function textSize(browser) {
   } finally { await page.context().close().catch(() => {}); }
 }
 
+// The achievement count on a fresh save, against the wiki: a page and a storage of its own, nothing seeded but the
+// usual settings, so the pause screen shows what a new player's would. Closed before the first group's own page opens,
+// so its Start, the pointer lock and the movement checks there are as they were.
+async function achievementCount(browser) {
+  section('achievement count');
+  const root = path.resolve(__dirname, '..');
+  // what the guide says, read from the repository: the intro's visible total, and the denominator in its example
+  const wiki = fs.readFileSync(path.join(root, 'docs', 'wiki', 'How-to-Play', 'Achievements.md'), 'utf8');
+  const intro = wiki.split('\n## ')[0];
+  const said = [...intro.matchAll(/There are (\d+) you can see from the start/g)].map((m) => Number(m[1]));
+  const example = [...wiki.matchAll(/ACHIEVEMENTS \d+\/(\d+)/g)].map((m) => Number(m[1]));
+  check(said.length === 1, 'the wiki\'s Achievements page gives one visible total in its intro', `found ${said.length}: ${said.join(', ')}`);
+  // the hidden ones, from the list itself, to be sure none is earned when the count is read
+  const rules = fs.readFileSync(path.join(root, 'src', 'game', 'rules.js'), 'utf8');
+  const hidden = [...rules.matchAll(/\{ id: '(\w+)'[^\n]*hidden: true/g)].map((m) => m[1]);
+  const page = await open(browser, { route: (pg) => pg.addInitScript(() => { Element.prototype.requestPointerLock = function () { return Promise.reject(new Error('no pointer here')); }; }) });
+  try {
+    const { E, until, gsleep } = kit(page);
+    await page.click('#btn-start');
+    await until(() => window.__dustin.mode === 'play');
+    await gsleep(0.5); // within 300 ms of Start the game ignores the pause key
+    const paused = () => until(() => {
+      const s = document.querySelector('#screen-pause'), h = document.querySelector('#pause-ach b');
+      return window.__dustin.mode === 'paused' && !!s && !s.hidden && s.offsetHeight > 0 && !!h && /^ACHIEVEMENTS \d+\/\d+$/.test(h.textContent.trim());
+    }, null, 10000);
+    await page.keyboard.press('Escape');
+    let ok = await paused();
+    if (!ok) { await gsleep(0.5); await page.keyboard.press('Escape'); ok = await paused(); }
+    check(ok, 'Esc on a fresh save opens the pause screen, with an ACHIEVEMENTS count on it', `mode ${await E(() => window.__dustin.mode)}`);
+    const got = await E((hidden) => {
+      const h = document.querySelector('#pause-ach b'), m = h ? h.textContent.trim().match(/^ACHIEVEMENTS (\d+)\/(\d+)$/) : null;
+      const earned = Object.keys(window.__dustin.save.achievements || {});
+      return { heading: h ? h.textContent.trim() : '', earned: m ? Number(m[1]) : null, total: m ? Number(m[2]) : null, listed: document.querySelectorAll('#pause-ach span').length, hiddenEarned: earned.filter((id) => hidden.includes(id)) };
+    }, hidden);
+    check(hidden.length > 0 && got.hiddenEarned.length === 0 && got.total === got.listed, 'and no hidden achievement is earned when it is read: every one counted is listed', JSON.stringify({ ...got, hidden: hidden.length }));
+    check(said.length === 1 && got.total === said[0], 'the pause screen\'s count on a fresh save is the visible total the wiki gives', `pause screen ${got.total}, wiki ${said.join(', ') || 'none'}`);
+    check(example.length > 0 && example.every((n) => n === got.total), 'and the wiki\'s example count has the same denominator', `pause screen ${got.total}, example ${example.join(', ') || 'none'}`);
+    await page.click('#btn-resume');
+    check(await until(() => window.__dustin.mode === 'play', null, 10000), 'Resume goes back to play');
+  } finally { await page.context().close().catch(() => {}); }
+}
+
 async function first(browser) {
   // Text size runs on pages of its own, closed before this group's page opens
   if (!skipping('text size')) await textSize(browser);
+  // and so does the achievement count
+  if (!skipping('achievement count')) await achievementCount(browser);
   // --section can start at a part of this group, each with a page of its own
   if (skipping('boot + title')) return skipping('reduced flashing and motion') ? audioSettings(browser) : skipping('keyboard look') ? comfort(browser) : keyboardLook(browser);
   const page = await open(browser);
@@ -5794,7 +5838,7 @@ async function withASecondAttempt(names) {
 const GROUPS = { first, house, ending, others, strays: straysAndRaulk };
 // Where a group can begin besides its first section: a function that carries on the group from a section that
 // sets up the day it wants itself, so --section can leave out everything before it.
-const PARTS = { first: [textSize, keyboardLook, comfort, audioSettings], house: [housePreReads], strays: [eraseSave], others: [screenReaders, presentation, theoryThread, theoryOffice, theoryOnStage] };
+const PARTS = { first: [textSize, achievementCount, keyboardLook, comfort, audioSettings], house: [housePreReads], strays: [eraseSave], others: [screenReaders, presentation, theoryThread, theoryOffice, theoryOnStage] };
 // --section="<name>": the sections are the section('...') calls in this file, in the order they are written, each
 // belonging to the group whose function (or part, above) it is written in. The run starts from the nearest place
 // at or before the named section where its group can begin, and stops after it.
