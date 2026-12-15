@@ -568,7 +568,10 @@ function kit(page) {
     return false;
   };
   const line = (n) => E((n) => { const li = document.querySelectorAll('#tasks li')[n - 1]; return li ? li.textContent : ''; }, n);
-  return { shot, E, until, gsleep, walkUntil, calm, tp, pos, mode, stats, task, day, marks, talkTo, line };
+  // Kyle across the car park, standing still, with nothing to say: a calm() only stops him setting off, and one
+  // already on his way (on a fresh day he sets off at once) walks into whatever a check is measuring and talks
+  const kyleAway = () => E(() => { const n = window.__dustin.npcs.find((x) => x.id === 'kyle'); if (n.rag) n.getUp(); n.pos.set(30, 0.1, -38); n.state = 'idle'; n.stateT = 99; n.cool = 999; n.talkT = 0; });
+  return { shot, E, until, gsleep, walkUntil, calm, tp, pos, mode, stats, task, day, marks, talkTo, line, kyleAway };
 }
 
 // How slow this machine is, measured with the game running, and every wait in the group stretched to match.
@@ -2273,7 +2276,7 @@ async function audioSettings(browser) {
 
 async function house(browser) {
   const page = await open(browser);
-  const k = kit(page), { shot, E, until, gsleep, walkUntil, calm, tp, pos, mode, stats, task, day, marks, talkTo, line } = k;
+  const k = kit(page), { shot, E, until, gsleep, walkUntil, calm, tp, pos, mode, stats, task, day, marks, talkTo, line, kyleAway } = k;
   await begin(page, k);
   if (skipping('diva')) return housePreReads(page, k);
 
@@ -4117,6 +4120,7 @@ async function house(browser) {
   await E(() => { window.__dustin.save.endings = 3; });
   // the agenda (a pre-read: the section after this one) skipped: the meeting is the one it always was
   const agendaBefore = await E(() => { const st = window.__dustin.story, was = st.get('agenda'); st.set('agenda', 'skipped'); return was; });
+  await kyleAway(); // the meeting's lines are what this measures: nobody else's
   await tp(-15.7, 0.2, 4.3, 0, -0.4);
   await page.keyboard.press('KeyE');
   check(await until(() => !!window.__dustin.meeting, null, 5000), 'the meeting starts');
@@ -4158,7 +4162,7 @@ async function house(browser) {
 // The end of the house group: the notebook, then the pre-reads. Each sets up the day it wants, so --section can start here and leave out the rest.
 // (Inbox zero says the same, but it needs the day the sections before it leave: on a fresh one it fails.)
 async function housePreReads(page, k) {
-  const { shot, E, until, gsleep, walkUntil, calm, tp, pos, mode, stats, task, day, marks, talkTo, line } = k;
+  const { shot, E, until, gsleep, walkUntil, calm, tp, pos, mode, stats, task, day, marks, talkTo, line, kyleAway } = k;
 
   section('the notebook scrolls');
   // A notebook longer than its pane, on a short landscape phone screen (568x320): a swipe on the list reads on
@@ -4332,6 +4336,7 @@ async function housePreReads(page, k) {
   check(p5.agenda === 'read' && p5.waiting === '' && p5.last.rose === 8 && p5.read === p4.read + 1 && p5.burning === 0, 'reading it costs 8 patience and counts as an email read', JSON.stringify(p5));
   check(/PRE-READ: Agenda/.test(p5.toasts) && /Somebody will be surprised/.test(p5.toasts), 'and says so', p5.toasts.slice(-160));
   await E(() => { const g = window.__dustin; g.rage = 0; for (const n of g.npcs) n.cool = 999; });
+  await kyleAway(); // Marge's line is what this measures: a line of Kyle's before it costs what hers does not
   await tp(-15.7, 0.2, 4.3, 0, -0.4);
   await page.keyboard.press('KeyE');
   check(await until(() => !!window.__dustin.meeting, null, 5000) && await E(() => window.__dustin.meeting.struck && window.__dustin.story.get('agenda') === 'gone'), 'the meeting starts with an item struck, and the agenda is used up');
