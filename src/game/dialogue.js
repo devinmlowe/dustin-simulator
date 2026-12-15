@@ -45,7 +45,7 @@ export function closeDialog(release = true) {
   G.player.locked = false;
   if (G.mode === 'dialogue') G.mode = 'play';
   if (npc && npc.state === 'scripted' && release) npc.release(rand(25, 45));
-  G.input.requestLock();
+  G.input.requestLock({ watch: true }); // often from a line finishing, not a key press: the browser may say no
 }
 
 export function show(text, options, onPick, typed) {

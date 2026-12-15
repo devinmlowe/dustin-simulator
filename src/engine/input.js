@@ -26,7 +26,11 @@ export class Input {
     this.touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
     this.onLockLost = null;
     this.letGo = false; // the game let the lock go, and the browser has not said so yet
-    this.again = false; // and asked for it back meanwhile
+    this.again = false; // and asked for it back meanwhile (true, or the attempt it was asked for with)
+    // The way back from a conversation asks for the lock, and the browser may refuse it. That one ask is watched: a
+    // refusal sets lookHint, which the prompt shows until the lock lands or the next ask, or let-go, drops it.
+    this._attempt = null; // the ask being watched, while its answer is due
+    this.lookHint = false;
     this._drag = null;
     // (e) => true when the page takes this key for itself: Tab, Space and Enter on an open conversation's buttons
     // (src/ui.js). The browser moves the focus and presses the button; the game neither sees the key nor cancels it.
@@ -78,40 +82,63 @@ export class Input {
       }
     });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    // a browser whose requestPointerLock gives no promise says no with this
+    document.addEventListener('pointerlockerror', () => this._refused(this._attempt));
     document.addEventListener('pointerlockchange', () => {
       const was = this.locked;
       this.locked = document.pointerLockElement === canvas;
+      if (this.locked) this.dropLookHint();
       // a lock asked for just before something let it go (a reply that goes straight to the ending) arrives late: let it go too
       if (this.locked && this.unwanted) { this.unwanted = false; this.locked = false; document.exitPointerLock(); return; }
       if (this.locked) this._lockAt = performance.now();
       if (was && !this.locked && this.letGo) {
         // the game let it go itself (a conversation opened): not lost. Asked for back while that was on its way, take it now.
         this.letGo = false;
-        if (this.again) { this.again = false; this.requestLock(); }
+        if (this.again) { const a = this.again; this.again = false; this._ask(a === true ? null : a); }
         return;
       }
       if (was && !this.locked && this.enabled && this.onLockLost) this.onLockLost();
     });
   }
 
-  requestLock() {
+  /** watch: say so (lookHint) if the browser refuses this one. Every ask, watched or not, drops the last one's hint. */
+  requestLock({ watch = false } = {}) {
     this.unwanted = false;
+    this.dropLookHint();
     if (this.touch) return;
+    const attempt = watch ? {} : null;
+    this._attempt = attempt;
     // ponytail: the browser says a lock is gone a moment after the game lets it go. A conversation answered with a
     // number key in that moment asks for it back while `locked` is still true; remember that, and ask when it lands.
-    if (this.letGo && this.locked) { this.again = true; return; }
+    if (this.letGo && this.locked) { this.again = attempt || true; return; }
     this.letGo = false;
-    if (this.locked) return;
+    if (this.locked) { this._attempt = null; return; }
+    this._ask(attempt);
+  }
+  _ask(attempt) {
+    if (attempt !== this._attempt) return; // dropped while it waited for the old lock to go
     try {
       const p = this.canvas.requestPointerLock();
-      if (p && p.catch) p.catch(() => {});
+      if (p && p.catch) p.catch(() => this._refused(attempt));
     } catch {
-      /* no pointer lock: drag-to-look still works */
+      this._refused(attempt); // no pointer lock: drag-to-look still works
     }
+  }
+  /** The browser said no to a watched ask. Only the current one counts, in play, with the canvas still unlocked. */
+  _refused(attempt) {
+    if (!attempt || attempt !== this._attempt) return;
+    this._attempt = null;
+    if (this.enabled && !this.touch && !this.locked && document.pointerLockElement !== this.canvas) this.lookHint = true;
+  }
+  /** Forget the watched ask and its hint: the lock landed, or play was left, or something asked again. */
+  dropLookHint() {
+    this._attempt = null;
+    this.lookHint = false;
   }
   releaseLock() {
     this.unwanted = !document.pointerLockElement; // if one is on its way, it is not wanted now
     this.again = false;
+    this.dropLookHint();
     if (document.pointerLockElement) { this.letGo = true; document.exitPointerLock(); }
   }
 

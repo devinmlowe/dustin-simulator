@@ -2601,8 +2601,92 @@ async function house(browser) {
   if (walk >= 0) await page.keyboard.press('Digit' + (walk + 1));
   await until(() => window.__dustin.mode === 'play', null, 30000);
   sign = await talkMarge();
-  if (sign >= 0) await page.keyboard.press('Digit' + (sign + 1));
-  check(await until(() => window.__dustin.save.errands.form.step === 1 && window.__dustin.mode === 'play', null, 60000), 'and signs');
+  // The way back to play asks for the pointer lock, often from a line finishing rather than a key press, and the
+  // browser may say no (#180). Here it always does: the canvas's own requestPointerLock is stubbed to refuse, and the
+  // prompt says how to get the mouse back, beside what it offers, until the first click on the game.
+  const lockOn = () => E(() => { const i = window.__dustin.input, l = document.querySelector('#prompt .look'); return { locked: !!document.pointerLockElement || i.locked, hint: i.lookHint, shown: !!l, text: document.querySelector('#prompt').innerText, mode: window.__dustin.mode }; });
+  const lk0 = await lockOn();
+  check(!lk0.locked && !lk0.hint && !lk0.shown, 'in the conversation, the lock is let go and nothing says to click', JSON.stringify(lk0));
+  const refuse = () => E(() => {
+    const c = document.getElementById('game');
+    if (!window.__lockStub) window.__lockStub = { own: Object.getOwnPropertyDescriptor(c, 'requestPointerLock') };
+    window.__lockCalls = 0;
+    c.requestPointerLock = function () { window.__lockCalls++; return Promise.reject(new Error('refused, for the smoke run')); };
+  });
+  // asked for: each call waits for the smoke run to answer it (window.__lockAsks)
+  const deferLock = () => E(() => {
+    window.__lockAsks = [];
+    document.getElementById('game').requestPointerLock = function () { return new Promise((ok, no) => window.__lockAsks.push({ ok, no })); };
+  });
+  const unstub = () => E(() => {
+    const c = document.getElementById('game'), st = window.__lockStub;
+    if (!st) return;
+    if (st.own) Object.defineProperty(c, 'requestPointerLock', st.own);
+    else delete c.requestPointerLock;
+    window.__lockStub = null;
+  });
+  // a spot on the game view with nothing of the HUD over it
+  const onCanvas = () => E(() => {
+    const c = document.getElementById('game'), w = innerWidth, h = innerHeight;
+    for (const [fx, fy] of [[0.3, 0.35], [0.7, 0.35], [0.25, 0.75], [0.75, 0.75], [0.5, 0.2]]) if (document.elementFromPoint(w * fx, h * fy) === c) return { x: w * fx, y: h * fy };
+    return null;
+  });
+  try {
+    await refuse();
+    if (sign >= 0) await page.keyboard.press('Digit' + (sign + 1));
+    check(await until(() => window.__dustin.save.errands.form.step === 1 && window.__dustin.mode === 'play', null, 60000), 'and signs');
+    check(await until(() => window.__lockCalls > 0 && window.__dustin.mode === 'play' && /Click to look around/.test(document.querySelector('#prompt').innerText), null, 10000),
+      'the browser refuses the mouse on the way back, and the prompt says "Click to look around"', JSON.stringify({ calls: await E(() => window.__lockCalls), ...(await lockOn()) }));
+    // a real click on the game, still refused: the hint goes, and dragging turns him
+    const at = await onCanvas();
+    check(!!at, 'there is a clear spot on the game view to click');
+    if (at) {
+      const yaw0 = await E(() => window.__dustin.player.yaw);
+      const calls0 = await E(() => window.__lockCalls);
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down();
+      check(await until((n) => window.__lockCalls > n && window.__dustin.mode === 'play' && !window.__dustin.input.lookHint && !document.querySelector('#prompt .look') && !document.pointerLockElement, calls0, 5000),
+        'a click on the game asks again, and the hint goes, though the lock is still refused', JSON.stringify(await lockOn()));
+      for (let i = 1; i <= 8; i++) await page.mouse.move(at.x + i * 15, at.y);
+      const turned = await until((y) => Math.abs(window.__dustin.player.yaw - y) > 0.05, yaw0, 5000);
+      await page.mouse.up();
+      check(turned, 'and dragging turns him', JSON.stringify({ yaw0, yaw: await E(() => window.__dustin.player.yaw) }));
+      await gsleep(0.3);
+      check(!(await lockOn()).shown, 'the refusal of that click brings no hint back');
+    }
+    // An answer that comes after its moment is gone counts for nothing: one held while another conversation opens,
+    // and one held through a pause, are refused late, and neither puts the hint up there or back in play.
+    await deferLock();
+    await calm();
+    await gsleep(0.4);
+    await talkMarge();
+    await page.keyboard.press('Escape');
+    check(await until(() => window.__dustin.mode === 'play' && window.__lockAsks.length === 1, null, 5000), 'walked away: back in play, the lock asked for and not yet answered', JSON.stringify(await lockOn()));
+    await gsleep(0.4);
+    await talkMarge();
+    await E(() => window.__lockAsks[0].no(new Error('late')));
+    await gsleep(0.3);
+    const st1 = await lockOn();
+    check(st1.mode === 'dialogue' && !st1.hint && !st1.shown, 'a refusal that comes once he is talking again puts up no hint', JSON.stringify(st1));
+    await page.keyboard.press('Escape');
+    check(await until(() => window.__dustin.mode === 'play' && window.__lockAsks.length === 2, null, 5000), 'and walking away again asks again');
+    await gsleep(0.4);
+    await page.keyboard.press('KeyP');
+    check(await until(() => window.__dustin.mode === 'paused', null, 5000), 'paused with that one unanswered');
+    await E(() => window.__lockAsks[1].no(new Error('late')));
+    await page.click('#btn-resume');
+    check(await until(() => window.__dustin.mode === 'play' && window.__lockAsks.length === 3, null, 5000), 'Resume asks for the lock itself');
+    await E(() => window.__lockAsks[2].no(new Error('no')));
+    await gsleep(0.4);
+    const st2 = await lockOn();
+    check(st2.mode === 'play' && !st2.hint && !st2.shown, 'and back in play, neither the late refusal nor one of Resume\'s own puts up the hint', JSON.stringify(st2));
+  } finally {
+    await unstub();
+  }
+  // and a click with the browser willing takes the lock again, for what comes next
+  const at2 = await onCanvas();
+  if (at2) await page.mouse.click(at2.x, at2.y);
+  check(await until(() => !!document.pointerLockElement && window.__dustin.input.locked && !window.__dustin.input.lookHint, null, 5000), 'a click on the game takes the lock back', JSON.stringify(await lockOn()));
   await E(() => { const g = window.__dustin, n = g.npcs.find((x) => x.id === 'marge'), m = window.__marge; n.pos.set(m[0], m[1], m[2]); n.release(30); });
   await tp(-14.2, 0.2, -19.4, -Math.PI / 2, -0.3);
   check(/File form 12-B/.test(await E(() => document.querySelector('#prompt').textContent)), 'the filing cabinet in the office now offers to file it', await E(() => document.querySelector('#prompt').textContent));
@@ -5470,6 +5554,7 @@ async function theoryOffice(browser) {
   await E(() => window.__letGo());
   check(await until(() => !window.__dustin.input.letGo, null, 5000) && (await E(() => window.__dustin.mode)) === 'play', 'and when it does, the game plays on: a lock let go on purpose is not a lock lost', await E(() => window.__dustin.mode));
   check(await until(() => !!document.pointerLockElement && window.__dustin.input.locked, null, 5000), 'and it takes the lock back');
+  check(await E(() => { const i = window.__dustin.input; return !i.lookHint && !i._attempt && !document.querySelector('#prompt .look'); }), 'a lock taken back needs no hint (#180)');
   // a lock the browser takes away by itself (Escape, another window) still pauses
   await E(() => document.exitPointerLock());
   check(await until(() => window.__dustin.mode === 'paused', null, 5000), 'a lock lost in play still pauses the game');
