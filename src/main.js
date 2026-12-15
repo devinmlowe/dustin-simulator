@@ -421,6 +421,9 @@ function frame(now) {
   }
 
   const mode = G.mode;
+  // the hint that the mouse was refused (src/engine/input.js) is for play: anything else forgets it, and a late refusal with it
+  if (mode !== 'play') input.dropLookHint();
+  ui.setLookHint(mode === 'play' && input.lookHint);
   if (mode === 'title') {
     G.time += dt;
     const a = G.time * 0.07;

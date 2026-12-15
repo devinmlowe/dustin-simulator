@@ -4,6 +4,7 @@ import { BRAND } from './assets/brand.js';
 import { LOADING_TIPS } from './data/cast.js';
 
 const $ = (s) => document.querySelector(s);
+const LOOK_HTML = '<span class="look">Click to look around</span>';
 
 export const ui = {
   el: {},
@@ -117,9 +118,22 @@ export const ui = {
     const html = key ? `<kbd${use ? '' : ' class="hint"'}>${key}</kbd>${text}${sub ? `<small>${sub}</small>` : ''}` : '';
     if (this._prompt !== html) {
       this._prompt = html;
-      this.el.prompt.innerHTML = html;
+      this.el.prompt.innerHTML = html + (this._look ? LOOK_HTML : '');
       this.el.useBtn.classList.toggle('ready', !!key && use); // the USE button lights up when it would do something
     }
+  },
+
+  /**
+   * The browser refused the mouse on the way back from a conversation (src/engine/input.js): say how to get it back,
+   * beside whatever the prompt says, never instead of it. Only the hint is added or taken away: the rest stays the
+   * prompt's own, as setPrompt last left it.
+   */
+  setLookHint(on) {
+    on = !!on;
+    if (this._look === on) return;
+    this._look = on;
+    if (on) this.el.prompt.insertAdjacentHTML('beforeend', LOOK_HTML);
+    else for (const el of this.el.prompt.querySelectorAll('.look')) el.remove();
   },
 
   toast(title, sub = '', kind = '', ms = 0) {

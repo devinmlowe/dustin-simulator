@@ -78,6 +78,7 @@ body.touch #prompt kbd.hint { display: inline-block; }
 #prompt i.cue.red { background: #ff3b30; box-shadow: 0 0 10px #ff3b30; }
 #prompt i.cue.green { background: #3dff6e; box-shadow: 0 0 16px #3dff6e, 0 0 4px #fff; }
 #prompt small { display: block; font-size: .72em; color: #ffe; opacity: .85; font-family: var(--body-font); font-weight: 700; letter-spacing: 0; }
+#prompt .look { display: block; font-size: .78em; color: #8fe4ff; }
 #subs { left: 50%; bottom: max(9%, 56px); transform: translateX(-50%); width: min(92vw, 720px); display: flex; flex-direction: column; gap: 4px; align-items: center; font-family: var(--body-font); }
 /* lettering straight onto the picture, outlined in black, the way a cartridge did subtitles */
 .sub { padding: 0 8px; font-size: calc(clamp(14px, 2.3vw, 20px) * var(--ui-scale, 1)); font-weight: 800; text-align: center; line-height: 1.22; letter-spacing: .2px; text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 2px 0 0 #000, 0 2px 0 #000, -2px 0 0 #000, 0 -2px 0 #000, 0 3px 5px #000; }
