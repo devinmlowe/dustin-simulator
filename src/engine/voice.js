@@ -97,6 +97,7 @@ export class Voice {
     this.subs.append(el);
     while (this.subs.children.length > 3) this.subs.firstChild.remove();
     setTimeout(() => el.remove(), seconds * 1000);
+    return el;
   }
 
   update(dt) {

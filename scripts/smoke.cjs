@@ -1028,6 +1028,48 @@ async function first(browser) {
   await shot('07-shove');
   check(await until(() => !window.__dustin.npcs.find((x) => x.id === 'chadwick').rag, null, 90000), 'who eventually gets back up');
 
+  section('the taxi horn');
+  // The horn is written out under the picture, so a player with the sound off gets the same warning, and is told
+  // where it comes from (#181). The volume goes to zero first, the way a player would have it, and back after.
+  const vol0 = await E(() => { const v = document.getElementById('set-volume'), was = v.value; v.value = '0'; v.dispatchEvent(new Event('input')); return was; });
+  // every horn caption, with whether the taxi had hit him yet when it went up
+  await E(() => { window.__horns = []; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains('sfx')) window.__horns.push({ from: n.dataset.from, text: n.textContent, hit: window.__dustin.traffic.hitT > 0 }); }).observe(document.querySelector('#subs'), { childList: true }); });
+  // Dustin in a lane of Main Street, the taxi twenty metres off and coming, and him looking where `yaw` says
+  const approach = async (dir, yaw) => {
+    await calm();
+    await until(() => !document.querySelector('#subs .sfx'), null, 10000); // the last horn's caption gone
+    await E(([dir, yaw]) => {
+      const g = window.__dustin, tr = g.traffic, z = dir > 0 ? 29 : 25;
+      g.player.teleport(30, 0.2, z, yaw);
+      g.player.pitch = 0;
+      Object.assign(tr, { dir, x: 30 - dir * 20, honkT: 0, hitT: 0 });
+      window.__horns = [];
+    }, [dir, yaw]);
+    const cued = await until(() => window.__horns.length > 0, null, 20000);
+    const hit = await until(() => window.__dustin.traffic.hitT > 0, null, 20000);
+    const r = await E(() => ({ horns: window.__horns, ach: !!window.__dustin.save.achievements.car }));
+    // and the taxi sent off down the street, so this approach ends here
+    await E(() => Object.assign(window.__dustin.traffic, { x: -66, dir: 1, honkT: 0 }));
+    return { cued, hit, ...r };
+  };
+  const horn = (r, from, msg) => check(r.cued && r.hit && r.horns.length === 1 && r.horns[0].from === from && !r.horns[0].hit && /taxi horn/i.test(r.horns[0].text), msg, JSON.stringify(r));
+  // facing away from it, in the eastbound lane (it comes from the west) and the westbound one
+  let r = await approach(1, -Math.PI / 2);
+  horn(r, 'behind', 'with the sound off, the taxi coming from behind is captioned as a horn behind him, once, before it hits him');
+  check(r.ach && /behind you/.test(r.horns[0].text), 'and the caption says so, and the hit still counts', JSON.stringify(r));
+  check(await until(() => !document.querySelector('#subs .sfx'), null, 10000), 'and the caption goes away after the warning');
+  r = await approach(-1, Math.PI / 2);
+  horn(r, 'behind', 'from the other end of the street, facing away: behind him too');
+  // side on to it: west is on his left when he faces north, and east on his right
+  r = await approach(1, 0);
+  horn(r, 'left', 'facing north, a taxi from the west is from his left');
+  check(/from your left/.test(r.horns[0] && r.horns[0].text), 'and the caption says left', JSON.stringify(r.horns));
+  r = await approach(-1, 0);
+  horn(r, 'right', 'and one from the east is from his right');
+  await E((v) => { const el = document.getElementById('set-volume'); el.value = v; el.dispatchEvent(new Event('input')); }, vol0);
+  await calm();
+  await tp(1.4, 0.2, -28.6, Math.PI, 0);
+
   section('dialogue');
   await calm();
   // Kyle: every reply on offer was written for the line he said, and gets the answer written for it

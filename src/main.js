@@ -505,7 +505,7 @@ function updateWorld(dt, playing) {
     const t = pr.body.translation();
     for (const p of pigeons) if (!p.gone && p.fly <= 0 && Math.abs(p.pos.x - t.x) < 0.9 && Math.abs(p.pos.y - t.y) < 0.9 && Math.abs(p.pos.z - t.z) < 0.9) scarePigeon(p, t);
   }
-  traffic.update(dt, player, G.npcs, sound, () => { achieve('car'); addRage(10); evidence.found('taxi'); });
+  traffic.update(dt, player, G.npcs, sound, () => { achieve('car'); addRage(10); evidence.found('taxi'); }, honkCaption);
   evidence.taxi();
   voice.update(dt);
 
@@ -540,6 +540,14 @@ function updateWorld(dt, playing) {
   }
   sound.update(playing ? G.rage / 100 : 0, G.meltdown > 0);
   mirror.visible = inRect([-20.5, -14.5, -11.5, -1.5], player.pos.x, player.pos.z) && playing;
+}
+
+// The taxi's horn, written out under the picture whatever the volume, saying where it is coming from (#181)
+const HONK_FROM = { ahead: 'ahead of you', behind: 'behind you', left: 'from your left', right: 'from your right' };
+function honkCaption(from) {
+  const el = voice.subtitle('', `[Taxi horn — ${HONK_FROM[from]}]`, '#ffe14a', 1.6);
+  el.classList.add('sfx');
+  el.dataset.from = from;
 }
 
 function updateGhostLight(dt) {

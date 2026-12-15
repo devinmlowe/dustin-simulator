@@ -152,7 +152,17 @@ export class Traffic {
     this.honkT = 0;
     this.hitT = 0;
   }
-  update(dt, player, npcs, sound, onHitPlayer) {
+  // Where the taxi is, as seen from where the player is looking: 'ahead', 'behind', 'left' or 'right'.
+  from(player) {
+    const z = this.dir > 0 ? 29 : 25;
+    const dx = this.x - player.pos.x, dz = z - player.pos.z;
+    const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
+    const fwd = -dx * sy - dz * cy, side = dx * cy - dz * sy;
+    const a = Math.abs(Math.atan2(side, fwd));
+    return a < Math.PI / 4 ? 'ahead' : a > (3 * Math.PI) / 4 ? 'behind' : side > 0 ? 'right' : 'left';
+  }
+  // `onHonk(from)` is called once per honk, so the horn can be read as well as heard.
+  update(dt, player, npcs, sound, onHitPlayer, onHonk) {
     const speed = 11;
     this.x += this.dir * speed * dt;
     if (this.x > 68) { this.dir = -1; }
@@ -164,7 +174,11 @@ export class Traffic {
     this.hitT -= dt;
     const near = (p, r = 2.4) => Math.abs(p.x - this.x) < r && Math.abs(p.z - z) < 1.5 && p.y < 2;
     const ahead = Math.abs(player.pos.x - (this.x + this.dir * 7)) < 6 && Math.abs(player.pos.z - z) < 2.5;
-    if (ahead && this.honkT <= 0) { this.honkT = 1.5; sound.sfx('honk'); }
+    if (ahead && this.honkT <= 0) {
+      this.honkT = 1.5;
+      sound.sfx('honk');
+      if (onHonk) onHonk(this.from(player));
+    }
     if (this.hitT <= 0 && near(player.pos)) {
       this.hitT = 1.5;
       player.ext.set(this.dir * 16, 9, (player.pos.z - z) * 4);

@@ -279,6 +279,10 @@ time of day, and what that person must not give away yet. The story's own scenes
   **Silent**: subtitles only, with conversations going on exactly as before. Switching to
   Silent stops whoever is talking at once. Settings from before keep their choice: Robot
   voices on is Speech, off is Mumble.
+- **The taxi's horn is written out** under the picture whatever the volume, with where it is
+  coming from: "[Taxi horn — behind you]", "from your left", "from your right" or "ahead of
+  you", as seen from where Dustin is looking. It goes up once per honk, about a second before
+  the taxi gets there, so a player with the sound off can still step out of the lane.
 - **Text size** in Settings: 100, 125, 150 or 175%, applied as the slider moves. It enlarges
   the small in-play text (subtitles, toasts, the errand under the meter, the reply box and
   its replies, the HR FILE label and the line under the map) without changing the 3D view or
