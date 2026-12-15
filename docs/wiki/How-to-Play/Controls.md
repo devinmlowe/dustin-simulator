@@ -6,7 +6,7 @@ Every input on a desktop and on a phone, plus ducking, ladders, the third-person
 
 ## Desktop
 
-When you press START the game takes over the mouse, so moving it looks around. If it does not, click the game. A prompt at the bottom of the screen names what **E** would do right now ("Talk back to ...", "Pick up ...", "Pet the cat").
+When you press START the game takes over the mouse, so moving it looks around. If it does not, click the game. The same goes for the end of a conversation: if the browser will not give the mouse back, the prompt says **Click to look around** until you do. A prompt at the bottom of the screen names what **E** would do right now ("Talk back to ...", "Pick up ...", "Pet the cat").
 
 | Input | Does |
 | --- | --- |

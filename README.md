@@ -369,6 +369,10 @@ replies (and the box to type in, when there is one), Space or Enter picks the on
 and the number keys pick the reply with that number. Tab is the map again once the
 conversation is over.
 
+On the way back from a conversation the game takes the mouse again. If the browser will not
+hand it over, the prompt says **Click to look around** beside what it offers; one click on the
+game takes the mouse back (or, if the browser still refuses, dragging looks around).
+
 With a screen reader: the conversation box is a dialog named for whoever is talking, a new
 errand or any other notice is read out as it arrives (the notices are a polite live log, and
 nothing moves the focus to them), the subtitles are read as before, and the meter is a
