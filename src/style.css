@@ -83,6 +83,8 @@ body.touch #prompt kbd.hint { display: inline-block; }
 /* lettering straight onto the picture, outlined in black, the way a cartridge did subtitles */
 .sub { padding: 0 8px; font-size: calc(clamp(14px, 2.3vw, 20px) * var(--ui-scale, 1)); font-weight: 800; text-align: center; line-height: 1.22; letter-spacing: .2px; text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 2px 0 0 #000, 0 2px 0 #000, -2px 0 0 #000, 0 -2px 0 #000, 0 3px 5px #000; }
 .sub b { font-weight: 800; }
+/* a sound written out, the taxi's horn: in brackets and slanted, so it is not mistaken for somebody talking */
+.sub.sfx { font-style: italic; color: #ffe14a; }
 #subs .sub:nth-last-child(n+4) { display: none; } /* three at once is plenty */
 #toasts { right: max(12px, env(safe-area-inset-right)); top: 40px; display: flex; flex-direction: column; gap: 5px; align-items: flex-end; width: min(70vw, calc(320px * var(--ui-scale, 1))); font-family: var(--body-font); }
 .toast { background: #1a1626ee; border: 2px solid; border-color: #6c6688 #0a0810 #0a0810 #6c6688; border-left: 6px solid var(--gold); padding: 4px 10px 5px; font-size: calc(13px * var(--ui-scale, 1)); font-weight: 700; animation: slide .25s ease-out; box-shadow: 3px 3px 0 #0008; }
