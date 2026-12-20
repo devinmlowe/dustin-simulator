@@ -31,6 +31,8 @@ The wiki pages under `docs/wiki/`.
 
 - A story page's **Planned / ideas** section.
 - Design Notes for issues still open.
+- What an open `approved` issue already asks for: it is the work queue's.
+  Name the issue in the pull request's body, and leave the fix to it.
 
 ## Never
 

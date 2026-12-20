@@ -17,6 +17,10 @@ Read after `.factory/guides/work.md`. Adds to it; never relaxes it.
 - New save data goes under `save.story`. Nothing in the save changes shape.
 - A player-visible feature gets its paragraph in the README in the same
   pull request.
+- A new smoke section goes where `--section` can start it alone, when its
+  group allows: first in an `async function` listed in `PARTS`, with
+  `section('...')` at that function's top level, two spaces in.
+  `sectionPlan` reads the order from the file's text and misses any other.
 - `commands.test_affected`: run the group or groups of `scripts/smoke.cjs`
   the change touches when it reaches past the first few sections
   (`npm run smoke -- --only=house,ending`). The whole run is CI's: its five
