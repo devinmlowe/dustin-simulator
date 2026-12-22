@@ -19,9 +19,9 @@ const pr = {
 
 const finding = (over) => ({ file: 'src/game/office.js', line: 148, title: 'A finding', detail: 'Some reasoning.', withdrawn: false, severity: 'nit', confidence: 'low', ...over });
 
-function review(findings) {
+function review(findings, { files = pr.files, contents } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-review-'));
-  fs.writeFileSync(path.join(dir, 'pr.json'), JSON.stringify({ pr, files: pr.files }));
+  fs.writeFileSync(path.join(dir, 'pr.json'), JSON.stringify({ pr, files, contents }));
   fs.writeFileSync(path.join(dir, 'reply.json'), JSON.stringify({ summary: 'A summary.', findings }));
   const env = { ...process.env };
   for (const k of ['GH_TOKEN', 'OPENROUTER_API_KEY', 'REPO', 'PR_NUMBER', 'GITHUB_STEP_SUMMARY']) delete env[k];
@@ -76,4 +76,28 @@ test('no findings passes', () => {
   const r = review([]);
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /No findings/);
+});
+
+test('the whole file of each changed file goes with the diff', () => {
+  const r = review([], { contents: { 'src/game/office.js': 'function guard() {}\nb\n' } });
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /whole files: src\/game\/office\.js$/m);
+});
+
+test('a removed file, a file without text, and one over the size limit are left out', () => {
+  const files = [
+    ...pr.files,
+    { filename: 'src/game/gone.js', status: 'removed', additions: 0, deletions: 1, changes: 1, patch: '@@ -1 +0,0 @@\n-a' },
+    { filename: 'src/game/huge.js', status: 'modified', additions: 1, deletions: 1, changes: 2, patch: '@@ -1 +1 @@\n-a\n+b' },
+  ];
+  const contents = { 'src/game/gone.js': 'a', 'src/game/huge.js': 'x'.repeat(60_001) };
+  const r = review([], { files, contents });
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /whole files: none$/m);
+});
+
+test('with whole files attached, a real high-confidence blocker still fails the check', () => {
+  const r = review([finding({ severity: 'blocker', confidence: 'high', title: 'Breaks the save' })], { contents: { 'src/game/office.js': 'b\n' } });
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /Blocks the merge/);
 });
